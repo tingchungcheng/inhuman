@@ -13,16 +13,18 @@ import type { InputState, World } from "./types";
 
 export const FIXED_DT = 1 / 60;
 
-export function createWorld(seed: number, events: readonly EventDef[]): World {
+export function createWorld(seed: number, events: readonly EventDef[], mode: World["mode"] = "city"): World {
   const rng = new Random(seed);
   const world: World = {
     seed,
+    mode,
     rng,
     tick: 0,
     time: 0,
     phase: "playing",
     bounds: { minX: -MAP_HALF, maxX: MAP_HALF, minZ: -MAP_HALF, maxZ: MAP_HALF },
     player: {
+      attackT: 9,
       x: 0,
       z: 0,
       px: 0,
@@ -71,7 +73,13 @@ export function createWorld(seed: number, events: readonly EventDef[]): World {
     nextId: 1,
     screenShake: 0,
   };
-  const map = generateMap(rng, events, () => world.nextId++);
+  const map = generateMap(rng, events, () => world.nextId++, 18, 7, mode);
+  if (mode === "proto") {
+    world.player.x = 3.6;
+    world.player.z = 3.6;
+    world.player.px = 3.6;
+    world.player.pz = 3.6;
+  }
   world.terrain = map.terrain;
   world.buildings = map.buildings;
   world.mapEvents = map.mapEvents;
@@ -86,6 +94,7 @@ function updatePlayer(world: World, input: InputState, dt: number): void {
   p.px = p.x;
   p.pz = p.z;
   p.invulnT = Math.max(0, p.invulnT - dt);
+  p.attackT += dt;
   p.hurtFlashT = Math.max(0, p.hurtFlashT - dt);
   p.dashCdT = Math.max(0, p.dashCdT - dt);
 

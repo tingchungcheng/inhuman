@@ -3,7 +3,8 @@ import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, Stats } from "./content/types";
 import { Input } from "./input/Input";
-import { GameRenderer, type RenderMode } from "./render/GameRenderer";
+import { CAMERA_YAW, GameRenderer, type RenderMode } from "./render/GameRenderer";
+import type { MapMode } from "./simulation/mapgen";
 import { BOSS_TIME } from "./simulation/director";
 import { resolveChoice, xpToNext } from "./simulation/progression";
 import {
@@ -46,6 +47,7 @@ export interface UiState {
   toasts: Toast[];
   pending: PendingChoice | null;
   seed: number;
+  mapMode: MapMode;
 }
 
 const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
@@ -95,9 +97,12 @@ export class GameHost {
   /** Test hook: when set, overrides keyboard input. */
   scriptedInput: InputState | null = null;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number) {
+  readonly mapMode: MapMode;
+
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "proto") {
     this.settings = settings;
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS);
+    this.mapMode = mapMode;
+    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, mapMode);
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
     this.debugEl = document.createElement("div");
     this.debugEl.className = "debug-overlay";
@@ -146,7 +151,7 @@ export class GameHost {
       this.acc += delta;
       let steps = 0;
       while (this.acc >= FIXED_DT && steps < 6) {
-        const input = this.scriptedInput ?? this.input.read();
+        const input = this.scriptedInput ?? this.cameraRelative(this.input.read());
         step(this.world, input);
         this.acc -= FIXED_DT;
         steps++;
@@ -172,6 +177,13 @@ export class GameHost {
     }
     if (this.debug) this.updateDebug();
   };
+
+  /** WASD is screen-relative: rotate it by the camera's yaw into world space. */
+  private cameraRelative(i: InputState): InputState {
+    const c = Math.cos(CAMERA_YAW);
+    const s = Math.sin(CAMERA_YAW);
+    return { ...i, moveX: c * i.moveX + s * i.moveZ, moveZ: -s * i.moveX + c * i.moveZ };
+  }
 
   private updateDebug(): void {
     const w = this.world;
@@ -232,6 +244,7 @@ export class GameHost {
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,
       seed: w.seed,
+      mapMode: this.mapMode,
     };
   }
 
@@ -258,7 +271,7 @@ export class GameHost {
   }
 
   restart(seed?: number): void {
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS);
+    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, this.mapMode);
     this.paused = false;
     this.acc = 0;
     this.publish();

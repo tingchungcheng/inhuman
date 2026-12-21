@@ -21,26 +21,47 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className="hud">
-      <div className="xpbar">
-        <div className="fill" style={{ width: `${xpPct}%` }} />
-        <span>Lv {ui.level}</span>
+      <div className="hud-mini">
+        <div className="hm-row">
+          <span className="ic heart" aria-label="HP">♥</span>
+          <div className="hm-hp">
+            <div className="fill" style={{ width: `${hpPct}%` }} />
+            <span>{Math.ceil(ui.hp)}</span>
+          </div>
+        </div>
+        <div className="hm-row">
+          <span className="ic lv">Lv{ui.level}</span>
+          <div className="hm-xp">
+            <div className="fill" style={{ width: `${xpPct}%` }} />
+          </div>
+        </div>
+        <div className="hm-row small-row">
+          <span className="ic skull" aria-label="击杀">☠</span>
+          <b>{ui.kills}</b>
+          {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="bossin">⏱ {fmtTime(bossIn)}</span>}
+        </div>
       </div>
 
-      <div className="topleft panel">
-        <div className="hpbar">
-          <div className="fill" style={{ width: `${hpPct}%` }} />
-          <span>
-            HP {Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}
-          </span>
+      <div className="hud-icons">
+        <button className="iconbtn" title="暂停 / 属性 (Esc)" onClick={() => host.togglePause()}>
+          ❚❚
+        </button>
+      </div>
+
+      <div className="hud-weapons">
+        {Array.from({ length: MAX_WEAPONS }, (_, i) => {
+          const w = ui.weapons[i];
+          const def = w ? WEAPON_BY_ID[w.id] : undefined;
+          return (
+            <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: def.color, color: def.color } : undefined} title={w ? `${w.name} Lv${w.level}` : "空"}>
+              {def ? def.glyph.slice(0, 1) : ""}
+              {w && <i>{w.maxed ? "★" : w.level}</i>}
+            </div>
+          );
+        })}
+        <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title="冲刺 (Space)">
+          <span className="dashfill" style={{ height: `${Math.min(1, ui.dashReady) * 100}%` }} />»
         </div>
-        <div className="row">
-          <span className={`dash ${ui.dashReady >= 1 ? "ready" : ""}`}>
-            冲刺 {ui.dashReady >= 1 ? "OK" : `${Math.round(ui.dashReady * 100)}%`}
-          </span>
-          <span>⏱ {fmtTime(ui.time)}</span>
-          <span>击杀 {ui.kills}</span>
-        </div>
-        {!ui.boss && bossIn > 0 && <div className="bossin">大老板 {fmtTime(bossIn)} 后到</div>}
       </div>
 
       {ui.boss && (
@@ -67,50 +88,6 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       )}
 
-      <div className="weapons panel">
-        <div className="head">
-          武器 {ui.weapons.length}/{MAX_WEAPONS}
-        </div>
-        {Array.from({ length: MAX_WEAPONS }, (_, i) => {
-          const w = ui.weapons[i];
-          const def = w ? WEAPON_BY_ID[w.id] : undefined;
-          return (
-            <div key={i} className={`slot ${w ? "" : "empty"}`} style={def ? { borderColor: def.color } : undefined}>
-              {w ? (
-                <>
-                  <span className="nm">{w.name}</span>
-                  <span className={`lv ${w.maxed ? "max" : ""}`}>{w.maxed ? "觉醒" : `Lv${w.level}`}</span>
-                </>
-              ) : (
-                "— 空 —"
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="items panel">
-        <div className="head">
-          道具 {ui.items.length}/{MAX_ITEMS}
-        </div>
-        {Array.from({ length: MAX_ITEMS }, (_, i) => {
-          const it = ui.items[i];
-          return (
-            <div key={i} className={`slot ${it ? "" : "empty"} ${it?.cursed ? "cursed" : ""}`} title={it ? `${it.desc}\n${statLine(it)}` : ""}>
-              {it ? it.name : "—"}
-            </div>
-          );
-        })}
-        <div className="stats">
-          {(["str", "agi", "dex", "int", "vit", "luk", "def"] as StatKey[]).map((k) => (
-            <div key={k}>
-              <span>{STAT_LABELS[k]}</span>
-              <b>{Math.round(ui.stats[k] * 10) / 10}</b>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <div className="toasts">
         {ui.toasts.map((t, i) => (
           <div key={`${t.text}-${i}`} className="toast" style={{ color: t.color, opacity: Math.min(1, t.t) }}>
@@ -128,6 +105,36 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             <button className="big" onClick={() => host.setPaused(false)}>
               继续
             </button>
+            <div className="pause-grid">
+              <div>
+                <div className="head">武器 {ui.weapons.length}/{MAX_WEAPONS}</div>
+                {ui.weapons.length === 0 && <div className="small">还没有武器</div>}
+                {ui.weapons.map((w) => (
+                  <div key={w.id} className="slot" style={{ borderLeftColor: WEAPON_BY_ID[w.id]?.color }}>
+                    <span className="nm">{w.name}</span>
+                    <span className={`lv ${w.maxed ? "max" : ""}`}>{w.maxed ? "觉醒" : `Lv${w.level}`}</span>
+                  </div>
+                ))}
+                <div className="head" style={{ marginTop: 8 }}>属性</div>
+                <div className="stats">
+                  {(["str", "agi", "dex", "int", "vit", "luk", "def"] as StatKey[]).map((k) => (
+                    <div key={k}>
+                      <span>{STAT_LABELS[k]}</span>
+                      <b>{Math.round(ui.stats[k] * 10) / 10}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="head">道具 {ui.items.length}/{MAX_ITEMS}</div>
+                {ui.items.length === 0 && <div className="small">还没有道具</div>}
+                {ui.items.map((it) => (
+                  <div key={it.id} className={`slot ${it.cursed ? "cursed" : ""}`} title={`${it.desc}\n${statLine(it)}`}>
+                    {it.name}
+                  </div>
+                ))}
+              </div>
+            </div>
             <SettingsPanel settings={props.settings} onChange={props.onSettings} />
             <button onClick={() => host.restart()}>重新开始</button>
             <button onClick={props.onQuit}>回主菜单</button>

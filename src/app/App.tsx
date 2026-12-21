@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { GameHost, loadSettings, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
 import { MainMenu } from "../ui/MainMenu";
+import type { MapMode } from "../game/simulation/mapgen";
 
 declare global {
   interface Window {
@@ -15,25 +16,40 @@ function seedFromUrl(): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function modeFromUrl(): MapMode | null {
+  const q = new URLSearchParams(window.location.search);
+  if (q.has("city")) return "city";
+  if (q.has("proto")) return "proto";
+  return null;
+}
+
 export function App() {
-  const [screen, setScreen] = useState<"menu" | "game">("menu");
+  const [screen, setScreen] = useState<"menu" | "game">(modeFromUrl() ? "game" : "menu");
+  const [mapMode, setMapMode] = useState<MapMode>(modeFromUrl() ?? "proto");
   const [settings, setSettings] = useState<Settings>(loadSettings);
 
   return screen === "menu" ? (
-    <MainMenu settings={settings} onSettings={setSettings} onStart={() => setScreen("game")} />
+    <MainMenu
+      settings={settings}
+      onSettings={setSettings}
+      onStart={(m) => {
+        setMapMode(m);
+        setScreen("game");
+      }}
+    />
   ) : (
-    <Game settings={settings} onSettings={setSettings} onQuit={() => setScreen("menu")} />
+    <Game settings={settings} mapMode={mapMode} onSettings={setSettings} onQuit={() => setScreen("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
-    const host = new GameHost(ref.current, props.settings, seedFromUrl());
+    const host = new GameHost(ref.current, props.settings, seedFromUrl(), props.mapMode);
     hostRef.current = host;
     window.__game = host;
     const unsub = host.subscribe(setUi);

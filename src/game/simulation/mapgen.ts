@@ -3,10 +3,12 @@ import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
 import type { Building, MapEvent } from "./types";
-import { Ground, flattenFor, generateTerrain, kindAt, rectIsPlainGround, type Terrain } from "./terrain";
+import { Ground, flattenFor, generateProtoTerrain, generateTerrain, kindAt, rectIsPlainGround, type Terrain } from "./terrain";
 
 export const MAP_HALF = 40;
 const CLEAR_CENTRE = 7;
+
+export type MapMode = "city" | "proto";
 
 export interface GeneratedMap {
   terrain: Terrain;
@@ -21,7 +23,9 @@ export function generateMap(
   nextId: () => number,
   buildingCount = 18,
   eventCount = 7,
+  mode: MapMode = "city",
 ): GeneratedMap {
+  if (mode === "proto") return generateProtoMap(rng, events, nextId);
   const terrain = generateTerrain(rng, MAP_HALF);
   const buildings: Building[] = [];
   const centre: Rect = { x: 0, z: 0, w: CLEAR_CENTRE * 2, d: CLEAR_CENTRE * 2 };
@@ -80,4 +84,29 @@ export function isBlocked(buildings: readonly Building[], x: number, z: number, 
   if (Math.abs(x) > MAP_HALF - pad || Math.abs(z) > MAP_HALF - pad) return true;
   if (terrain && kindAt(terrain, x, z) === Ground.Water) return true;
   return buildings.some((b) => pointInRect(x, z, b.rect, pad));
+}
+
+/** The small hand-made test area used to approve the visual style. */
+function generateProtoMap(rng: Random, events: readonly EventDef[], nextId: () => number): GeneratedMap {
+  const terrain = generateProtoTerrain(MAP_HALF);
+  const theme = (id: string) => {
+    const t = BUILDING_THEMES.find((b) => b.id === id);
+    if (!t) throw new Error(`theme ${id}`);
+    return t;
+  };
+  const place = (id: string, x: number, z: number, w: number, d: number, height: number): Building => {
+    const t = theme(id);
+    const rect: Rect = { x, z, w, d };
+    const base = flattenFor(terrain, rect, 0);
+    return { id: nextId(), themeId: t.id, style: t.style, sign: t.sign, rect, base, height, color: t.color, roof: t.roof };
+  };
+  const buildings = [
+    place("university", -12.5, -12, 13, 8, 5.4),
+    place("kopitiam", 11, -9.5, 8, 4.5, 3.6),
+  ];
+  const mapEvents: MapEvent[] = [];
+  const ev = events.find((e) => e.id === "utar_milo") ?? events[0];
+  if (ev) mapEvents.push({ id: nextId(), def: ev, x: 9, z: 9, radius: 1.3, used: false });
+  void rng;
+  return { terrain, buildings, mapEvents };
 }

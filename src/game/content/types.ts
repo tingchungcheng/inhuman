@@ -153,7 +153,7 @@ export interface EventDef {
   options: EventOption[];
 }
 
-export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple";
+export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam";
 
 export interface BuildingTheme {
   id: string;

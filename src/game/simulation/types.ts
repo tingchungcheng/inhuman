@@ -11,6 +11,8 @@ export interface InputState {
 }
 
 export interface Player {
+  /** Seconds since a weapon last fired (presentation uses it for the attack pose). */
+  attackT: number;
   x: number;
   z: number;
   px: number;
@@ -251,6 +253,8 @@ export interface Toast {
 
 export interface World {
   seed: number;
+  /** "proto" is the visual test area: fixed layout, two enemies, no waves. */
+  mode: "city" | "proto";
   rng: Random;
   tick: number;
   time: number;

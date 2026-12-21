@@ -3,6 +3,7 @@ import { Random } from "../core/Random";
 import { Ground, type Terrain } from "../simulation/terrain";
 import type { Building, World } from "../simulation/types";
 import { VoxelBuilder } from "./voxelBuilder";
+import { FONT_STACK } from "./textSprites";
 
 /**
  * Builds the static KL city: voxel terrain, water, buildings, street props,
@@ -13,14 +14,16 @@ export interface BuildingVisual {
   building: Building;
   solid: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   glow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** Facade signs etc. that fade with the building. */
+  extras: THREE.Mesh[];
 }
 
 export interface CityVisual {
   group: THREE.Group;
   buildings: BuildingVisual[];
   water: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhongMaterial>;
-  train: THREE.Group;
-  trainPath: { ax: number; az: number; bx: number; bz: number; y: number };
+  train: THREE.Group | null;
+  trainPath: { ax: number; az: number; bx: number; bz: number; y: number } | null;
   dispose: () => void;
 }
 
@@ -31,7 +34,7 @@ function shade(c: THREE.Color, k: number): THREE.Color {
 }
 
 const PAL = {
-  paving: [C("#9d9e9b"), C("#909290"), C("#a7a8a4")],
+  paving: [C("#a8a49b"), C("#9f9b92"), C("#b0aca3")],
   brick: C("#8f6a5a"),
   grass: [C("#4f8a3c"), C("#5e9946"), C("#6aa34d"), C("#447a34")],
   flower: [C("#f472b6"), C("#facc15"), C("#f8fafc")],
@@ -39,7 +42,7 @@ const PAL = {
   roadEdge: C("#61646c"),
   lineYellow: C("#e8c35a"),
   lineWhite: C("#d6d6d6"),
-  sidewalk: [C("#b9b8b2"), C("#acaba5")],
+  sidewalk: [C("#c4c1b8"), C("#bdbab1")],
   plaza: [C("#cfc8ba"), C("#bdb6a7"), C("#a33b32")],
   bank: C("#9ea2a7"),
   riverBed: C("#1c3440"),
@@ -62,27 +65,27 @@ function topColor(t: Terrain, cx: number, cz: number, sx: number, sz: number, rn
       return rng.pick(PAL.grass).clone().multiplyScalar(j);
     }
     case Ground.Paving: {
-      const checker = ((cx >> 1) + (cz >> 1)) % 2 === 0;
-      if ((cx + cz * 3) % 11 === 0) return PAL.brick.clone().multiplyScalar(j);
-      return (checker ? PAL.paving[0] : PAL.paving[1])!.clone().multiplyScalar(j);
+      return PAL.paving[0]!.clone().multiplyScalar(j);
     }
     case Ground.Road:
     case Ground.Bridge: {
       const base = kind === Ground.Bridge ? PAL.bridge : PAL.road;
+      const inZ = t.roadsZ.some((rz) => Math.abs(z - rz) <= 2);
+      const inX = t.roadsX.some((rx) => Math.abs(x - rx) <= 2);
       for (const rx of t.roadsX) {
+        if (inZ) break;
         const d = x - rx;
         if (d === 0 && sx === 0 && Math.floor(z) % 3 !== 0) return PAL.lineYellow.clone();
         if (d === -2 && sx === 0) return PAL.roadEdge.clone();
         if (d === 2 && sx === 1) return PAL.roadEdge.clone();
       }
       for (const rz of t.roadsZ) {
+        if (inX) break;
         const d = z - rz;
         if (d === 0 && sz === 0 && Math.floor(x) % 3 !== 0) return PAL.lineYellow.clone();
         if (d === -2 && sz === 0) return PAL.roadEdge.clone();
         if (d === 2 && sz === 1) return PAL.roadEdge.clone();
       }
-      // zebra crossings near the plaza
-      if (Math.abs(x) <= 1 && Math.abs(z) > 6 && Math.abs(z) < 9 && sx === 0) return PAL.lineWhite.clone();
       return base.clone().multiplyScalar(1 + (rng.next() - 0.5) * 0.05);
     }
     case Ground.Plaza: {
@@ -120,16 +123,60 @@ function isPlateauEdge(t: Terrain, cx: number, cz: number): boolean {
   return false;
 }
 
-function sideColor(kind: Ground, y: number, top: THREE.Color): THREE.Color {
+function sideColor(kind: Ground, y: number, top: THREE.Color, cx = 0, cz = 0): THREE.Color {
+  if (kind === Ground.Sidewalk && y < 0.16) return ((cx + cz) % 2 === 0 ? CURB_A : CURB_B).clone().multiplyScalar(0.85);
   if (kind === Ground.Plateau) return (Math.floor(y / 0.4) % 2 === 0 ? PAL.cliff[0] : PAL.cliff[1])!.clone();
   if (kind === Ground.Grass) return y > -0.01 && y < 0.2 ? shade(top, 0.7) : C("#7d6a55");
   return shade(top, 0.72);
 }
 
 const TEX = 8; // texels per terrain cell
+const CURB_A = C("#e9e5da");
+const CURB_B = C("#2b2b2e");
+
+/** Zebra crossings just outside every intersection. */
+function isCrosswalk(t: Terrain, wx: number, wz: number): boolean {
+  for (const rx of t.roadsX) {
+    for (const rz of t.roadsZ) {
+      const cx = rx + 0.5;
+      const cz = rz + 0.5;
+      const dx = Math.abs(wx - cx);
+      const dz = Math.abs(wz - cz);
+      // crossing the vertical road (stripes run along z)
+      if (dx < 2.35 && dz > 2.9 && dz < 4.3) return (wx - cx + 10) % 0.5 < 0.25;
+      if (dz < 2.35 && dx > 2.9 && dx < 4.3) return (wz - cz + 10) % 0.5 < 0.25;
+    }
+  }
+  return false;
+}
+
+function isRoadKind(k: number | undefined): boolean {
+  return k === Ground.Road || k === Ground.Bridge;
+}
+
+/** The outer texel row of a sidewalk cell that borders the road is the curb stone. */
+function curbEdge(t: Terrain, cx: number, cz: number, u: number, v: number): boolean {
+  const at = (x: number, z: number) => (x < 0 || z < 0 || x >= t.size || z >= t.size ? undefined : t.kind[z * t.size + x]);
+  if (u <= 1 && isRoadKind(at(cx - 1, cz))) return true;
+  if (u >= TEX - 2 && isRoadKind(at(cx + 1, cz))) return true;
+  if (v <= 1 && isRoadKind(at(cx, cz - 1))) return true;
+  if (v >= TEX - 2 && isRoadKind(at(cx, cz + 1))) return true;
+  return false;
+}
+
+function buildingAO(buildings: readonly Building[], x: number, z: number): number {
+  let k = 1;
+  for (const b of buildings) {
+    const dx = Math.max(0, Math.abs(x - b.rect.x) - b.rect.w / 2);
+    const dz = Math.max(0, Math.abs(z - b.rect.z) - b.rect.d / 2);
+    const d = Math.hypot(dx, dz);
+    if (d < 0.9) k = Math.min(k, 0.62 + 0.38 * (d / 0.9));
+  }
+  return k;
+}
 
 /** Paints the terrain tops into a pixel texture: tiles, asphalt grain, lawn speckle. */
-function paintGround(t: Terrain, rng: Random): THREE.CanvasTexture {
+function paintGround(t: Terrain, rng: Random, buildings: readonly Building[]): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = t.size * TEX;
   canvas.height = t.size * TEX;
@@ -160,8 +207,8 @@ function paintGround(t: Terrain, rng: Random): THREE.CanvasTexture {
             case Ground.Plaza:
             case Ground.Plateau:
             case Ground.Stairs:
-              // grout lines between tiles
-              if (u === 0 || v === 0 || (kind === Ground.Paving && (u === TEX / 2 || v === TEX / 2))) k *= 0.82;
+              // fine grout lines between small tiles
+              if (u === 0 || v === 0 || (kind === Ground.Paving && (u === TEX / 2 || v === TEX / 2))) k *= 0.93;
               if (kind === Ground.Stairs && v >= TEX - 2) k *= 0.75;
               break;
             case Ground.Road:
@@ -176,7 +223,14 @@ function paintGround(t: Terrain, rng: Random): THREE.CanvasTexture {
             default:
               break;
           }
-          put(cx * TEX + u, cz * TEX + v, base, k);
+          const wx = cx - t.half + (u + 0.5) / TEX;
+          const wz = cz - t.half + (v + 0.5) / TEX;
+          let col = base;
+          if (kind === Ground.Road && isCrosswalk(t, wx, wz)) col = PAL.lineWhite;
+          if (kind === Ground.Sidewalk && curbEdge(t, cx, cz, u, v)) col = (cx + cz) % 2 === 0 ? CURB_A : CURB_B;
+          // contact shading around building footprints (fake AO)
+          const ao = buildingAO(buildings, wx, wz);
+          put(cx * TEX + u, cz * TEX + v, col, k * ao);
         }
       }
     }
@@ -251,7 +305,7 @@ function buildTerrain(t: Terrain, rng: Random): { ground: THREE.BufferGeometry; 
         const step = 0.4;
         for (let y = nh; y < h - 1e-4; y += step) {
           const y1 = Math.min(h, y + step);
-          vb.wall(ax, az, bx, bz, y, y1, nx, nz, sideColor(kind, y, top));
+          vb.wall(ax, az, bx, bz, y, y1, nx, nz, sideColor(kind, y, top, cx, cz));
         }
       }
       if (kind === Ground.Water) {
@@ -422,8 +476,198 @@ function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry;
       g.box(r.x, y + 0.4, r.z + r.d / 2 - 0.18, 1.2, 1.6, 0.05, "#ffcf70", 0, 0);
       break;
     }
+    case "university": {
+      const w = r.w;
+      const d = r.d;
+      const fz = r.z + d / 2;
+      s.box(r.x, y - 0.05, r.z, w + 0.8, 0.3, d + 0.8, "#cfc6b4", 0, 0.02); // plinth
+      s.box(r.x, y + 0.25, r.z, w, H - 0.25, d, b.color, 0, 0.015);
+      const floorH = 1.6;
+      const floors = Math.floor((H - 0.4) / floorH);
+      for (let f = 1; f <= floors; f++) s.box(r.x, y + 0.25 + f * floorH - 0.1, r.z, w + 0.1, 0.14, d + 0.1, "#bcae94", 0, 0);
+      const entW = 4.4;
+      // window grid (front and both sides) with dark frames and sills
+      for (let f = 0; f < floors; f++) {
+        const wy = y + 0.25 + f * floorH + 0.35;
+        const cols = Math.floor(w / 1.15);
+        for (let c = 0; c < cols; c++) {
+          const x = r.x - w / 2 + (c + 0.5) * (w / cols);
+          if (Math.abs(x - r.x) < entW / 2 + 0.2) continue;
+          s.box(x, wy - 0.06, fz + 0.03, 0.72, 0.92, 0.06, "#5b5145", 0, 0);
+          const lit = rng.chance(0.3);
+          (lit ? g : s).box(x, wy, fz + 0.065, 0.58, 0.8, 0.04, lit ? "#ffe2a0" : "#5e8fae", 0, lit ? 0 : 0.08);
+          s.box(x, wy - 0.12, fz + 0.12, 0.8, 0.08, 0.2, "#efe7d6", 0, 0);
+        }
+        const colsZ = Math.floor(d / 1.15);
+        for (let c = 0; c < colsZ; c++) {
+          const z = r.z - d / 2 + (c + 0.5) * (d / colsZ);
+          for (const side of [-1, 1]) {
+            s.box(r.x + side * (w / 2 + 0.03), wy - 0.06, z, 0.06, 0.92, 0.72, "#5b5145", 0, 0);
+            const lit = rng.chance(0.25);
+            (lit ? g : s).box(r.x + side * (w / 2 + 0.065), wy, z, 0.04, 0.8, 0.58, lit ? "#ffe2a0" : "#5e8fae", 0, lit ? 0 : 0.08);
+          }
+        }
+      }
+      // projecting entrance hall with columns, steps and a pediment + clock
+      const ez = fz + 0.5;
+      s.box(r.x, y + 0.25, r.z + 0.5, entW, H + 0.9, d, "#f2ebdd", 0, 0.01);
+      for (let k = 0; k < 4; k++) s.box(r.x - entW / 2 + 0.45 + (k * (entW - 0.9)) / 3, y + 0.25, ez + 0.25, 0.36, H - 0.2, 0.36, "#fbf7ee", 0, 0);
+      s.box(r.x, y + 0.25 + H - 0.4, ez + 0.2, entW + 0.2, 0.3, 0.6, "#e7dcc6", 0, 0);
+      g.box(r.x, y + 0.25, ez + 0.02, 1.8, 1.4, 0.05, "#bfe9ff", 0, 0); // glass doors
+      s.box(r.x, y + 0.25, ez + 0.05, 0.08, 1.4, 0.06, "#4b5563", 0, 0);
+      for (let k = 0; k < 3; k++) s.box(r.x, y - 0.05 - k * 0.0, ez + 0.6 + k * 0.35, entW - 0.4 - k * 0.0, 0.3 - k * 0.1, 0.35, "#ddd4c2", 0, 0);
+      for (let k = 0; k < 4; k++) s.box(r.x, y + H + 1.15 + k * 0.22, r.z + 0.5 + d / 2 - 0.3, entW + 0.3 - k * 1.1, 0.22, 0.7, b.roof, 0, 0.02);
+      s.box(r.x, y + H + 1.35, ez + 0.06, 0.7, 0.7, 0.06, "#fbf7ee", 0, 0);
+      s.box(r.x, y + H + 1.68, ez + 0.1, 0.06, 0.28, 0.04, "#1f2937", 0, 0);
+      s.box(r.x + 0.1, y + H + 1.68, ez + 0.1, 0.2, 0.06, 0.04, "#1f2937", 0, 0);
+      // stepped terracotta hip roof
+      const roofLayers = 4;
+      for (let k = 0; k < roofLayers; k++) {
+        s.box(r.x, y + H + k * 0.3, r.z, w + 0.5 - k * 1.3, 0.3, d + 0.5 - k * 1.5, k % 2 ? shade(neon, 0.9) : neon, 0, 0.03);
+      }
+      s.box(r.x, y + H + roofLayers * 0.3, r.z, w - roofLayers * 1.3, 0.12, 0.3, shade(neon, 0.7), 0, 0);
+      // flagpole
+      const fx = r.x + w / 2 - 0.8;
+      s.box(fx, y, fz + 1.6, 0.08, 4.2, 0.08, "#d1d5db", 0, 0);
+      s.box(fx + 0.4, y + 3.6, fz + 1.6, 0.7, 0.45, 0.03, "#2563eb", 0, 0);
+      s.box(fx + 0.4, y + 3.75, fz + 1.6, 0.7, 0.1, 0.035, "#facc15", 0, 0);
+      break;
+    }
+    case "kopitiam": {
+      const w = r.w;
+      const d = r.d;
+      const fz = r.z + d / 2;
+      const groundH = 1.8;
+      const tile = C(b.roof);
+      // recessed shop interior behind a five-foot way
+      s.box(r.x, y, r.z - 0.6, w, groundH, d - 1.2, b.color, 0, 0.02);
+      s.box(r.x, y, r.z - 0.6 + (d - 1.2) / 2 + 0.01, w, 0.45, 0.04, tile, 0, 0); // green tile dado
+      g.box(r.x, y + 0.6, r.z - 0.6 + (d - 1.2) / 2 + 0.02, w * 0.8, 0.9, 0.03, "#ffe7b0", 0, 0); // warm interior
+      g.box(r.x, y + groundH - 0.12, fz - 0.9, w * 0.7, 0.05, 0.08, "#f8fafc", 0, 0); // fluorescent tube
+      s.box(r.x - w * 0.25, y, fz - 1.6, 1.8, 0.95, 0.6, "#dbe4ea", 0, 0); // drinks counter
+      s.box(r.x - w * 0.25, y + 0.95, fz - 1.6, 1.8, 0.06, 0.62, "#9aa5ad", 0, 0);
+      // columns of the five-foot way
+      const cols = 5;
+      for (let k = 0; k < cols; k++) {
+        const x = r.x - w / 2 + 0.15 + (k * (w - 0.3)) / (cols - 1);
+        s.box(x, y, fz - 0.15, 0.28, groundH, 0.28, "#efe6d2", 0, 0);
+        s.box(x, y, fz - 0.15, 0.32, 0.35, 0.32, tile, 0, 0);
+      }
+      // upper floor with green louvred shutters
+      s.box(r.x, y + groundH, r.z, w, H - groundH, d, b.color, 0, 0.02);
+      for (let k = 0; k < 3; k++) {
+        const x = r.x - w / 2 + (k + 0.5) * (w / 3);
+        s.box(x, y + groundH + 0.45, fz + 0.03, 1.5, 1.0, 0.05, "#e8dcc0", 0, 0);
+        for (const sd of [-1, 1]) {
+          s.box(x + sd * 0.36, y + groundH + 0.5, fz + 0.06, 0.66, 0.9, 0.05, tile, 0, 0.04);
+          for (let l = 0; l < 5; l++) s.box(x + sd * 0.36, y + groundH + 0.6 + l * 0.16, fz + 0.09, 0.6, 0.04, 0.03, shade(tile, 0.75), 0, 0);
+        }
+      }
+      // parapet + rooftop water tank and AC units
+      s.box(r.x, y + H, r.z, w + 0.15, 0.35, d + 0.15, "#e6d8b8", 0, 0);
+      s.box(r.x, y + H + 0.35, r.z, w - 0.4, 0.06, d - 0.4, "#9ca3af", 0, 0);
+      s.box(r.x + w / 2 - 1.2, y + H + 0.35, r.z - 0.6, 1.0, 0.9, 1.0, "#d4d8dd", 0, 0.03);
+      s.box(r.x + w / 2 - 1.2, y + H + 1.25, r.z - 0.6, 0.8, 0.12, 0.8, "#b6bcc4", 0, 0);
+      s.box(r.x - w / 2 + 1.2, y + H + 0.35, r.z - 0.8, 0.9, 0.5, 0.6, "#e5e7eb", 0, 0);
+      // striped awning, two sloped steps
+      const stripes = 10;
+      for (let k = 0; k < stripes; k++) {
+        const x = r.x - w / 2 + (k + 0.5) * (w / stripes);
+        const c = k % 2 === 0 ? "#1f7a5c" : "#f8fafc";
+        s.box(x, y + groundH + 0.05, fz + 0.4, w / stripes, 0.1, 0.8, c, 0, 0);
+        s.box(x, y + groundH - 0.12, fz + 1.0, w / stripes, 0.1, 0.5, c, 0, 0);
+        s.box(x, y + groundH - 0.32, fz + 1.22, w / stripes, 0.22, 0.04, c, 0, 0);
+      }
+      // hanging red lanterns
+      for (const sx of [-1, 1]) {
+        g.box(r.x + sx * (w / 2 - 1.2), y + groundH - 0.75, fz + 0.2, 0.3, 0.36, 0.3, "#ff3b30", 0, 0);
+        s.box(r.x + sx * (w / 2 - 1.2), y + groundH - 0.4, fz + 0.2, 0.04, 0.4, 0.04, "#1f2937", 0, 0);
+      }
+      // marble tables + plastic stools out front
+      for (let k = 0; k < 3; k++) {
+        const tx = r.x - w / 2 + 1.4 + k * ((w - 2.8) / 2);
+        const tz = fz + 1.3 + (k % 2) * 0.3;
+        s.box(tx, y, tz, 0.1, 0.62, 0.1, "#374151", 0, 0);
+        s.box(tx, y + 0.62, tz, 0.72, 0.06, 0.72, "#f3f4f6", 0, 0);
+        s.box(tx, y, tz, 0.4, 0.05, 0.4, "#374151", 0, 0);
+        const stoolCol = k % 2 ? "#2563eb" : "#dc2626";
+        for (const [ox, oz] of [[-0.6, 0], [0.6, 0], [0, 0.6]] as const) {
+          s.box(tx + ox, y, tz + oz, 0.3, 0.36, 0.3, stoolCol, 0, 0.05);
+          s.box(tx + ox, y + 0.36, tz + oz, 0.34, 0.05, 0.34, shade(C(stoolCol), 1.15), 0, 0);
+        }
+      }
+      // crates of drinks by the door
+      s.box(r.x + w / 2 - 0.6, y, fz + 0.6, 0.6, 0.35, 0.45, "#f59e0b", 0, 0.05);
+      s.box(r.x + w / 2 - 0.6, y + 0.35, fz + 0.6, 0.6, 0.35, 0.45, "#16a34a", 0, 0.05);
+      break;
+    }
   }
   return { solid: s.build(), glow: g.build() };
+}
+
+/** A canvas text sign on a plane, facing +z. */
+function makeSign(text: string, w: number, h: number, bg: string, fg: string, border?: string): THREE.Mesh {
+  const ppu = 64;
+  const c = document.createElement("canvas");
+  c.width = Math.max(16, Math.round(w * ppu));
+  c.height = Math.max(16, Math.round(h * ppu));
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("2D canvas unavailable");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  if (border) {
+    ctx.strokeStyle = border;
+    ctx.lineWidth = Math.max(3, c.height * 0.08);
+    ctx.strokeRect(0, 0, c.width, c.height);
+  }
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  let size = c.height * 0.62;
+  ctx.font = `bold ${size}px ${FONT_STACK}`;
+  while (ctx.measureText(text).width > c.width * 0.9 && size > 8) {
+    size -= 2;
+    ctx.font = `bold ${size}px ${FONT_STACK}`;
+  }
+  ctx.fillText(text, c.width / 2, c.height / 2 + size * 0.04);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 1, toneMapped: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.userData.dispose = () => {
+    tex.dispose();
+    mat.dispose();
+    m.geometry.dispose();
+  };
+  return m;
+}
+
+function buildingSign(b: Building): THREE.Mesh {
+  const r = b.rect;
+  const fz = r.z + r.d / 2;
+  switch (b.style) {
+    case "university": {
+      const m = makeSign(b.sign, 2.6, 0.55, "#7a2424", "#ffe9b0", "#d9b26a");
+      m.position.set(r.x, b.base + b.height + 0.55, fz + 0.5 + 0.52);
+      return m;
+    }
+    case "kopitiam": {
+      const m = makeSign(`${b.sign} 茶室`, r.w * 0.8, 0.55, "#b91c1c", "#ffe066", "#7f1d1d");
+      m.position.set(r.x, b.base + 2.15, fz + 0.12);
+      return m;
+    }
+    case "stall": {
+      const m = makeSign(b.sign, Math.min(r.w * 0.8, 3), 0.45, "#fff3c4", "#7c2d12");
+      m.position.set(r.x, b.base + b.height - 0.3, fz - 0.5);
+      return m;
+    }
+    default: {
+      const m = makeSign(b.sign, Math.min(r.w * 0.7, 3.2), 0.6, "#0c0e1c", "#ffffff", b.roof);
+      m.position.set(r.x, b.base + Math.min(b.height, 6) - 0.3, fz + 0.12);
+      return m;
+    }
+  }
 }
 
 // ------------------------------------------------------------ props
@@ -476,6 +720,110 @@ function car(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number, z: numb
   }
 }
 
+/** A big voxel rain tree: flared trunk, two limbs, layered canopy lit from above. */
+function bigTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random, size = 1): void {
+  const s = size;
+  vb.box(x, y, z, 0.62 * s, 0.25 * s, 0.62 * s, "#5a3f2b", 0, 0.05);
+  vb.box(x, y, z, 0.42 * s, 1.7 * s, 0.42 * s, "#6b4a32", 0, 0.05);
+  vb.box(x + 0.35 * s, y + 1.3 * s, z, 0.7 * s, 0.25 * s, 0.25 * s, "#6b4a32", 0, 0.05);
+  vb.box(x - 0.3 * s, y + 1.5 * s, z + 0.2 * s, 0.6 * s, 0.22 * s, 0.22 * s, "#5e4230", 0.6, 0.05);
+  const layers: [number, number, string[]][] = [
+    [1.65, 1.9, ["#2c5f31", "#336b36"]],
+    [2.15, 1.6, ["#3b7a3a", "#437f3c", "#3a7436"]],
+    [2.6, 1.15, ["#559546", "#5d9e4b"]],
+    [2.95, 0.6, ["#74b55a", "#7fbf60"]],
+  ];
+  for (const [ly, rad, cols] of layers) {
+    const n = Math.round(4 + rad * 4);
+    for (let k = 0; k < n; k++) {
+      const a = rng.range(0, Math.PI * 2);
+      const rr = rng.range(0, rad) * s;
+      const b = rng.range(0.55, 1.0) * s;
+      vb.box(x + Math.cos(a) * rr, y + ly * s + rng.range(-0.1, 0.15) * s, z + Math.sin(a) * rr, b, b * 0.72, b, rng.pick(cols), rng.range(0, 1.5), 0.06);
+    }
+  }
+}
+
+function trafficLight(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number, z: number, dirX: number, dirZ: number, green: boolean): void {
+  vb.box(x, y, z, 0.3, 0.2, 0.3, "#3a3f47", 0, 0);
+  vb.box(x, y, z, 0.14, 3.1, 0.14, "#2f3640", 0, 0);
+  const len = 1.9;
+  vb.box(x + dirX * len / 2, y + 3.0, z + dirZ * len / 2, Math.abs(dirX) ? len : 0.1, 0.1, Math.abs(dirZ) ? len : 0.1, "#2f3640", 0, 0);
+  const hx = x + dirX * (len - 0.1);
+  const hz = z + dirZ * (len - 0.1);
+  vb.box(hx, y + 2.1, hz, 0.32, 0.9, 0.32, "#1c1f24", 0, 0);
+  vb.box(hx, y + 2.98, hz, 0.36, 0.06, 0.36, "#1c1f24", 0, 0);
+  const lamps: [number, string, boolean][] = [
+    [2.78, "#ff3b30", !green],
+    [2.52, "#ffb020", false],
+    [2.26, "#34d36b", green],
+  ];
+  for (const [ly, col, on] of lamps) {
+    for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+      const target = on ? glow : vb;
+      target.box(hx + fx * 0.17, y + ly - 0.08, hz + fz * 0.17, fx ? 0.03 : 0.17, 0.17, fz ? 0.03 : 0.17, on ? col : shade(C(col), 0.25), 0, 0);
+    }
+  }
+  // pedestrian signal + push button on the pole
+  vb.box(x, y + 1.8, z, 0.26, 0.4, 0.26, "#1c1f24", 0, 0);
+  glow.box(x + 0.14, y + 1.9, z, 0.02, 0.14, 0.14, green ? "#ff5a4f" : "#5af08a", 0, 0);
+  glow.box(x, y + 1.9, z + 0.14, 0.14, 0.14, 0.02, green ? "#ff5a4f" : "#5af08a", 0, 0);
+  vb.box(x, y + 1.05, z, 0.2, 0.26, 0.2, "#facc15", 0, 0);
+}
+
+/** The hand-made props of the visual test area. */
+function protoProps(t: Terrain, props: VoxelBuilder, glow: VoxelBuilder, group: THREE.Group, disposables: { dispose: () => void }[], rng: Random): void {
+  const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
+  const rx = (t.roadsX[0] ?? 0) + 0.5;
+  const rz = (t.roadsZ[0] ?? 0) + 0.5;
+  // two rain trees on the lawn
+  bigTree(props, -10, H(-10, 10), 10, rng, 1.15);
+  bigTree(props, -15.5, H(-15.5, 13), 13, rng, 0.95);
+  // hedge along the lawn edge, with a gap for the path
+  for (let x = -21; x <= -6; x += 1) if (x < -12 || x > -10) props.box(x + 0.5, H(x + 0.5, 6.4), 6.4, 1, 0.5, 0.6, "#3f7d33", 0, 0.08);
+  for (let z = 6; z <= 21; z += 1) if (z < 12 || z > 14) props.box(-5.6, H(-5.6, z + 0.5), z + 0.5, 0.6, 0.5, 1, "#3f7d33", 0, 0.08);
+  // park bench + bin
+  props.box(-12.5, H(-12.5, 8), 8, 1.6, 0.3, 0.5, "#8b5a2b", 0, 0.03);
+  props.box(-12.5, H(-12.5, 8) + 0.3, 7.78, 1.6, 0.35, 0.08, "#8b5a2b", 0, 0.03);
+  for (const sx of [-0.7, 0.7]) props.box(-12.5 + sx, H(-12.5, 8), 8, 0.08, 0.3, 0.45, "#374151", 0, 0);
+  props.box(-8, H(-8, 7.6), 7.6, 0.4, 0.6, 0.4, "#15803d", 0, 0);
+  // traffic lights on all four corners
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+    const x = rx + sx * 3.0;
+    const z = rz + sz * 3.0;
+    const alongX = sx * sz > 0;
+    trafficLight(props, glow, x, H(x, z), z, alongX ? -sx : 0, alongX ? 0 : -sz, alongX);
+  }
+  // street name sign + speed limit sign
+  const pole = (x: number, z: number, h: number) => props.box(x, H(x, z), z, 0.1, h, 0.1, "#9ca3af", 0, 0);
+  pole(rx + 3.6, rz + 4.6, 2.6);
+  const name = makeSign("Jalan Universiti", 2.0, 0.42, "#1e40af", "#ffffff", "#ffffff");
+  name.position.set(rx + 3.6, H(rx + 3.6, rz + 4.6) + 2.45, rz + 4.66);
+  pole(rx - 4.4, rz + 3.6, 2.2);
+  const speed = makeSign("50", 0.6, 0.6, "#ffffff", "#111111", "#dc2626");
+  speed.position.set(rx - 4.4, H(rx - 4.4, rz + 3.6) + 2.05, rz + 3.66);
+  pole(rx + 4.6, rz - 3.6, 2.2);
+  const kopi = makeSign("Kopi ☕ →", 1.2, 0.42, "#065f46", "#fef3c7", "#fef3c7");
+  kopi.position.set(rx + 4.6, H(rx + 4.6, rz - 3.6) + 2.05, rz - 3.54);
+  for (const m of [name, speed, kopi]) {
+    group.add(m);
+    disposables.push({ dispose: () => (m.userData.dispose as () => void)() });
+  }
+  // bollards and a fire hydrant
+  for (let k = 0; k < 4; k++) props.box(rx + 3.15, H(rx + 3.15, rz + 6 + k * 1.2), rz + 6 + k * 1.2, 0.18, 0.55, 0.18, k % 2 ? "#f8fafc" : "#facc15", 0, 0);
+  props.box(rx - 3.3, H(rx - 3.3, rz - 6.5), rz - 6.5, 0.3, 0.55, 0.3, "#dc2626", 0, 0);
+  props.box(rx - 3.3, H(rx - 3.3, rz - 6.5) + 0.55, rz - 6.5, 0.2, 0.12, 0.2, "#b91c1c", 0, 0);
+  // motorbike parked by the kopitiam
+  const mx = rx + 6.2;
+  const mz = rz - 5.6;
+  const my = H(mx, mz);
+  props.box(mx, my + 0.12, mz, 1.2, 0.3, 0.3, "#1d4ed8", 0, 0);
+  props.box(mx - 0.2, my + 0.42, mz, 0.5, 0.12, 0.28, "#111827", 0, 0);
+  props.box(mx + 0.5, my + 0.42, mz, 0.08, 0.5, 0.08, "#9ca3af", 0, 0);
+  props.box(mx + 0.5, my + 0.9, mz, 0.08, 0.08, 0.6, "#111827", 0, 0);
+  for (const wx of [-0.45, 0.5]) props.box(mx + wx, my, mz, 0.36, 0.36, 0.1, "#111827", 0, 0);
+}
+
 function canPlaceProp(t: Terrain, buildings: readonly Building[], x: number, z: number, kinds: Ground[]): boolean {
   if (Math.abs(x) > t.half - 1 || Math.abs(z) > t.half - 1) return false;
   const k = t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] as Ground;
@@ -497,7 +845,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const groundMesh = new THREE.Mesh(ground, lambert);
   groundMesh.receiveShadow = true;
   group.add(groundMesh);
-  const groundTex = paintGround(t, new Random(world.seed ^ 0x7e7));
+  const groundTex = paintGround(t, new Random(world.seed ^ 0x7e7), world.buildings);
   const topsGeo = buildTops(t);
   const topsMat = new THREE.MeshLambertMaterial({ map: groundTex });
   const tops = new THREE.Mesh(topsGeo, topsMat);
@@ -529,8 +877,10 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     solid.castShadow = castShadows;
     solid.receiveShadow = true;
     const glow = new THREE.Mesh(geo.glow, gm);
-    group.add(solid, glow);
-    buildings.push({ building: b, solid, glow });
+    const sign = buildingSign(b);
+    group.add(solid, glow, sign);
+    buildings.push({ building: b, solid, glow, extras: [sign] });
+    disposables.push({ dispose: () => (sign.userData.dispose as () => void)() });
     disposables.push(geo.solid, geo.glow, sm, gm);
   }
 
@@ -538,7 +888,9 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const props = new VoxelBuilder(() => rng.next());
   const glow = new VoxelBuilder(() => rng.next());
   const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
-  for (let i = 0; i < 260; i++) {
+  const proto = world.mode === "proto";
+  if (proto) protoProps(t, props, glow, group, disposables, rng);
+  for (let i = 0; i < (proto ? 0 : 260); i++) {
     const x = rng.range(-t.half + 1, t.half - 1);
     const z = rng.range(-t.half + 1, t.half - 1);
     if (!canPlaceProp(t, world.buildings, x, z, [Ground.Grass])) continue;
@@ -568,7 +920,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     }
   }
   // Parked / stuck-in-jam cars on the roads
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < (proto ? 0 : 26); i++) {
     const vertical = rng.chance(0.5);
     const road = vertical ? rng.pick(t.roadsX) : rng.pick(t.roadsZ);
     const along = rng.range(-t.half + 3, t.half - 3);
@@ -619,6 +971,14 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   propMesh.receiveShadow = true;
   group.add(propMesh);
 
+  const glowGeo = glow.build();
+  group.add(new THREE.Mesh(glowGeo, basic));
+  disposables.push(propGeo, glowGeo);
+  group.add(buildSkyline(t.half, rng, castShadows, lambert, basic, disposables));
+  if (proto) {
+    return { group, buildings, water: waterMesh, train: null, trainPath: null, dispose: () => disposables.forEach((d) => d.dispose()) };
+  }
+
   // LRT guideway along the first vertical road
   const lrtX = (t.roadsX[0] ?? -20) + 0.5;
   const lrtY = 6.2;
@@ -652,11 +1012,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   train.add(trainSolid, new THREE.Mesh(tg.build(), basic));
   group.add(train);
 
-  const glowGeo = glow.build();
-  group.add(new THREE.Mesh(glowGeo, basic));
-  disposables.push(propGeo, lrtGeo, glowGeo);
-
-  group.add(buildSkyline(t.half, rng, castShadows, lambert, basic, disposables));
+  disposables.push(lrtGeo);
 
   return {
     group,

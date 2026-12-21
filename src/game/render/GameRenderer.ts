@@ -2,42 +2,98 @@ import * as THREE from "three";
 import { WEAPON_BY_ID } from "../content/weapons";
 import { MAP_HALF } from "../simulation/mapgen";
 import { effectiveParams } from "../simulation/weapons";
-import type { World } from "../simulation/types";
+import type { Enemy, VisualEffect, World } from "../simulation/types";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
 import { buildCity, grassUniforms, type CityVisual } from "./city";
 import { heightAt } from "../simulation/terrain";
+import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
+import { Particles } from "./particles";
+import { PixelPipeline } from "./pixelPipeline";
 
 export type RenderMode = "pixel" | "3d";
 
-const CAM_OFFSET = new THREE.Vector3(0, 25, 18);
-const FOV = 36;
-const SHADOW_EXTENT = 30;
+/** Camera: orthographic three-quarter view. Yaw turns the city so two facades show. */
+export const CAMERA_YAW = (40 * Math.PI) / 180;
+const CAMERA_PITCH = (52 * Math.PI) / 180;
+const CAM_DIST = 60;
+const VIEW_H = 13; // world units visible vertically
+const NEAR = 1;
+const FAR = 160;
+const SHADOW_EXTENT = 24;
 const FLAT = -Math.PI / 2;
+const CAM_DIR = new THREE.Vector3(
+  Math.sin(CAMERA_YAW) * Math.cos(CAMERA_PITCH),
+  Math.sin(CAMERA_PITCH),
+  Math.cos(CAMERA_YAW) * Math.cos(CAMERA_PITCH),
+);
+/** Sun from the upper left of the screen: lit roofs, mid fronts, darker sides. */
+const SUN_OFFSET = new THREE.Vector3(-16, 30, 9);
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const angleLerp = (a: number, b: number, t: number) => {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+};
+
+interface Track {
+  facing: number;
+  phase: number;
+  lastX: number;
+  lastZ: number;
+  y: number;
+  flashT: number;
+  model: Model;
+  scale: number;
+  seen: number;
+}
+
+/** Ray (origin o, direction d) vs axis-aligned box: does it hit at t > 0? */
+function rayHitsBox(o: THREE.Vector3, d: THREE.Vector3, min: THREE.Vector3, max: THREE.Vector3): boolean {
+  let t0 = 0;
+  let t1 = Infinity;
+  for (const k of ["x", "y", "z"] as const) {
+    const inv = 1 / d[k];
+    let a = (min[k] - o[k]) * inv;
+    let b = (max[k] - o[k]) * inv;
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, b);
+    if (t1 < t0) return false;
+  }
+  return true;
+}
+
+function modelColors(m: Model): string[] {
+  return m.parts.filter((p) => p.s[0] * p.s[1] * p.s[2] > 0.004).map((p) => p.c);
+}
 
 /**
  * Three.js presentation adapter. Reads the simulation's world state and never
- * writes to it. Pixel 2.5D renders to a low-resolution canvas that the browser
- * upscales with nearest-neighbour filtering; Full 3D renders at native resolution
- * with anti-aliasing and real shadows.
+ * writes to it. Pixel 2.5D renders the 3D scene into a low-resolution target
+ * and upscales it with nearest-neighbour filtering; Full 3D renders at native
+ * resolution with anti-aliasing and soft shadows.
  */
 export class GameRenderer {
   mode: RenderMode;
   pixelScale: number;
   renderer!: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera: THREE.PerspectiveCamera;
+  readonly camera: THREE.OrthographicCamera;
   private container: HTMLElement;
   private width = 1;
   private height = 1;
   private sun: THREE.DirectionalLight;
+  private pipeline = new PixelPipeline();
 
   private staticGroup = new THREE.Group();
   private dynamicGroup = new THREE.Group();
-  private player: THREE.Group;
-  private playerBody: THREE.Mesh;
+  private chars: CharacterBatch;
+  private glow: GlowBatch;
+  private debris: GlowBatch;
+  private particles: Particles;
   private sprites: SpritePool;
   private overlaySprites: SpritePool;
   private flatPool: MeshPool;
@@ -58,22 +114,29 @@ export class GameRenderer {
   private tmpMatrix = new THREE.Matrix4();
   private tmpColor = new THREE.Color();
   private camTarget = new THREE.Vector3();
+  private tracks = new Map<number, Track>();
+  private player: Track = { facing: 0, phase: 0, lastX: 0, lastZ: 0, y: 0, flashT: 0, model: PLAYER_MODEL, scale: 1.05, seen: 0 };
+  private stepDist = 0;
+  private seenFx = new WeakSet<VisualEffect>();
+  private lastWall = 0;
+  private frameNo = 0;
+  private wasDashing = false;
 
-  constructor(container: HTMLElement, mode: RenderMode, pixelScale = 3) {
+  constructor(container: HTMLElement, mode: RenderMode, pixelScale = 2) {
     this.container = container;
     this.mode = mode;
     this.pixelScale = pixelScale;
-    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 260);
-    // Golden-hour KL: warm low sun, violet sky bounce, haze.
-    this.scene.background = new THREE.Color("#2b2d52");
-    this.scene.fog = new THREE.Fog("#5a4a6e", 38, 95);
+    this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
+    // Bright tropical afternoon, warm sun, cool sky bounce.
+    this.scene.background = new THREE.Color("#8fb8d8");
+    this.scene.fog = new THREE.Fog("#a9c4dc", 70, 140);
 
-    const hemi = new THREE.HemisphereLight("#b4c4ff", "#5a5060", 1.6);
+    const hemi = new THREE.HemisphereLight("#d6e6ff", "#7a6a58", 1.35);
     this.scene.add(hemi);
-    this.sun = new THREE.DirectionalLight("#ffd3a1", 2.6);
+    this.sun = new THREE.DirectionalLight("#fff0d2", 3.1);
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.025;
     const sc = this.sun.shadow.camera;
     sc.left = -SHADOW_EXTENT;
     sc.right = SHADOW_EXTENT;
@@ -87,31 +150,15 @@ export class GameRenderer {
     this.scene.add(this.staticGroup);
     this.scene.add(this.dynamicGroup);
 
-    // Player: chunky voxel figure
-    this.player = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.7, 0.42), new THREE.MeshLambertMaterial({ color: "#2f7de1" }));
-    body.position.y = 0.55;
-    body.castShadow = true;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.42), new THREE.MeshLambertMaterial({ color: "#f2c49b" }));
-    head.position.y = 1.12;
-    head.castShadow = true;
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.46), new THREE.MeshLambertMaterial({ color: "#1d1d1d" }));
-    hair.position.y = 1.36;
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.34), new THREE.MeshLambertMaterial({ color: "#26324a" }));
-    legs.position.y = 0.11;
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshLambertMaterial({ color: "#e0a77f" }));
-    nose.position.set(0.25, 1.1, 0);
-    this.player.add(body, head, hair, legs, nose);
-    this.player.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = true;
-    });
+    this.chars = new CharacterBatch(this.dynamicGroup);
+    this.glow = new GlowBatch(this.dynamicGroup, 5000, false);
+    this.debris = new GlowBatch(this.dynamicGroup, 3000, true);
+    this.particles = new Particles((x, z) => this.groundY(x, z));
+
     this.glowBox = new THREE.Mesh(this.boxGeom, new THREE.MeshBasicMaterial({ color: "#ffd54a", transparent: true, opacity: 0.3, depthWrite: false }));
     this.glowBox.visible = false;
     this.glowBox.renderOrder = 6;
     this.dynamicGroup.add(this.glowBox);
-    this.playerBody = body;
-    this.player.scale.setScalar(1.25);
-    this.dynamicGroup.add(this.player);
 
     this.flatPool = new MeshPool(this.dynamicGroup, this.circleGeom, 2);
     this.ringPool = new MeshPool(this.dynamicGroup, this.ringGeom, 3);
@@ -119,9 +166,21 @@ export class GameRenderer {
     this.sprites = new SpritePool(this.dynamicGroup, 10);
     this.overlaySprites = new SpritePool(this.dynamicGroup, 20);
 
+    // Soft contact shadows: a radial gradient blob under every character.
+    const blob = document.createElement("canvas");
+    blob.width = blob.height = 32;
+    const bctx = blob.getContext("2d");
+    if (!bctx) throw new Error("2D canvas unavailable");
+    const grad = bctx.createRadialGradient(16, 16, 2, 16, 16, 16);
+    grad.addColorStop(0, "rgba(0,0,0,0.55)");
+    grad.addColorStop(0.6, "rgba(0,0,0,0.3)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, 32, 32);
+    const blobTex = new THREE.CanvasTexture(blob);
     this.shadows = new THREE.InstancedMesh(
-      new THREE.CircleGeometry(1, 12),
-      new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.28, depthWrite: false }),
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }),
       1200,
     );
     this.shadows.renderOrder = 1;
@@ -129,14 +188,19 @@ export class GameRenderer {
     this.dynamicGroup.add(this.shadows);
 
     this.gems = new THREE.InstancedMesh(
-      new THREE.OctahedronGeometry(0.22, 0),
-      new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+      new THREE.OctahedronGeometry(0.2, 0),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
       400,
     );
     this.gems.frustumCulled = false;
     this.dynamicGroup.add(this.gems);
 
     this.createRenderer();
+  }
+
+  private world: World | null = null;
+  private groundY(x: number, z: number): number {
+    return this.world ? Math.max(0, heightAt(this.world.terrain, x, z)) : 0;
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -146,8 +210,7 @@ export class GameRenderer {
     this.renderer = new THREE.WebGLRenderer({ antialias: aa, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-    // Both modes get real sun shadows; pixel mode keeps them hard-edged.
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = this.mode === "3d" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.sun.castShadow = true;
@@ -182,11 +245,16 @@ export class GameRenderer {
   }
 
   private applySize(): void {
-    this.camera.aspect = this.width / this.height;
+    const aspect = this.width / this.height;
+    this.camera.left = (-VIEW_H * aspect) / 2;
+    this.camera.right = (VIEW_H * aspect) / 2;
+    this.camera.top = VIEW_H / 2;
+    this.camera.bottom = -VIEW_H / 2;
     this.camera.updateProjectionMatrix();
     if (this.mode === "pixel") {
       this.renderer.setPixelRatio(1);
-      this.renderer.setSize(Math.ceil(this.width / this.pixelScale), Math.ceil(this.height / this.pixelScale), false);
+      this.renderer.setSize(this.width, this.height, false);
+      this.pipeline.setSize(this.width, this.height, this.pixelScale, FAR - NEAR);
     } else {
       this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       this.renderer.setSize(this.width, this.height, false);
@@ -196,7 +264,11 @@ export class GameRenderer {
   dispose(): void {
     this.renderer.domElement.remove();
     this.renderer.dispose();
+    this.pipeline.dispose();
     this.city?.dispose();
+    this.chars.dispose();
+    this.glow.dispose();
+    this.debris.dispose();
     this.flatPool.dispose();
     this.ringPool.dispose();
     this.boxPool.dispose();
@@ -215,46 +287,39 @@ export class GameRenderer {
     }
     this.staticGroup.clear();
     this.eventMarkers.clear();
+    this.tracks.clear();
+    this.particles.clear();
     this.city = buildCity(world, true);
     this.staticGroup.add(this.city.group);
+    this.camTarget.set(world.player.x, 0, world.player.z);
 
-    // Building signs (text placeholders, readable from the camera)
-    for (const b of world.buildings) {
-      const tm = textMaterial(b.sign, { color: "#ffffff", bg: "rgba(12,14,28,0.85)", border: b.roof, size: 56 });
-      const sign = new THREE.Sprite(tm.material);
-      const h = 0.9;
-      sign.scale.set(h * tm.aspect, h, 1);
-      sign.position.set(b.rect.x, b.base + Math.min(b.height, 5) + 1.0, b.rect.z + b.rect.d / 2);
-      sign.renderOrder = 15;
-      this.staticGroup.add(sign);
-    }
     for (const p of world.terrain.plateaus) {
       const tm = textMaterial(p.label, { color: "#e0f2fe", bg: "rgba(12,14,28,0.75)", border: "#0ea5e9", size: 48 });
       const sign = new THREE.Sprite(tm.material);
-      sign.scale.set(0.7 * tm.aspect, 0.7, 1);
+      sign.scale.set(0.6 * tm.aspect, 0.6, 1);
       sign.position.set(p.rect.x, p.height + 2.9, p.rect.z);
       sign.renderOrder = 15;
       this.staticGroup.add(sign);
     }
 
-    // Map event markers
+    // Map event markers: a glowing pad and a light column, label secondary.
     for (const ev of world.mapEvents) {
       const g = new THREE.Group();
       g.position.set(ev.x, heightAt(world.terrain, ev.x, ev.z), ev.z);
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(ev.radius * 0.9, ev.radius, 5, 16, 1, true),
-        new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }),
+        new THREE.CylinderGeometry(ev.radius * 0.9, ev.radius, 4, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
       );
-      pillar.position.y = 2.5;
+      pillar.position.y = 2;
       pillar.renderOrder = 5;
-      const pad = new THREE.Mesh(this.circleGeom, new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.55, depthWrite: false }));
+      const pad = new THREE.Mesh(this.circleGeom, new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.5, depthWrite: false }));
       pad.rotation.x = FLAT;
       pad.scale.setScalar(ev.radius);
       pad.position.y = 0.04;
-      const tm = textMaterial(`！${ev.def.mapLabel}`, { color: "#1a1a1a", bg: ev.def.color, border: "#ffffff", size: 56 });
+      const tm = textMaterial(`！${ev.def.mapLabel}`, { color: "#1a1a1a", bg: ev.def.color, border: "#ffffff", size: 48 });
       const label = new THREE.Sprite(tm.material);
-      label.scale.set(0.95 * tm.aspect, 0.95, 1);
-      label.position.y = 2.6;
+      label.scale.set(0.62 * tm.aspect, 0.62, 1);
+      label.position.y = 2.4;
       label.renderOrder = 16;
       g.add(pillar, pad, label);
       this.staticGroup.add(g);
@@ -272,13 +337,30 @@ export class GameRenderer {
     return g;
   }
 
+  // ------------------------------------------------------------ poses
+
+  private walkPose(t: Track, moving: number, wall: number, id: number): Pose {
+    const pose = restPose();
+    const sw = Math.sin(t.phase);
+    pose.legL = -sw * 0.75 * moving;
+    pose.legR = sw * 0.75 * moving;
+    pose.armL = sw * 0.6 * moving;
+    pose.armR = -sw * 0.6 * moving;
+    pose.bob = Math.abs(Math.cos(t.phase)) * 0.06 * moving + Math.sin(wall * 2.2 + id) * 0.012 * (1 - moving);
+    pose.lean = 0.12 * moving;
+    pose.head = Math.sin(wall * 1.3 + id) * 0.05 * (1 - moving);
+    return pose;
+  }
+
   // ------------------------------------------------------------ per frame
 
   render(world: World, alpha: number): void {
+    this.world = world;
     if (this.builtFor !== world) {
       this.buildStatic(world);
       this.builtFor = world;
     }
+    this.frameNo++;
     const T = world.terrain;
     const gy = (x: number, z: number) => Math.max(0, heightAt(T, x, z));
     const p = world.player;
@@ -286,49 +368,59 @@ export class GameRenderer {
     const pz = lerp(p.pz, p.z, alpha);
     const time = world.time;
     const wall = performance.now() / 1000;
+    const dt = Math.min(0.05, Math.max(0, wall - (this.lastWall || wall)));
+    this.lastWall = wall;
+    const simDt = world.phase === "playing" ? dt : 0;
 
-    // Smooth the floor height so stairs read as steps but the camera stays calm.
     const floor = gy(px, pz);
     this.playerY += (floor - this.playerY) * 0.35;
 
-    // Camera follow with gentle smoothing, clamped to the arena.
-    const tx = Math.max(-MAP_HALF + 6, Math.min(MAP_HALF - 6, px));
-    const tz = Math.max(-MAP_HALF + 3, Math.min(MAP_HALF - 4, pz));
-    this.camTarget.x += (tx - this.camTarget.x) * 0.15;
-    this.camTarget.z += (tz - this.camTarget.z) * 0.15;
-    this.camTarget.y += (this.playerY * 0.6 - this.camTarget.y) * 0.1;
-    const shake = world.screenShake * 0.25;
+    // Camera follow with smoothing, clamped to the arena.
+    const tx = Math.max(-MAP_HALF + 8, Math.min(MAP_HALF - 8, px));
+    const tz = Math.max(-MAP_HALF + 6, Math.min(MAP_HALF - 6, pz));
+    this.camTarget.x += (tx - this.camTarget.x) * 0.12;
+    this.camTarget.z += (tz - this.camTarget.z) * 0.12;
+    this.camTarget.y += (this.playerY * 0.8 - this.camTarget.y) * 0.1;
+    const shake = world.screenShake * 0.2;
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = this.camTarget;
-    this.camera.position.set(ct.x + CAM_OFFSET.x + sx, ct.y + CAM_OFFSET.y, ct.z + CAM_OFFSET.z + sz);
-    this.camera.lookAt(ct.x + sx, ct.y, ct.z - 1 + sz);
+    this.camera.position.set(ct.x + CAM_DIR.x * CAM_DIST + sx, ct.y + CAM_DIR.y * CAM_DIST, ct.z + CAM_DIR.z * CAM_DIST + sz);
+    this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
+    if (this.mode === "pixel") {
+      // Snap the camera to whole low-res pixels so static voxels never shimmer.
+      this.camera.updateMatrixWorld();
+      const texel = VIEW_H / this.pipeline.size.y;
+      const e = this.camera.matrixWorld.elements;
+      const right = new THREE.Vector3(e[0], e[1], e[2]);
+      const up = new THREE.Vector3(e[4], e[5], e[6]);
+      const pos = this.camera.position;
+      const a = pos.dot(right);
+      const b = pos.dot(up);
+      pos.addScaledVector(right, Math.round(a / texel) * texel - a);
+      pos.addScaledVector(up, Math.round(b / texel) * texel - b);
+      this.camera.updateMatrixWorld();
+    }
 
     // Sun follows the view; snap to shadow texels to avoid shimmering.
     const texel = (SHADOW_EXTENT * 2) / 2048;
     const sxs = Math.round(ct.x / texel) * texel;
     const szs = Math.round(ct.z / texel) * texel;
-    this.sun.position.set(sxs - 22, 30, szs - 16);
+    this.sun.position.set(sxs + SUN_OFFSET.x, SUN_OFFSET.y, szs + SUN_OFFSET.z);
     this.sun.target.position.set(sxs, 0, szs);
 
-    // Ambient motion: LRT train, swaying grass and water shimmer
+    // Ambient motion
     grassUniforms.uTime.value = wall;
     if (this.city) {
       const tp = this.city.trainPath;
-      const len = tp.bz - tp.az;
-      const u = ((wall * 6) % (len * 2)) / len;
-      const forward = u <= 1;
-      const k = forward ? u : 2 - u;
-      this.city.train.position.set(tp.ax, tp.y, tp.az + len * k - 5);
-      this.city.water.material.emissive.setRGB(0.02, 0.18 + Math.sin(wall * 1.5) * 0.03, 0.22);
+      if (this.city.train && tp) {
+        const len = tp.bz - tp.az;
+        const u = ((wall * 6) % (len * 2)) / len;
+        const k = u <= 1 ? u : 2 - u;
+        this.city.train.position.set(tp.ax, tp.y, tp.az + len * k - 5);
+      }
+      if (this.city.water) this.city.water.material.emissive.setRGB(0.02, 0.18 + Math.sin(wall * 1.5) * 0.03, 0.22);
     }
-
-    // Player
-    this.player.position.set(px, this.playerY, pz);
-    this.player.rotation.y = -p.facing;
-    const blink = p.invulnT > 0 && Math.floor(time * 20) % 2 === 0;
-    this.player.visible = !blink || p.dashT > 0;
-    (this.playerBody.material as THREE.MeshLambertMaterial).emissive.set(p.hurtFlashT > 0 ? "#aa0000" : "#000000");
 
     // Event markers
     for (const ev of world.mapEvents) {
@@ -336,23 +428,26 @@ export class GameRenderer {
       if (!g) continue;
       g.visible = !ev.used;
       const label = g.children[2];
-      if (label) label.position.y = 2.6 + Math.sin(time * 3 + ev.id) * 0.15;
+      if (label) label.position.y = 2.4 + Math.sin(time * 3 + ev.id) * 0.12;
     }
 
     // Buildings between the camera and the player fade out.
     const glowId = world.mission?.kind === "glowZone" ? world.mission.buildingId : -1;
     if (this.city) {
+      const o = new THREE.Vector3(px, this.playerY + 0.7, pz);
+      const bmin = new THREE.Vector3();
+      const bmax = new THREE.Vector3();
       for (const v of this.city.buildings) {
         const r = v.building.rect;
-        const reach = (v.building.height + v.building.base - this.playerY) * (CAM_OFFSET.z / CAM_OFFSET.y) + 0.8;
-        const front = r.z + r.d / 2;
-        const occludes = Math.abs(px - r.x) < r.w / 2 + 1.2 && pz < front - 0.2 + 1.0 && pz > r.z - r.d / 2 - reach;
-        const behind = pz < r.z - r.d / 2 + 0.2;
-        const target = occludes && behind ? 0.28 : 1;
-        const o = v.solid.material.opacity + (target - v.solid.material.opacity) * 0.2;
-        v.solid.material.opacity = o;
-        v.solid.material.depthWrite = o > 0.95;
-        v.glow.material.opacity = o;
+        bmin.set(r.x - r.w / 2 - 0.3, v.building.base, r.z - r.d / 2 - 0.3);
+        bmax.set(r.x + r.w / 2 + 0.3, v.building.base + v.building.height + 1.5, r.z + r.d / 2 + 0.3);
+        const occludes = rayHitsBox(o, CAM_DIR, bmin, bmax);
+        const target = occludes ? 0.25 : 1;
+        const op = v.solid.material.opacity + (target - v.solid.material.opacity) * 0.2;
+        v.solid.material.opacity = op;
+        v.solid.material.depthWrite = op > 0.95;
+        v.glow.material.opacity = op;
+        for (const s of v.extras) (s.material as THREE.MeshBasicMaterial).opacity = op;
       }
       const gb = glowId >= 0 ? this.city.buildings.find((v) => v.building.id === glowId) : undefined;
       this.glowBox.visible = !!gb;
@@ -369,20 +464,72 @@ export class GameRenderer {
     this.flatPool.begin();
     this.ringPool.begin();
     this.boxPool.begin();
+    this.chars.begin();
+    this.glow.begin();
+    this.debris.begin();
 
     let shadowCount = 0;
     const scaleV = new THREE.Vector3();
-    const addShadow = (x: number, z: number, r: number) => {
+    const addShadow = (x: number, z: number, r: number, y?: number) => {
       if (shadowCount >= 1200) return;
       this.tmpMatrix.makeRotationX(FLAT);
       this.tmpMatrix.scale(scaleV.set(r, r, r));
-      this.tmpMatrix.setPosition(x, gy(x, z) + 0.03, z);
+      this.tmpMatrix.setPosition(x, (y ?? gy(x, z)) + 0.03, z);
       this.shadows.setMatrixAt(shadowCount++, this.tmpMatrix);
     };
     const flat = (m: THREE.Mesh, x: number, z: number, lift: number) => {
       m.rotation.x = FLAT;
       m.position.set(x, gy(x, z) + lift, z);
     };
+
+    // ---------------------------------------------------------------- player
+    {
+      const tr = this.player;
+      const moved = Math.hypot(px - tr.lastX, pz - tr.lastZ);
+      tr.lastX = px;
+      tr.lastZ = pz;
+      const moving = Math.min(1, moved / Math.max(1e-4, dt) / 3);
+      tr.phase += moved * 4.2;
+      tr.facing = angleLerp(tr.facing, p.facing, 0.25);
+      const pose = this.walkPose(tr, moving, wall, 0);
+      // attack: right arm swings from overhead down and forward
+      if (p.attackT < 0.24) {
+        const k = p.attackT / 0.24;
+        pose.armR = lerp(-2.6, -0.4, k);
+        pose.armRRoll = lerp(-0.4, 0.3, k);
+        pose.twist = lerp(-0.35, 0.25, k);
+        pose.lean += 0.12;
+      }
+      if (p.hurtFlashT > 0) {
+        pose.lean = -0.35;
+        pose.armL = -0.9;
+        pose.armR = -0.9;
+      }
+      if (p.dashT > 0) {
+        pose.lean = 0.55;
+        pose.armL = 1.1;
+        pose.armR = 1.1;
+        pose.legL = -0.9;
+        pose.legR = 0.6;
+      }
+      const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
+      if (!blink) this.chars.draw(PLAYER_MODEL, pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
+      addShadow(px, pz, 0.55, this.playerY);
+      // dash afterimages and footstep dust
+      if (p.dashT > 0) {
+        for (let k = 1; k <= 3; k++) {
+          this.chars.draw(PLAYER_MODEL, pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
+        }
+        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5");
+      }
+      if (p.dashT > 0 && !this.wasDashing) this.particles.dust(px, pz, 6, 0.5);
+      this.wasDashing = p.dashT > 0;
+      this.stepDist += moved;
+      if (this.stepDist > 0.85 && moving > 0.5) {
+        this.stepDist = 0;
+        this.particles.dust(px - Math.cos(p.facing) * 0.2, pz - Math.sin(p.facing) * 0.2, 1, 0.15);
+      }
+    }
 
     // Mission glow area outline
     if (world.mission?.kind === "glowZone") {
@@ -401,24 +548,25 @@ export class GameRenderer {
       const def = WEAPON_BY_ID[w.id];
       if (def?.archetype !== "aura") continue;
       const eff = effectiveParams(world, w, def);
-      const fill = this.flatPool.draw(def.color, 0.13 + Math.sin(wall * 5) * 0.04);
+      const fill = this.flatPool.draw(def.color, 0.1 + Math.sin(wall * 5) * 0.03);
       fill.scale.setScalar(eff.area);
       flat(fill, px, pz, 0.06);
       fill.position.y = this.playerY + 0.06;
-      const ring = this.ringPool.draw(def.color, 0.6);
+      const ring = this.ringPool.draw(def.color, 0.55);
       ring.scale.setScalar(eff.area);
       flat(ring, px, pz, 0.07);
       ring.position.y = this.playerY + 0.07;
       ring.rotation.z = wall;
-      const ax = px + Math.cos(wall * 1.5) * eff.area * 0.8;
-      const az = pz + Math.sin(wall * 1.5) * eff.area * 0.8;
-      this.overlaySprites.draw(textMaterial(def.glyph, { color: def.color, outline: "#000", size: 40 }), ax, this.playerY + 0.5, az, 0.45);
+      for (let k = 0; k < 6; k++) {
+        const a = wall * 1.5 + (k / 6) * Math.PI * 2;
+        this.glow.box(px + Math.cos(a) * eff.area, this.playerY + 0.25 + Math.sin(wall * 4 + k) * 0.08, pz + Math.sin(a) * eff.area, 0.12, 0.12, 0.12, def.color, a, 0.6, 0.4, 1.3);
+      }
     }
 
     // Zones
     for (const z of world.zones) {
       const fade = Math.min(1, z.life / 0.4);
-      const m = this.flatPool.draw(z.color, 0.38 * fade);
+      const m = this.flatPool.draw(z.color, 0.32 * fade);
       m.scale.setScalar(z.radius);
       flat(m, z.x, z.z, 0.06);
     }
@@ -428,9 +576,9 @@ export class GameRenderer {
     for (const g of world.gems) {
       if (gi >= 400) break;
       this.tmpMatrix.makeRotationY(wall * 3 + g.id);
-      const s = g.value >= 10 ? 1.6 : g.value >= 3 ? 1.2 : 0.9;
+      const s = g.value >= 10 ? 1.5 : g.value >= 3 ? 1.15 : 0.85;
       this.tmpMatrix.scale(scaleV.set(s, s * 1.3, s));
-      this.tmpMatrix.setPosition(g.x, gy(g.x, g.z) + 0.35 + Math.sin(wall * 4 + g.id) * 0.08, g.z);
+      this.tmpMatrix.setPosition(g.x, gy(g.x, g.z) + 0.3 + Math.sin(wall * 4 + g.id) * 0.06, g.z);
       this.gems.setMatrixAt(gi, this.tmpMatrix);
       this.tmpColor.set(g.value >= 10 ? "#ff4fd8" : g.value >= 3 ? "#4fd1ff" : "#6dff8a");
       this.gems.setColorAt(gi, this.tmpColor);
@@ -440,44 +588,107 @@ export class GameRenderer {
     this.gems.instanceMatrix.needsUpdate = true;
     if (this.gems.instanceColor) this.gems.instanceColor.needsUpdate = true;
 
-    // Pickups
+    // Pickups: small voxel props, spinning
     for (const k of world.pickups) {
-      const label = k.kind === "heal" ? "鸡饭" : k.kind === "chest" ? "宝箱" : "磁铁";
-      const bg = k.kind === "heal" ? "#7CFC00" : k.kind === "chest" ? "#ffd700" : "#4fc3f7";
-      const tm = textMaterial(label, { color: "#1a1a1a", bg, border: "#ffffff", size: 48 });
-      this.sprites.draw(tm, k.x, gy(k.x, k.z) + 0.6 + Math.sin(wall * 4 + k.id) * 0.1, k.z, k.kind === "chest" ? 0.85 : 0.6);
-      addShadow(k.x, k.z, 0.4);
+      const m = PICKUP_MODELS[k.kind];
+      if (!m) continue;
+      const y = gy(k.x, k.z) + 0.12 + Math.abs(Math.sin(wall * 3 + k.id)) * 0.15;
+      this.chars.draw(m, restPose(), k.x, y, k.z, wall * 1.5 + k.id, k.kind === "chest" ? 1.1 : 0.9);
+      addShadow(k.x, k.z, 0.45);
     }
 
-    // Enemies (text placeholders)
+    // ---------------------------------------------------------------- enemies
+    const frame = this.frameNo;
     for (const e of world.enemies) {
       const x = lerp(e.px, e.x, alpha);
       const z = lerp(e.pz, e.z, alpha);
-      const ey = gy(x, z) + (e.def.behavior === "swarm" ? 0.5 : 0);
-      let color = e.def.color;
-      if (e.elite || e.boss) color = "#ffd700";
-      if (e.slowAmt > 0.5) color = "#9fe7ff";
-      if (e.flashT > 0) color = "#ffffff";
-      const outline = e.boss ? "#7a0000" : e.elite ? "#6b3d00" : e.burnT > 0 ? "#ff5a00" : "#000000";
-      const tm: TextMaterial = textMaterial(e.label, { color, outline, size: e.boss || e.elite ? 64 : 52 });
-      const h = e.boss ? 2.2 : e.elite ? 1.3 : 0.7 + e.radius * 0.8;
-      const bob = Math.abs(Math.sin(wall * 8 + e.id)) * 0.08;
-      const jitter = e.def.behavior === "charger" && e.state === 1 ? (Math.random() - 0.5) * 0.15 : 0;
-      this.sprites.draw(tm, x + jitter, ey + h / 2 + 0.1 + bob, z, h);
-      addShadow(x, z, e.radius);
+      const model = ENEMY_MODELS[e.def.id] ?? ENEMY_MODELS.basic!;
+      const base = e.boss ? 2.3 : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
+      const scale = base * (e.elite ? 1.25 : 1);
+      let tr = this.tracks.get(e.id);
+      if (!tr) {
+        tr = { facing: Math.atan2(p.z - z, p.x - x), phase: Math.random() * 6, lastX: x, lastZ: z, y: gy(x, z), flashT: 0, model, scale, seen: frame };
+        this.tracks.set(e.id, tr);
+        this.particles.dust(x, z, 3, 0.4);
+      }
+      const moved = Math.hypot(x - tr.lastX, z - tr.lastZ);
+      const moving = Math.min(1, moved / Math.max(1e-4, dt) / 2);
+      if (moved > 1e-4) tr.facing = angleLerp(tr.facing, Math.atan2(z - tr.lastZ, x - tr.lastX), 0.2);
+      tr.lastX = x;
+      tr.lastZ = z;
+      tr.phase += moved * (model.hover ? 0 : 4.5);
+      tr.y += (gy(x, z) - tr.y) * 0.35;
+      tr.seen = frame;
+      tr.scale = scale;
+      // hit reaction: sparks thrown away from the player
+      if (e.flashT > tr.flashT + 1e-3) {
+        const dx = x - px;
+        const dz = z - pz;
+        const d = Math.hypot(dx, dz) || 1;
+        this.particles.sparks(x, tr.y + 0.7 * scale, z, dx / d, dz / d, e.burnT > 0 ? "#ff7a1a" : "#ffe9a8", e.boss ? 10 : 5);
+      }
+      tr.flashT = e.flashT;
+
+      const pose = this.walkPose(tr, moving, wall, e.id);
+      if (model.hover) {
+        pose.wing = Math.sin(wall * 60 + e.id) * 0.7;
+        pose.bob = Math.sin(wall * 5 + e.id) * 0.08;
+        pose.lean = 0.25;
+      }
+      if (e.def.behavior === "charger" && e.state === 1) {
+        // wind-up: crouch and shake before charging
+        pose.lean = 0.5;
+        pose.armL = 0.9;
+        pose.armR = 0.9;
+        pose.bob = -0.05;
+        pose.roll = (Math.random() - 0.5) * 0.2;
+      } else if (e.def.behavior === "charger" && e.state === 2) {
+        pose.lean = 0.6;
+      }
+      if ((e.def.behavior === "shooter" || e.def.behavior === "caster" || e.boss) && e.shootT < 0.25) {
+        pose.armR = -1.7;
+        pose.armL = -0.6;
+      }
+      if (e.flashT > 0) {
+        pose.lean -= 0.35;
+        pose.head = -0.3;
+      }
+      const flash = e.flashT > 0 ? 0.85 : 0;
+      const tint = e.slowAmt > 0.5 ? "#9fe7ff" : e.burnT > 0 ? "#ff6a00" : undefined;
+      const tintAmt = e.slowAmt > 0.5 ? 0.5 : e.burnT > 0 ? 0.3 + Math.sin(wall * 20) * 0.1 : 0;
+      this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
+      addShadow(x, z, Math.max(0.4, e.radius * 1.05), tr.y);
+      if (e.burnT > 0 && Math.random() < 0.15) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
+
       if (e.elite || e.boss) {
-        const ring = this.ringPool.draw(e.boss ? "#ff3b3b" : "#ffd700", 0.75);
+        const ring = this.ringPool.draw(e.boss ? "#ff3b3b" : "#ffd700", 0.7);
         ring.scale.setScalar(e.radius + 0.25);
         flat(ring, x, z, 0.06);
         ring.rotation.z = wall * 2;
-        const ratio = Math.max(0, e.hp / e.maxHp);
-        const w = e.boss ? 3 : 1.4;
-        const bar = this.overlaySprites.draw(hpBar(ratio, e.boss), x, ey + h + 0.45, z, 0.16);
-        bar.scale.set(w, 0.16, 1);
+        const top = tr.y + model.height * scale + 0.35;
+        if (!e.boss) {
+          const ratio = Math.max(0, e.hp / e.maxHp);
+          const bar = this.overlaySprites.draw(hpBar(ratio, false), x, top, z, 0.12);
+          bar.scale.set(1.1, 0.12, 1);
+          const tm = textMaterial(e.label, { color: "#ffe680", outline: "#3a2200", size: 40 });
+          this.overlaySprites.draw(tm, x, top + 0.3, z, 0.36);
+        }
       }
     }
+    // Enemies that vanished this frame died: break them into voxel debris.
+    for (const [id, tr] of this.tracks) {
+      if (tr.seen === frame) continue;
+      this.tracks.delete(id);
+      if (world.phase !== "playing" && world.phase !== "choice") continue;
+      const dx = tr.lastX - px;
+      const dz = tr.lastZ - pz;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d > 30) continue;
+      this.particles.shatter(tr.lastX, tr.y, tr.lastZ, modelColors(tr.model), tr.scale, dx / d, dz / d, Math.round(10 + tr.scale * 8));
+      this.particles.decal(tr.lastX, tr.lastZ, 0.35 * tr.scale, "#5a2a2a", 7);
+    }
 
-    // Player shots
+    // ---------------------------------------------------------------- player shots
     for (const s of world.shots) {
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
@@ -486,50 +697,73 @@ export class GameRenderer {
         const ring = this.ringPool.draw(s.color, 0.8 * (s.life / s.maxLife) + 0.2);
         ring.scale.setScalar(s.radius);
         flat(ring, s.x, s.z, 0.12);
-        if (s.glyph) {
-          this.overlaySprites.draw(textMaterial(s.glyph, { color: s.color, outline: "#000", size: 48 }), s.x, base + 1.2, s.z - s.radius * 0.3, 0.6);
-        }
         continue;
       }
-      let y = base + 0.6;
+      const ang = Math.atan2(s.vx, s.vz);
+      const sp = Math.hypot(s.vx, s.vz);
+      const r = Math.max(0.12, Math.min(0.5, s.radius * 0.6));
       if (s.kind === "lob") {
         const t = 1 - s.life / s.maxLife;
-        y = base + 0.5 + Math.sin(t * Math.PI) * 3;
-        const tgt = this.ringPool.draw("#ff4444", 0.65);
+        const y = base + 0.5 + Math.sin(t * Math.PI) * 3;
+        const tgt = this.ringPool.draw("#ff4444", 0.6);
         tgt.scale.setScalar(s.explodeRadius);
         flat(tgt, s.tx, s.tz, 0.07);
-      } else if (s.kind === "fall") {
+        this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
+        addShadow(x, z, 0.3);
+        continue;
+      }
+      if (s.kind === "fall") {
         const t = 1 - s.life / s.maxLife;
-        y = base + 0.4 + (1 - t) * 9;
-        const tgt = this.ringPool.draw("#ffffff", 0.55);
+        const y = base + 0.4 + (1 - t) * 9;
+        const tgt = this.ringPool.draw("#ffffff", 0.5);
         tgt.scale.setScalar(s.explodeRadius * (0.4 + t * 0.6));
         flat(tgt, s.tx, s.tz, 0.07);
-      } else if (s.kind === "orbit") {
-        y = this.playerY + 0.7;
+        this.debris.box(s.tx, y, s.tz, 0.6, 0.6, 0.6, s.color, wall * 2, 0, 0);
+        this.glow.box(s.tx, y + 0.6, s.tz, 0.08, 1.2, 0.08, "#ffffff", 0, 0, 0, 1);
+        continue;
       }
-      const size = s.kind === "dashby" ? 1.4 : s.kind === "orbit" ? 0.7 : Math.max(0.42, Math.min(1.2, s.radius * 1.3));
-      const tm = textMaterial(s.glyph, { color: s.color, outline: "#000000", size: 48 });
-      this.sprites.draw(tm, x, y, z, size);
-      if (s.kind !== "fall") addShadow(x, z, Math.max(0.15, size * 0.35));
+      if (s.kind === "orbit") {
+        const y = this.playerY + 0.7;
+        this.glow.box(x, y, z, r * 1.2, r * 1.2, r * 1.2, s.color, wall * 6, wall * 4, 0, 1.4);
+        addShadow(x, z, r);
+        continue;
+      }
+      const y = base + 0.65;
+      if (s.kind === "dashby") {
+        this.glow.box(x, y, z, 0.5, 0.5, 1.2, s.color, ang, 0, 0, 1.4);
+      } else {
+        // bolt: bright core + trailing streak
+        const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
+        this.glow.box(x, y, z, r, r, len, s.color, ang, 0, 0, 1.5);
+        this.glow.box(x - (s.vx / (sp || 1)) * len * 0.8, y, z - (s.vz / (sp || 1)) * len * 0.8, r * 0.5, r * 0.5, len, s.color, ang, 0, 0, 0.8);
+      }
+      addShadow(x, z, Math.max(0.15, r));
     }
 
-    // Enemy bullets: pill-shaped so they read clearly as danger
+    // Enemy bullets: glowing orbs with a short tail
     for (const b of world.enemyBullets) {
       const x = lerp(b.px, b.x, alpha);
       const z = lerp(b.pz, b.z, alpha);
-      const tm = textMaterial(b.glyph, { color: "#ffffff", bg: b.color, border: "#2a0010", size: 40 });
-      this.sprites.draw(tm, x, gy(x, z) + 0.6, z, 0.55);
-      addShadow(x, z, 0.2);
+      const y = gy(x, z) + 0.6;
+      const s = Math.max(0.22, b.radius * 0.9);
+      this.glow.box(x, y, z, s, s, s, b.color, wall * 5 + b.id, wall * 3, 0.6, 1.5);
+      this.glow.box(x, y, z, s * 0.55, s * 0.55, s * 0.55, "#ffffff", 0, 0, 0, 1.2);
+      const sp = Math.hypot(b.vx, b.vz) || 1;
+      this.glow.box(x - (b.vx / sp) * s, y, z - (b.vz / sp) * s, s * 0.5, s * 0.5, s * 0.5, b.color, 0, 0, 0, 0.7);
+      addShadow(x, z, s * 0.8);
     }
 
-    // Visual effects
+    // ---------------------------------------------------------------- visual effects
     for (const fx of world.effects) {
       const t = 1 - fx.life / fx.maxLife;
       const base = gy(fx.x, fx.z);
+      const fresh = !this.seenFx.has(fx);
+      if (fresh) this.seenFx.add(fx);
       switch (fx.kind) {
         case "explosion":
         case "ring": {
-          const fill = this.flatPool.draw(fx.color, 0.5 * (1 - t));
+          if (fresh && fx.kind === "explosion") this.particles.explosion(fx.x, fx.z, fx.radius, fx.color);
+          const fill = this.flatPool.draw(fx.color, 0.45 * (1 - t));
           fill.scale.setScalar(fx.radius * (0.5 + t * 0.5));
           flat(fill, fx.x, fx.z, 0.09);
           const ring = this.ringPool.draw("#ffffff", 0.85 * (1 - t));
@@ -538,20 +772,31 @@ export class GameRenderer {
           break;
         }
         case "arc": {
+          // Slash: a crescent sweeping across the arc with a fading tail.
+          const head = Math.min(1, t * 2.2);
+          const N = 16;
+          const y = this.playerY + 0.55;
+          for (let k = 0; k <= N; k++) {
+            const u = k / N;
+            if (u > head) break;
+            const fade = Math.max(0, 1 - (head - u) * 2.2) * (1 - t * 0.7);
+            if (fade <= 0.02) continue;
+            const a = fx.angle - fx.arc / 2 + fx.arc * u;
+            const rr = fx.radius * (0.82 + 0.12 * Math.sin(u * Math.PI));
+            const thick = 0.1 + 0.3 * Math.sin(u * Math.PI) * fade;
+            const segLen = (fx.arc * rr) / N + 0.05;
+            this.glow.box(fx.x + Math.cos(a) * rr, y + u * 0.15, fx.z + Math.sin(a) * rr, thick, 0.05, segLen, k % 3 === 0 ? "#ffffff" : fx.color, -a, 0, 0, 1.2 * fade + 0.3);
+          }
           const geo = this.arcGeometry(fx.arc);
-          const m = this.flatPool.draw(fx.color, 0.6 * (1 - t), geo);
+          const m = this.flatPool.draw(fx.color, 0.25 * (1 - t), geo);
           m.scale.setScalar(fx.radius);
           flat(m, fx.x, fx.z, 0.16);
           m.position.y = this.playerY + 0.16;
           m.rotation.z = -fx.angle;
-          if (fx.text) {
-            this.overlaySprites.draw(
-              textMaterial(fx.text, { color: fx.color, outline: "#000", size: 44 }),
-              fx.x + Math.cos(fx.angle) * fx.radius * 0.7,
-              this.playerY + 0.8,
-              fx.z + Math.sin(fx.angle) * fx.radius * 0.7,
-              0.5,
-            );
+          if (fresh) {
+            const ex = fx.x + Math.cos(fx.angle) * fx.radius * 0.8;
+            const ez = fx.z + Math.sin(fx.angle) * fx.radius * 0.8;
+            this.particles.sparks(ex, this.playerY + 0.5, ez, Math.cos(fx.angle), Math.sin(fx.angle), fx.color, 4, 5);
           }
           break;
         }
@@ -559,25 +804,21 @@ export class GameRenderer {
           const dx = fx.x2 - fx.x;
           const dz = fx.z2 - fx.z;
           const len = Math.hypot(dx, dz);
-          const m = this.flatPool.draw(fx.color, 0.85 * (1 - t), this.planeGeom);
-          m.rotation.x = FLAT;
-          m.rotation.z = -Math.atan2(dz, dx);
-          m.scale.set(len, fx.radius * 2 * (1 - t * 0.5), 1);
-          m.position.set(fx.x + dx / 2, this.playerY + 0.4, fx.z + dz / 2);
-          if (fx.text) {
-            this.overlaySprites.draw(textMaterial(fx.text, { color: fx.color, outline: "#000", size: 44 }), fx.x + dx * 0.5, this.playerY + 1, fx.z + dz * 0.5, 0.5);
-          }
+          const w = fx.radius * 2 * (1 - t * 0.5);
+          this.glow.box(fx.x + dx / 2, this.playerY + 0.5, fx.z + dz / 2, w * 0.6, w * 0.6, len, fx.color, Math.atan2(dx, dz), 0, 0, 1.4 * (1 - t) + 0.2);
+          this.glow.box(fx.x + dx / 2, this.playerY + 0.5, fx.z + dz / 2, w * 0.25, w * 0.25, len, "#ffffff", Math.atan2(dx, dz), 0, 0, 1.2 * (1 - t));
+          if (fresh) this.particles.sparks(fx.x2, this.playerY + 0.5, fx.z2, dx / (len || 1), dz / (len || 1), fx.color, 5);
           break;
         }
         case "strike": {
-          const col = this.boxPool.draw(fx.color, 0.8 * (1 - t));
-          col.scale.set(0.35, 8, 0.35);
-          col.position.set(fx.x, base + 4, fx.z);
+          this.glow.box(fx.x, base + 4, fx.z, 0.22 * (1 - t) + 0.05, 8, 0.22 * (1 - t) + 0.05, fx.color, 0, 0, 0, 1.6);
           const fill = this.flatPool.draw(fx.color, 0.4 * (1 - t));
           fill.scale.setScalar(fx.radius);
           flat(fill, fx.x, fx.z, 0.09);
-          if (fx.text) {
-            this.overlaySprites.draw(textMaterial(fx.text, { color: "#ffffff", bg: fx.color, size: 40 }), fx.x, base + 1.6 + t, fx.z, 0.5);
+          if (fresh) {
+            this.particles.sparks(fx.x, base + 0.2, fx.z, 1, 0, fx.color, 5, 5);
+            this.particles.sparks(fx.x, base + 0.2, fx.z, -1, 0, "#ffffff", 5, 5);
+            this.particles.decal(fx.x, fx.z, fx.radius * 0.4, "#2b2622", 4);
           }
           break;
         }
@@ -594,19 +835,15 @@ export class GameRenderer {
         }
         case "text": {
           const tm = textMaterial(fx.text, { color: fx.color, outline: "#000000", size: fx.big ? 56 : 40 });
-          const h = (fx.big ? 0.75 : 0.42) * (t < 0.15 ? 0.6 + t * 2.6 : 1);
-          this.overlaySprites.draw(tm, fx.x, base + 1.4 + t * 1.2, fx.z, h);
+          const h = (fx.big ? 0.62 : 0.34) * (t < 0.15 ? 0.6 + t * 2.6 : 1);
+          this.overlaySprites.draw(tm, fx.x, base + 1.5 + t * 1.0, fx.z, h);
           break;
         }
       }
     }
 
-    // Dash trail
-    if (p.dashT > 0) {
-      const m = this.flatPool.draw("#8fd3ff", 0.45);
-      m.scale.setScalar(0.6);
-      flat(m, px - p.dashDirX * 0.6, pz - p.dashDirZ * 0.6, 0.06);
-    }
+    this.particles.update(simDt);
+    this.particles.draw(this.debris, this.glow);
 
     this.shadows.count = shadowCount;
     this.shadows.instanceMatrix.needsUpdate = true;
@@ -615,8 +852,12 @@ export class GameRenderer {
     this.flatPool.end();
     this.ringPool.end();
     this.boxPool.end();
+    this.chars.end();
+    this.glow.end();
+    this.debris.end();
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.mode === "pixel") this.pipeline.render(this.renderer, this.scene, this.camera);
+    else this.renderer.render(this.scene, this.camera);
   }
 }
 
@@ -643,3 +884,5 @@ function hpBar(ratio: number, boss: boolean): TextMaterial {
   hpBarCache.set(key, tm);
   return tm;
 }
+
+export type { Enemy };

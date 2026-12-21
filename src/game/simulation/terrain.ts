@@ -54,6 +54,8 @@ export interface Terrain {
 export const STEP_HEIGHT = 0.55;
 const PLATEAU_HEIGHT = 2.4;
 const WATER_HEIGHT = -0.7;
+/** Pavement height above the road surface. */
+export const CURB = 0.15;
 
 export function cellIndex(t: Terrain, x: number, z: number): number {
   const cx = Math.floor(x + t.half);
@@ -137,18 +139,11 @@ export function generateTerrain(rng: Random, half: number): Terrain {
   for (let cz = 0; cz < size; cz++) {
     for (let cx = 0; cx < size; cx++) {
       // City ground: paved streets with raised park lawns.
+      // Pavement sits a curb (0.15) above the road; lawns are raised planters.
       const park = patches(cx, cz) > 0.56;
-      const h = Math.max(0, hills(cx, cz) - 0.45) * 1.2 + (park ? 0.3 : 0);
+      const h = CURB + Math.max(0, hills(cx, cz) - 0.45) * 1.2 + (park ? 0.15 : 0);
       t.height[idx(cx, cz)] = Math.round(h / 0.15) * 0.15;
       t.kind[idx(cx, cz)] = park ? Ground.Grass : Ground.Paving;
-    }
-  }
-
-  // 2. Central plaza
-  for (let cz = half - 6; cz < half + 6; cz++) {
-    for (let cx = half - 6; cx < half + 6; cx++) {
-      t.kind[idx(cx, cz)] = Ground.Plaza;
-      t.height[idx(cx, cz)] = 0;
     }
   }
 
@@ -162,6 +157,20 @@ export function generateTerrain(rng: Random, half: number): Terrain {
   };
   for (const rx of t.roadsX) for (let cz = 0; cz < size; cz++) for (let d = -2; d <= 2; d++) paintRoad(rx + half + d, cz);
   for (const rz of t.roadsZ) for (let cx = 0; cx < size; cx++) for (let d = -2; d <= 2; d++) paintRoad(cx, rz + half + d);
+  // Ease the ground down towards the roads so every curb stays walkable.
+  for (let cz = 0; cz < size; cz++) {
+    for (let cx = 0; cx < size; cx++) {
+      const i = idx(cx, cz);
+      if (t.kind[i] === Ground.Road) continue;
+      const x = cx - half;
+      const z = cz - half;
+      let d = 99;
+      for (const rx of t.roadsX) d = Math.min(d, Math.abs(x - rx) - 2);
+      for (const rz of t.roadsZ) d = Math.min(d, Math.abs(z - rz) - 2);
+      const cap = CURB + Math.max(0, d - 1) * 0.3;
+      t.height[i] = Math.min(t.height[i] ?? 0, cap);
+    }
+  }
 
   // 4. A river (sungai) between two horizontal roads, with bridges where roads cross.
   const zA = t.roadsZ[0] ?? -20;
@@ -185,7 +194,7 @@ export function generateTerrain(rng: Random, half: number): Terrain {
         t.height[i] = WATER_HEIGHT;
       } else {
         t.kind[i] = Ground.Dirt; // concrete river bank
-        t.height[i] = 0;
+        t.height[i] = CURB;
       }
     }
   }
@@ -226,15 +235,19 @@ export function generateTerrain(rng: Random, half: number): Terrain {
     const steps = 5;
     for (const side of sides) {
       const along = side < 2 ? rng.int(cx0 + 2, cx0 + w - 4) : rng.int(cz0 + 2, cz0 + d - 4);
+      const cellAt = (s: number, k: number): [number, number] => {
+        if (side === 0) return [along + k, cz0 - 1 - s]; // north
+        if (side === 1) return [along + k, cz0 + d + s]; // south
+        if (side === 2) return [cx0 - 1 - s, along + k]; // west
+        return [cx0 + w + s, along + k]; // east
+      };
       for (let s = 0; s < steps; s++) {
-        const h = (PLATEAU_HEIGHT * (steps - s)) / (steps + 1);
         for (let k = 0; k < 3; k++) {
-          let cx: number;
-          let cz: number;
-          if (side === 0) [cx, cz] = [along + k, cz0 - 1 - s]; // north
-          else if (side === 1) [cx, cz] = [along + k, cz0 + d + s]; // south
-          else if (side === 2) [cx, cz] = [cx0 - 1 - s, along + k]; // west
-          else [cx, cz] = [cx0 + w + s, along + k]; // east
+          const [cx, cz] = cellAt(s, k);
+          // Steps climb evenly from whatever ground the stairs land on.
+          const [fx, fz] = cellAt(steps, k);
+          const foot = fx >= 0 && fz >= 0 && fx < size && fz < size ? (t.height[idx(fx, fz)] ?? 0) : 0;
+          const h = foot + ((PLATEAU_HEIGHT - foot) * (steps - s)) / (steps + 1);
           const i = idx(cx, cz);
           t.kind[i] = Ground.Stairs;
           t.height[i] = h;
@@ -289,4 +302,49 @@ export function rectIsPlainGround(t: Terrain, r: Rect, pad: number): boolean {
     if (k !== Ground.Grass && k !== Ground.Paving) return false;
   }
   return true;
+}
+
+/**
+ * Hand-made visual test area: one crossroads with sidewalks and curbs, lawns
+ * and pavement. Buildings are placed by the map generator.
+ */
+export function generateProtoTerrain(half: number): Terrain {
+  const size = half * 2;
+  const N = size * size;
+  const t: Terrain = {
+    half,
+    size,
+    height: new Float32Array(N).fill(CURB),
+    kind: new Uint8Array(N).fill(Ground.Paving),
+    region: new Int16Array(N).fill(-1),
+    plateaus: [],
+    roadsX: [0],
+    roadsZ: [0],
+    riverZ: null,
+  };
+  for (let cz = 0; cz < size; cz++) {
+    for (let cx = 0; cx < size; cx++) {
+      const x = cx - half;
+      const z = cz - half;
+      const i = cz * size + cx;
+      const onRoad = (x >= -2 && x <= 2) || (z >= -2 && z <= 2);
+      if (onRoad) {
+        t.kind[i] = Ground.Road;
+        t.height[i] = 0;
+        continue;
+      }
+      // 2-wide sidewalks hug the road; lawns fill the rest of each block
+      const nearRoad = (x >= -5 && x <= 5) || (z >= -5 && z <= 5);
+      if (nearRoad) {
+        t.kind[i] = Ground.Sidewalk;
+        continue;
+      }
+      const lawn = (x < 0 && z > 0) || Math.abs(x) > 22 || Math.abs(z) > 22;
+      if (lawn) {
+        t.kind[i] = Ground.Grass;
+        t.height[i] = CURB + 0.15;
+      }
+    }
+  }
+  return t;
 }

@@ -55,7 +55,25 @@ export function spawnSwarm(world: World, defId: string, count: number): void {
   }
 }
 
+/** Visual test area: keep exactly two different enemies around. */
+function updateProtoDirector(world: World, dt: number): void {
+  world.spawnAcc += dt;
+  const types = ["basic", "aunty"];
+  for (const id of types) {
+    if (world.enemies.some((e) => e.def.id === id && !e.dead)) continue;
+    if (world.spawnAcc < 2.5) continue;
+    const pt = spawnPoint(world, 8, 10);
+    if (pt) spawnEnemy(world, id, pt.x, pt.z);
+  }
+  if (world.enemies.length >= types.length) world.spawnAcc = 0;
+  checkMapEvents(world);
+}
+
 export function updateDirector(world: World, dt: number): void {
+  if (world.mode === "proto") {
+    updateProtoDirector(world, dt);
+    return;
+  }
   const t = world.time;
   const alive = world.enemies.length;
   const maxAlive = Math.min(340, MAX_ALIVE_BASE + t * 0.55);

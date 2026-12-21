@@ -79,6 +79,7 @@ export function updateWeapons(world: World, dt: number): void {
     }
     if (w.cooldownT > 0) continue;
     w.cooldownT = p.cooldown;
+    world.player.attackT = 0;
     fire(world, w, def, p);
   }
 }
