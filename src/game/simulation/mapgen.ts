@@ -1,4 +1,5 @@
 import { BUILDING_THEMES } from "../content/buildings";
+import { generateDistrictMap } from "./district";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
@@ -8,12 +9,16 @@ import { Ground, flattenFor, generateProtoTerrain, generateTerrain, kindAt, rect
 export const MAP_HALF = 40;
 const CLEAR_CENTRE = 7;
 
-export type MapMode = "city" | "proto";
+export type MapMode = "city" | "proto" | "random";
 
 export interface GeneratedMap {
   terrain: Terrain;
   buildings: Building[];
   mapEvents: MapEvent[];
+  /** Player start (defaults to the map centre). */
+  spawn?: { x: number; z: number };
+  /** Exit marker for the next area (visual for now). */
+  exit?: { x: number; z: number };
 }
 
 /** Random building layout + event placement. Same seed → same map. */
@@ -26,6 +31,7 @@ export function generateMap(
   mode: MapMode = "city",
 ): GeneratedMap {
   if (mode === "proto") return generateProtoMap(rng, events, nextId);
+  if (mode === "city") return generateDistrictMap(rng, events, nextId, eventCount);
   const terrain = generateTerrain(rng, MAP_HALF);
   const buildings: Building[] = [];
   const centre: Rect = { x: 0, z: 0, w: CLEAR_CENTRE * 2, d: CLEAR_CENTRE * 2 };

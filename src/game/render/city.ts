@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Random } from "../core/Random";
-import { Ground, type Terrain } from "../simulation/terrain";
+import { Ground, type RoadSeg, type Terrain } from "../simulation/terrain";
 import type { Building, World } from "../simulation/types";
 import { VoxelBuilder } from "./voxelBuilder";
 import { FONT_STACK } from "./textSprites";
@@ -44,7 +44,7 @@ const PAL = {
   lineWhite: C("#d6d6d6"),
   sidewalk: [C("#c4c1b8"), C("#bdbab1")],
   plaza: [C("#cfc8ba"), C("#bdb6a7"), C("#a33b32")],
-  bank: C("#9ea2a7"),
+  bank: C("#8d7356"),
   riverBed: C("#1c3440"),
   bridge: C("#8a8d94"),
   stairs: [C("#d2cec5"), C("#bcb7ab")],
@@ -70,21 +70,17 @@ function topColor(t: Terrain, cx: number, cz: number, sx: number, sz: number, rn
     case Ground.Road:
     case Ground.Bridge: {
       const base = kind === Ground.Bridge ? PAL.bridge : PAL.road;
-      const inZ = t.roadsZ.some((rz) => Math.abs(z - rz) <= 2);
-      const inX = t.roadsX.some((rx) => Math.abs(x - rx) <= 2);
-      for (const rx of t.roadsX) {
-        if (inZ) break;
-        const d = x - rx;
-        if (d === 0 && sx === 0 && Math.floor(z) % 3 !== 0) return PAL.lineYellow.clone();
-        if (d === -2 && sx === 0) return PAL.roadEdge.clone();
-        if (d === 2 && sx === 1) return PAL.roadEdge.clone();
-      }
-      for (const rz of t.roadsZ) {
-        if (inX) break;
-        const d = z - rz;
-        if (d === 0 && sz === 0 && Math.floor(x) % 3 !== 0) return PAL.lineYellow.clone();
-        if (d === -2 && sz === 0) return PAL.roadEdge.clone();
-        if (d === 2 && sz === 1) return PAL.roadEdge.clone();
+      const segs = t.roads.filter((r) => onSeg(r, x, z));
+      const hasV = segs.some((r) => r.dir === "v");
+      const hasH = segs.some((r) => r.dir === "h");
+      if (hasV !== hasH) {
+        const r = segs[0]!;
+        const d = r.dir === "v" ? x - r.c : z - r.c;
+        const sub = r.dir === "v" ? sx : sz;
+        const along = r.dir === "v" ? z : x;
+        if (d === 0 && sub === 0 && Math.floor(along) % 3 !== 0) return PAL.lineYellow.clone();
+        if (d === -2 && sub === 0) return PAL.roadEdge.clone();
+        if (d === 2 && sub === 1) return PAL.roadEdge.clone();
       }
       return base.clone().multiplyScalar(1 + (rng.next() - 0.5) * 0.05);
     }
@@ -134,10 +130,34 @@ const TEX = 8; // texels per terrain cell
 const CURB_A = C("#e9e5da");
 const CURB_B = C("#2b2b2e");
 
+function onSeg(r: RoadSeg, x: number, z: number): boolean {
+  return r.dir === "v" ? Math.abs(x - r.c) <= 2 && z >= r.a - 2 && z <= r.b + 2 : Math.abs(z - r.c) <= 2 && x >= r.a - 2 && x <= r.b + 2;
+}
+
+/** Points where a vertical and a horizontal road meet. */
+function junctions(t: Terrain): [number, number][] {
+  const out: [number, number][] = [];
+  for (const v of t.roads) {
+    if (v.dir !== "v") continue;
+    for (const h of t.roads) {
+      if (h.dir !== "h") continue;
+      if (v.c >= h.a - 2 && v.c <= h.b + 2 && h.c >= v.a - 2 && h.c <= v.b + 2) out.push([v.c, h.c]);
+    }
+  }
+  return out;
+}
+
+const junctionCache = new WeakMap<Terrain, [number, number][]>();
+
 /** Zebra crossings just outside every intersection. */
 function isCrosswalk(t: Terrain, wx: number, wz: number): boolean {
-  for (const rx of t.roadsX) {
-    for (const rz of t.roadsZ) {
+  let js = junctionCache.get(t);
+  if (!js) {
+    js = junctions(t);
+    junctionCache.set(t, js);
+  }
+  {
+    for (const [rx, rz] of js) {
       const cx = rx + 0.5;
       const cz = rz + 0.5;
       const dx = Math.abs(wx - cx);
@@ -283,7 +303,7 @@ function buildTerrain(t: Terrain, rng: Random): { ground: THREE.BufferGeometry; 
   const vb = new VoxelBuilder(() => rng.next());
   const wb = new VoxelBuilder(() => rng.next());
   const H = (cx: number, cz: number) =>
-    cx < 0 || cz < 0 || cx >= t.size || cz >= t.size ? -1.5 : (t.height[cz * t.size + cx] ?? 0);
+    cx < 0 || cz < 0 || cx >= t.size || cz >= t.size ? -2.2 : (t.height[cz * t.size + cx] ?? 0);
   for (let cz = 0; cz < t.size; cz++) {
     for (let cx = 0; cx < t.size; cx++) {
       const i = cz * t.size + cx;
@@ -309,7 +329,7 @@ function buildTerrain(t: Terrain, rng: Random): { ground: THREE.BufferGeometry; 
         }
       }
       if (kind === Ground.Water) {
-        wb.quad(x0, z0, x0 + 1, z0 + 1, -0.28, C("#2a8c9c"));
+        wb.quad(x0, z0, x0 + 1, z0 + 1, h + 0.42, C("#2a8c9c"));
       }
     }
   }
@@ -601,6 +621,27 @@ function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry;
       s.box(r.x + w / 2 - 0.6, y + 0.35, fz + 0.6, 0.6, 0.35, 0.45, "#16a34a", 0, 0.05);
       break;
     }
+    case "fountain": {
+      const R = r.w / 2;
+      // octagonal basin from boxes, water, tiered centre column and jets
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        s.box(r.x + Math.cos(a) * R * 0.92, y, r.z + Math.sin(a) * R * 0.92, R * 0.82, 0.55, 0.4, b.color, -a + Math.PI / 2, 0.03);
+      }
+      s.box(r.x, y, r.z, R * 1.5, 0.1, R * 1.5, "#2a6f8a", 0, 0);
+      g.box(r.x, y + 0.36, r.z, R * 1.55, 0.04, R * 1.55, "#5cc8f0", Math.PI / 8, 0);
+      g.box(r.x, y + 0.36, r.z, R * 1.55, 0.04, R * 1.55, "#5cc8f0", 0, 0);
+      s.box(r.x, y, r.z, 0.7, 1.3, 0.7, "#e7e1d4", 0, 0);
+      s.box(r.x, y + 0.9, r.z, 1.6, 0.18, 1.6, "#e7e1d4", 0, 0);
+      g.box(r.x, y + 1.08, r.z, 1.4, 0.05, 1.4, "#7fd6f5", 0, 0);
+      s.box(r.x, y + 1.3, r.z, 0.35, 0.6, 0.35, "#e7e1d4", 0, 0);
+      g.box(r.x, y + 1.9, r.z, 0.16, 0.7, 0.16, "#d6f3ff", 0, 0);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+        g.box(r.x + Math.cos(a) * 0.9, y + 1.2, r.z + Math.sin(a) * 0.9, 0.1, 0.35, 0.1, "#d6f3ff", 0, 0);
+      }
+      break;
+    }
   }
   return { solid: s.build(), glow: g.build() };
 }
@@ -643,7 +684,8 @@ function makeSign(text: string, w: number, h: number, bg: string, fg: string, bo
   return m;
 }
 
-function buildingSign(b: Building): THREE.Mesh {
+function buildingSign(b: Building): THREE.Mesh | null {
+  if (!b.sign) return null;
   const r = b.rect;
   const fz = r.z + r.d / 2;
   switch (b.style) {
@@ -721,17 +763,20 @@ function car(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number, z: numb
 }
 
 /** A big voxel rain tree: flared trunk, two limbs, layered canopy lit from above. */
-function bigTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random, size = 1): void {
+const TREE_GREEN = [["#2c5f31", "#336b36"], ["#3b7a3a", "#437f3c", "#3a7436"], ["#559546", "#5d9e4b"], ["#74b55a", "#7fbf60"]];
+const TREE_PINK = [["#b04a7a", "#a8436f"], ["#d0679a", "#c95f92"], ["#e78ab4", "#ec95bd"], ["#f7b6d2", "#fbc4dc"]];
+
+function bigTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random, size = 1, palette = TREE_GREEN): void {
   const s = size;
   vb.box(x, y, z, 0.62 * s, 0.25 * s, 0.62 * s, "#5a3f2b", 0, 0.05);
   vb.box(x, y, z, 0.42 * s, 1.7 * s, 0.42 * s, "#6b4a32", 0, 0.05);
   vb.box(x + 0.35 * s, y + 1.3 * s, z, 0.7 * s, 0.25 * s, 0.25 * s, "#6b4a32", 0, 0.05);
   vb.box(x - 0.3 * s, y + 1.5 * s, z + 0.2 * s, 0.6 * s, 0.22 * s, 0.22 * s, "#5e4230", 0.6, 0.05);
   const layers: [number, number, string[]][] = [
-    [1.65, 1.9, ["#2c5f31", "#336b36"]],
-    [2.15, 1.6, ["#3b7a3a", "#437f3c", "#3a7436"]],
-    [2.6, 1.15, ["#559546", "#5d9e4b"]],
-    [2.95, 0.6, ["#74b55a", "#7fbf60"]],
+    [1.65, 1.9, palette[0]!],
+    [2.15, 1.6, palette[1]!],
+    [2.6, 1.15, palette[2]!],
+    [2.95, 0.6, palette[3]!],
   ];
   for (const [ly, rad, cols] of layers) {
     const n = Math.round(4 + rad * 4);
@@ -769,6 +814,130 @@ function trafficLight(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number
   glow.box(x + 0.14, y + 1.9, z, 0.02, 0.14, 0.14, green ? "#ff5a4f" : "#5af08a", 0, 0);
   glow.box(x, y + 1.9, z + 0.14, 0.14, 0.14, 0.02, green ? "#ff5a4f" : "#5af08a", 0, 0);
   vb.box(x, y + 1.05, z, 0.2, 0.26, 0.2, "#facc15", 0, 0);
+}
+
+/** Hand-placed props for the KL City District map. */
+function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, group: THREE.Group, disposables: { dispose: () => void }[], rng: Random): void {
+  const t = world.terrain;
+  const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
+  const addSign = (m: THREE.Mesh) => {
+    group.add(m);
+    disposables.push({ dispose: () => (m.userData.dispose as () => void)() });
+  };
+  const pole = (x: number, z: number, h: number) => props.box(x, H(x, z), z, 0.1, h, 0.1, "#9ca3af", 0, 0);
+
+  // Central plaza: trees in the corner planters, benches facing the fountain, lamps
+  for (const [x, z] of [[-8.5, -2.5], [9.5, -2.5], [-8.5, 10.5], [9.5, 10.5]] as const) bigTree(props, x, H(x, z), z, rng, 0.85, rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
+  for (const [x, z, rot] of [[0.5, -1.2, 0], [0.5, 8.2, 0], [-4.4, 3.5, Math.PI / 2], [5.4, 3.5, Math.PI / 2]] as const) {
+    props.box(x, H(x, z), z, 1.6, 0.3, 0.5, "#8b5a2b", rot, 0.03);
+    props.box(x, H(x, z) + 0.3, z, 1.6, 0.06, 0.5, "#a16a35", rot, 0.03);
+  }
+  for (const [x, z] of [[-5, -3], [6, -3], [-5, 10], [6, 10]] as const) streetLamp(props, glow, x, H(x, z), z, 0, 0);
+  for (let k = 0; k < 6; k++) {
+    const x = rng.range(-9, 10);
+    const z = rng.range(-4, 11);
+    if (Math.hypot(x - 0.5, z - 3.5) < 4) continue;
+    props.box(x, H(x, z), z, 0.3, 0.5, 0.3, "#f97316", 0, 0.05); // traffic cones
+    props.box(x, H(x, z) + 0.5, z, 0.12, 0.12, 0.12, "#f8fafc", 0, 0);
+  }
+
+  // Parking deck: rows of parked cars, boom gate, P sign
+  const deckY = LEVEL_TOP(t);
+  for (const z of [-31.5, -24.5]) {
+    for (let x = -35; x <= -21; x += 2.3) {
+      if (rng.chance(0.3)) continue;
+      car(props, glow, x, deckY, z, z < -28 ? 0 : Math.PI, rng);
+    }
+  }
+  for (let x = -36; x <= -20; x += 2.3) props.box(x - 1.15, deckY, -28, 0.08, 0.02, 4.5, "#f8fafc", 0, 0);
+  props.box(-19.6, deckY, -22.8, 0.3, 1.0, 0.3, "#facc15", 0, 0);
+  props.box(-19.6, deckY + 0.9, -21.6, 0.12, 0.12, 2.4, "#ef4444", 0, 0);
+  pole(-17, -16.5, 3);
+  const p = makeSign("P 停车场", 1.4, 0.7, "#1d4ed8", "#ffffff", "#ffffff");
+  p.position.set(-17, H(-17, -16.5) + 2.7, -16.44);
+  addSign(p);
+
+  // Pedestrian skybridge over the north road
+  const by = 4.2;
+  for (const x of [-4.5, 5.5]) props.box(x, 0, -21, 0.5, by, 0.5, "#cbd5e1", 0, 0);
+  props.box(0.5, by, -21, 14, 0.3, 2.4, "#d6dbe2", 0, 0);
+  props.box(0.5, by + 1.7, -21, 14, 0.18, 2.6, "#94a3b8", 0, 0);
+  for (const sz of [-1, 1]) {
+    glow.box(0.5, by + 0.3, -21 + sz * 1.15, 13.6, 1.35, 0.06, "#9fd8f0", 0, 0);
+    props.box(0.5, by + 0.3, -21 + sz * 1.18, 14, 0.12, 0.1, "#64748b", 0, 0);
+  }
+  for (const x of [-6, 7]) props.box(x, 0, -21, 1.0, by + 0.4, 0.3, "#facc15", 0, 0); // hazard posts
+
+  // Riverside park: trees, a few pink ones, benches, a small pier
+  for (let k = 0; k < 9; k++) {
+    const x = rng.range(-38, -23);
+    const z = rng.range(14, 28);
+    if (H(x, z) > -0.5 || t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] !== Ground.Grass) continue;
+    bigTree(props, x, H(x, z), z, rng, rng.range(0.75, 1.05), rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
+  }
+  props.box(-27, H(-27, 27.5), 27.5, 1.6, 0.3, 0.5, "#8b5a2b", 0, 0.03);
+  props.box(-25, -1.1, 31.5, 2.2, 0.15, 3.5, "#9a6b3f", 0, 0.05); // pier
+
+  // Construction site: pipes, excavator, crates, cones and a barrier on the rim
+  const g = (x: number, z: number) => H(x, z);
+  for (let k = 0; k < 3; k++) {
+    const x = 22 + k * 1.1;
+    props.box(x, g(x, 32), 32, 1.0, 1.0, 2.6, "#7b8088", 0, 0.03);
+    props.box(x, g(x, 32) + 0.2, 32, 0.6, 0.6, 2.62, "#2b2e33", 0, 0);
+  }
+  const ex = 27;
+  const ez = 25;
+  const ey = g(ex, ez);
+  props.box(ex, ey, ez, 2.2, 0.5, 1.6, "#2b2e33", 0, 0); // tracks
+  props.box(ex, ey + 0.5, ez, 1.8, 0.9, 1.4, "#facc15", 0, 0);
+  props.box(ex - 0.4, ey + 1.4, ez, 0.9, 0.8, 1.1, "#fde047", 0, 0);
+  glow.box(ex - 0.4, ey + 1.55, ez + 0.56, 0.7, 0.45, 0.02, "#a5e3f5", 0, 0);
+  props.box(ex + 1.4, ey + 1.7, ez, 1.8, 0.25, 0.3, "#eab308", 0, 0);
+  props.box(ex + 2.4, ey + 0.6, ez, 0.3, 1.6, 0.3, "#eab308", 0, 0);
+  props.box(ex + 2.5, ey, ez, 0.8, 0.5, 0.7, "#57534e", 0, 0);
+  for (let k = 0; k < 7; k++) {
+    const x = rng.range(20, 37);
+    const z = rng.range(20, 35);
+    if (Math.abs(x - 34) < 4.5 && Math.abs(z - 30) < 4) continue;
+    if (Math.abs(x - ex - 1) < 3 && Math.abs(z - ez) < 2) continue;
+    const h = rng.int(1, 3);
+    for (let s = 0; s < h; s++) props.box(x, g(x, z) + s * 0.8, z, 0.8, 0.8, 0.8, s % 2 ? "#a16207" : "#b45309", rng.range(-0.2, 0.2), 0.06);
+  }
+  props.box(31, g(31, 35), 35, 2.4, 1.0, 1.6, "#2563eb", 0, 0.04); // blue tarp pile
+  for (let x = 18.5; x < 40; x += 1) {
+    if (Math.abs(x - 27.5) < 2) continue;
+    props.box(x, H(x, 17.5), 17.5, 0.9, 0.5, 0.18, Math.floor(x) % 2 ? "#f8fafc" : "#ef4444", 0, 0);
+  }
+
+  // Kopitiam umbrellas
+  for (const x of [26.5, 35.5]) {
+    const z = 8.6;
+    props.box(x, H(x, z), z, 0.08, 1.9, 0.08, "#e5e7eb", 0, 0);
+    props.box(x, H(x, z) + 1.9, z, 1.8, 0.12, 1.8, "#facc15", 0, 0);
+    props.box(x, H(x, z) + 2.02, z, 1.0, 0.12, 1.0, "#f97316", 0, 0);
+  }
+
+  // A red bus stuck on the west road
+  props.box(-27, 0.3, 5.7, 5.2, 1.5, 1.7, "#dc2626", 0, 0.02);
+  props.box(-27, 0, 5.7, 5.2, 0.3, 1.5, "#1f2937", 0, 0);
+  glow.box(-27, 1.05, 6.56, 4.6, 0.5, 0.04, "#bfe9ff", 0, 0);
+  glow.box(-27, 1.05, 4.84, 4.6, 0.5, 0.04, "#bfe9ff", 0, 0);
+
+  // Spawn A and exit B markers
+  const exit = { x: 0.5, z: -38.5 };
+  for (const sx of [-3.2, 3.2]) props.box(exit.x + sx, 0, exit.z, 0.5, 3.6, 0.5, "#7c3aed", 0, 0);
+  props.box(exit.x, 3.6, exit.z, 7, 0.5, 0.6, "#6d28d9", 0, 0);
+  const b = makeSign("B  下一区 →", 2.6, 0.5, "#7c3aed", "#ffffff", "#ddd6fe");
+  b.position.set(exit.x, 3.85, exit.z + 0.32);
+  addSign(b);
+  const a = makeSign("A  城市入口", 2.2, 0.45, "#7c3aed", "#ffffff", "#ddd6fe");
+  pole(4, 36.5, 2.4);
+  a.position.set(4, 2.35, 36.56);
+  addSign(a);
+}
+
+function LEVEL_TOP(t: Terrain): number {
+  return t.plateaus[0]?.height ?? 2.55;
 }
 
 /** The hand-made props of the visual test area. */
@@ -863,7 +1032,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   // Outer ground (beyond the playable area)
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: "#3a3d46" }));
   outer.rotation.x = -Math.PI / 2;
-  outer.position.y = -1.5;
+  outer.position.y = -2.2;
   outer.receiveShadow = true;
   group.add(outer);
 
@@ -878,9 +1047,12 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     solid.receiveShadow = true;
     const glow = new THREE.Mesh(geo.glow, gm);
     const sign = buildingSign(b);
-    group.add(solid, glow, sign);
-    buildings.push({ building: b, solid, glow, extras: [sign] });
-    disposables.push({ dispose: () => (sign.userData.dispose as () => void)() });
+    group.add(solid, glow);
+    if (sign) {
+      group.add(sign);
+      disposables.push({ dispose: () => (sign.userData.dispose as () => void)() });
+    }
+    buildings.push({ building: b, solid, glow, extras: sign ? [sign] : [] });
     disposables.push(geo.solid, geo.glow, sm, gm);
   }
 
@@ -890,6 +1062,8 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
   const proto = world.mode === "proto";
   if (proto) protoProps(t, props, glow, group, disposables, rng);
+  const district = world.mode === "city";
+  if (district) districtProps(world, props, glow, group, disposables, rng);
   for (let i = 0; i < (proto ? 0 : 260); i++) {
     const x = rng.range(-t.half + 1, t.half - 1);
     const z = rng.range(-t.half + 1, t.half - 1);
@@ -902,33 +1076,29 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
       props.box(x, H(x, z), z, 0.9, 0.5, 0.9, "#3f7d33", 0, 0.1);
     }
   }
-  // Street lamps + trees along roads
-  for (const rx of t.roadsX) {
-    for (let z = -t.half + 3; z < t.half - 2; z += 7) {
+  // Street lamps along every road segment, cars parked or stuck in the jam
+  for (const r of t.roads) {
+    for (let a = r.a + 3; a < r.b - 2; a += 7) {
       for (const side of [-1, 1]) {
-        const x = rx + 0.5 + side * 3.1;
-        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) streetLamp(props, glow, x, H(x, z), z, -side, 0);
+        const off = r.c + 0.5 + side * 3.1;
+        const x = r.dir === "v" ? off : a;
+        const z = r.dir === "v" ? a : off;
+        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) {
+          streetLamp(props, glow, x, H(x, z), z, r.dir === "v" ? -side : 0, r.dir === "v" ? 0 : -side);
+        }
       }
     }
   }
-  for (const rz of t.roadsZ) {
-    for (let x = -t.half + 6; x < t.half - 2; x += 7) {
-      for (const side of [-1, 1]) {
-        const z = rz + 0.5 + side * 3.1;
-        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) streetLamp(props, glow, x, H(x, z), z, 0, -side);
-      }
-    }
-  }
-  // Parked / stuck-in-jam cars on the roads
-  for (let i = 0; i < (proto ? 0 : 26); i++) {
-    const vertical = rng.chance(0.5);
-    const road = vertical ? rng.pick(t.roadsX) : rng.pick(t.roadsZ);
-    const along = rng.range(-t.half + 3, t.half - 3);
+  for (let i = 0; i < (proto ? 0 : 18); i++) {
+    const r = rng.pick(t.roads);
+    const along = rng.range(r.a + 3, r.b - 3);
     const lane = rng.pick([-1.2, 1.2]);
-    const x = vertical ? road + 0.5 + lane : along;
-    const z = vertical ? along : road + 0.5 + lane;
-    if (Math.abs(x) < 8 && Math.abs(z) < 8) continue;
+    const vertical = r.dir === "v";
+    const x = vertical ? r.c + 0.5 + lane : along;
+    const z = vertical ? along : r.c + 0.5 + lane;
+    if (Math.hypot(x - world.player.x, z - world.player.z) < 8) continue;
     if (!canPlaceProp(t, world.buildings, x, z, [Ground.Road])) continue;
+    if (t.roads.filter((q) => onSeg(q, Math.floor(x), Math.floor(z))).length > 1) continue; // keep junctions clear
     const rot = vertical ? (lane > 0 ? 0 : Math.PI) : lane > 0 ? Math.PI / 2 : -Math.PI / 2;
     car(props, glow, x, 0, z, rot, rng);
   }
@@ -945,24 +1115,41 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     void n;
     void s;
   }
-  // Plateau railings + pillars underneath feel
+  // Railings along every drop: on top of raised decks, and on the rim of sunken areas.
+  const Hc = (x: number, z: number) => {
+    const cx = Math.floor(x + t.half);
+    const cz = Math.floor(z + t.half);
+    return cx < 0 || cz < 0 || cx >= t.size || cz >= t.size ? -9 : (t.height[cz * t.size + cx] ?? 0);
+  };
+  const railAt = (x: number, z: number, ox: number, oz: number, along: "x" | "z") => {
+    const here = Hc(x, z);
+    const out = Hc(x + ox, z + oz);
+    if (here - out < 0.6 || !canPlaceRail(t, x, z) || !canPlaceRail(t, x + ox, z + oz)) return;
+    props.box(x, here, z, along === "x" ? 1 : 0.08, 0.45, along === "x" ? 0.08 : 1, "#cbd5e1", 0, 0);
+    props.box(x, here, z, 0.1, 0.5, 0.1, "#94a3b8", 0, 0);
+  };
   for (const p of t.plateaus) {
     const r = p.rect;
-    const y = p.height;
-    for (let x = r.x - r.w / 2 + 0.5; x < r.x + r.w / 2; x += 1) {
-      for (const zz of [r.z - r.d / 2 + 0.08, r.z + r.d / 2 - 0.08]) {
-        if (canPlaceRail(t, x, zz)) props.box(x, y, zz, 1, 0.45, 0.08, "#cbd5e1", 0, 0);
-      }
+    const sunk = p.height < 0;
+    const e = sunk ? -0.5 : 0.5; // rim cell: outside for pits, inside for decks
+    const x0 = r.x - r.w / 2;
+    const x1 = r.x + r.w / 2;
+    const z0 = r.z - r.d / 2;
+    const z1 = r.z + r.d / 2;
+    for (let x = x0 + 0.5; x < x1; x += 1) {
+      railAt(x, z0 + e, 0, sunk ? 1 : -1, "x");
+      railAt(x, z1 - e, 0, sunk ? -1 : 1, "x");
     }
-    for (let z = r.z - r.d / 2 + 0.5; z < r.z + r.d / 2; z += 1) {
-      for (const xx of [r.x - r.w / 2 + 0.08, r.x + r.w / 2 - 0.08]) {
-        if (canPlaceRail(t, xx, z)) props.box(xx, y, z, 0.08, 0.45, 1, "#cbd5e1", 0, 0);
-      }
+    for (let z = z0 + 0.5; z < z1; z += 1) {
+      railAt(x0 + e, z, sunk ? 1 : -1, 0, "z");
+      railAt(x1 - e, z, sunk ? -1 : 1, 0, "z");
     }
-    // a kiosk / shelter roof on the deck
-    props.box(r.x, y, r.z, 0.2, 2.2, 0.2, "#64748b");
-    props.box(r.x, y + 2.2, r.z, 3, 0.15, 2, "#0ea5e9");
-    glow.box(r.x, y + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
+    if (!district) {
+      // a kiosk / shelter roof on the deck
+      props.box(r.x, p.height, r.z, 0.2, 2.2, 0.2, "#64748b");
+      props.box(r.x, p.height + 2.2, r.z, 3, 0.15, 2, "#0ea5e9");
+      glow.box(r.x, p.height + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
+    }
   }
 
   const propGeo = props.build();
@@ -975,7 +1162,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   group.add(new THREE.Mesh(glowGeo, basic));
   disposables.push(propGeo, glowGeo);
   group.add(buildSkyline(t.half, rng, castShadows, lambert, basic, disposables));
-  if (proto) {
+  if (proto || district) {
     return { group, buildings, water: waterMesh, train: null, trainPath: null, dispose: () => disposables.forEach((d) => d.dispose()) };
   }
 

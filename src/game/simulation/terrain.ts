@@ -28,6 +28,21 @@ export interface Ramp {
   tz: number;
 }
 
+export interface RoadSeg {
+  dir: "v" | "h";
+  c: number;
+  a: number;
+  b: number;
+}
+
+/** Full-length road lines (random city / proto) as segments. */
+export function linesToSegments(t: Terrain): RoadSeg[] {
+  return [
+    ...t.roadsX.map((c) => ({ dir: "v" as const, c, a: -t.half, b: t.half - 1 })),
+    ...t.roadsZ.map((c) => ({ dir: "h" as const, c, a: -t.half, b: t.half - 1 })),
+  ];
+}
+
 export interface Plateau {
   id: number;
   rect: Rect;
@@ -46,6 +61,8 @@ export interface Terrain {
   plateaus: Plateau[];
   roadsX: number[];
   roadsZ: number[];
+  /** Road centre-line segments (5 wide). "v" runs along z at x=c, "h" runs along x at z=c; a..b is the extent. */
+  roads: RoadSeg[];
   /** Water channel centre line samples (x → z) for the renderer. */
   riverZ: number | null;
 }
@@ -128,6 +145,7 @@ export function generateTerrain(rng: Random, half: number): Terrain {
     plateaus: [],
     roadsX: [],
     roadsZ: [],
+    roads: [],
     riverZ: null,
   };
   const idx = (cx: number, cz: number) => cz * size + cx;
@@ -264,6 +282,7 @@ export function generateTerrain(rng: Random, half: number): Terrain {
     t.plateaus.push({ id, rect, height: PLATEAU_HEIGHT, ramps, label: labels[id % labels.length] ?? "高台" });
   }
 
+  t.roads = linesToSegments(t);
   return t;
 }
 
@@ -320,6 +339,7 @@ export function generateProtoTerrain(half: number): Terrain {
     plateaus: [],
     roadsX: [0],
     roadsZ: [0],
+    roads: [],
     riverZ: null,
   };
   for (let cz = 0; cz < size; cz++) {
@@ -346,5 +366,6 @@ export function generateProtoTerrain(half: number): Terrain {
       }
     }
   }
+  t.roads = linesToSegments(t);
   return t;
 }

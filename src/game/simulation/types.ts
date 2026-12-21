@@ -254,7 +254,7 @@ export interface Toast {
 export interface World {
   seed: number;
   /** "proto" is the visual test area: fixed layout, two enemies, no waves. */
-  mode: "city" | "proto";
+  mode: "city" | "proto" | "random";
   rng: Random;
   tick: number;
   time: number;

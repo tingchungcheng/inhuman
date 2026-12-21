@@ -61,7 +61,7 @@ function run(seed: number, seconds: number): World {
 
 describe("map generation", () => {
   it("places non-overlapping buildings with a clear centre", () => {
-    const w = createWorld(7, EVENTS);
+    const w = createWorld(7, EVENTS, "random");
     expect(w.buildings.length).toBeGreaterThan(10);
     for (const a of w.buildings) {
       expect(rectsOverlap(a.rect, { x: 0, z: 0, w: 12, d: 12 })).toBe(false);
@@ -71,9 +71,9 @@ describe("map generation", () => {
   });
 
   it("is random per seed and reproducible", () => {
-    const a = createWorld(1, EVENTS);
-    const b = createWorld(1, EVENTS);
-    const c = createWorld(2, EVENTS);
+    const a = createWorld(1, EVENTS, "random");
+    const b = createWorld(1, EVENTS, "random");
+    const c = createWorld(2, EVENTS, "random");
     expect(a.buildings.map((x) => x.rect)).toEqual(b.buildings.map((x) => x.rect));
     expect(a.buildings.map((x) => x.rect)).not.toEqual(c.buildings.map((x) => x.rect));
   });

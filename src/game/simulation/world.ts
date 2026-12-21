@@ -74,12 +74,9 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     screenShake: 0,
   };
   const map = generateMap(rng, events, () => world.nextId++, 18, 7, mode);
-  if (mode === "proto") {
-    world.player.x = 3.6;
-    world.player.z = 3.6;
-    world.player.px = 3.6;
-    world.player.pz = 3.6;
-  }
+  const spawn = map.spawn ?? (mode === "proto" ? { x: 3.6, z: 3.6 } : { x: 0, z: 0 });
+  world.player.x = world.player.px = spawn.x;
+  world.player.z = world.player.pz = spawn.z;
   world.terrain = map.terrain;
   world.buildings = map.buildings;
   world.mapEvents = map.mapEvents;

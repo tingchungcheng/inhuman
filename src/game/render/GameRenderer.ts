@@ -6,7 +6,13 @@ import type { Enemy, VisualEffect, World } from "../simulation/types";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
 import { buildCity, grassUniforms, type CityVisual } from "./city";
-import { heightAt } from "../simulation/terrain";
+import { Ground, heightAt, kindAt, type Terrain } from "../simulation/terrain";
+
+/** Visible floor: the ground, or the water surface over a river bed. */
+function surfaceAt(t: Terrain, x: number, z: number): number {
+  const h = heightAt(t, x, z);
+  return kindAt(t, x, z) === Ground.Water ? h + 0.42 : h;
+}
 import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
 import { Particles } from "./particles";
 import { PixelPipeline } from "./pixelPipeline";
@@ -202,7 +208,7 @@ export class GameRenderer {
 
   private world: World | null = null;
   private groundY(x: number, z: number): number {
-    return this.world ? Math.max(0, heightAt(this.world.terrain, x, z)) : 0;
+    return this.world ? surfaceAt(this.world.terrain, x, z) : 0;
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -364,7 +370,7 @@ export class GameRenderer {
     }
     this.frameNo++;
     const T = world.terrain;
-    const gy = (x: number, z: number) => Math.max(0, heightAt(T, x, z));
+    const gy = (x: number, z: number) => surfaceAt(T, x, z);
     const p = world.player;
     const px = lerp(p.px, p.x, alpha);
     const pz = lerp(p.pz, p.z, alpha);
