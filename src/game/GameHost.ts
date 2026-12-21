@@ -99,7 +99,7 @@ export class GameHost {
 
   readonly mapMode: MapMode;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "proto") {
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city") {
     this.settings = settings;
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, mapMode);

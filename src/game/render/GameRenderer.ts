@@ -81,6 +81,7 @@ export class GameRenderer {
   pixelScale: number;
   renderer!: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  private labelScene = new THREE.Scene();
   readonly camera: THREE.OrthographicCamera;
   private container: HTMLElement;
   private width = 1;
@@ -164,7 +165,8 @@ export class GameRenderer {
     this.ringPool = new MeshPool(this.dynamicGroup, this.ringGeom, 3);
     this.boxPool = new MeshPool(this.dynamicGroup, this.boxGeom, 4);
     this.sprites = new SpritePool(this.dynamicGroup, 10);
-    this.overlaySprites = new SpritePool(this.dynamicGroup, 20);
+    // Labels and damage numbers render in a second pass at native resolution so text stays crisp.
+    this.overlaySprites = new SpritePool(this.labelScene, 20);
 
     // Soft contact shadows: a radial gradient blob under every character.
     const blob = document.createElement("canvas");
@@ -673,6 +675,10 @@ export class GameRenderer {
           const tm = textMaterial(e.label, { color: "#ffe680", outline: "#3a2200", size: 40 });
           this.overlaySprites.draw(tm, x, top + 0.3, z, 0.36);
         }
+      } else {
+        // Small name tag so every enemy type is easy to tell apart.
+        const tm = textMaterial(e.label, { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: e.def.color, size: 40 });
+        this.overlaySprites.draw(tm, x, tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
       }
     }
     // Enemies that vanished this frame died: break them into voxel debris.
@@ -858,6 +864,9 @@ export class GameRenderer {
 
     if (this.mode === "pixel") this.pipeline.render(this.renderer, this.scene, this.camera);
     else this.renderer.render(this.scene, this.camera);
+    this.renderer.autoClear = false;
+    this.renderer.render(this.labelScene, this.camera);
+    this.renderer.autoClear = true;
   }
 }
 

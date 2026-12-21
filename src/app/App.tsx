@@ -25,7 +25,7 @@ function modeFromUrl(): MapMode | null {
 
 export function App() {
   const [screen, setScreen] = useState<"menu" | "game">(modeFromUrl() ? "game" : "menu");
-  const [mapMode, setMapMode] = useState<MapMode>(modeFromUrl() ?? "proto");
+  const [mapMode, setMapMode] = useState<MapMode>(modeFromUrl() ?? "city");
   const [settings, setSettings] = useState<Settings>(loadSettings);
 
   return screen === "menu" ? (

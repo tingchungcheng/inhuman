@@ -25,10 +25,10 @@ export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) 
           <small>吉隆坡梗 · 弹幕生存</small>
         </h1>
         <p className="tag">撑过 8 分钟，打倒「大老板」。武器会自动攻击，你只要走位。</p>
-        <button className="big" onClick={() => props.onStart("proto")}>
-          视觉原型测试区
+        <button className="big" onClick={() => props.onStart("city")}>
+          开始游戏
         </button>
-        <button onClick={() => props.onStart("city")}>完整城市（8 分钟模式，建筑还没按新风格重做）</button>
+        <button onClick={() => props.onStart("proto")}>视觉原型测试区（十字路口，2 种怪）</button>
         <button onClick={() => setShowSettings((v) => !v)}>{showSettings ? "收起设置" : "设置"}</button>
         {showSettings && <SettingsPanel settings={props.settings} onChange={change} />}
         <div className="controls">
