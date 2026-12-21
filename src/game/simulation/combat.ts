@@ -1,0 +1,131 @@
+import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
+import { addEffect, nextId, spawnEnemy, toast } from "./entities";
+import type { Enemy, World } from "./types";
+import { onEnemyKilled } from "./director";
+
+export interface HitOptions {
+  knockback?: number;
+  fromX?: number;
+  fromZ?: number;
+  slow?: number;
+  slowDur?: number;
+  burn?: boolean;
+  /** Extra multiplier (e.g. lottery). */
+  mult?: number;
+  /** Skip the player's crit roll and item on-hit effects (used for DoT / explosions). */
+  raw?: boolean;
+}
+
+/** Damage already includes weapon level; player STR is applied here. */
+export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOptions = {}): void {
+  if (e.dead) return;
+  let dmg = baseDamage * (opts.mult ?? 1);
+  let crit = false;
+  if (!opts.raw) {
+    dmg *= damageMult(world.stats);
+    if (world.rng.chance(critChance(world.stats))) {
+      dmg *= 2;
+      crit = true;
+    }
+  }
+  e.hp -= dmg;
+  e.flashT = 0.1;
+
+  if (opts.knockback && !e.boss) {
+    const fx = opts.fromX ?? world.player.x;
+    const fz = opts.fromZ ?? world.player.z;
+    const dx = e.x - fx;
+    const dz = e.z - fz;
+    const d = Math.hypot(dx, dz) || 1;
+    const k = opts.knockback * (e.elite ? 0.3 : 1) * 4;
+    e.kbX += (dx / d) * k;
+    e.kbZ += (dz / d) * k;
+  }
+
+  const slow = Math.max(opts.slow ?? 0, !opts.raw && hasFlag(world, "chill") ? 0.35 : 0);
+  if (slow > 0) {
+    e.slowAmt = Math.max(e.slowAmt, Math.min(0.85, slow));
+    e.slowT = Math.max(e.slowT, opts.slowDur ?? 1.2);
+  }
+  if (opts.burn || (!opts.raw && hasFlag(world, "burn"))) {
+    e.burnT = 3;
+    e.burnDps = Math.max(e.burnDps, 4 + world.time / 40);
+  }
+
+  if (world.effects.length < 300 && (crit || dmg >= 1)) {
+    addEffect(world, "text", e.x + world.rng.range(-0.3, 0.3), e.z, 0.6, {
+      text: String(Math.round(dmg)),
+      color: crit ? "#ffdd00" : "#ffffff",
+      big: crit,
+    });
+  }
+
+  if (crit && hasFlag(world, "critExplode")) {
+    explode(world, e.x, e.z, 1.6, baseDamage * 0.5, "#ffdd00");
+  }
+
+  if (e.hp <= 0) killEnemy(world, e);
+}
+
+export function explode(world: World, x: number, z: number, radius: number, damage: number, color: string): void {
+  addEffect(world, "explosion", x, z, 0.35, { radius, color });
+  const r2 = radius * radius;
+  for (const e of world.enemies) {
+    if (e.dead) continue;
+    const dx = e.x - x;
+    const dz = e.z - z;
+    if (dx * dx + dz * dz <= r2 + e.radius * e.radius) {
+      hitEnemy(world, e, damage, { raw: true, knockback: 0.6, fromX: x, fromZ: z });
+    }
+  }
+}
+
+export function killEnemy(world: World, e: Enemy): void {
+  if (e.dead) return;
+  e.dead = true;
+  world.kills++;
+
+  // XP gem
+  if (e.xp > 0) {
+    world.gems.push({ id: nextId(world), x: e.x, z: e.z, value: e.xp, magnetized: false, dead: false });
+  }
+  // Rare heal drop
+  if (!e.elite && !e.boss && world.rng.chance(0.006)) {
+    world.pickups.push({ id: nextId(world), kind: "heal", x: e.x, z: e.z, dead: false });
+  } else if (!e.elite && !e.boss && world.rng.chance(0.0015)) {
+    world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, z: e.z, dead: false });
+  }
+  if (e.elite) {
+    world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, z: e.z, dead: false });
+    toast(world, `击败 ${e.label}！掉落宝箱`, "#ffd700");
+  }
+
+  if (hasFlag(world, "lifesteal")) {
+    world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + 0.6);
+  }
+  if (hasFlag(world, "explodeOnKill") && !e.boss) {
+    explode(world, e.x, e.z, 1.4 + e.radius, 6 + world.time / 20, "#ff9f1c");
+  }
+  if (e.def.splitInto) {
+    for (let i = 0; i < 2; i++) {
+      spawnEnemy(world, e.def.splitInto, e.x + world.rng.range(-0.6, 0.6), e.z + world.rng.range(-0.6, 0.6));
+    }
+  }
+  onEnemyKilled(world, e);
+}
+
+/** Damage to the player after DEF. Returns true if the hit landed. */
+export function hurtPlayer(world: World, amount: number): boolean {
+  const p = world.player;
+  if (p.invulnT > 0 || p.dashT > 0 || world.phase !== "playing") return false;
+  const dmg = Math.max(1, amount - world.stats.def);
+  p.hp -= dmg;
+  p.invulnT = 0.6;
+  p.hurtFlashT = 0.25;
+  world.screenShake = Math.min(1, world.screenShake + 0.35);
+  if (p.hp <= 0) {
+    p.hp = 0;
+    world.phase = "gameover";
+  }
+  return true;
+}

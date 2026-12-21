@@ -1,0 +1,286 @@
+import type { Random } from "../core/Random";
+import type { Rect } from "../core/math";
+import type { EnemyDef, Stats, StatKey, EventDef } from "../content/types";
+import type { SpatialGrid } from "./grid";
+
+export interface InputState {
+  moveX: number; // -1..1
+  moveZ: number; // -1..1
+  dash: boolean;
+}
+
+export interface Player {
+  x: number;
+  z: number;
+  px: number;
+  pz: number;
+  radius: number;
+  hp: number;
+  facing: number; // radians, 0 = +x
+  invulnT: number;
+  dashT: number; // >0 while dashing
+  dashCdT: number;
+  dashDirX: number;
+  dashDirZ: number;
+  hurtFlashT: number;
+  level: number;
+  xp: number;
+  regenAcc: number;
+}
+
+export interface OwnedWeapon {
+  id: string;
+  level: number;
+  cooldownT: number;
+  /** Per-weapon scratch counter (e.g. nova second wave). */
+  extraT: number;
+}
+
+export interface Enemy {
+  id: number;
+  def: EnemyDef;
+  label: string;
+  x: number;
+  z: number;
+  px: number;
+  pz: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  damage: number;
+  radius: number;
+  xp: number;
+  elite: boolean;
+  boss: boolean;
+  kbX: number;
+  kbZ: number;
+  slowT: number;
+  slowAmt: number;
+  burnT: number;
+  burnDps: number;
+  flashT: number;
+  state: number; // behaviour-specific state
+  stateT: number;
+  aimX: number;
+  aimZ: number;
+  shootT: number;
+  patternT: number;
+  wiggle: number;
+  contactT: number;
+  /** Mission tag (e.g. mission elites). */
+  tag?: string;
+  dead: boolean;
+}
+
+export type ShotKind = "normal" | "homing" | "boomerang" | "orbit" | "lob" | "fall" | "dashby" | "wave";
+
+export interface Shot {
+  id: number;
+  weaponId: string;
+  kind: ShotKind;
+  glyph: string;
+  color: string;
+  x: number;
+  z: number;
+  px: number;
+  pz: number;
+  vx: number;
+  vz: number;
+  radius: number;
+  damage: number;
+  pierce: number;
+  knockback: number;
+  slow: number;
+  life: number;
+  maxLife: number;
+  bounce: number;
+  burn: boolean;
+  lottery: number; // 0 = no lottery, otherwise max multiplier
+  explodeRadius: number;
+  // orbit
+  orbitAngle: number;
+  orbitRadius: number;
+  orbitSpeed: number;
+  // lob
+  tx: number;
+  tz: number;
+  sx: number;
+  sz: number;
+  zoneDuration: number;
+  /** Enemy id -> time when it can be hit again. */
+  hitCd: Map<number, number>;
+  hitInterval: number;
+  dead: boolean;
+}
+
+export interface EnemyBullet {
+  id: number;
+  x: number;
+  z: number;
+  px: number;
+  pz: number;
+  vx: number;
+  vz: number;
+  radius: number;
+  damage: number;
+  life: number;
+  glyph: string;
+  color: string;
+  dead: boolean;
+}
+
+export interface Zone {
+  id: number;
+  x: number;
+  z: number;
+  radius: number;
+  damage: number;
+  tickT: number;
+  interval: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  burn: boolean;
+  slow: number;
+}
+
+export interface Gem {
+  id: number;
+  x: number;
+  z: number;
+  value: number;
+  magnetized: boolean;
+  dead: boolean;
+}
+
+export type PickupKind = "heal" | "chest" | "magnet";
+
+export interface Pickup {
+  id: number;
+  kind: PickupKind;
+  x: number;
+  z: number;
+  dead: boolean;
+}
+
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline";
+
+export interface VisualEffect {
+  id: number;
+  kind: EffectKind;
+  x: number;
+  z: number;
+  x2: number;
+  z2: number;
+  radius: number;
+  angle: number;
+  arc: number;
+  color: string;
+  text: string;
+  life: number;
+  maxLife: number;
+  big: boolean;
+}
+
+export interface Building {
+  id: number;
+  themeId: string;
+  sign: string;
+  rect: Rect;
+  height: number;
+  color: string;
+  roof: string;
+}
+
+export interface MapEvent {
+  id: number;
+  def: EventDef;
+  x: number;
+  z: number;
+  radius: number;
+  used: boolean;
+}
+
+export type MissionKind = "killQuota" | "glowZone" | "elite";
+
+export interface Mission {
+  kind: MissionKind;
+  title: string;
+  timeLeft: number;
+  progress: number;
+  goal: number;
+  // glow zone
+  zoneX: number;
+  zoneZ: number;
+  zoneRadius: number;
+  buildingId: number;
+  eliteId: number;
+}
+
+export interface TimedBuff {
+  stat: StatKey;
+  v: number;
+  t: number;
+}
+
+export interface UpgradeOption {
+  kind: "newWeapon" | "upgradeWeapon" | "stat" | "heal";
+  id: string; // weapon id, stat key or "heal"
+  title: string;
+  desc: string;
+  level?: number;
+}
+
+export type PendingChoice =
+  | { kind: "levelup"; title: string; options: UpgradeOption[] }
+  | { kind: "event"; eventId: number; title: string; text: string; options: string[] }
+  | { kind: "chest"; title: string; items: string[] }
+  | { kind: "swap"; title: string; newItem: string };
+
+export type Phase = "playing" | "choice" | "gameover" | "victory";
+
+export interface Toast {
+  text: string;
+  t: number;
+  color: string;
+}
+
+export interface World {
+  seed: number;
+  rng: Random;
+  tick: number;
+  time: number;
+  phase: Phase;
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  player: Player;
+  baseStats: Stats;
+  levelStats: Partial<Stats>;
+  stats: Stats;
+  weapons: OwnedWeapon[];
+  items: string[];
+  buffs: TimedBuff[];
+  enemies: Enemy[];
+  shots: Shot[];
+  enemyBullets: EnemyBullet[];
+  zones: Zone[];
+  gems: Gem[];
+  pickups: Pickup[];
+  effects: VisualEffect[];
+  buildings: Building[];
+  mapEvents: MapEvent[];
+  mission: Mission | null;
+  nextMissionT: number;
+  spawnAcc: number;
+  nextEliteT: number;
+  bossSpawned: boolean;
+  bossId: number;
+  pendingLevelUps: number;
+  pending: PendingChoice | null;
+  /** Choices waiting behind the current one (e.g. chest after level-up). */
+  queue: PendingChoice[];
+  kills: number;
+  toasts: Toast[];
+  grid: SpatialGrid;
+  nextId: number;
+  screenShake: number;
+}

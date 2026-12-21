@@ -1,0 +1,60 @@
+import type { InputState } from "../simulation/types";
+
+/** Turns browser keyboard events into game actions. The simulation never sees DOM events. */
+export class Input {
+  private keys = new Set<string>();
+  private dashQueued = false;
+  onPause: (() => void) | null = null;
+  onDebug: (() => void) | null = null;
+  onNumber: ((n: number) => void) | null = null;
+
+  private down = (e: KeyboardEvent) => {
+    if (e.repeat) {
+      if (["Space"].includes(e.code)) e.preventDefault();
+      return;
+    }
+    this.keys.add(e.code);
+    if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      this.dashQueued = true;
+      e.preventDefault();
+    }
+    if (e.code === "Escape" || e.code === "KeyP") this.onPause?.();
+    if (e.code === "F3" || e.code === "Backquote") {
+      e.preventDefault();
+      this.onDebug?.();
+    }
+    const m = e.code.match(/^Digit([1-9])$/);
+    if (m) this.onNumber?.(Number(m[1]));
+  };
+
+  private up = (e: KeyboardEvent) => {
+    this.keys.delete(e.code);
+  };
+
+  private blur = () => this.keys.clear();
+
+  attach(): void {
+    window.addEventListener("keydown", this.down);
+    window.addEventListener("keyup", this.up);
+    window.addEventListener("blur", this.blur);
+  }
+
+  detach(): void {
+    window.removeEventListener("keydown", this.down);
+    window.removeEventListener("keyup", this.up);
+    window.removeEventListener("blur", this.blur);
+  }
+
+  read(): InputState {
+    const k = this.keys;
+    let x = 0;
+    let z = 0;
+    if (k.has("KeyA") || k.has("ArrowLeft")) x -= 1;
+    if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
+    if (k.has("KeyW") || k.has("ArrowUp")) z -= 1;
+    if (k.has("KeyS") || k.has("ArrowDown")) z += 1;
+    const dash = this.dashQueued;
+    this.dashQueued = false;
+    return { moveX: x, moveZ: z, dash };
+  }
+}

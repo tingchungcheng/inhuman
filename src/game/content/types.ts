@@ -1,0 +1,166 @@
+// Content definitions. Pure data: no rendering or simulation logic lives here.
+
+export type StatKey =
+  | "str" // 物理攻击: damage multiplier
+  | "agi" // 敏捷: move speed
+  | "dex" // 灵巧: attack speed (cooldown)
+  | "int" // 智力: area / size
+  | "vit" // 体质: max HP + regen
+  | "luk" // 幸运: crit chance
+  | "def" // 防御: flat damage reduction
+  | "magnet" // 拾取范围
+  | "amount" // 额外弹数
+  | "xpGain" // 经验加成 (%)
+  | "dashCd"; // 冲刺冷却 (%)
+
+export type Stats = Record<StatKey, number>;
+
+export const STAT_LABELS: Record<StatKey, string> = {
+  str: "STR 攻击",
+  agi: "AGI 移速",
+  dex: "DEX 攻速",
+  int: "INT 范围",
+  vit: "VIT 体质",
+  luk: "LUK 幸运",
+  def: "DEF 防御",
+  magnet: "拾取范围",
+  amount: "弹数",
+  xpGain: "经验%",
+  dashCd: "冲刺冷却%",
+};
+
+/** Qualitative changes ("质变") granted by items. */
+export type ItemFlag =
+  | "burn" // hits set enemies on fire
+  | "chill" // hits slow enemies
+  | "explodeOnKill" // enemies explode on death
+  | "thorns" // contact damage is reflected
+  | "lifesteal" // heal on kill
+  | "critExplode" // critical hits explode
+  | "dashNova"; // dashing releases a damaging shockwave
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  desc: string;
+  stats: Partial<Stats>;
+  flags?: ItemFlag[];
+  /** Cursed items can still be discarded, but only when swapping in something new. */
+  cursed?: boolean;
+}
+
+export type WeaponArchetype =
+  | "projectile" // shots aimed by `aim`
+  | "orbit" // things spinning around the player
+  | "aura" // damaging field around the player
+  | "arc" // melee swing in facing direction
+  | "strike" // instant hits on random enemies
+  | "lob" // lobbed bomb that explodes (and may leave a zone)
+  | "boomerang"
+  | "beam" // instant piercing line
+  | "rain" // delayed explosions around the player
+  | "nova" // expanding ring from the player
+  | "dashby" // huge piercing thing that crosses the screen
+  | "cone" // cone in facing direction
+  | "zone"; // damaging puddles
+
+export type AimMode = "nearest" | "facing" | "random" | "radial";
+
+export interface WeaponParams {
+  damage: number;
+  cooldown: number;
+  count: number;
+  speed: number;
+  area: number; // radius / range in world units
+  duration: number;
+  pierce: number;
+  knockback: number;
+  slow: number; // 0..1
+}
+
+export interface WeaponDef {
+  id: string;
+  name: string;
+  desc: string;
+  glyph: string; // text used for its projectiles
+  color: string;
+  archetype: WeaponArchetype;
+  aim?: AimMode;
+  arcDeg?: number; // arc / cone width
+  homing?: boolean;
+  bounce?: number;
+  burn?: boolean;
+  /** Damage is multiplied by a random lottery factor (1x..4x). */
+  lottery?: boolean;
+  /** Explosion radius when a projectile hits. */
+  explodeRadius?: number;
+  base: WeaponParams;
+  perLevel: Partial<WeaponParams>;
+  awakenDesc: string;
+}
+
+export type EnemyBehavior =
+  | "chase"
+  | "swarm" // fast, wiggly
+  | "tank"
+  | "charger" // winds up then dashes
+  | "shooter" // keeps distance and fires aimed fans
+  | "caster" // fires radial bursts
+  | "splitter" // splits on death
+  | "boss";
+
+export interface EnemyDef {
+  id: string;
+  label: string;
+  color: string;
+  behavior: EnemyBehavior;
+  hp: number;
+  speed: number;
+  damage: number;
+  radius: number;
+  xp: number;
+  /** Text used for the enemy's bullets. */
+  bulletGlyph?: string;
+  splitInto?: string;
+  /** Minute this enemy starts appearing in the normal spawn mix. */
+  fromMinute: number;
+  weight: number;
+}
+
+export type Effect =
+  | { t: "heal"; v: number }
+  | { t: "damage"; v: number }
+  | { t: "xp"; v: number }
+  | { t: "item"; id: string }
+  | { t: "chest" }
+  | { t: "elite"; enemy: string; label?: string }
+  | { t: "swarm"; enemy: string; count: number }
+  | { t: "buff"; stat: StatKey; v: number; dur: number }
+  | { t: "message"; text: string }
+  | { t: "random"; options: Effect[][] };
+
+export interface EventOption {
+  label: string;
+  effects: Effect[];
+}
+
+export interface EventDef {
+  id: string;
+  name: string;
+  mapLabel: string;
+  color: string;
+  question: string;
+  options: EventOption[];
+}
+
+export interface BuildingTheme {
+  id: string;
+  sign: string;
+  color: string;
+  roof: string;
+  minW: number;
+  maxW: number;
+  minD: number;
+  maxD: number;
+  height: [number, number];
+}

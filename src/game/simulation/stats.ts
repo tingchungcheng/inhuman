@@ -1,0 +1,51 @@
+import { ITEM_BY_ID } from "../content/items";
+import type { ItemFlag, Stats, StatKey } from "../content/types";
+import type { World } from "./types";
+
+export const BASE_STATS: Stats = {
+  str: 10,
+  agi: 10,
+  dex: 10,
+  int: 10,
+  vit: 10,
+  luk: 5,
+  def: 0,
+  magnet: 3,
+  amount: 0,
+  xpGain: 0,
+  dashCd: 0,
+};
+
+export const STAT_KEYS = Object.keys(BASE_STATS) as StatKey[];
+
+/** Recomputes the player's final stats from base + level picks + items + timed buffs. */
+export function recomputeStats(world: World): void {
+  const s: Stats = { ...world.baseStats };
+  for (const k of STAT_KEYS) s[k] += world.levelStats[k] ?? 0;
+  for (const id of world.items) {
+    const item = ITEM_BY_ID[id];
+    if (!item) continue;
+    for (const k of Object.keys(item.stats) as StatKey[]) s[k] += item.stats[k] ?? 0;
+  }
+  for (const b of world.buffs) s[b.stat] += b.v;
+  world.stats = s;
+  const maxHp = maxHpOf(s);
+  if (world.player.hp > maxHp) world.player.hp = maxHp;
+}
+
+export function hasFlag(world: World, flag: ItemFlag): boolean {
+  for (const id of world.items) {
+    if (ITEM_BY_ID[id]?.flags?.includes(flag)) return true;
+  }
+  return false;
+}
+
+// Derived values. Kept as small pure functions so the HUD can show them too.
+export const damageMult = (s: Stats) => Math.max(0.2, s.str / 10);
+export const moveSpeed = (s: Stats) => Math.max(1.5, 3.8 + s.agi * 0.17);
+export const cooldownMult = (s: Stats) => 100 / (100 + Math.max(-60, (s.dex - 10) * 4));
+export const areaMult = (s: Stats) => Math.max(0.5, 1 + (s.int - 10) * 0.04);
+export const maxHpOf = (s: Stats) => Math.max(20, 80 + s.vit * 2);
+export const regenOf = (s: Stats) => Math.max(0, 0.25 + (s.vit - 10) * 0.08);
+export const critChance = (s: Stats) => Math.min(0.75, Math.max(0, s.luk * 0.01));
+export const dashCooldown = (s: Stats) => Math.max(0.6, 2.4 * (1 + s.dashCd / 100));

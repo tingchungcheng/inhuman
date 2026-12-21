@@ -1,0 +1,214 @@
+import type { Effect, EventDef, EventOption, StatKey } from "./types";
+
+/**
+ * Parses the designer-friendly events.txt format (see content/events.txt).
+ * Returns the events plus human-readable errors with line numbers, so a bad
+ * entry is reported instead of silently breaking the game.
+ */
+
+export interface ParseContext {
+  itemIds: ReadonlySet<string>;
+  enemyIds: ReadonlySet<string>;
+}
+
+export interface ParseResult {
+  events: EventDef[];
+  drafts: string[];
+  errors: string[];
+}
+
+const STAT_NAMES: Record<string, StatKey> = {
+  STR: "str",
+  AGI: "agi",
+  DEX: "dex",
+  INT: "int",
+  VIT: "vit",
+  LUK: "luk",
+  DEF: "def",
+};
+
+/** Splits on separators that are not inside [...] brackets. */
+function splitTopLevel(text: string, seps: string[]): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of text) {
+    if (ch === "[" || ch === "［") depth++;
+    if (ch === "]" || ch === "］") depth = Math.max(0, depth - 1);
+    if (depth === 0 && seps.includes(ch)) {
+      out.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out.map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
+function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): Effect | null {
+  const text = raw.trim();
+  const random = text.match(/^随机\s*[[［](.*)[\]］]$/s);
+  if (random) {
+    const body = random[1] ?? "";
+    const options: Effect[][] = splitTopLevel(body, ["/", "／"]).map((alt) =>
+      splitTopLevel(alt, ["&", "＆"])
+        .map((e) => parseEffect(e, ctx, err))
+        .filter((e): e is Effect => e !== null),
+    );
+    if (options.length === 0) {
+      err(`随机[...] 里没有任何结果`);
+      return null;
+    }
+    return { t: "random", options };
+  }
+
+  const [head = "", ...rest] = text.split(/\s+/);
+  const num = (s: string | undefined): number | null => {
+    if (s === undefined) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  switch (head) {
+    case "回血":
+    case "受伤":
+    case "经验": {
+      const v = num(rest[0]);
+      if (v === null) {
+        err(`「${head}」后面需要一个数字`);
+        return null;
+      }
+      return { t: head === "回血" ? "heal" : head === "受伤" ? "damage" : "xp", v };
+    }
+    case "道具": {
+      const id = rest[0] ?? "";
+      if (!ctx.itemIds.has(id)) {
+        err(`未知道具 ID「${id}」`);
+        return null;
+      }
+      return { t: "item", id };
+    }
+    case "宝箱":
+      return { t: "chest" };
+    case "精英": {
+      const enemy = rest[0] ?? "";
+      if (!ctx.enemyIds.has(enemy)) {
+        err(`未知敌人 ID「${enemy}」`);
+        return null;
+      }
+      const label = rest.slice(1).join(" ").trim();
+      return label ? { t: "elite", enemy, label } : { t: "elite", enemy };
+    }
+    case "怪群": {
+      const enemy = rest[0] ?? "";
+      const count = num(rest[1]);
+      if (!ctx.enemyIds.has(enemy)) {
+        err(`未知敌人 ID「${enemy}」`);
+        return null;
+      }
+      if (count === null || count <= 0) {
+        err(`「怪群」需要数量，例如：怪群 mosquito 15`);
+        return null;
+      }
+      return { t: "swarm", enemy, count: Math.min(60, Math.round(count)) };
+    }
+    case "增益": {
+      const stat = STAT_NAMES[(rest[0] ?? "").toUpperCase()];
+      const v = num(rest[1]);
+      const dur = num((rest[2] ?? "").replace(/秒$/, ""));
+      if (!stat || v === null || dur === null) {
+        err(`「增益」写法：增益 AGI 3 60（属性 数值 秒数）`);
+        return null;
+      }
+      return { t: "buff", stat, v, dur };
+    }
+    case "提示":
+      return { t: "message", text: rest.join(" ") };
+    default:
+      err(`看不懂的效果「${text}」`);
+      return null;
+  }
+}
+
+export function parseEvents(source: string, ctx: ParseContext): ParseResult {
+  const events: EventDef[] = [];
+  const drafts: string[] = [];
+  const errors: string[] = [];
+  const seen = new Set<string>();
+
+  interface Draft {
+    id: string;
+    line: number;
+    fields: Record<string, string>;
+    options: { text: string; line: number }[];
+  }
+  let cur: Draft | null = null;
+
+  const finish = (d: Draft | null) => {
+    if (!d) return;
+    if (d.fields["状态"]?.includes("草稿")) {
+      drafts.push(d.id);
+      return;
+    }
+    const where = `事件「${d.id}」(第 ${d.line} 行)`;
+    if (seen.has(d.id)) {
+      errors.push(`${where}: ID 重复`);
+      return;
+    }
+    const question = d.fields["问题"];
+    if (!question) {
+      errors.push(`${where}: 缺少「问题:」`);
+      return;
+    }
+    if (d.options.length === 0) {
+      errors.push(`${where}: 至少需要一个「选项:」（只有 idea 的话请加「状态: 草稿」）`);
+      return;
+    }
+    const options: EventOption[] = [];
+    for (const opt of d.options.slice(0, 4)) {
+      const bar = opt.text.search(/[|｜]/);
+      const label = (bar >= 0 ? opt.text.slice(0, bar) : opt.text).trim();
+      const effectText = bar >= 0 ? opt.text.slice(bar + 1) : "";
+      const effects = splitTopLevel(effectText, [",", "，"])
+        .map((e) => parseEffect(e, ctx, (m) => errors.push(`${where} 第 ${opt.line} 行: ${m}`)))
+        .filter((e): e is Effect => e !== null);
+      options.push({ label, effects });
+    }
+    if (d.options.length > 4) errors.push(`${where}: 最多 4 个选项，多出的被忽略`);
+    seen.add(d.id);
+    const name = d.fields["名称"] ?? d.id;
+    events.push({
+      id: d.id,
+      name,
+      mapLabel: d.fields["地图文字"] ?? name,
+      color: d.fields["颜色"] ?? "#ffe066",
+      question,
+      options,
+    });
+  };
+
+  source.split(/\r?\n/).forEach((rawLine, i) => {
+    const line = rawLine.trim();
+    const lineNo = i + 1;
+    if (!line || line.startsWith("#")) return;
+    const header = line.match(/^={3,}\s*(\S+)/);
+    if (header) {
+      finish(cur);
+      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [] };
+      return;
+    }
+    const kv = line.match(/^([^:：]+)[:：]\s*(.*)$/);
+    if (!cur || !kv) {
+      errors.push(`第 ${lineNo} 行: 看不懂「${line}」`);
+      return;
+    }
+    const key = (kv[1] ?? "").trim();
+    const value = (kv[2] ?? "").trim();
+    if (key === "选项") cur.options.push({ text: value, line: lineNo });
+    else cur.fields[key] = value;
+  });
+  finish(cur);
+
+  return { events, drafts, errors };
+}
