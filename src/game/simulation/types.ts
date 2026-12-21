@@ -1,7 +1,8 @@
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
-import type { EnemyDef, Stats, StatKey, EventDef } from "../content/types";
+import type { BuildingStyle, EnemyDef, Stats, StatKey, EventDef } from "../content/types";
 import type { SpatialGrid } from "./grid";
+import type { Terrain } from "./terrain";
 
 export interface InputState {
   moveX: number; // -1..1
@@ -185,8 +186,11 @@ export interface VisualEffect {
 export interface Building {
   id: number;
   themeId: string;
+  style: BuildingStyle;
   sign: string;
   rect: Rect;
+  /** Floor height the building stands on. */
+  base: number;
   height: number;
   color: string;
   roof: string;
@@ -266,6 +270,7 @@ export interface World {
   gems: Gem[];
   pickups: Pickup[];
   effects: VisualEffect[];
+  terrain: Terrain;
   buildings: Building[];
   mapEvents: MapEvent[];
   mission: Mission | null;

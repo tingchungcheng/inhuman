@@ -1,0 +1,807 @@
+import * as THREE from "three";
+import { Random } from "../core/Random";
+import { Ground, type Terrain } from "../simulation/terrain";
+import type { Building, World } from "../simulation/types";
+import { VoxelBuilder } from "./voxelBuilder";
+
+/**
+ * Builds the static KL city: voxel terrain, water, buildings, street props,
+ * LRT guideway and the skyline. Everything here is presentation only.
+ */
+
+export interface BuildingVisual {
+  building: Building;
+  solid: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  glow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+}
+
+export interface CityVisual {
+  group: THREE.Group;
+  buildings: BuildingVisual[];
+  water: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhongMaterial>;
+  train: THREE.Group;
+  trainPath: { ax: number; az: number; bx: number; bz: number; y: number };
+  dispose: () => void;
+}
+
+const C = (hex: string) => new THREE.Color(hex);
+
+function shade(c: THREE.Color, k: number): THREE.Color {
+  return c.clone().multiplyScalar(k);
+}
+
+const PAL = {
+  paving: [C("#9d9e9b"), C("#909290"), C("#a7a8a4")],
+  brick: C("#8f6a5a"),
+  grass: [C("#4f8a3c"), C("#5e9946"), C("#6aa34d"), C("#447a34")],
+  flower: [C("#f472b6"), C("#facc15"), C("#f8fafc")],
+  road: C("#373a42"),
+  roadEdge: C("#61646c"),
+  lineYellow: C("#e8c35a"),
+  lineWhite: C("#d6d6d6"),
+  sidewalk: [C("#b9b8b2"), C("#acaba5")],
+  plaza: [C("#cfc8ba"), C("#bdb6a7"), C("#a33b32")],
+  bank: C("#9ea2a7"),
+  riverBed: C("#1c3440"),
+  bridge: C("#8a8d94"),
+  stairs: [C("#d2cec5"), C("#bcb7ab")],
+  deck: [C("#b9bdc3"), C("#aeb2b8")],
+  deckEdge: C("#e0b62e"),
+  cliff: [C("#8a8f98"), C("#7a7f88")],
+};
+
+function topColor(t: Terrain, cx: number, cz: number, sx: number, sz: number, rng: Random): THREE.Color {
+  const i = cz * t.size + cx;
+  const kind = t.kind[i] as Ground;
+  const x = cx - t.half;
+  const z = cz - t.half;
+  const j = 1 + (rng.next() - 0.5) * 0.08;
+  switch (kind) {
+    case Ground.Grass: {
+      if (rng.chance(0.025)) return rng.pick(PAL.flower).clone();
+      return rng.pick(PAL.grass).clone().multiplyScalar(j);
+    }
+    case Ground.Paving: {
+      const checker = ((cx >> 1) + (cz >> 1)) % 2 === 0;
+      if ((cx + cz * 3) % 11 === 0) return PAL.brick.clone().multiplyScalar(j);
+      return (checker ? PAL.paving[0] : PAL.paving[1])!.clone().multiplyScalar(j);
+    }
+    case Ground.Road:
+    case Ground.Bridge: {
+      const base = kind === Ground.Bridge ? PAL.bridge : PAL.road;
+      for (const rx of t.roadsX) {
+        const d = x - rx;
+        if (d === 0 && sx === 0 && Math.floor(z) % 3 !== 0) return PAL.lineYellow.clone();
+        if (d === -2 && sx === 0) return PAL.roadEdge.clone();
+        if (d === 2 && sx === 1) return PAL.roadEdge.clone();
+      }
+      for (const rz of t.roadsZ) {
+        const d = z - rz;
+        if (d === 0 && sz === 0 && Math.floor(x) % 3 !== 0) return PAL.lineYellow.clone();
+        if (d === -2 && sz === 0) return PAL.roadEdge.clone();
+        if (d === 2 && sz === 1) return PAL.roadEdge.clone();
+      }
+      // zebra crossings near the plaza
+      if (Math.abs(x) <= 1 && Math.abs(z) > 6 && Math.abs(z) < 9 && sx === 0) return PAL.lineWhite.clone();
+      return base.clone().multiplyScalar(1 + (rng.next() - 0.5) * 0.05);
+    }
+    case Ground.Plaza: {
+      const r = Math.hypot(x + 0.5, z + 0.5);
+      if (r < 2) return PAL.plaza[2]!.clone();
+      if (Math.abs(r - 4) < 0.5) return PAL.plaza[1]!.clone();
+      return (((cx + cz) % 2 === 0 ? PAL.plaza[0] : PAL.plaza[1]) as THREE.Color).clone().multiplyScalar(j);
+    }
+    case Ground.Sidewalk:
+      return ((cx + cz) % 2 === 0 ? PAL.sidewalk[0] : PAL.sidewalk[1])!.clone().multiplyScalar(j);
+    case Ground.Dirt:
+      return PAL.bank.clone().multiplyScalar(j);
+    case Ground.Water:
+      return PAL.riverBed.clone();
+    case Ground.Stairs:
+      return (cx + cz) % 2 === 0 ? PAL.stairs[0]!.clone() : PAL.stairs[1]!.clone();
+    case Ground.Plateau: {
+      const edge = isPlateauEdge(t, cx, cz);
+      if (edge) return PAL.deckEdge.clone();
+      return ((cx + cz) % 2 === 0 ? PAL.deck[0] : PAL.deck[1])!.clone().multiplyScalar(j);
+    }
+    default:
+      return PAL.paving[0]!.clone();
+  }
+}
+
+function isPlateauEdge(t: Terrain, cx: number, cz: number): boolean {
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const nx = cx + dx;
+    const nz = cz + dz;
+    if (nx < 0 || nz < 0 || nx >= t.size || nz >= t.size) return true;
+    const k = t.kind[nz * t.size + nx];
+    if (k !== Ground.Plateau && k !== Ground.Stairs) return true;
+  }
+  return false;
+}
+
+function sideColor(kind: Ground, y: number, top: THREE.Color): THREE.Color {
+  if (kind === Ground.Plateau) return (Math.floor(y / 0.4) % 2 === 0 ? PAL.cliff[0] : PAL.cliff[1])!.clone();
+  if (kind === Ground.Grass) return y > -0.01 && y < 0.2 ? shade(top, 0.7) : C("#7d6a55");
+  return shade(top, 0.72);
+}
+
+const TEX = 8; // texels per terrain cell
+
+/** Paints the terrain tops into a pixel texture: tiles, asphalt grain, lawn speckle. */
+function paintGround(t: Terrain, rng: Random): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = t.size * TEX;
+  canvas.height = t.size * TEX;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("2D canvas unavailable");
+  const img = ctx.createImageData(canvas.width, canvas.height);
+  const data = img.data;
+  const put = (px: number, pz: number, c: THREE.Color, k: number) => {
+    const o = (pz * canvas.width + px) * 4;
+    const cc = c.clone().convertLinearToSRGB();
+    data[o] = Math.min(255, cc.r * 255 * k);
+    data[o + 1] = Math.min(255, cc.g * 255 * k);
+    data[o + 2] = Math.min(255, cc.b * 255 * k);
+    data[o + 3] = 255;
+  };
+  for (let cz = 0; cz < t.size; cz++) {
+    for (let cx = 0; cx < t.size; cx++) {
+      const kind = t.kind[cz * t.size + cx] as Ground;
+      for (let v = 0; v < TEX; v++) {
+        for (let u = 0; u < TEX; u++) {
+          const sx = u < TEX / 2 ? 0 : 1;
+          const sz = v < TEX / 2 ? 0 : 1;
+          const base = topColor(t, cx, cz, sx, sz, rng);
+          let k = 1 + (rng.next() - 0.5) * 0.06;
+          switch (kind) {
+            case Ground.Paving:
+            case Ground.Sidewalk:
+            case Ground.Plaza:
+            case Ground.Plateau:
+            case Ground.Stairs:
+              // grout lines between tiles
+              if (u === 0 || v === 0 || (kind === Ground.Paving && (u === TEX / 2 || v === TEX / 2))) k *= 0.82;
+              if (kind === Ground.Stairs && v >= TEX - 2) k *= 0.75;
+              break;
+            case Ground.Road:
+            case Ground.Bridge:
+              k = 1 + (rng.next() - 0.5) * 0.16;
+              if (rng.chance(0.01)) k *= 0.6; // cracks / oil
+              break;
+            case Ground.Grass:
+              k = 0.85 + rng.next() * 0.3;
+              if (rng.chance(0.06)) k *= 1.25;
+              break;
+            default:
+              break;
+          }
+          put(cx * TEX + u, cz * TEX + v, base, k);
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestMipmapLinearFilter;
+  return tex;
+}
+
+function buildTops(t: Terrain): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  for (let cz = 0; cz < t.size; cz++) {
+    for (let cx = 0; cx < t.size; cx++) {
+      const h = t.height[cz * t.size + cx] ?? 0;
+      const x0 = cx - t.half;
+      const z0 = cz - t.half;
+      const u0 = cx / t.size;
+      const u1 = (cx + 1) / t.size;
+      const v0 = 1 - cz / t.size;
+      const v1 = 1 - (cz + 1) / t.size;
+      const verts: [number, number, number, number][] = [
+        [x0, z0, u0, v0],
+        [x0, z0 + 1, u0, v1],
+        [x0 + 1, z0 + 1, u1, v1],
+        [x0, z0, u0, v0],
+        [x0 + 1, z0 + 1, u1, v1],
+        [x0 + 1, z0, u1, v0],
+      ];
+      for (const [x, z, u, v] of verts) {
+        pos.push(x, h, z);
+        nor.push(0, 1, 0);
+        uv.push(u, v);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeBoundingSphere();
+  return g;
+}
+
+function buildTerrain(t: Terrain, rng: Random): { ground: THREE.BufferGeometry; water: THREE.BufferGeometry } {
+  const vb = new VoxelBuilder(() => rng.next());
+  const wb = new VoxelBuilder(() => rng.next());
+  const H = (cx: number, cz: number) =>
+    cx < 0 || cz < 0 || cx >= t.size || cz >= t.size ? -1.5 : (t.height[cz * t.size + cx] ?? 0);
+  for (let cz = 0; cz < t.size; cz++) {
+    for (let cx = 0; cx < t.size; cx++) {
+      const i = cz * t.size + cx;
+      const h = t.height[i] ?? 0;
+      const kind = t.kind[i] as Ground;
+      const x0 = cx - t.half;
+      const z0 = cz - t.half;
+      const top = topColor(t, cx, cz, 0, 0, rng);
+      const sides: [number, number, number, number, number, number, number, number][] = [
+        [1, 0, x0 + 1, z0, x0 + 1, z0 + 1, 1, 0],
+        [-1, 0, x0, z0 + 1, x0, z0, -1, 0],
+        [0, 1, x0 + 1, z0 + 1, x0, z0 + 1, 0, 1],
+        [0, -1, x0, z0, x0 + 1, z0, 0, -1],
+      ];
+      for (const [dx, dz, ax, az, bx, bz, nx, nz] of sides) {
+        const nh = H(cx + dx, cz + dz);
+        if (nh >= h - 0.001) continue;
+        // Band the wall so tall cliffs read as layered concrete.
+        const step = 0.4;
+        for (let y = nh; y < h - 1e-4; y += step) {
+          const y1 = Math.min(h, y + step);
+          vb.wall(ax, az, bx, bz, y, y1, nx, nz, sideColor(kind, y, top));
+        }
+      }
+      if (kind === Ground.Water) {
+        wb.quad(x0, z0, x0 + 1, z0 + 1, -0.28, C("#2a8c9c"));
+      }
+    }
+  }
+  return { ground: vb.build(), water: wb.build() };
+}
+
+// ------------------------------------------------------------ buildings
+
+const WIN_WARM = C("#ffd27a");
+const WIN_COOL = C("#7dd3fc");
+const WIN_DARK = C("#1f2a3a");
+
+function windowColor(rng: Random): THREE.Color {
+  const r = rng.next();
+  if (r < 0.35) return WIN_WARM;
+  if (r < 0.6) return WIN_COOL;
+  return WIN_DARK;
+}
+
+/** Facade windows on the camera-facing (+z) and side faces. */
+function facade(solid: VoxelBuilder, glow: VoxelBuilder, b: Building, y0: number, y1: number, floorH: number, rng: Random, inset = 0.02): void {
+  const r = b.rect;
+  const floors = Math.max(1, Math.floor((y1 - y0) / floorH));
+  const colsX = Math.max(1, Math.floor(r.w / 0.9));
+  const colsZ = Math.max(1, Math.floor(r.d / 0.9));
+  for (let f = 0; f < floors; f++) {
+    const y = y0 + f * floorH + floorH * 0.25;
+    const h = floorH * 0.5;
+    for (let c = 0; c < colsX; c++) {
+      const x = r.x - r.w / 2 + (c + 0.5) * (r.w / colsX);
+      const col = windowColor(rng);
+      (col === WIN_DARK ? solid : glow).box(x, y, r.z + r.d / 2 + inset, (r.w / colsX) * 0.62, h, 0.06, col, 0, 0);
+    }
+    for (let c = 0; c < colsZ; c++) {
+      const z = r.z - r.d / 2 + (c + 0.5) * (r.d / colsZ);
+      for (const side of [-1, 1]) {
+        const col = windowColor(rng);
+        (col === WIN_DARK ? solid : glow).box(r.x + side * (r.w / 2 + inset), y, z, 0.06, h, (r.d / colsZ) * 0.62, col, 0, 0);
+      }
+    }
+  }
+}
+
+function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry; glow: THREE.BufferGeometry } {
+  const s = new VoxelBuilder(() => rng.next());
+  const g = new VoxelBuilder(() => rng.next());
+  const r = b.rect;
+  const y = b.base;
+  const H = b.height;
+  const neon = C(b.roof);
+
+  switch (b.style) {
+    case "tower": {
+      // Podium + setback glass shaft + crown
+      s.box(r.x, y, r.z, r.w, 1.2, r.d, "#3a4250");
+      g.box(r.x, y + 0.2, r.z + r.d / 2 + 0.02, r.w * 0.5, 0.7, 0.05, "#bfe9ff", 0, 0); // lobby
+      const w2 = r.w - 0.8;
+      const d2 = r.d - 0.8;
+      s.box(r.x, y + 1.2, r.z, w2, H - 2.4, d2, b.color, 0, 0.02);
+      // vertical fins
+      for (let k = 0; k <= Math.floor(w2 / 1.1); k++) {
+        s.box(r.x - w2 / 2 + k * 1.1, y + 1.2, r.z + d2 / 2 + 0.06, 0.1, H - 2.4, 0.12, "#273041", 0, 0);
+      }
+      facade(s, g, { ...b, rect: { ...r, w: w2, d: d2 } }, y + 1.4, y + H - 1.4, 0.8, rng, 0.04);
+      // crown
+      s.box(r.x, y + H - 1.2, r.z, w2 - 1, 0.8, d2 - 1, "#273041");
+      g.box(r.x, y + H - 0.45, r.z, w2 - 0.9, 0.12, d2 - 0.9, neon, 0, 0);
+      s.box(r.x + 0.6, y + H - 0.4, r.z - 0.4, 0.2, 2.4, 0.2, "#9aa3b2");
+      g.box(r.x + 0.6, y + H + 2.0, r.z - 0.4, 0.3, 0.3, 0.3, "#ff3b3b", 0, 0);
+      break;
+    }
+    case "condo": {
+      s.box(r.x, y, r.z, r.w, H, r.d, b.color, 0, 0.02);
+      for (let f = 1; f < Math.floor(H / 1.1); f++) {
+        // balcony slabs + glass rails
+        s.box(r.x, y + f * 1.1 - 0.08, r.z + r.d / 2 + 0.25, r.w + 0.2, 0.12, 0.5, "#efeae0", 0, 0);
+        g.box(r.x, y + f * 1.1 + 0.04, r.z + r.d / 2 + 0.49, r.w + 0.1, 0.3, 0.04, "#9fd8ea", 0, 0);
+      }
+      facade(s, g, b, y + 0.2, y + H, 1.1, rng);
+      s.box(r.x, y + H, r.z, r.w * 0.6, 0.9, r.d * 0.6, "#bdb6a8");
+      g.box(r.x, y + H + 0.9, r.z + r.d * 0.3, r.w * 0.6, 0.25, 0.08, neon, 0, 0);
+      break;
+    }
+    case "mall": {
+      s.box(r.x, y, r.z, r.w, H, r.d, b.color, 0, 0.02);
+      s.box(r.x, y + H, r.z, r.w + 0.3, 0.25, r.d + 0.3, "#8e877b");
+      // glass atrium + LED billboard
+      g.box(r.x, y + 0.1, r.z + r.d / 2 + 0.03, r.w * 0.4, H * 0.55, 0.06, "#a5e3f5", 0, 0);
+      g.box(r.x - r.w * 0.28, y + H * 0.6, r.z + r.d / 2 + 0.05, r.w * 0.3, H * 0.32, 0.06, rng.pick(["#ff4fa3", "#22d3ee", "#facc15"]), 0, 0);
+      g.box(r.x, y + H - 0.35, r.z + r.d / 2 + 0.06, r.w * 0.9, 0.12, 0.06, neon, 0, 0);
+      for (let k = 0; k < 4; k++) s.box(r.x - r.w / 2 + 1 + k * 2.2, y + H + 0.25, r.z - 1, 1.2, 0.6, 0.8, "#c9c4bb"); // rooftop AC
+      break;
+    }
+    case "shoplot": {
+      const units = Math.max(2, Math.floor(r.w / 2.2));
+      const uw = r.w / units;
+      for (let u = 0; u < units; u++) {
+        const ux = r.x - r.w / 2 + (u + 0.5) * uw;
+        const col = C(b.color).offsetHSL((rng.next() - 0.5) * 0.12, 0, (rng.next() - 0.5) * 0.1);
+        // ground floor recessed five-foot way
+        s.box(ux, y, r.z - 0.4, uw - 0.05, 1.6, r.d - 0.8, shade(col, 0.8));
+        s.box(ux, y + 1.6, r.z, uw - 0.05, H - 1.6, r.d, col, 0, 0.02);
+        s.box(ux - uw / 2 + 0.15, y, r.z + r.d / 2 - 0.25, 0.22, 1.6, 0.22, "#efe6d2"); // column
+        // shop sign (neon) + roller shutter/door glow
+        g.box(ux, y + 1.7, r.z + r.d / 2 + 0.04, uw * 0.8, 0.4, 0.06, rng.pick([b.roof, "#22d3ee", "#facc15", "#ff4fa3", "#4ade80"]), 0, 0);
+        g.box(ux, y + 0.1, r.z + r.d / 2 - 0.78, uw * 0.6, 1.1, 0.04, rng.chance(0.6) ? "#ffd9a0" : "#8fd3ff", 0, 0);
+        // upper windows with shutters
+        for (let f = 0; f < Math.floor((H - 1.6) / 1.0); f++) {
+          const wy = y + 2.0 + f * 1.0;
+          s.box(ux - uw * 0.2, wy, r.z + r.d / 2 + 0.03, uw * 0.25, 0.55, 0.05, "#6b4a33");
+          const wc = windowColor(rng);
+          (wc === WIN_DARK ? s : g).box(ux + uw * 0.2, wy, r.z + r.d / 2 + 0.03, uw * 0.25, 0.55, 0.05, wc, 0, 0);
+        }
+      }
+      s.box(r.x, y + H, r.z, r.w + 0.2, 0.3, r.d + 0.2, b.roof);
+      break;
+    }
+    case "stall": {
+      s.box(r.x, y, r.z - 0.3, r.w - 0.4, H, r.d - 0.6, b.color, 0, 0.03);
+      // striped canopy
+      const stripes = 6;
+      for (let k = 0; k < stripes; k++) {
+        s.box(r.x - r.w / 2 + (k + 0.5) * (r.w / stripes), y + H, r.z + 0.2, r.w / stripes, 0.18, r.d + 0.6, k % 2 === 0 ? b.roof : "#f8fafc", 0, 0);
+      }
+      g.box(r.x, y + H - 0.55, r.z + r.d / 2 - 0.58, r.w * 0.7, 0.35, 0.05, "#fff3c4", 0, 0);
+      // tables and red plastic chairs out front
+      for (let k = 0; k < 3; k++) {
+        const tx = r.x - r.w / 2 + 1 + k * ((r.w - 2) / 2);
+        const tz = r.z + r.d / 2 + 1.1;
+        s.box(tx, y, tz, 0.7, 0.55, 0.7, "#e5e7eb");
+        s.box(tx - 0.55, y, tz, 0.35, 0.35, 0.35, "#dc2626");
+        s.box(tx + 0.55, y, tz, 0.35, 0.35, 0.35, "#dc2626");
+      }
+      break;
+    }
+    case "construction": {
+      const floors = Math.floor(H / 1.4);
+      for (let f = 0; f <= floors; f++) s.box(r.x, y + f * 1.4, r.z, r.w, 0.18, r.d, "#9ca3af", 0, 0.04);
+      for (let px = 0; px <= 3; px++) {
+        for (let pz = 0; pz <= 2; pz++) {
+          s.box(r.x - r.w / 2 + 0.2 + (px * (r.w - 0.4)) / 3, y, r.z - r.d / 2 + 0.2 + (pz * (r.d - 0.4)) / 2, 0.22, floors * 1.4, 0.22, "#7b8088");
+        }
+      }
+      // scaffolding on the front
+      for (let f = 0; f < floors; f++) s.box(r.x, y + f * 1.4 + 0.7, r.z + r.d / 2 + 0.3, r.w, 0.06, 0.06, "#facc15", 0, 0);
+      // tower crane
+      const cx = r.x + r.w / 2 - 0.6;
+      const cz = r.z - r.d / 2 + 0.6;
+      s.box(cx, y, cz, 0.45, H + 5, 0.45, "#f59e0b");
+      s.box(cx - 3, y + H + 5, cz, 9, 0.35, 0.35, "#f59e0b");
+      s.box(cx + 1.2, y + H + 4.4, cz, 1, 0.6, 0.8, "#4b5563");
+      g.box(cx, y + H + 5.5, cz, 0.25, 0.25, 0.25, "#ff3b3b", 0, 0);
+      // barriers
+      for (let k = 0; k < Math.floor(r.w); k += 1) s.box(r.x - r.w / 2 + k + 0.5, y, r.z + r.d / 2 + 0.9, 0.9, 0.5, 0.2, k % 2 ? "#f8fafc" : "#ef4444", 0, 0);
+      break;
+    }
+    case "temple": {
+      s.box(r.x, y, r.z, r.w + 0.6, 0.4, r.d + 0.6, "#d6c9b0");
+      s.box(r.x, y + 0.4, r.z, r.w - 0.4, H - 0.4, r.d - 0.4, b.color, 0, 0.02);
+      s.box(r.x, y + H, r.z, r.w + 0.6, 0.35, r.d + 0.6, b.roof);
+      s.box(r.x, y + H + 0.35, r.z, r.w - 0.2, 0.35, r.d - 0.2, b.roof);
+      s.box(r.x, y + H + 0.7, r.z, r.w - 1.2, 0.3, 0.4, "#fbbf24");
+      for (const sx of [-1, 1]) g.box(r.x + sx * (r.w / 2 - 0.4), y + H - 0.8, r.z + r.d / 2 + 0.35, 0.35, 0.45, 0.35, "#ff4040", 0, 0);
+      g.box(r.x, y + 0.4, r.z + r.d / 2 - 0.18, 1.2, 1.6, 0.05, "#ffcf70", 0, 0);
+      break;
+    }
+  }
+  return { solid: s.build(), glow: g.build() };
+}
+
+// ------------------------------------------------------------ props
+
+function rainTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random): void {
+  const h = rng.range(1.4, 2.0);
+  vb.box(x, y, z, 0.3, h, 0.3, "#5b4331");
+  const greens = ["#2f6b34", "#3a7d3a", "#4d8f3f", "#2a5e30"];
+  for (let k = 0; k < 6; k++) {
+    const s = rng.range(0.8, 1.4);
+    vb.box(x + rng.range(-0.7, 0.7), y + h - 0.2 + rng.range(0, 0.7), z + rng.range(-0.7, 0.7), s, s * 0.75, s, rng.pick(greens), 0, 0.1);
+  }
+}
+
+function palm(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random): void {
+  const segs = rng.int(6, 8);
+  let px = x;
+  let pz = z;
+  const lean = rng.range(0, Math.PI * 2);
+  for (let k = 0; k < segs; k++) {
+    vb.box(px, y + k * 0.45, pz, 0.24, 0.45, 0.24, k % 2 ? "#8a6a48" : "#9c7a55", 0, 0.04);
+    px += Math.cos(lean) * 0.06;
+    pz += Math.sin(lean) * 0.06;
+  }
+  const top = y + segs * 0.45;
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + rng.range(-0.2, 0.2);
+    for (let s = 0; s < 3; s++) {
+      vb.box(px + Math.cos(a) * (0.35 + s * 0.4), top - s * 0.18, pz + Math.sin(a) * (0.35 + s * 0.4), 0.5, 0.1, 0.3, s === 2 ? "#4d8a3a" : "#3f7d33", -a, 0.08);
+    }
+  }
+  vb.box(px, top - 0.25, pz, 0.3, 0.25, 0.3, "#6b4f2a");
+}
+
+function streetLamp(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number, z: number, dirX: number, dirZ: number): void {
+  vb.box(x, y, z, 0.14, 2.6, 0.14, "#4b5563", 0, 0);
+  vb.box(x + dirX * 0.4, y + 2.55, z + dirZ * 0.4, Math.abs(dirX) > 0 ? 0.9 : 0.14, 0.1, Math.abs(dirZ) > 0 ? 0.9 : 0.14, "#4b5563", 0, 0);
+  glow.box(x + dirX * 0.75, y + 2.4, z + dirZ * 0.75, 0.3, 0.14, 0.3, "#fff1c2", 0, 0);
+}
+
+function car(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number, z: number, rotY: number, rng: Random): void {
+  const body = rng.pick(["#e11d48", "#f8fafc", "#1f2937", "#2563eb", "#9ca3af", "#facc15"]);
+  vb.box(x, y + 0.15, z, 1.0, 0.45, 1.9, body, rotY, 0.03);
+  vb.box(x, y + 0.6, z, 0.85, 0.35, 1.0, "#1e293b", rotY, 0);
+  const fx = Math.sin(rotY);
+  const fz = Math.cos(rotY);
+  glow.box(x + fx * 0.96, y + 0.35, z + fz * 0.96, 0.8, 0.1, 0.04, "#fff7d6", rotY, 0);
+  for (const s of [-1, 1]) for (const e of [-0.6, 0.6]) {
+    vb.box(x + Math.cos(rotY) * s * 0.5 + fx * e, y, z - Math.sin(rotY) * s * 0.5 + fz * e, 0.12, 0.3, 0.3, "#111827", rotY, 0);
+  }
+}
+
+function canPlaceProp(t: Terrain, buildings: readonly Building[], x: number, z: number, kinds: Ground[]): boolean {
+  if (Math.abs(x) > t.half - 1 || Math.abs(z) > t.half - 1) return false;
+  const k = t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] as Ground;
+  if (!kinds.includes(k)) return false;
+  return !buildings.some((b) => Math.abs(x - b.rect.x) < b.rect.w / 2 + 0.8 && Math.abs(z - b.rect.z) < b.rect.d / 2 + 0.8);
+}
+
+// ------------------------------------------------------------ main
+
+export function buildCity(world: World, castShadows: boolean): CityVisual {
+  const t = world.terrain;
+  const rng = new Random(world.seed ^ 0xc17);
+  const group = new THREE.Group();
+  const lambert = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const basic = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const disposables: { dispose: () => void }[] = [lambert, basic];
+
+  const { ground, water } = buildTerrain(t, rng);
+  const groundMesh = new THREE.Mesh(ground, lambert);
+  groundMesh.receiveShadow = true;
+  group.add(groundMesh);
+  const groundTex = paintGround(t, new Random(world.seed ^ 0x7e7));
+  const topsGeo = buildTops(t);
+  const topsMat = new THREE.MeshLambertMaterial({ map: groundTex });
+  const tops = new THREE.Mesh(topsGeo, topsMat);
+  tops.receiveShadow = true;
+  group.add(tops);
+  group.add(buildGrass(t, new Random(world.seed ^ 0x9a55), world.buildings));
+  disposables.push(ground, groundTex, topsGeo, topsMat);
+
+  const waterMat = new THREE.MeshPhongMaterial({ color: "#2a8c9c", transparent: true, opacity: 0.82, shininess: 90, specular: new THREE.Color("#ffd9a0"), emissive: new THREE.Color("#06303a") });
+  const waterMesh = new THREE.Mesh(water, waterMat);
+  waterMesh.receiveShadow = true;
+  group.add(waterMesh);
+  disposables.push(water, waterMat);
+
+  // Outer ground (beyond the playable area)
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: "#3a3d46" }));
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.y = -1.5;
+  outer.receiveShadow = true;
+  group.add(outer);
+
+  // Buildings
+  const buildings: BuildingVisual[] = [];
+  for (const b of world.buildings) {
+    const geo = buildBuilding(b, rng);
+    const sm = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 1 });
+    const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1 });
+    const solid = new THREE.Mesh(geo.solid, sm);
+    solid.castShadow = castShadows;
+    solid.receiveShadow = true;
+    const glow = new THREE.Mesh(geo.glow, gm);
+    group.add(solid, glow);
+    buildings.push({ building: b, solid, glow });
+    disposables.push(geo.solid, geo.glow, sm, gm);
+  }
+
+  // Props
+  const props = new VoxelBuilder(() => rng.next());
+  const glow = new VoxelBuilder(() => rng.next());
+  const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
+  for (let i = 0; i < 260; i++) {
+    const x = rng.range(-t.half + 1, t.half - 1);
+    const z = rng.range(-t.half + 1, t.half - 1);
+    if (!canPlaceProp(t, world.buildings, x, z, [Ground.Grass])) continue;
+    if (Math.hypot(x, z) < 7) continue;
+    if (rng.chance(0.5)) palm(props, x, H(x, z), z, rng);
+    else if (rng.chance(0.7)) rainTree(props, x, H(x, z), z, rng);
+    else {
+      // bush / planter
+      props.box(x, H(x, z), z, 0.9, 0.5, 0.9, "#3f7d33", 0, 0.1);
+    }
+  }
+  // Street lamps + trees along roads
+  for (const rx of t.roadsX) {
+    for (let z = -t.half + 3; z < t.half - 2; z += 7) {
+      for (const side of [-1, 1]) {
+        const x = rx + 0.5 + side * 3.1;
+        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) streetLamp(props, glow, x, H(x, z), z, -side, 0);
+      }
+    }
+  }
+  for (const rz of t.roadsZ) {
+    for (let x = -t.half + 6; x < t.half - 2; x += 7) {
+      for (const side of [-1, 1]) {
+        const z = rz + 0.5 + side * 3.1;
+        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) streetLamp(props, glow, x, H(x, z), z, 0, -side);
+      }
+    }
+  }
+  // Parked / stuck-in-jam cars on the roads
+  for (let i = 0; i < 26; i++) {
+    const vertical = rng.chance(0.5);
+    const road = vertical ? rng.pick(t.roadsX) : rng.pick(t.roadsZ);
+    const along = rng.range(-t.half + 3, t.half - 3);
+    const lane = rng.pick([-1.2, 1.2]);
+    const x = vertical ? road + 0.5 + lane : along;
+    const z = vertical ? along : road + 0.5 + lane;
+    if (Math.abs(x) < 8 && Math.abs(z) < 8) continue;
+    if (!canPlaceProp(t, world.buildings, x, z, [Ground.Road])) continue;
+    const rot = vertical ? (lane > 0 ? 0 : Math.PI) : lane > 0 ? Math.PI / 2 : -Math.PI / 2;
+    car(props, glow, x, 0, z, rot, rng);
+  }
+  // Bridge railings
+  for (let cz = 0; cz < t.size; cz++) for (let cx = 0; cx < t.size; cx++) {
+    const i = cz * t.size + cx;
+    if (t.kind[i] !== Ground.Bridge) continue;
+    const n = t.kind[i - t.size];
+    const s = t.kind[i + t.size];
+    const x = cx - t.half + 0.5;
+    const z = cz - t.half + 0.5;
+    const wl = (k: number | undefined) => k === Ground.Water || k === Ground.Dirt;
+    if (wl(t.kind[i - 1]) || wl(t.kind[i + 1])) props.box(x + (wl(t.kind[i - 1]) ? -0.45 : 0.45), 0.3, z, 0.1, 0.5, 1, "#cbd5e1", 0, 0);
+    void n;
+    void s;
+  }
+  // Plateau railings + pillars underneath feel
+  for (const p of t.plateaus) {
+    const r = p.rect;
+    const y = p.height;
+    for (let x = r.x - r.w / 2 + 0.5; x < r.x + r.w / 2; x += 1) {
+      for (const zz of [r.z - r.d / 2 + 0.08, r.z + r.d / 2 - 0.08]) {
+        if (canPlaceRail(t, x, zz)) props.box(x, y, zz, 1, 0.45, 0.08, "#cbd5e1", 0, 0);
+      }
+    }
+    for (let z = r.z - r.d / 2 + 0.5; z < r.z + r.d / 2; z += 1) {
+      for (const xx of [r.x - r.w / 2 + 0.08, r.x + r.w / 2 - 0.08]) {
+        if (canPlaceRail(t, xx, z)) props.box(xx, y, z, 0.08, 0.45, 1, "#cbd5e1", 0, 0);
+      }
+    }
+    // a kiosk / shelter roof on the deck
+    props.box(r.x, y, r.z, 0.2, 2.2, 0.2, "#64748b");
+    props.box(r.x, y + 2.2, r.z, 3, 0.15, 2, "#0ea5e9");
+    glow.box(r.x, y + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
+  }
+
+  const propGeo = props.build();
+  const propMesh = new THREE.Mesh(propGeo, lambert);
+  propMesh.castShadow = castShadows;
+  propMesh.receiveShadow = true;
+  group.add(propMesh);
+
+  // LRT guideway along the first vertical road
+  const lrtX = (t.roadsX[0] ?? -20) + 0.5;
+  const lrtY = 6.2;
+  const lrt = new VoxelBuilder(() => rng.next());
+  lrt.box(lrtX, lrtY, 0, 1.8, 0.5, t.half * 2 + 30, "#c9ced6", 0, 0);
+  lrt.box(lrtX - 0.6, lrtY + 0.5, 0, 0.12, 0.12, t.half * 2 + 30, "#6b7280", 0, 0);
+  lrt.box(lrtX + 0.6, lrtY + 0.5, 0, 0.12, 0.12, t.half * 2 + 30, "#6b7280", 0, 0);
+  for (let z = -t.half - 12; z < t.half + 12; z += 7) {
+    lrt.box(lrtX, -1, z, 0.7, lrtY + 1, 0.7, "#b4b9c2", 0, 0.03);
+    lrt.box(lrtX, lrtY - 0.4, z, 2.4, 0.4, 0.9, "#b4b9c2", 0, 0.03);
+  }
+  const lrtGeo = lrt.build();
+  const lrtMesh = new THREE.Mesh(lrtGeo, lambert);
+  lrtMesh.castShadow = castShadows;
+  lrtMesh.receiveShadow = true;
+  group.add(lrtMesh);
+
+  // Train (moved every frame by the renderer)
+  const train = new THREE.Group();
+  const tb = new VoxelBuilder(() => rng.next());
+  const tg = new VoxelBuilder(() => rng.next());
+  for (let c = 0; c < 3; c++) {
+    const z = c * 3.3;
+    tb.box(0, 0, z, 1.5, 1.4, 3.1, "#e5e7eb", 0, 0);
+    tb.box(0, 1.4, z, 1.3, 0.15, 2.9, "#9ca3af", 0, 0);
+    tb.box(0, 0.05, z, 1.52, 0.25, 3.12, "#2563eb", 0, 0);
+    for (const s of [-1, 1]) tg.box(s * 0.76, 0.6, z, 0.04, 0.45, 2.6, "#bae6fd", 0, 0);
+  }
+  const trainSolid = new THREE.Mesh(tb.build(), lambert);
+  trainSolid.castShadow = castShadows;
+  train.add(trainSolid, new THREE.Mesh(tg.build(), basic));
+  group.add(train);
+
+  const glowGeo = glow.build();
+  group.add(new THREE.Mesh(glowGeo, basic));
+  disposables.push(propGeo, lrtGeo, glowGeo);
+
+  group.add(buildSkyline(t.half, rng, castShadows, lambert, basic, disposables));
+
+  return {
+    group,
+    buildings,
+    water: waterMesh,
+    train,
+    trainPath: { ax: lrtX, az: -t.half - 25, bx: lrtX, bz: t.half + 25, y: lrtY + 0.5 },
+    dispose: () => disposables.forEach((d) => d.dispose()),
+  };
+}
+
+/** Instanced grass tufts on park lawns, swaying in the wind. */
+export const grassUniforms = { uTime: { value: 0 } };
+
+function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): THREE.InstancedMesh {
+  const blade = new THREE.BoxGeometry(0.07, 0.32, 0.07);
+  blade.translate(0, 0.16, 0);
+  const colors: number[] = [];
+  const pos = blade.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const k = pos.getY(i) > 0.2 ? 1.25 : 0.6;
+    colors.push(k, k, k);
+  }
+  blade.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = grassUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;")
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nfloat sway = sin(uTime * 1.8 + instanceMatrix[3].x * 0.6 + instanceMatrix[3].z * 0.4);\ntransformed.x += sway * 0.07 * position.y * 3.0;",
+      );
+  };
+  const spots: [number, number, number][] = [];
+  for (let cz = 0; cz < t.size; cz++) for (let cx = 0; cx < t.size; cx++) {
+    if (t.kind[cz * t.size + cx] !== Ground.Grass) continue;
+    const h = t.height[cz * t.size + cx] ?? 0;
+    for (let k = 0; k < 7; k++) {
+      const x = cx - t.half + rng.next();
+      const z = cz - t.half + rng.next();
+      if (buildings.some((b) => Math.abs(x - b.rect.x) < b.rect.w / 2 && Math.abs(z - b.rect.z) < b.rect.d / 2)) continue;
+      spots.push([x, h, z]);
+    }
+  }
+  const mesh = new THREE.InstancedMesh(blade, mat, spots.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const c = new THREE.Color();
+  spots.forEach(([x, y, z], i) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.next() * Math.PI);
+    const hgt = 0.7 + rng.next() * 0.9;
+    sc.set(1, hgt, 1);
+    m.compose(new THREE.Vector3(x, y, z), q, sc);
+    mesh.setMatrixAt(i, m);
+    c.set(rng.pick(["#5e9a44", "#6aa84c", "#4f8a3c", "#79b553", "#8cbf5a"]));
+    mesh.setColorAt(i, c);
+  });
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function canPlaceRail(t: Terrain, x: number, z: number): boolean {
+  // Skip rail where stairs meet the deck edge.
+  for (const [dx, dz] of [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const) {
+    const cx = Math.floor(x + dx + t.half);
+    const cz = Math.floor(z + dz + t.half);
+    if (cx < 0 || cz < 0 || cx >= t.size || cz >= t.size) continue;
+    if (t.kind[cz * t.size + cx] === Ground.Stairs) return false;
+  }
+  return true;
+}
+
+function buildSkyline(
+  half: number,
+  rng: Random,
+  castShadows: boolean,
+  lambert: THREE.Material,
+  basic: THREE.Material,
+  disposables: { dispose: () => void }[],
+): THREE.Group {
+  const g = new THREE.Group();
+  const s = new VoxelBuilder(() => rng.next());
+  const w = new VoxelBuilder(() => rng.next());
+
+  // Petronas-style twin towers: stacked, tapering octagon-ish tiers in voxels.
+  const tower = (x: number, z: number) => {
+    const tiers: [number, number][] = [
+      [4.2, 16],
+      [3.6, 9],
+      [3.0, 6],
+      [2.3, 4],
+      [1.6, 3],
+      [1.0, 2],
+    ];
+    let y = -1.5;
+    for (const [r, h] of tiers) {
+      s.box(x, y, z, r, h, r, "#c7ccd4", 0, 0.02);
+      s.box(x, y, z, r * 0.72, h, r * 1.12, "#b7bcc6", 0, 0.02);
+      s.box(x, y, z, r * 1.12, h, r * 0.72, "#b7bcc6", 0, 0.02);
+      for (let k = 0; k < h; k += 1.2) w.box(x, y + k + 0.4, z + r * 0.56 + 0.02, r * 0.6, 0.18, 0.04, "#ffe3a3", 0, 0);
+      y += h;
+    }
+    s.box(x, y, z, 0.25, 9, 0.25, "#d1d5db", 0, 0);
+    w.box(x, y + 9, z, 0.35, 0.35, 0.35, "#ff4040", 0, 0);
+  };
+  tower(-14, -half - 12);
+  tower(-6, -half - 12);
+  s.box(-10, 16, -half - 12, 6, 0.8, 1.2, "#9ca3af", 0, 0); // skybridge
+  w.box(-10, 16.2, -half - 11.38, 5.6, 0.3, 0.05, "#bae6fd", 0, 0);
+
+  // Menara KL: shaft, pod with glowing ring, antenna
+  const kx = 18;
+  const kz = -half - 10;
+  s.box(kx, -1.5, kz, 1.6, 30, 1.6, "#cbd2dc", 0, 0);
+  s.box(kx, 27, kz, 5.6, 1.2, 5.6, "#aeb7c4", 0, 0);
+  s.box(kx, 28.2, kz, 6.4, 2.2, 6.4, "#9fb0c6", 0, 0);
+  w.box(kx, 29, kz, 6.5, 0.4, 6.5, "#7dd3fc", 0, 0);
+  s.box(kx, 30.4, kz, 4.4, 1.0, 4.4, "#aeb7c4", 0, 0);
+  s.box(kx, 31.4, kz, 0.4, 9, 0.4, "#e5e7eb", 0, 0);
+  w.box(kx, 40.4, kz, 0.4, 0.4, 0.4, "#ff4040", 0, 0);
+
+  // Surrounding towers with lit windows
+  for (let i = 0; i < 90; i++) {
+    const side = i % 4;
+    const along = rng.range(-half - 14, half + 14);
+    const out = half + rng.range(4, 16);
+    const x = side < 2 ? along : side === 2 ? -out : out;
+    const z = side === 0 ? -out : side === 1 ? out : along;
+    if (side === 0 && ((x > -19 && x < -1) || (x > 13 && x < 23))) continue;
+    const h = side === 1 ? rng.range(1, 3) : rng.range(6, 22);
+    const bw = rng.range(3, 6);
+    const bd = rng.range(3, 6);
+    s.box(x, -1.5, z, bw, h, bd, rng.pick(["#4b5568", "#5b6478", "#3f4757", "#6b7487"]), 0, 0.05);
+    for (let y = 1; y < h - 1; y += 1.1) {
+      if (rng.chance(0.55)) w.box(x + rng.range(-bw / 3, bw / 3), y - 1.5, z + bd / 2 + 0.02, rng.range(0.4, 1.2), 0.35, 0.04, rng.chance(0.6) ? "#ffd27a" : "#7dd3fc", 0, 0);
+    }
+  }
+  const sg = s.build();
+  const wg = w.build();
+  const sm = new THREE.Mesh(sg, lambert);
+  sm.castShadow = castShadows;
+  sm.receiveShadow = true;
+  g.add(sm, new THREE.Mesh(wg, basic));
+  disposables.push(sg, wg);
+  return g;
+}

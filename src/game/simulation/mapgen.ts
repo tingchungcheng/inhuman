@@ -3,11 +3,13 @@ import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
 import type { Building, MapEvent } from "./types";
+import { Ground, flattenFor, generateTerrain, kindAt, rectIsPlainGround, type Terrain } from "./terrain";
 
 export const MAP_HALF = 40;
 const CLEAR_CENTRE = 7;
 
 export interface GeneratedMap {
+  terrain: Terrain;
   buildings: Building[];
   mapEvents: MapEvent[];
 }
@@ -20,6 +22,7 @@ export function generateMap(
   buildingCount = 18,
   eventCount = 7,
 ): GeneratedMap {
+  const terrain = generateTerrain(rng, MAP_HALF);
   const buildings: Building[] = [];
   const centre: Rect = { x: 0, z: 0, w: CLEAR_CENTRE * 2, d: CLEAR_CENTRE * 2 };
 
@@ -39,11 +42,15 @@ export function generateMap(
     if (rectsOverlap(rect, centre)) continue;
     // Keep at least ~3 units of walkway between buildings.
     if (buildings.some((b) => rectsOverlap(rect, b.rect, 1.6))) continue;
+    if (!rectIsPlainGround(terrain, rect, 1.2)) continue;
+    const base = flattenFor(terrain, rect, 1);
     buildings.push({
       id: nextId(),
       themeId: theme.id,
+      style: theme.style,
       sign: theme.sign,
       rect,
+      base,
       height: rng.range(theme.height[0], theme.height[1]),
       color: theme.color,
       roof: theme.roof,
@@ -58,16 +65,19 @@ export function generateMap(
       const z = rng.range(-MAP_HALF + 4, MAP_HALF - 4);
       if (Math.hypot(x, z) < 10) continue;
       if (buildings.some((b) => pointInRect(x, z, b.rect, 2))) continue;
+      const k = kindAt(terrain, x, z);
+      if (k === Ground.Water || k === Ground.Stairs) continue;
       if (mapEvents.some((e) => Math.hypot(e.x - x, e.z - z) < 12)) continue;
       mapEvents.push({ id: nextId(), def, x, z, radius: 1.3, used: false });
       break;
     }
   }
 
-  return { buildings, mapEvents };
+  return { terrain, buildings, mapEvents };
 }
 
-export function isBlocked(buildings: readonly Building[], x: number, z: number, pad = 0): boolean {
+export function isBlocked(buildings: readonly Building[], x: number, z: number, pad = 0, terrain?: Terrain): boolean {
   if (Math.abs(x) > MAP_HALF - pad || Math.abs(z) > MAP_HALF - pad) return true;
+  if (terrain && kindAt(terrain, x, z) === Ground.Water) return true;
   return buildings.some((b) => pointInRect(x, z, b.rect, pad));
 }

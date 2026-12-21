@@ -4,6 +4,7 @@ import type { EventDef } from "../content/types";
 import { BASE_STATS, dashCooldown, maxHpOf, moveSpeed, recomputeStats, regenOf } from "./stats";
 import { SpatialGrid } from "./grid";
 import { MAP_HALF, generateMap } from "./mapgen";
+import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
@@ -52,6 +53,7 @@ export function createWorld(seed: number, events: readonly EventDef[]): World {
     gems: [],
     pickups: [],
     effects: [],
+    terrain: null as unknown as World["terrain"],
     buildings: [],
     mapEvents: [],
     mission: null,
@@ -70,6 +72,7 @@ export function createWorld(seed: number, events: readonly EventDef[]): World {
     screenShake: 0,
   };
   const map = generateMap(rng, events, () => world.nextId++);
+  world.terrain = map.terrain;
   world.buildings = map.buildings;
   world.mapEvents = map.mapEvents;
   recomputeStats(world);
@@ -106,11 +109,9 @@ function updatePlayer(world: World, input: InputState, dt: number): void {
   const speed = moveSpeed(world.stats);
   if (p.dashT > 0) {
     p.dashT -= dt;
-    p.x += p.dashDirX * speed * 3.2 * dt;
-    p.z += p.dashDirZ * speed * 3.2 * dt;
+    moveGround(world.terrain, p, p.dashDirX * speed * 3.2 * dt, p.dashDirZ * speed * 3.2 * dt);
   } else {
-    p.x += mx * speed * dt;
-    p.z += mz * speed * dt;
+    moveGround(world.terrain, p, mx * speed * dt, mz * speed * dt);
   }
 
   for (const b of world.buildings) {

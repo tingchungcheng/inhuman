@@ -1,15 +1,18 @@
 import type { BuildingTheme } from "./types";
 
-/** Themed buildings placed at random positions each run. */
+/**
+ * Themed buildings placed at random positions each run: a KL mix of glass
+ * towers and old shop-lots. `style` picks the renderer's voxel recipe.
+ */
 export const BUILDING_THEMES: BuildingTheme[] = [
-  { id: "shoplot", sign: "店屋", color: "#d9c7a7", roof: "#b5562e", minW: 6, maxW: 9, minD: 3, maxD: 4, height: [3, 4] },
-  { id: "mamak", sign: "Mamak 档", color: "#f4d35e", roof: "#2a9d8f", minW: 4, maxW: 6, minD: 3, maxD: 4, height: [1.6, 2.2] },
-  { id: "flats", sign: "组屋", color: "#a8c5da", roof: "#5f7c8a", minW: 4, maxW: 6, minD: 4, maxD: 6, height: [6, 8] },
-  { id: "construction", sign: "工地", color: "#f4a261", roof: "#e76f51", minW: 5, maxW: 8, minD: 5, maxD: 7, height: [1, 2] },
-  { id: "parking", sign: "停车场", color: "#9e9e9e", roof: "#616161", minW: 6, maxW: 8, minD: 6, maxD: 8, height: [2.5, 3.5] },
-  { id: "store", sign: "便利店", color: "#ffffff", roof: "#e63946", minW: 3, maxW: 4, minD: 3, maxD: 4, height: [2, 2.5] },
-  { id: "nightmarket", sign: "夜市", color: "#ffb4a2", roof: "#9d0208", minW: 6, maxW: 9, minD: 2, maxD: 3, height: [1.2, 1.6] },
-  { id: "kopitiam", sign: "Kopitiam", color: "#e9c46a", roof: "#264653", minW: 4, maxW: 6, minD: 4, maxD: 5, height: [2, 3] },
-  { id: "temple", sign: "庙", color: "#c1121f", roof: "#ffb703", minW: 4, maxW: 5, minD: 4, maxD: 5, height: [2.5, 3.5] },
-  { id: "college", sign: "大学", color: "#cdb4db", roof: "#6d597a", minW: 6, maxW: 8, minD: 5, maxD: 6, height: [4, 5] },
+  { id: "tower", sign: "科技大厦", style: "tower", color: "#5d7f9e", roof: "#22d3ee", minW: 5, maxW: 7, minD: 5, maxD: 7, height: [11, 16] },
+  { id: "datacentre", sign: "数据中心", style: "tower", color: "#46536b", roof: "#a78bfa", minW: 6, maxW: 8, minD: 4, maxD: 6, height: [6, 8] },
+  { id: "condo", sign: "公寓", style: "condo", color: "#d8d2c4", roof: "#f472b6", minW: 4, maxW: 6, minD: 4, maxD: 5, height: [9, 13] },
+  { id: "mall", sign: "购物中心", style: "mall", color: "#cfc6b8", roof: "#fb923c", minW: 8, maxW: 11, minD: 6, maxD: 8, height: [4, 5] },
+  { id: "shoplot", sign: "店屋", style: "shoplot", color: "#e2cfa5", roof: "#b5562e", minW: 6, maxW: 9, minD: 3, maxD: 4, height: [3, 4] },
+  { id: "mamak", sign: "Mamak 档", style: "stall", color: "#f4d35e", roof: "#2a9d8f", minW: 4, maxW: 6, minD: 3, maxD: 4, height: [1.8, 2.2] },
+  { id: "store", sign: "便利店", style: "stall", color: "#f1f1f1", roof: "#e63946", minW: 3, maxW: 4, minD: 3, maxD: 4, height: [2.2, 2.6] },
+  { id: "kopitiam", sign: "Kopitiam", style: "shoplot", color: "#e9c46a", roof: "#264653", minW: 5, maxW: 7, minD: 3, maxD: 4, height: [3, 3.6] },
+  { id: "construction", sign: "工地", style: "construction", color: "#9ca3af", roof: "#facc15", minW: 5, maxW: 8, minD: 5, maxD: 7, height: [5, 8] },
+  { id: "temple", sign: "庙", style: "temple", color: "#b91c1c", roof: "#f59e0b", minW: 4, maxW: 5, minD: 4, maxD: 5, height: [2.6, 3.2] },
 ];

@@ -15,7 +15,7 @@ function spawnPoint(world: World, minR: number, maxR: number): { x: number; z: n
     const r = world.rng.range(minR, maxR);
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
-    if (!isBlocked(world.buildings, x, z, 0.8)) return { x, z };
+    if (!isBlocked(world.buildings, x, z, 0.8, world.terrain)) return { x, z };
   }
   return null;
 }
@@ -51,7 +51,7 @@ export function spawnSwarm(world: World, defId: string, count: number): void {
     const r = 15 + world.rng.range(-1, 1);
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
-    if (!isBlocked(world.buildings, x, z, 0.5)) spawnEnemy(world, defId, x, z);
+    if (!isBlocked(world.buildings, x, z, 0.5, world.terrain)) spawnEnemy(world, defId, x, z);
   }
 }
 

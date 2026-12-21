@@ -3,9 +3,15 @@ import { addEffect, nextId, spawnEnemy } from "./entities";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
 import { hasFlag } from "./stats";
 import { MAP_HALF } from "./mapgen";
+import { moveGround, waypoint } from "./movement";
+import { canStep } from "./terrain";
 import type { Enemy, World } from "./types";
 
 const BULLET_COLOR = "#ff3860";
+
+export function isFlying(e: Enemy): boolean {
+  return e.def.behavior === "swarm" || e.def.behavior === "boss";
+}
 
 export function fireBullet(world: World, e: Enemy, angle: number, speed: number, glyph?: string): void {
   if (world.enemyBullets.length > 600) return;
@@ -65,8 +71,14 @@ export function updateEnemies(world: World, dt: number): void {
     const dx = p.x - e.x;
     const dz = p.z - e.z;
     const dist = Math.hypot(dx, dz) || 0.0001;
-    const nx = dx / dist;
-    const nz = dz / dist;
+    const flying = isFlying(e);
+    // Ground units route around cliffs via stairs.
+    const wp = flying ? p : waypoint(world.terrain, e.x, e.z, p.x, p.z);
+    const wdx = wp.x - e.x;
+    const wdz = wp.z - e.z;
+    const wd = Math.hypot(wdx, wdz) || 0.0001;
+    const nx = wdx / wd;
+    const nz = wdz / wd;
     const speed = e.speed * (1 - e.slowAmt);
     let vx = nx * speed;
     let vz = nz * speed;
@@ -137,8 +149,12 @@ export function updateEnemies(world: World, dt: number): void {
     }
 
     // Knockback decays quickly.
-    e.x += (vx + e.kbX) * dt;
-    e.z += (vz + e.kbZ) * dt;
+    if (flying) {
+      e.x += (vx + e.kbX) * dt;
+      e.z += (vz + e.kbZ) * dt;
+    } else {
+      moveGround(world.terrain, e, (vx + e.kbX) * dt, (vz + e.kbZ) * dt);
+    }
     const decay = Math.exp(-dt * 9);
     e.kbX *= decay;
     e.kbZ *= decay;
@@ -232,6 +248,14 @@ function separateAndCollide(world: World): void {
         e.x = fix.x;
         e.z = fix.z;
       }
+    }
+    // Separation must not shove ground units up or down cliffs.
+    if (!isFlying(e) && !canStep(world.terrain, e.px, e.pz, e.x, e.z)) {
+      const tx = e.x;
+      const tz = e.z;
+      e.x = e.px;
+      e.z = e.pz;
+      moveGround(world.terrain, e, tx - e.px, tz - e.pz);
     }
     const lim = MAP_HALF - e.radius;
     e.x = Math.max(-lim, Math.min(lim, e.x));
