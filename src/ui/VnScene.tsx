@@ -135,7 +135,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         <div className="vn-stamps">
           {reply.aff.map((a, i) => (
             <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${i * 0.15}s` }}>
-              {a.v > 0 ? "💗" : "💔"} {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("好感 UP!", "Affection UP!") : tr("好感 DOWN", "Affection DOWN")}
+              {a.v > 0 ? "🐾" : "💢"} {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("亲密度 UP!", "Bond UP!") : tr("亲密度 DOWN", "Bond DOWN")}
             </div>
           ))}
         </div>

@@ -295,7 +295,7 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         {
           const n = MAIN_CAT_NAME[ef.cat] ?? ef.cat;
           const sign = ef.v > 0 ? `+${ef.v}` : `${ef.v}`;
-          toast(world, tr(`${ef.v > 0 ? "💗" : "💔"} ${n} 好感 ${sign}`, `${ef.v > 0 ? "💗" : "💔"} ${n} affection ${sign}`), ef.v > 0 ? "#ff8fc8" : "#9aa3ad");
+          toast(world, tr(`${ef.v > 0 ? "🐾" : "💢"} ${n} 亲密度 ${sign}`, `${ef.v > 0 ? "🐾" : "💢"} ${n} bond ${sign}`), ef.v > 0 ? "#ffb36b" : "#9aa3ad");
         }
         break;
       case "coins":

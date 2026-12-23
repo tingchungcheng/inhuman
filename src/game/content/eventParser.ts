@@ -137,11 +137,12 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
       }
       return { t: "buff", stat, v, dur };
     }
-    case "好感": {
+    case "好感":
+    case "亲密": {
       const cat = (rest[0] ?? "").toLowerCase();
       const v = num(rest[1]);
       if (!(SCENE_CATS as readonly string[]).includes(cat) || v === null) {
-        err(`「好感」写法：好感 happy 2（猫：${SCENE_CATS.join(" / ")}）`);
+        err(`「亲密」写法：亲密 happy 2（猫：${SCENE_CATS.join(" / ")}）`);
         return null;
       }
       return { t: "affection", cat, v };

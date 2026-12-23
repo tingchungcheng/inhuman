@@ -49,12 +49,12 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
     <div className="bond-scr" style={{ "--cat": cat.color } as React.CSSProperties}>
       <div className="bond-bg" aria-hidden>
         {Array.from({ length: 16 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i * 0.6) % 6}s`, fontSize: `${14 + ((i * 7) % 18)}px` }}>♥</i>
+          <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i * 0.6) % 6}s`, fontSize: `${14 + ((i * 7) % 18)}px` }}>{i % 4 === 0 ? "🧶" : "🐾"}</i>
         ))}
       </div>
       <header className="bond-top">
         <button className="cc-ghost" onClick={props.onBack}>‹ {tr("返回", "Back")}</button>
-        <h2>💗 {tr("猫猫羁绊", "Cat Bonds")}</h2>
+        <h2>🐾 {tr("猫猫小屋", "Cat Corner")}</h2>
         <div className="bond-wallet">
           <span>Lv <b>{m.level}</b></span>
           <span className="mini-xp"><i style={{ width: `${m.level >= MAX_LEVEL ? 100 : (m.xp / xpToNextLevel(m.level)) * 100}%` }} /></span>
@@ -70,7 +70,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
             <button key={c} className={c === sel ? "on" : ""} style={{ "--c": k.color } as React.CSSProperties} onClick={() => pick(c)} onMouseEnter={sfx.hover}>
               <img src={k.portrait} alt="" />
               <span>{en ? k.name : k.zh}</span>
-              <small>{"♥".repeat(st)}{"♡".repeat(5 - st)}</small>
+              <small className="paws">{Array.from({ length: 5 }, (_, j) => <i key={j} className={j < st ? "on" : ""}>🐾</i>)}</small>
             </button>
           );
         })}
@@ -86,7 +86,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
           <div className="bond-stage">
             <span className="st">{en ? STAGE_NAMES[stage]!.en : STAGE_NAMES[stage]!.zh}</span>
             <div className="heartbar"><i style={{ width: `${pct}%` }} /></div>
-            <small>{next === undefined ? tr("好感已满！", "Max affection!") : tr(`好感 ${aff} / ${next}`, `Affection ${aff} / ${next}`)}</small>
+            <small>{next === undefined ? tr("亲密度已满！", "Max bond!") : tr(`亲密度 ${aff} / ${next}`, `Bond ${aff} / ${next}`)}</small>
           </div>
           <ol className="bond-ladder">
             {STAGE_REWARDS[sel].map((r, i) => {
@@ -94,13 +94,13 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
               const got = best >= st;
               return (
                 <li key={st} className={got ? "got" : ""}>
-                  <span className="lv">{got ? "♥" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
+                  <span className="lv">{got ? "🐾" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
                   <span className="rw">{rewardText(r, st)}</span>
                 </li>
               );
             })}
           </ol>
-          <p className="bond-how">{tr("💡 好感只能在局内提升：地图上的 💗 剧情事件里做出它喜欢的选择。", "💡 Affection only grows during runs: make choices it likes in 💗 story events on the map.")}</p>
+          <p className="bond-how">{tr("💡 亲密度只能在局内提升：地图上的 🐾 剧情事件里做出它喜欢的选择。", "💡 Your bond only grows during runs: make choices it likes in 🐾 story events on the map.")}</p>
         </div>
       </div>
 

@@ -146,7 +146,7 @@ export function Results(props: {
                 {tr(`击杀和存活 ${r.coinsFromRun}`, `Kills & time ${r.coinsFromRun}`)}
                 {r.coinsFromEvents ? tr(`　剧情 ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`, `  Story ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`) : ""}
                 {levelCoins ? tr(`　升级奖励 +${levelCoins}`, `  Level bonus +${levelCoins}`) : ""}
-                {stageCoins && step >= 4 ? tr(`　好感奖励 +${stageCoins}`, `  Bond bonus +${stageCoins}`) : ""}
+                {stageCoins && step >= 4 ? tr(`　亲密度奖励 +${stageCoins}`, `  Bond bonus +${stageCoins}`) : ""}
               </small>
             </div>
             <div className="res-total">{tr("持有", "Total")} <b>{step >= lastStep ? r.totalCoins : "…"}</b></div>
@@ -185,9 +185,9 @@ export function Results(props: {
                   <div>
                     <b>{en ? c.name : c.zh}</b>
                     <span className={a.gained > 0 ? "hearts" : "hearts down"}>
-                      {a.gained > 0 ? "💗".repeat(Math.min(5, a.gained)) : "💔"} {a.gained > 0 ? `+${a.gained}` : a.gained}
+                      {a.gained > 0 ? "🐾".repeat(Math.min(5, a.gained)) : "💢"} {a.gained > 0 ? `+${a.gained}` : a.gained}
                     </span>
-                    {up && <em className="stageup">{tr("关系升级：", "Now: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
+                    {up && <em className="stageup">{tr("现在它会：", "Now it: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
                   </div>
                 </div>
               );
@@ -195,7 +195,7 @@ export function Results(props: {
           </div>
         )}
         {r && step >= 4 && r.affection.length === 0 && props.catTheme && (
-          <p className="res-tip">{tr("💡 地图上的 💗 剧情事件可以提升主角猫的好感", "💡 Story events (💗 on the map) raise the main cats' affection")}</p>
+          <p className="res-tip">{tr("💡 地图上的 🐾 剧情事件可以提升主角猫的亲密度", "💡 Story events (🐾 on the map) raise your bond with the main cats")}</p>
         )}
 
         {r && step >= 5 && (r.unlocked.length > 0 || r.stageRewards.some((s) => s.reward.kind === "perk")) && (

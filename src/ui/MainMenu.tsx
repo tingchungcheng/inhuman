@@ -95,7 +95,7 @@ export function MainMenu(props: {
   const items = [
     { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡 · KL City District", "Cat meme stage · KL City District"), act: () => start("city", "cat"), big: true },
     { icon: "★", label: tr("KL 梗关卡", "KL meme stage"), sub: tr("原来的马来西亚梗", "The original Malaysian memes"), act: () => start("city", "kl") },
-    { icon: "💗", label: tr("猫猫羁绊", "Cat bonds"), sub: tr("4 只主角猫的好感与奖励", "Affection and rewards of the 4 main cats"), act: () => (sfx.open(), props.onBonds()) },
+    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), sub: tr("4 只主角猫的亲密度与奖励", "Your bond with the 4 main cats"), act: () => (sfx.open(), props.onBonds()) },
     {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
       label: tr("我的角色", "My character"),

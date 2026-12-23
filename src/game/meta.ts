@@ -35,12 +35,12 @@ export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { ha
 /** Affection needed for each stage (index = stage). */
 export const STAGE_AT = [0, 3, 8, 15, 25, 40];
 export const STAGE_NAMES: { zh: string; en: string }[] = [
-  { zh: "陌生猫", en: "Stranger" },
-  { zh: "点头之交", en: "Acquaintance" },
-  { zh: "朋友", en: "Friend" },
-  { zh: "好朋友", en: "Close friend" },
-  { zh: "心动", en: "Crush" },
-  { zh: "命中注定", en: "Soulmate" },
+  { zh: "警惕", en: "Wary" },
+  { zh: "愿意靠近", en: "Curious" },
+  { zh: "让你摸头", en: "Lets you pet it" },
+  { zh: "蹭你的腿", en: "Rubs your legs" },
+  { zh: "睡你腿上", en: "Naps on your lap" },
+  { zh: "认定你是主人", en: "Chose you as its human" },
 ];
 export const stageOf = (aff: number): number => {
   let s = 0;

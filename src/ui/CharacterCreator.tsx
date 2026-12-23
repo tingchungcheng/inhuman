@@ -88,7 +88,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
     const l = lockOf(id);
     if (!l) return "";
     if (l.kind === "level") return tr(`🔒 玩家 Lv${l.level}`, `🔒 Player Lv${l.level}`);
-    if (l.kind === "cat") return tr(`🔒 ${CAT_BY_ID[l.cat].zh} 好感「${STAGE_NAMES[l.stage]!.zh}」`, `🔒 ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
+    if (l.kind === "cat") return tr(`🔒 ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `🔒 ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
     return `🪙 ${l.price}`;
   };
   const grid = (list: Choice[], value: string, key: "hat" | "eyes" | "outfit" | "extra") => (
