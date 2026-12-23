@@ -18,6 +18,7 @@ import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
 import { enemyColor, eventMapLabel } from "../../i18n/content";
 import { getTheme } from "../content/theme";
+import { getPlayerAvatar } from "./avatar";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
@@ -125,7 +126,7 @@ export class GameRenderer {
   private builtFor: World | null = null;
   private builtLang = getLang();
   private playerModel(): Model {
-    return getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL;
+    return getPlayerAvatar() ?? (getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL);
   }
   private tmpMatrix = new THREE.Matrix4();
   private tmpColor = new THREE.Color();

@@ -10,6 +10,7 @@ import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
+import { SPECIES, type Profile } from "../game/render/avatar";
 import { setVolume, sfx } from "./sfx";
 
 type Panel = null | "settings" | "howto" | "codex";
@@ -56,7 +57,13 @@ function Logo() {
   );
 }
 
-export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) => void; onStart: (mode: MapMode, theme: Theme) => void }) {
+export function MainMenu(props: {
+  settings: Settings;
+  profile: Profile | null;
+  onEditProfile: () => void;
+  onSettings: (s: Settings) => void;
+  onStart: (mode: MapMode, theme: Theme) => void;
+}) {
   const [panel, setPanel] = useState<Panel>(null);
   const [focus, setFocus] = useState(0);
   const [leaving, setLeaving] = useState(false);
@@ -81,9 +88,18 @@ export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) 
     { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡 · KL City District", "Cat meme stage · KL City District"), act: () => start("city", "cat"), big: true },
     { icon: "★", label: tr("KL 梗关卡", "KL meme stage"), sub: tr("原来的马来西亚梗", "The original Malaysian memes"), act: () => start("city", "kl") },
     { icon: "◆", label: tr("视觉原型测试区", "Visual test area"), sub: tr("十字路口 · 两种怪", "One crossroads · two enemies"), act: () => start("proto", "cat") },
-    { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex") },
-    { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto") },
-    { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings") },
+    {
+      icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
+      label: tr("我的角色", "My character"),
+      sub: props.profile?.name || tr("还没创建", "Not created yet"),
+      act: () => {
+        sfx.open();
+        props.onEditProfile();
+      },
+    },
+    { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex"), small: true },
+    { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto"), small: true },
+    { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings"), small: true },
   ];
 
   useEffect(() => {
@@ -131,6 +147,13 @@ export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) 
       </div>
 
       <div className="menu-top">
+        {props.profile && (
+          <button className="profchip" onMouseEnter={sfx.hover} onClick={props.onEditProfile} title={tr("编辑角色", "Edit character")}>
+            <span className="pc-ico">{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
+            <span className="pc-name">{props.profile.name}</span>
+            <span className="pc-edit">✎</span>
+          </button>
+        )}
         <button
           className="langpill"
           onMouseEnter={sfx.hover}
@@ -161,7 +184,7 @@ export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) 
           {items.map((it, i) => (
             <button
               key={i}
-              className={`mbtn ${it.big ? "primary" : ""} ${focus === i ? "focus" : ""}`}
+              className={`mbtn ${it.big ? "primary" : ""} ${it.small ? "small" : ""} ${focus === i ? "focus" : ""}`}
               style={{ animationDelay: `${0.5 + i * 0.08}s` }}
               onMouseEnter={() => {
                 if (focus !== i) sfx.hover();

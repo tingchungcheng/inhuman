@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { GameHost, loadSettings, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
 import { MainMenu } from "../ui/MainMenu";
+import { LoadingScreen } from "../ui/LoadingScreen";
+import { CharacterCreator } from "../ui/CharacterCreator";
+import { buildAvatar, loadProfile, saveProfile, setPlayerAvatar, type Profile } from "../game/render/avatar";
 import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
 
@@ -28,15 +31,56 @@ function themeFromUrl(): Theme {
   return new URLSearchParams(window.location.search).has("kl") ? "kl" : "cat";
 }
 
+type Screen = "boot" | "creator" | "menu" | "game";
+
 export function App() {
-  const [screen, setScreen] = useState<"menu" | "game">(modeFromUrl() ? "game" : "menu");
-  const [mapMode, setMapMode] = useState<MapMode>(modeFromUrl() ?? "city");
+  const urlMode = modeFromUrl();
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    const p = loadProfile();
+    if (p) setPlayerAvatar(buildAvatar(p));
+    return p;
+  });
+  const [screen, setScreen] = useState<Screen>(urlMode ? "game" : "boot");
+  const [editing, setEditing] = useState(false);
+  const [mapMode, setMapMode] = useState<MapMode>(urlMode ?? "city");
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
+  const [bootReady, setBootReady] = useState(false);
 
+  useEffect(() => {
+    if (screen !== "boot") return;
+    let live = true;
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => live && setBootReady(true));
+    return () => {
+      live = false;
+    };
+  }, [screen]);
+
+  if (screen === "boot") {
+    return <LoadingScreen ready={bootReady} minMs={1600} onDone={() => setScreen(profile ? "menu" : "creator")} />;
+  }
+  if (screen === "creator") {
+    return (
+      <CharacterCreator
+        initial={editing ? profile : null}
+        onCancel={editing ? () => setScreen("menu") : undefined}
+        onDone={(p) => {
+          saveProfile(p);
+          setProfile(p);
+          setEditing(false);
+          setScreen("menu");
+        }}
+      />
+    );
+  }
   return screen === "menu" ? (
     <MainMenu
       settings={settings}
+      profile={profile}
+      onEditProfile={() => {
+        setEditing(true);
+        setScreen("creator");
+      }}
       onSettings={setSettings}
       onStart={(m, t) => {
         setMapMode(m);
@@ -53,6 +97,8 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; onSet
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -60,6 +106,8 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; onSet
     hostRef.current = host;
     window.__game = host;
     const unsub = host.subscribe(setUi);
+    // the first frames compile shaders and build the city; then finish the bar
+    requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
     return () => {
       unsub();
       host.dispose();
@@ -81,6 +129,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; onSet
       {ui && hostRef.current && (
         <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} />
       )}
+      {loading && <LoadingScreen overlay ready={ready} minMs={900} onDone={() => setLoading(false)} />}
     </div>
   );
 }

@@ -1,0 +1,303 @@
+import { HUMAN_JOINTS, humanoid, type Model, type Part, type Role } from "./characters";
+import { catFolk } from "./catModels";
+
+/**
+ * Player avatar built from the profile the player makes in the character
+ * creator. Everything is voxel boxes on the humanoid rig, so the game's
+ * animations work for every species.
+ */
+export type Species = "human" | "cat" | "dog" | "croc" | "monkey";
+export interface Profile {
+  name: string;
+  species: Species;
+  color: number;
+  hat: string;
+  eyes: string;
+  outfit: string;
+  extra: string;
+}
+
+type V3 = [number, number, number];
+const P = (role: Role, s: V3, p: V3, c: string): Part => ({ role, s, p, c });
+
+export const SPECIES: { id: Species; zh: string; en: string; icon: string }[] = [
+  { id: "human", zh: "人类（大概）", en: "Human (probably)", icon: "🧑" },
+  { id: "cat", zh: "猫", en: "Cat", icon: "🐱" },
+  { id: "dog", zh: "狗", en: "Dog", icon: "🐶" },
+  { id: "croc", zh: "砂拉越鳄鱼", en: "Sarawak Croc", icon: "🐊" },
+  { id: "monkey", zh: "猴子", en: "Monkey", icon: "🐵" },
+];
+
+export const COLORS: Record<Species, { c: string; zh: string; en: string }[]> = {
+  human: [
+    { c: "#f6d2b8", zh: "白白", en: "Pale" }, { c: "#eebf98", zh: "小麦", en: "Wheat" }, { c: "#d39a6a", zh: "古铜", en: "Bronze" },
+    { c: "#a86b45", zh: "晒过头", en: "Over-tanned" }, { c: "#6e4429", zh: "可可", en: "Cocoa" }, { c: "#8fd16a", zh: "绿巨人", en: "Hulk green" },
+    { c: "#7ab8ff", zh: "阿凡达", en: "Avatar blue" }, { c: "#c9a6ff", zh: "外星人", en: "Alien" },
+  ],
+  cat: [
+    { c: "#ff9b42", zh: "胖橘", en: "Chonky orange" }, { c: "#3a3a40", zh: "黑猫警长", en: "Black" }, { c: "#f2f2f2", zh: "雪白", en: "Snow" },
+    { c: "#9aa3ad", zh: "蓝灰", en: "Grey" }, { c: "#c9a27a", zh: "奶茶", en: "Milk tea" }, { c: "#7b5a43", zh: "狸花", en: "Tabby" },
+    { c: "#ff7ac0", zh: "芭比粉", en: "Barbie pink" }, { c: "#62d2a2", zh: "薄荷", en: "Mint" },
+  ],
+  dog: [
+    { c: "#e0a050", zh: "柴犬黄", en: "Shiba" }, { c: "#f5ead8", zh: "萨摩耶白", en: "Samoyed" }, { c: "#5b4636", zh: "巧克力", en: "Chocolate" },
+    { c: "#2f2f35", zh: "黑", en: "Black" }, { c: "#d9b98c", zh: "金毛", en: "Golden" }, { c: "#a3a8b0", zh: "雪纳瑞灰", en: "Schnauzer" },
+    { c: "#ff9f9f", zh: "粉红", en: "Pink" }, { c: "#7ec8ff", zh: "天蓝", en: "Sky" },
+  ],
+  croc: [
+    { c: "#4f8a3c", zh: "沼泽绿", en: "Swamp" }, { c: "#6b7f3a", zh: "橄榄", en: "Olive" }, { c: "#3e5f4a", zh: "深林", en: "Forest" },
+    { c: "#8a8f5a", zh: "泥巴", en: "Mud" }, { c: "#2f4f3f", zh: "老鳄鱼", en: "Old croc" }, { c: "#c9d65a", zh: "荧光", en: "Neon" },
+    { c: "#ff8a3d", zh: "橙色", en: "Orange" }, { c: "#9a7cff", zh: "紫鳄", en: "Purple" },
+  ],
+  monkey: [
+    { c: "#8a5a3a", zh: "长鼻猴棕", en: "Proboscis" }, { c: "#b07a4a", zh: "猕猴", en: "Macaque" }, { c: "#4a3a32", zh: "黑叶猴", en: "Langur" },
+    { c: "#d08a3a", zh: "红毛猩猩", en: "Orangutan" }, { c: "#c8c0b0", zh: "银背", en: "Silverback" }, { c: "#6a5a4a", zh: "可可", en: "Cocoa" },
+    { c: "#ffd23f", zh: "香蕉黄", en: "Banana" }, { c: "#4fc3f7", zh: "蓝屁股", en: "Blue butt" },
+  ],
+};
+
+export interface Choice {
+  id: string;
+  zh: string;
+  en: string;
+  icon: string;
+}
+const ch = (id: string, icon: string, zh: string, en: string): Choice => ({ id, icon, zh, en });
+
+export const HATS: Choice[] = [
+  ch("none", "✖", "不戴", "None"), ch("crown", "👑", "皇冠", "Crown"), ch("party", "🥳", "派对帽", "Party hat"),
+  ch("cone", "🚧", "交通锥", "Traffic cone"), ch("propeller", "🚁", "竹蜻蜓", "Propeller cap"), ch("chef", "👨‍🍳", "厨师帽", "Chef hat"),
+  ch("songkok", "🎩", "宋谷帽", "Songkok"), ch("durian", "🌵", "榴莲头盔", "Durian helmet"), ch("bucket", "🪣", "水桶", "Bucket"),
+];
+export const EYES: Choice[] = [
+  ch("normal", "👀", "正常", "Normal"), ch("shades", "😎", "墨镜", "Shades"), ch("heart", "😍", "爱心眼", "Heart eyes"),
+  ch("googly", "🤪", "大眼仔", "Googly eyes"), ch("laser", "🔴", "激光眼", "Laser eyes"), ch("monocle", "🧐", "单片眼镜", "Monocle"),
+  ch("sleepy", "😪", "没睡醒", "Sleepy"), ch("dizzy", "😵", "转圈圈", "Dizzy"),
+];
+export const OUTFITS: Choice[] = [
+  ch("none", "✖", "什么都不穿", "Nothing"), ch("batik", "🌺", "蜡染衫", "Batik shirt"), ch("suit", "👔", "西装领带", "Suit and tie"),
+  ch("cape", "🦸", "超人披风", "Hero cape"), ch("singlet", "🎽", "白背心", "White singlet"), ch("hawaii", "🏝", "夏威夷衫", "Hawaiian shirt"),
+  ch("rider", "🛵", "外卖骑手", "Delivery rider"), ch("tutu", "🩰", "芭蕾舞裙", "Tutu"),
+];
+export const EXTRAS: Choice[] = [
+  ch("none", "✖", "没有", "None"), ch("moustache", "👨", "八字胡", "Moustache"), ch("fish", "🐟", "叼一条鱼", "Fish in mouth"),
+  ch("pacifier", "🍼", "奶嘴", "Pacifier"), ch("bobba", "🧋", "珍珠奶茶", "Bubble tea"), ch("gum", "🫧", "吹泡泡糖", "Bubble gum"),
+  ch("rose", "🌹", "咬玫瑰", "Rose"), ch("slipper", "🩴", "手拿拖鞋", "Slipper in hand"),
+];
+
+export const NAME_IDEAS = ["喵大侠", "Ah Boy", "鳄鱼哥", "Kopi Peng", "不是人", "Uncle Roger", "猴赛雷", "Tikus Hunter"];
+
+export const defaultProfile = (): Profile => ({ name: "", species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" });
+
+const PROFILE_KEY = "inhuman.profile.v1";
+export function loadProfile(): Profile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return null;
+    return { ...defaultProfile(), ...(JSON.parse(raw) as Partial<Profile>) };
+  } catch {
+    return null;
+  }
+}
+export function saveProfile(p: Profile): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+  } catch {
+    /* private mode */
+  }
+  setPlayerAvatar(buildAvatar(p));
+}
+
+let playerAvatar: Model | null = null;
+export const getPlayerAvatar = (): Model | null => playerAvatar;
+export const setPlayerAvatar = (m: Model | null): void => {
+  playerAvatar = m;
+};
+
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
+  const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+/** Head-space anchors: where the mouth sits (snouts push it forward). */
+interface Face {
+  mouthZ: number;
+  mouthY: number;
+}
+
+function base(species: Species, fur: string): { model: Model; face: Face } {
+  const light = shade(fur, 0.55);
+  const dark = shade(fur, -0.3);
+  switch (species) {
+    case "cat":
+      return { model: catFolk({ fur, belly: light, stripe: dark, top: fur }), face: { mouthZ: 0.235, mouthY: 0.1 } };
+    case "dog": {
+      const m = humanoid({ skin: fur, hair: fur, hairStyle: "bald", top: fur, bottom: fur, shoes: light });
+      m.parts.push(
+        P("head", [0.26, 0.16, 0.14], [0, 0.11, 0.27], light), // snout
+        P("head", [0.1, 0.07, 0.04], [0, 0.17, 0.35], "#1b1b1f"), // nose
+        P("head", [0.1, 0.3, 0.16], [0.27, 0.22, -0.02], dark), // floppy ears
+        P("head", [0.1, 0.3, 0.16], [-0.27, 0.22, -0.02], dark),
+        P("head", [0.08, 0.04, 0.02], [0, 0.04, 0.345], "#ff7a9a"), // tongue
+        P("body", [0.28, 0.3, 0.02], [0, 0.24, 0.16], light),
+        P("body", [0.1, 0.1, 0.3], [0, 0.1, -0.3], fur), // tail
+        P("body", [0.1, 0.24, 0.1], [0, 0.26, -0.44], fur),
+      );
+      return { model: m, face: { mouthZ: 0.35, mouthY: 0.07 } };
+    }
+    case "croc": {
+      const m = humanoid({ skin: fur, hair: fur, hairStyle: "bald", top: fur, bottom: fur, shoes: dark });
+      m.parts.push(
+        P("head", [0.4, 0.14, 0.36], [0, 0.07, 0.36], fur), // long snout
+        P("head", [0.38, 0.03, 0.34], [0, 0.0, 0.36], light),
+        P("head", [0.04, 0.04, 0.03], [0.12, 0.15, 0.53], dark), // nostrils
+        P("head", [0.04, 0.04, 0.03], [-0.12, 0.15, 0.53], dark),
+        P("head", [0.12, 0.1, 0.12], [0.12, 0.47, 0.12], fur), // eye bumps
+        P("head", [0.12, 0.1, 0.12], [-0.12, 0.47, 0.12], fur),
+      );
+      for (const z of [0.24, 0.34, 0.44]) for (const x of [0.18, -0.18]) m.parts.push(P("head", [0.03, 0.05, 0.03], [x, 0.03, z], "#ffffff")); // teeth
+      for (let i = 0; i < 4; i++) m.parts.push(P("body", [0.1, 0.07, 0.08], [0, 0.48 - i * 0.12, -0.17], dark)); // back ridges
+      m.parts.push(
+        P("body", [0.3, 0.32, 0.02], [0, 0.25, 0.16], light),
+        P("body", [0.2, 0.16, 0.36], [0, 0.04, -0.32], fur), // thick tail
+        P("body", [0.12, 0.1, 0.32], [0, -0.02, -0.64], fur),
+        P("body", [0.06, 0.05, 0.3], [0, 0.04, -0.4], dark),
+      );
+      return { model: m, face: { mouthZ: 0.55, mouthY: 0.04 } };
+    }
+    case "monkey": {
+      const m = humanoid({ skin: fur, hair: fur, hairStyle: "bald", top: fur, bottom: fur, shoes: dark });
+      m.parts.push(
+        P("head", [0.36, 0.3, 0.02], [0, 0.17, 0.215], "#f0c9a0"), // face patch
+        P("head", [0.22, 0.12, 0.06], [0, 0.08, 0.23], "#e3b08a"), // muzzle
+        P("head", [0.12, 0.16, 0.06], [0.28, 0.24, 0], "#e3b08a"), // ears
+        P("head", [0.12, 0.16, 0.06], [-0.28, 0.24, 0], "#e3b08a"),
+        P("head", [0.3, 0.06, 0.1], [0, 0.46, 0.12], dark), // brow tuft
+        P("body", [0.08, 0.08, 0.3], [0, 0.04, -0.3], fur), // curly tail
+        P("body", [0.08, 0.3, 0.08], [0, 0.18, -0.46], fur),
+        P("body", [0.08, 0.08, 0.2], [0, 0.34, -0.38], fur),
+      );
+      // re-colour eyes/mouth in front of the patch
+      m.parts.push(P("head", [0.07, 0.08, 0.02], [0.1, 0.22, 0.228], "#1b1b1f"), P("head", [0.07, 0.08, 0.02], [-0.1, 0.22, 0.228], "#1b1b1f"));
+      return { model: m, face: { mouthZ: 0.27, mouthY: 0.07 } };
+    }
+    default: {
+      const m = humanoid({ skin: fur, hair: "#1b1b1f", hairStyle: "short", top: "#e5e7eb", bottom: "#26324a", shoes: "#f1f5f9" });
+      return { model: m, face: { mouthZ: 0.23, mouthY: 0.1 } };
+    }
+  }
+}
+
+function hatParts(id: string): Part[] {
+  const H = (s: V3, p: V3, c: string) => P("head", s, p, c);
+  switch (id) {
+    case "crown":
+      return [H([0.4, 0.1, 0.4], [0, 0.5, 0], "#ffd23f"), ...[[0.15, 0.15], [-0.15, 0.15], [0.15, -0.15], [-0.15, -0.15], [0, 0.18]].map(([x, z]) => H([0.08, 0.14, 0.08], [x!, 0.6, z!], "#ffd23f")), H([0.07, 0.07, 0.02], [0, 0.52, 0.21], "#ff3b3b")];
+    case "party":
+      return [H([0.3, 0.1, 0.3], [0, 0.5, 0], "#ff4fa3"), H([0.22, 0.12, 0.22], [0, 0.61, 0], "#22e3ff"), H([0.14, 0.12, 0.14], [0, 0.72, 0], "#ffd23f"), H([0.07, 0.1, 0.07], [0, 0.82, 0], "#ff4fa3"), H([0.1, 0.08, 0.1], [0, 0.9, 0], "#ffffff")];
+    case "cone":
+      return [H([0.5, 0.05, 0.5], [0, 0.46, 0], "#f97316"), H([0.34, 0.14, 0.34], [0, 0.55, 0], "#f97316"), H([0.27, 0.08, 0.27], [0, 0.66, 0], "#ffffff"), H([0.2, 0.14, 0.2], [0, 0.77, 0], "#f97316"), H([0.12, 0.1, 0.12], [0, 0.89, 0], "#f97316")];
+    case "propeller":
+      return [H([0.48, 0.1, 0.46], [0, 0.48, 0], "#2f7de1"), H([0.24, 0.04, 0.2], [0, 0.48, 0.28], "#ffd23f"), H([0.03, 0.14, 0.03], [0, 0.6, 0], "#111111"), H([0.7, 0.03, 0.08], [0, 0.68, 0], "#ff3b3b"), H([0.08, 0.03, 0.7], [0, 0.685, 0], "#22c55e")];
+    case "chef":
+      return [H([0.48, 0.1, 0.46], [0, 0.48, 0], "#ffffff"), H([0.4, 0.3, 0.4], [0, 0.66, 0], "#f8fafc"), H([0.5, 0.14, 0.5], [0, 0.84, 0], "#ffffff")];
+    case "songkok":
+      return [H([0.48, 0.2, 0.44], [0, 0.53, -0.01], "#111111"), H([0.49, 0.03, 0.45], [0, 0.45, -0.01], "#2a2a2a")];
+    case "durian": {
+      const out = [H([0.54, 0.24, 0.5], [0, 0.52, 0], "#8bbf3a")];
+      for (const [x, y, z] of [[0, 0.68, 0], [0.18, 0.64, 0.14], [-0.18, 0.64, 0.14], [0.18, 0.64, -0.14], [-0.18, 0.64, -0.14], [0.28, 0.52, 0], [-0.28, 0.52, 0], [0, 0.52, 0.26], [0, 0.6, -0.26]] as const) out.push(H([0.07, 0.09, 0.07], [x, y, z], "#5f8f25"));
+      return out;
+    }
+    case "bucket":
+      return [H([0.5, 0.34, 0.5], [0, 0.48, 0], "#3b82f6"), H([0.52, 0.04, 0.52], [0, 0.31, 0], "#1d4ed8"), H([0.04, 0.2, 0.04], [0.27, 0.4, 0], "#d1d5db")];
+    default:
+      return [];
+  }
+}
+
+function eyeParts(id: string, skin: string): Part[] {
+  const H = (s: V3, p: V3, c: string) => P("head", s, p, c);
+  const L = 0.1, R = -0.1, Y = 0.22, Z = 0.232;
+  switch (id) {
+    case "shades":
+      return [H([0.42, 0.05, 0.02], [0, 0.26, Z], "#111111"), H([0.16, 0.1, 0.03], [L, 0.22, Z], "#111111"), H([0.16, 0.1, 0.03], [R, 0.22, Z], "#111111"), H([0.04, 0.03, 0.01], [0.06, 0.24, Z + 0.016], "#ffffff"), H([0.04, 0.03, 0.01], [-0.14, 0.24, Z + 0.016], "#ffffff")];
+    case "heart":
+      return [L, R].flatMap((x) => [H([0.05, 0.06, 0.02], [x - 0.03, 0.24, Z], "#ff2d55"), H([0.05, 0.06, 0.02], [x + 0.03, 0.24, Z], "#ff2d55"), H([0.08, 0.05, 0.02], [x, 0.2, Z], "#ff2d55"), H([0.04, 0.03, 0.02], [x, 0.17, Z], "#ff2d55")]);
+    case "googly":
+      return [H([0.16, 0.16, 0.04], [0.11, 0.24, Z], "#ffffff"), H([0.12, 0.12, 0.04], [-0.1, 0.23, Z], "#ffffff"), H([0.07, 0.07, 0.02], [0.13, 0.21, Z + 0.03], "#111111"), H([0.05, 0.05, 0.02], [-0.07, 0.26, Z + 0.03], "#111111")];
+    case "laser":
+      return [H([0.08, 0.08, 0.02], [L, Y, Z], "#ff2020"), H([0.08, 0.08, 0.02], [R, Y, Z], "#ff2020"), H([0.03, 0.03, 0.9], [L, Y, Z + 0.46], "#ff4040"), H([0.03, 0.03, 0.9], [R, Y, Z + 0.46], "#ff4040")];
+    case "monocle":
+      return [H([0.16, 0.03, 0.02], [L, 0.3, Z], "#d4a017"), H([0.16, 0.03, 0.02], [L, 0.14, Z], "#d4a017"), H([0.03, 0.16, 0.02], [L + 0.07, 0.22, Z], "#d4a017"), H([0.03, 0.16, 0.02], [L - 0.07, 0.22, Z], "#d4a017"), H([0.02, 0.3, 0.02], [L + 0.08, 0.02, Z], "#d4a017")];
+    case "sleepy":
+      return [H([0.1, 0.06, 0.02], [L, 0.25, Z], skin), H([0.1, 0.06, 0.02], [R, 0.25, Z], skin), H([0.1, 0.02, 0.02], [L, 0.215, Z + 0.005], "#1b1b1f"), H([0.1, 0.02, 0.02], [R, 0.215, Z + 0.005], "#1b1b1f"), H([0.06, 0.1, 0.02], [0.05, 0.06, Z], "#9fd8ff")];
+    case "dizzy":
+      return [L, R].flatMap((x) => [H([0.1, 0.1, 0.02], [x, Y, Z], "#ffffff"), H([0.1, 0.02, 0.02], [x, Y, Z + 0.01], "#1b1b1f"), H([0.02, 0.1, 0.02], [x, Y, Z + 0.01], "#1b1b1f")]);
+    default:
+      return [];
+  }
+}
+
+function outfitParts(id: string): Part[] {
+  const B = (s: V3, p: V3, c: string) => P("body", s, p, c);
+  const shirt = (c: string, dots?: string): Part[] => {
+    const out = [B([0.54, 0.46, 0.37], [0, 0.27, 0], c), P("armL", [0.17, 0.18, 0.19], [0, -0.06, 0], c), P("armR", [0.17, 0.18, 0.19], [0, -0.06, 0], c)];
+    if (dots) for (const [x, y] of [[0.14, 0.4], [-0.12, 0.3], [0.05, 0.16], [-0.16, 0.12], [0.18, 0.22]] as const) out.push(B([0.08, 0.08, 0.02], [x, y, 0.19], dots));
+    return out;
+  };
+  switch (id) {
+    case "batik":
+      return [...shirt("#7c3aed", "#ffd23f"), B([0.08, 0.06, 0.02], [0, 0.46, 0.19], "#f8fafc")];
+    case "suit":
+      return [...shirt("#1f2937"), B([0.14, 0.3, 0.02], [0, 0.32, 0.19], "#f8fafc"), B([0.07, 0.26, 0.02], [0, 0.3, 0.2], "#dc2626"), P("legL", [0.18, 0.3, 0.2], [0, -0.15, 0], "#1f2937"), P("legR", [0.18, 0.3, 0.2], [0, -0.15, 0], "#1f2937")];
+    case "cape":
+      return [B([0.56, 0.62, 0.04], [0, 0.18, -0.2], "#dc2626"), B([0.5, 0.06, 0.34], [0, 0.48, 0], "#dc2626"), B([0.14, 0.14, 0.02], [0, 0.3, 0.17], "#ffd23f")];
+    case "singlet":
+      return [B([0.52, 0.42, 0.36], [0, 0.23, 0], "#f8fafc"), B([0.06, 0.1, 0.33], [0.17, 0.46, 0], "#f8fafc"), B([0.06, 0.1, 0.33], [-0.17, 0.46, 0], "#f8fafc"), P("legL", [0.18, 0.18, 0.2], [0, -0.09, 0], "#2563eb"), P("legR", [0.18, 0.18, 0.2], [0, -0.09, 0], "#2563eb")];
+    case "hawaii":
+      return [...shirt("#22d3ee", "#ff4fa3"), B([0.1, 0.1, 0.02], [0.1, 0.36, 0.195], "#ffd23f")];
+    case "rider":
+      return [...shirt("#16a34a"), B([0.4, 0.4, 0.26], [0, 0.32, -0.3], "#16a34a"), B([0.3, 0.06, 0.02], [0, 0.4, -0.44], "#f8fafc")];
+    case "tutu":
+      return [B([0.52, 0.4, 0.36], [0, 0.28, 0], "#ff9fd0"), B([0.8, 0.08, 0.7], [0, 0.02, 0], "#ffc6e0"), B([0.7, 0.06, 0.6], [0, -0.04, 0], "#ff9fd0")];
+    default:
+      return [];
+  }
+}
+
+function extraParts(id: string, f: Face): Part[] {
+  const H = (s: V3, p: V3, c: string) => P("head", s, p, c);
+  const z = f.mouthZ, y = f.mouthY;
+  switch (id) {
+    case "moustache":
+      return [H([0.12, 0.05, 0.03], [0.07, y + 0.04, z], "#2a1a12"), H([0.12, 0.05, 0.03], [-0.07, y + 0.04, z], "#2a1a12"), H([0.05, 0.08, 0.03], [0.15, y + 0.01, z], "#2a1a12"), H([0.05, 0.08, 0.03], [-0.15, y + 0.01, z], "#2a1a12")];
+    case "fish":
+      return [H([0.08, 0.09, 0.32], [0.18, y, z + 0.02], "#7fb6d9"), H([0.04, 0.16, 0.1], [0.18, y, z - 0.16], "#5b93b8"), H([0.03, 0.03, 0.02], [0.22, y + 0.02, z + 0.15], "#111111")];
+    case "pacifier":
+      return [H([0.16, 0.12, 0.03], [0, y, z + 0.01], "#7dd3fc"), H([0.06, 0.06, 0.05], [0, y, z + 0.05], "#ffd23f")];
+    case "bobba":
+      return [P("armR", [0.16, 0.24, 0.16], [0, -0.48, 0.08], "#e7c9a0"), P("armR", [0.12, 0.08, 0.12], [0, -0.45, 0.08], "#3b2a1f"), P("armR", [0.03, 0.18, 0.03], [0.03, -0.3, 0.08], "#ff4fa3")];
+    case "gum":
+      return [H([0.24, 0.24, 0.2], [0, y, z + 0.11], "#ff9fd0")];
+    case "rose":
+      return [H([0.3, 0.03, 0.03], [0.05, y, z + 0.01], "#16a34a"), H([0.09, 0.09, 0.09], [0.22, y + 0.02, z + 0.01], "#e11d48")];
+    case "slipper":
+      return [P("armR", [0.14, 0.04, 0.3], [0, -0.44, 0.12], "#2563eb"), P("armR", [0.04, 0.04, 0.1], [0, -0.41, 0.16], "#f8fafc")];
+    default:
+      return [];
+  }
+}
+
+export function avatarColor(p: Profile): string {
+  const list = COLORS[p.species];
+  return (list[p.color] ?? list[0]!).c;
+}
+
+export function buildAvatar(p: Profile): Model {
+  const fur = avatarColor(p);
+  const { model, face } = base(p.species, fur);
+  const parts = [...model.parts, ...outfitParts(p.outfit), ...hatParts(p.hat), ...eyeParts(p.eyes, fur), ...extraParts(p.extra, face)];
+  return { ...model, parts, joints: model.joints ?? HUMAN_JOINTS };
+}
