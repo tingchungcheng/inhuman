@@ -7,7 +7,7 @@ Weapon GIFs in `src/assets/gif/` come from [Tenor](https://tenor.com) and belong
 | rotan | https://media.tenor.com/j5rPRPBwSOMAAAAM/cat-smacking-other-cat-cat.gif |
 | belt | https://media.tenor.com/0admlsdzNiQAAAAM/kitty-cute.gif |
 | pua | https://media.tenor.com/F4uKwZns_AYAAAAM/cat-purr.gif |
-| slipper | https://media.tenor.com/j4a05cKCmFcAAAAM/cat-toy.gif |
+| slipper | https://media.tenor.com/AY4N1CpUH9oAAAAd/fast-jumping-spring-cat-cat.gif |
 | hanger | https://media.tenor.com/irz5AADjf0MAAAAM/cat-cat-pufferfish.gif |
 | relatives | https://media.tenor.com/NkREwRhR13cAAAAd/handshake-cat-meme.gif |
 | tehtarik | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
