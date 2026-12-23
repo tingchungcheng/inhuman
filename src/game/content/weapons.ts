@@ -64,8 +64,8 @@ export const WEAPONS: WeaponDef[] = [
     aim: "nearest",
     homing: true,
     bounce: 1,
-    base: P({ damage: 15, cooldown: 1.2, speed: 11, area: 0.5 }),
-    perLevel: { damage: 4, cooldown: -0.05 },
+    base: P({ damage: 22, cooldown: 1.8, speed: 11, area: 0.5 }),
+    perLevel: { damage: 6, cooldown: -0.06 },
     awakenDesc: "觉醒：弹跳 +3",
   },
   {
@@ -157,8 +157,8 @@ export const WEAPONS: WeaponDef[] = [
     archetype: "projectile",
     aim: "random",
     lottery: true,
-    base: P({ damage: 10, cooldown: 1.4, count: 4, speed: 10, area: 0.5 }),
-    perLevel: { damage: 3, count: 0.5 },
+    base: P({ damage: 16, cooldown: 2.2, count: 4, speed: 10, area: 0.5 }),
+    perLevel: { damage: 4.5, count: 0.5 },
     awakenDesc: "觉醒：头奖 8 倍",
   },
   {
@@ -215,8 +215,8 @@ export const WEAPONS: WeaponDef[] = [
     color: "#7bd389",
     archetype: "projectile",
     aim: "radial",
-    base: P({ damage: 8, cooldown: 2, count: 8, speed: 9, area: 0.5 }),
-    perLevel: { damage: 2, count: 1 },
+    base: P({ damage: 11, cooldown: 2.8, count: 8, speed: 9, area: 0.5 }),
+    perLevel: { damage: 3, count: 1 },
     awakenDesc: "觉醒：每张图穿透 2 人",
   },
   {
@@ -251,8 +251,8 @@ export const WEAPONS: WeaponDef[] = [
     color: "#ffffff",
     archetype: "projectile",
     aim: "nearest",
-    base: P({ damage: 8, cooldown: 0.6, speed: 17, area: 0.35 }),
-    perLevel: { damage: 2, count: 0.25 },
+    base: P({ damage: 15, cooldown: 1.1, speed: 17, area: 0.35 }),
+    perLevel: { damage: 3.5, count: 0.25 },
     awakenDesc: "觉醒：粉笔穿透",
   },
 ];
