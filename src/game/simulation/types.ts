@@ -290,6 +290,8 @@ export interface World {
   /** Choices waiting behind the current one (e.g. chest after level-up). */
   queue: PendingChoice[];
   kills: number;
+  /** Earned this run, banked into the save file when the run ends. */
+  rewards: { coins: number; affection: Record<string, number> };
   toasts: Toast[];
   grid: SpatialGrid;
   nextId: number;

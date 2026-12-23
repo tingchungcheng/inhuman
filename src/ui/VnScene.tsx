@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Effect, EventDef, SceneLine } from "../game/content/types";
+import { tr } from "../i18n/lang";
+import { eventName, eventQuestion, optionLabel } from "../i18n/content";
+import { CAT_BY_ID } from "./mainCats";
+import type { CatId } from "../game/meta";
+import { sfx } from "./sfx";
+
+/**
+ * Story-scene version of a map event: portrait bottom left, slanted dialogue
+ * box, choices on the right. Text advances on click / Space / Enter; 1-4 pick.
+ */
+export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i: number) => void }) {
+  const { def } = props;
+  const scene = def.scene!;
+  const cat = CAT_BY_ID[scene.cat as CatId];
+  const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: "narrator", text: eventQuestion(def) }], [def, scene.lines]);
+  const [idx, setIdx] = useState(0);
+  const [shown, setShown] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+
+  const reply = useMemo(() => {
+    if (picked === null) return null;
+    const effects = def.options[picked]?.effects ?? [];
+    const r = effects.find((e): e is Extract<Effect, { t: "reply" }> => e.t === "reply");
+    const aff = effects.filter((e): e is Extract<Effect, { t: "affection" }> => e.t === "affection");
+    return { line: r ? { speaker: r.speaker, text: r.text, textEn: r.textEn } : null, aff };
+  }, [picked, def.options]);
+
+  const line: SceneLine | null = picked !== null ? (reply?.line ?? null) : (lines[idx] ?? null);
+  const text = line ? tr(line.text, line.textEn ?? line.text) : "";
+  const typing = shown < text.length;
+  const atChoices = picked === null && idx >= lines.length - 1 && !typing;
+
+  // typewriter
+  useEffect(() => {
+    setShown(0);
+  }, [idx, picked]);
+  useEffect(() => {
+    if (!typing) return;
+    const t = window.setTimeout(() => setShown((n) => Math.min(text.length, n + 2)), 28);
+    return () => window.clearTimeout(t);
+  }, [shown, typing, text.length]);
+
+  // a choice without a reply line closes right away (after the stamp shows)
+  useEffect(() => {
+    if (picked !== null && !reply?.line) {
+      const t = window.setTimeout(() => props.onChoose(picked), reply?.aff.length ? 900 : 150);
+      return () => window.clearTimeout(t);
+    }
+  }, [picked, reply, props]);
+
+  const advance = () => {
+    if (typing) {
+      setShown(text.length);
+      return;
+    }
+    if (picked !== null) {
+      sfx.click();
+      props.onChoose(picked);
+      return;
+    }
+    if (idx < lines.length - 1) {
+      sfx.click();
+      setIdx(idx + 1);
+    }
+  };
+  const choose = (i: number) => {
+    if (picked !== null || !def.options[i]) return;
+    sfx.start();
+    setPicked(i);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        advance();
+      } else if (atChoices && /^[1-4]$/.test(e.key)) {
+        choose(Number(e.key) - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const speaker = line?.speaker ?? "narrator";
+  const catSpeaking = speaker === scene.cat;
+  const who = speaker === "you" ? props.playerName : speaker === "narrator" ? "" : (CAT_BY_ID[speaker as CatId]?.name ?? speaker);
+
+  return (
+    <div className="vn" style={{ "--cat": cat?.color ?? "#ff4fa3" } as React.CSSProperties} onClick={atChoices ? undefined : advance}>
+      <div className="vn-bg" aria-hidden>
+        <i className="s1" />
+        <i className="s2" />
+        <i className="s3" />
+      </div>
+      <div className="vn-title">
+        <span className="tag">{tr("剧情", "STORY")}</span>
+        <b>{eventName(def)}</b>
+      </div>
+      {cat && <img className={`vn-portrait ${catSpeaking ? "talk" : ""} ${picked !== null ? "react" : ""}`} src={cat.portrait} alt={cat.name} />}
+
+      <div className="vn-dlg" key={`${idx}-${picked ?? "q"}`}>
+        {who && <div className={`vn-name ${speaker === "you" ? "you" : ""}`}>{who}</div>}
+        <div className={`vn-box ${speaker === "narrator" ? "narr" : ""}`}>
+          <p>
+            {text.slice(0, shown)}
+            <span className="ghost">{text.slice(shown)}</span>
+          </p>
+          {!typing && !atChoices && <span className="vn-next">▼</span>}
+        </div>
+      </div>
+
+      {atChoices && (
+        <div className="vn-choices">
+          {def.options.map((o, i) => (
+            <button
+              key={i}
+              style={{ animationDelay: `${i * 0.07}s` }}
+              onMouseEnter={sfx.hover}
+              onClick={(e) => {
+                e.stopPropagation();
+                choose(i);
+              }}
+            >
+              <kbd>{i + 1}</kbd>
+              <span>{optionLabel(o)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {reply && reply.aff.length > 0 && (
+        <div className="vn-stamps">
+          {reply.aff.map((a, i) => (
+            <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${i * 0.15}s` }}>
+              {a.v > 0 ? "💗" : "💔"} {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("好感 UP!", "Affection UP!") : tr("好感 DOWN", "Affection DOWN")}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="vn-hint">{atChoices ? tr("选一个（1-4）", "Choose (1-4)") : tr("点击 / 空格 继续", "Click / Space to continue")}</div>
+    </div>
+  );
+}

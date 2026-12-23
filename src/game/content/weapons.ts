@@ -14,6 +14,8 @@ const P = (p: Partial<WeaponParams>): WeaponParams => ({
 });
 
 export const MAX_WEAPONS = 5;
+/** The four main-cat weapons (Happy, Banana, Handshake, Sigma): only one per run. */
+export const MAIN_WEAPONS: readonly string[] = ["boleh", "durian", "relatives", "tehtarik"];
 export const MAX_WEAPON_LEVEL = 8;
 
 /** 20 auto-firing weapons. Once picked, a weapon stays for the whole run. */

@@ -23,6 +23,8 @@ import {
 } from "./simulation/stats";
 import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
+import { recomputeStats } from "./simulation/stats";
+import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
   renderMode: RenderMode;
@@ -55,6 +57,8 @@ export interface UiState {
   pending: PendingChoice | null;
   seed: number;
   mapMode: MapMode;
+  /** Rewards banked when the run ended (null while playing). */
+  result: RunResult | null;
 }
 
 const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
@@ -116,6 +120,7 @@ export class GameHost {
   readonly demo: boolean;
   readonly theme: Theme;
   private demoTarget = { x: 0, z: 0, t: 0 };
+  private result: RunResult | null = null;
 
   constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme } = {}) {
     this.settings = settings;
@@ -124,6 +129,7 @@ export class GameHost {
     setTheme(this.theme);
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
+    this.applyPerks();
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
     this.debugEl = document.createElement("div");
     this.debugEl.className = "debug-overlay";
@@ -138,6 +144,7 @@ export class GameHost {
     this.input.onNumber = (n) => {
       const c = this.world.pending;
       if (!c || this.paused) return;
+      if (c.kind === "event" && this.world.mapEvents.find((e) => e.id === c.eventId)?.def.scene) return; // story scene UI reads keys itself
       const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length : this.world.items.length;
       if (n - 1 < count) this.choose(n - 1);
     };
@@ -151,6 +158,24 @@ export class GameHost {
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     document.addEventListener("visibilitychange", this.onVisibility);
+  }
+
+  /** Affection-stage perks from the save file: bonus stats at run start. */
+  private applyPerks(): void {
+    if (this.demo || this.theme !== "cat") return;
+    const perks = runPerks(loadMeta());
+    for (const [k, v] of Object.entries(perks)) this.world.baseStats[k as keyof typeof perks] += v ?? 0;
+    recomputeStats(this.world);
+    this.world.player.hp = maxHpOf(this.world.stats);
+  }
+
+  /** Bank coins, XP and affection once, when the run ends. */
+  private bankRun(): void {
+    const w = this.world;
+    if (this.demo || this.result || (w.phase !== "gameover" && w.phase !== "victory")) return;
+    const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, affection: w.rewards.affection });
+    saveMeta(meta);
+    this.result = result;
   }
 
   private onVisibility = () => {
@@ -233,6 +258,7 @@ export class GameHost {
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
+    if (changed) this.bankRun();
     if (changed || now - this.lastUiPush > 100) {
       this.lastPendingRef = this.world.pending;
       this.lastPhase = this.world.phase;
@@ -309,6 +335,7 @@ export class GameHost {
       pending: w.pending,
       seed: w.seed,
       mapMode: this.mapMode,
+      result: this.result,
     };
   }
 
@@ -336,7 +363,10 @@ export class GameHost {
 
   restart(seed?: number): void {
     setTheme(this.theme);
+    this.bankRun();
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
+    this.result = null;
+    this.applyPerks();
     if (this.demo) this.setupDemo();
     this.paused = false;
     this.acc = 0;

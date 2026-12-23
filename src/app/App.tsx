@@ -7,6 +7,8 @@ import { CharacterCreator } from "../ui/CharacterCreator";
 import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, setPlayerAvatar, upsertProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
+import { BondScreen } from "../ui/BondScreen";
+import { loadMeta, saveMeta, type Meta } from "../game/meta";
 
 declare global {
   interface Window {
@@ -31,7 +33,7 @@ function themeFromUrl(): Theme {
   return new URLSearchParams(window.location.search).has("kl") ? "kl" : "cat";
 }
 
-type Screen = "boot" | "creator" | "menu" | "game";
+type Screen = "boot" | "creator" | "menu" | "game" | "bonds";
 
 export function App() {
   const urlMode = modeFromUrl();
@@ -52,6 +54,15 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
   const [bootReady, setBootReady] = useState(false);
+  const [meta, setMetaState] = useState<Meta>(loadMeta);
+  const setMeta = (m: Meta) => {
+    saveMeta(m);
+    setMetaState(m);
+  };
+  // runs write the save file themselves: re-read it whenever we leave a game
+  useEffect(() => {
+    if (screen !== "game") setMetaState(loadMeta());
+  }, [screen]);
 
   useEffect(() => {
     if (screen !== "boot") return;
@@ -69,6 +80,8 @@ export function App() {
     return (
       <CharacterCreator
         initial={editing}
+        meta={meta}
+        onMeta={setMeta}
         onCancel={store.list.length > 0 ? () => setScreen("menu") : undefined}
         onDone={(p: Profile) => {
           commit(upsertProfile(store, p));
@@ -78,8 +91,11 @@ export function App() {
       />
     );
   }
+  if (screen === "bonds") return <BondScreen meta={meta} onBack={() => setScreen("menu")} />;
   return screen === "menu" ? (
     <MainMenu
+      meta={meta}
+      onBonds={() => setScreen("bonds")}
       settings={settings}
       profile={profile}
       profiles={store}

@@ -1,4 +1,13 @@
-import type { Effect, EventDef, EventOption, StatKey } from "./types";
+import type { Effect, EventDef, EventOption, SceneLine, StatKey } from "./types";
+
+/** Who can speak in a story scene (台词). */
+export const SCENE_CATS = ["happy", "banana", "handshake", "sigma"] as const;
+const SPEAKERS: Record<string, string> = { 旁白: "narrator", narrator: "narrator", 你: "you", you: "you", 我: "you" };
+const speakerId = (raw: string): string | null => {
+  const k = raw.trim();
+  if ((SCENE_CATS as readonly string[]).includes(k.toLowerCase())) return k.toLowerCase();
+  return SPEAKERS[k] ?? SPEAKERS[k.toLowerCase()] ?? null;
+};
 
 /**
  * Parses the designer-friendly events.txt format (see content/events.txt).
@@ -128,6 +137,32 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
       }
       return { t: "buff", stat, v, dur };
     }
+    case "好感": {
+      const cat = (rest[0] ?? "").toLowerCase();
+      const v = num(rest[1]);
+      if (!(SCENE_CATS as readonly string[]).includes(cat) || v === null) {
+        err(`「好感」写法：好感 happy 2（猫：${SCENE_CATS.join(" / ")}）`);
+        return null;
+      }
+      return { t: "affection", cat, v };
+    }
+    case "金币": {
+      const v = num(rest[0]);
+      if (v === null) {
+        err(`「金币」后面需要一个数字`);
+        return null;
+      }
+      return { t: "coins", v };
+    }
+    case "回应": {
+      const sp = speakerId(rest[0] ?? "");
+      if (!sp) {
+        err(`「回应」写法：回应 happy 台词 || English`);
+        return null;
+      }
+      const [zh, en] = splitEn(rest.slice(1).join(" "));
+      return en ? { t: "reply", speaker: sp, text: zh, textEn: en } : { t: "reply", speaker: sp, text: zh };
+    }
     case "提示": {
       const [zh, en] = splitEn(rest.join(" "));
       return en ? { t: "message", text: zh, textEn: en } : { t: "message", text: zh };
@@ -157,6 +192,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     fields: Record<string, string>;
     options: { text: string; line: number }[];
     optionsEn: string[];
+    lines: { text: string; line: number }[];
   }
   let cur: Draft | null = null;
 
@@ -193,6 +229,26 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     }
     if (d.options.length > 4) errors.push(`${where}: 最多 4 个选项，多出的被忽略`);
     seen.add(d.id);
+    let scene: EventDef["scene"];
+    const portrait = d.fields["立绘"];
+    if (portrait !== undefined) {
+      const cat = speakerId(portrait);
+      if (!cat || cat === "you" || cat === "narrator") errors.push(`${where}: 「立绘」要写主角猫：${SCENE_CATS.join(" / ")}`);
+      const lines: SceneLine[] = [];
+      for (const l of d.lines) {
+        const bar = l.text.search(/[|｜]/);
+        const sp = bar >= 0 ? speakerId(l.text.slice(0, bar)) : null;
+        if (!sp) {
+          errors.push(`${where} 第 ${l.line} 行: 台词写法「台词: happy | 中文 || English」（说话的：猫 / 你 / 旁白）`);
+          continue;
+        }
+        const [zh, en] = splitEn(l.text.slice(bar + 1));
+        lines.push(en ? { speaker: sp, text: zh, textEn: en } : { speaker: sp, text: zh });
+      }
+      if (cat && cat !== "you" && cat !== "narrator") scene = { cat, lines };
+    } else if (d.lines.length > 0) {
+      errors.push(`${where}: 有「台词」就要写「立绘: 猫」`);
+    }
     const name = d.fields["名称"] ?? d.id;
     events.push({
       id: d.id,
@@ -204,6 +260,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       ...(d.fields["英文名称"] ? { nameEn: d.fields["英文名称"] } : {}),
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
       ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),
+      ...(scene ? { scene } : {}),
     });
   };
 
@@ -214,7 +271,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const header = line.match(/^={3,}\s*(\S+)/);
     if (header) {
       finish(cur);
-      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [] };
+      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [], lines: [] };
       return;
     }
     const kv = line.match(/^([^:：]+)[:：]\s*(.*)$/);
@@ -226,6 +283,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const value = (kv[2] ?? "").trim();
     if (key === "选项") cur.options.push({ text: value, line: lineNo });
     else if (key === "英文选项") cur.optionsEn.push(value);
+    else if (key === "台词") cur.lines.push({ text: value, line: lineNo });
     else cur.fields[key] = value;
   });
   finish(cur);

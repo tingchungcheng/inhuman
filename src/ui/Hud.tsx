@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
-import { CAT_GIF } from "./mainCats";
+import { Results } from "./Results";
+import { VnScene } from "./VnScene";
+import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
@@ -152,22 +154,18 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
 
       {(ui.phase === "gameover" || ui.phase === "victory") && (
-        <div className="overlay">
-          <div className="modal">
-            {getTheme() === "cat" && <img className="endgif" src={ui.phase === "victory" ? CAT_GIF.sigma : CAT_GIF.bananaCry} alt="" />}
-            <h2>{ui.phase === "victory" ? (getTheme() === "cat" ? tr("🎉 你打倒了院长！今天不用打针！", "🎉 You beat the Chief Vet! No shots today!") : tr("🎉 你打倒了大老板！准时下班！", "🎉 You beat the Big Boss! Home on time!")) : tr("💀 你倒下了……", "💀 You fell…")}</h2>
-            <p>
-              {tr("存活", "Survived")} {fmtTime(ui.time)}　{tr("等级", "Level")} {ui.level}　{tr("击杀", "Kills")} {ui.kills}
-            </p>
-            <p className="small">{tr("武器：", "Weapons: ")}{ui.weapons.map((w) => `${w.name} Lv${w.level}`).join(tr("、", ", ")) || tr("无", "none")}</p>
-            <p className="small">{tr("道具：", "Items: ")}{ui.items.map((i) => itemName(i)).join(tr("、", ", ")) || tr("无", "none")}</p>
-            <button className="big" onClick={() => host.restart()}>
-              {tr("再来一局", "Play again")}
-            </button>
-            <button onClick={() => host.restart(ui.seed)}>{tr("同样的种子再来", "Same seed again")}</button>
-            <button onClick={props.onQuit}>{tr("回主菜单", "Main menu")}</button>
-          </div>
-        </div>
+        <Results
+          victory={ui.phase === "victory"}
+          catTheme={getTheme() === "cat"}
+          time={ui.time}
+          kills={ui.kills}
+          runLevel={ui.level}
+          weapons={`${tr("武器：", "Weapons: ")}${ui.weapons.map((w) => `${w.name} Lv${w.level}`).join(tr("、", ", ")) || tr("无", "none")}`}
+          result={ui.result}
+          onAgain={() => host.restart()}
+          onSameSeed={() => host.restart(ui.seed)}
+          onMenu={props.onQuit}
+        />
       )}
     </div>
   );
@@ -235,6 +233,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
 
   if (c.kind === "event") {
     const def = host.world.mapEvents.find((e) => e.id === c.eventId)?.def;
+    if (def?.scene) return <VnScene key={c.eventId} def={def} playerName={activeProfile(loadProfiles())?.name || tr("你", "You")} onChoose={(i) => host.choose(i)} />;
     return (
       <div className="overlay">
         <div className="modal event">

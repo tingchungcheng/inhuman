@@ -149,6 +149,165 @@
 英文选项: Don't
 
 # ------------------------------------------------------------
+# 剧情事件（像 visual novel）：加「立绘: 猫」和几行「台词:」就会变成剧情对话。
+#   立绘: happy / banana / handshake / sigma   （左下角出现的主角猫）
+#   台词: 说话的 | 中文 || English   说话的 = 猫的 ID / 你 / 旁白
+#   新效果：好感 happy 2（局外好感度）  金币 30  回应 happy 选完后猫说的话 || English
+#   「回应」的文字里不要用逗号。
+# ------------------------------------------------------------
+
+=== story_happy_dance
+名称: Happy Cat 的舞会
+地图文字: 💗 Happy
+颜色: #ffe066
+立绘: happy
+台词: 旁白 | 广场中央传来“happy happy happy”的歌声。 || "Happy happy happy" echoes from the middle of the plaza.
+台词: happy | 啊！你来啦！我一个人跳了三个小时，腿都软了！ || Oh! You came! I've been dancing alone for three hours. My legs are jelly!
+台词: happy | 要不要……一起跳？就一首！ || Wanna... dance with me? Just one song!
+问题: Happy Cat 伸出了软软的小爪子。
+选项: 一起跳！ | 好感 happy 3, 增益 AGI 3 60, 回应 happy 你跳得超烂但是我好开心！ || You dance terribly and I love it!
+选项: 帮你拍视频 | 好感 happy 1, 金币 40, 回应 happy 记得发到网上！要加 happy 标签！ || Post it! Tag it happy!
+选项: 我赶时间 | 回应 happy 哦……好吧……下次哦…… || Oh... okay... next time...
+英文名称: Happy Cat's Dance
+英文地图文字: 💗 Happy
+英文问题: Happy Cat holds out a soft little paw.
+英文选项: Dance together!
+英文选项: Film it for you
+英文选项: I'm in a hurry
+
+=== story_happy_lost
+名称: 迷路的 Happy Cat
+地图文字: 💗 Happy?
+颜色: #ffe066
+立绘: happy
+台词: happy | 呜……这里是哪里……我跟着一只蝴蝶跑，然后……就不知道了。 || Uh... where am I... I chased a butterfly and then... I don't know.
+台词: 你 | （它看起来马上要哭了，但嘴角还在笑。） || (It looks about to cry but it's still smiling.)
+台词: happy | 你……可以陪我走回去吗？ || Could you... walk me back?
+问题: 怎么办？
+选项: 牵着它的爪子走 | 好感 happy 3, 回血 40, 回应 happy 你的手好暖！我们是好朋友了吧？ || Your paw is so warm! We're friends now right?
+选项: 给它画一张地图 | 好感 happy 1, 经验 60, 回应 happy 哇看不懂！但是谢谢你！ || I can't read it! But thank you!
+选项: 带它去抓蝴蝶 | 好感 happy 2, 怪群 cucumber 10, 回应 happy 那不是蝴蝶是黄瓜啊啊啊！ || That's not a butterfly that's a CUCUMBER!
+英文名称: Lost Happy Cat
+英文地图文字: 💗 Happy?
+英文问题: What do you do?
+英文选项: Hold its paw and walk
+英文选项: Draw it a map
+英文选项: Go catch butterflies
+
+=== story_banana_cry
+名称: 香蕉猫在哭
+地图文字: 💗 香蕉
+颜色: #ffe135
+立绘: banana
+台词: 旁白 | 墙角有一根……会哭的香蕉。 || In the corner there is a... crying banana.
+台词: banana | 呜哇啊啊啊——没有人记得今天是我生日！ || Waaaaah! Nobody remembered it's my birthday!
+台词: banana | 连我的皮都比我开心…… || Even my peel is happier than me...
+问题: 香蕉猫哭得整根香蕉都在抖。
+选项: 给它唱生日歌 | 好感 banana 3, 回血 30, 回应 banana 呜……你是第一个……呜哇啊啊（开心地哭） || You're the first... WAAAH (happy crying)
+选项: 送它一点金币 | 好感 banana 1, 金币 -20, 经验 40, 回应 banana 我不要钱……我要抱抱…… || I don't want money... I want a hug...
+选项: 剥开它的皮看看 | 好感 banana -1, 道具 cone_of_shame, 回应 banana 你在干什么啊啊啊！ || WHAT ARE YOU DOING!
+英文名称: Banana Cat Is Crying
+英文地图文字: 💗 Banana
+英文问题: Banana Cat is crying so hard the whole banana is shaking.
+英文选项: Sing it happy birthday
+英文选项: Give it some coins
+英文选项: Peel it to take a look
+
+=== story_banana_rain
+名称: 下雨天的香蕉
+地图文字: 💗 香蕉?
+颜色: #ffe135
+立绘: banana
+台词: banana | 下雨了……香蕉皮淋湿就会变黑的…… || It's raining... banana peels go brown when wet...
+台词: banana | 我会不会……就这样烂掉…… || Will I just... rot away like this...
+台词: 你 | （它把自己裹得更紧了。） || (It wraps itself up tighter.)
+问题: 雨越下越大。
+选项: 把伞让给它 | 好感 banana 3, 受伤 15, 增益 VIT 3 60, 回应 banana 你自己淋湿了啦……笨蛋……谢谢…… || Now you're soaked... dummy... thank you...
+选项: 一起躲进纸箱 | 好感 banana 2, 增益 DEF 3 60, 回应 banana 纸箱好香……有你在也不冷了 || The box smells nice... and I'm not cold with you here
+选项: 告诉它香蕉本来就会烂 | 好感 banana -1, 经验 50, 回应 banana 呜哇啊啊啊啊啊！！ || WAAAAAAAH!!
+英文名称: Banana in the Rain
+英文地图文字: 💗 Banana?
+英文问题: The rain is getting heavier.
+英文选项: Give it your umbrella
+英文选项: Hide in a box together
+英文选项: Tell it bananas rot anyway
+
+=== story_handshake_secret
+名称: 捂嘴猫的秘密
+地图文字: 💗 捂嘴
+颜色: #f2f2f2
+立绘: handshake
+台词: handshake | ！！！ || !!!
+台词: handshake | 你……你都听到了吗？我刚刚说的那些八卦…… || Did you... did you hear all that? The gossip I just said...
+台词: handshake | 关于铲屎官偷吃我们猫粮的事……你不能告诉别人！ || About the human secretly eating our kibble... you can't tell anyone!
+问题: 捂嘴猫用爪子死死捂着嘴，眼睛水汪汪的。
+选项: 我会保密的 | 好感 handshake 3, 增益 LUK 4 60, 回应 handshake 真、真的？那我再告诉你一个…… || R-really? Then let me tell you one more...
+选项: 再多说一点！ | 好感 handshake 1, 经验 80, 回应 handshake 嘘——！其实隔壁的柴犬…… || Shhh! Actually the shiba next door...
+选项: 我要去告诉大家 | 好感 handshake -1, 精英 owner 偷吃猫粮的铲屎官 || Kibble-Thief Human, 回应 handshake 你、你这个叛徒！ || You traitor!
+英文名称: The Shy Cat's Secret
+英文地图文字: 💗 Shy Cat
+英文问题: Handshake Cat presses its paw over its mouth. Its eyes are watery.
+英文选项: Your secret is safe
+英文选项: Tell me more!
+英文选项: I'm telling everyone
+
+=== story_handshake_paw
+名称: 想握手的猫
+地图文字: 💗 握手
+颜色: #f2f2f2
+立绘: handshake
+台词: 旁白 | 捂嘴猫站在你面前，犹豫地伸出另一只爪子。 || Handshake Cat stands before you and hesitantly holds out its other paw.
+台词: handshake | 那、那个……听说人类见面要握手…… || U-um... I heard humans shake hands when they meet...
+台词: handshake | 你……愿意跟我握吗？ || Would you... shake mine?
+问题: 它的爪子在发抖。
+选项: 紧紧握住 | 好感 handshake 3, 回血 30, 回应 handshake （捂嘴）……好、好开心…… || (covers mouth) ...s-so happy...
+选项: 改成击掌 | 好感 handshake 2, 增益 STR 2 60, 回应 handshake 哇！好酷！再来一次！ || Whoa! So cool! Again!
+选项: 假装没看到 | 回应 handshake ……没关系……我习惯了…… || ...it's okay... I'm used to it...
+英文名称: The Cat Who Wants a Handshake
+英文地图文字: 💗 Handshake
+英文问题: Its paw is trembling.
+英文选项: Hold it tight
+英文选项: Make it a high five
+英文选项: Pretend you didn't see
+
+=== story_sigma_rooftop
+名称: 天台上的 Sigma
+地图文字: 💗 Sigma
+颜色: #e5e7eb
+立绘: sigma
+台词: 旁白 | 天台的风很大。Sigma Cat 背对着你，看着整座城市。 || The rooftop wind is strong. Sigma Cat stands with its back to you watching the city.
+台词: sigma | Sigma 不需要朋友。 || A sigma needs no friends.
+台词: sigma | ……但如果你硬要站在这里，我不会赶你走。 || ...but if you insist on standing here I won't send you away.
+问题: Sigma Cat 挑了一下眉。
+选项: 默默站在它旁边 | 好感 sigma 3, 增益 STR 3 60, 回应 sigma ……你懂。 || ...you get it.
+选项: 跟它比谁更 sigma | 好感 sigma 1, 精英 alley_boss 不服气的老大 || Unconvinced Boss, 回应 sigma 有意思。 || Interesting.
+选项: 问它要不要抱抱 | 好感 sigma 2, 回血 30, 回应 sigma 别、别乱说。……就一下。 || D-don't be silly. ...just once.
+英文名称: Sigma on the Rooftop
+英文地图文字: 💗 Sigma
+英文问题: Sigma Cat raises an eyebrow.
+英文选项: Stand next to it in silence
+英文选项: Have a sigma-off
+英文选项: Ask if it wants a hug
+
+=== story_sigma_grind
+名称: Sigma 的凌晨五点
+地图文字: 💗 Sigma?
+颜色: #e5e7eb
+立绘: sigma
+台词: sigma | 凌晨五点。冷水澡。猫抓板一百下。 || 5 AM. Cold shower. One hundred scratching-post reps.
+台词: sigma | 你也想变强？那就跟上。 || You want to get stronger too? Then keep up.
+问题: Sigma Cat 已经开始做第一组了。
+选项: 跟着一起练 | 好感 sigma 3, 受伤 20, 经验 100, 回应 sigma 不错。明天五点。 || Not bad. Tomorrow. 5 AM.
+选项: 帮它计数 | 好感 sigma 1, 金币 30, 回应 sigma 九十九……一百。谢了。 || Ninety-nine... one hundred. Thanks.
+选项: 回去睡觉 | 回血 50, 回应 sigma 睡吧。弱者都需要睡觉。 || Sleep then. The weak need sleep.
+英文名称: Sigma's 5 AM
+英文地图文字: 💗 Sigma?
+英文问题: Sigma Cat has already started its first set.
+英文选项: Train with it
+英文选项: Count reps for it
+英文选项: Go back to sleep
+
+# ------------------------------------------------------------
 # 草稿 / idea 区
 # ------------------------------------------------------------
 

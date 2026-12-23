@@ -3,6 +3,8 @@ import { COLORS, EXTRAS, EYES, HATS, NAME_IDEAS, OUTFITS, SPECIES, buildAvatar, 
 import { getLang, tr } from "../i18n/lang";
 import { AvatarPreview, type Focus } from "./avatarPreview";
 import { sfx } from "./sfx";
+import { buy, isUnlocked, lockOf, STAGE_NAMES, type Meta } from "../game/meta";
+import { CAT_BY_ID } from "./mainCats";
 
 interface Step {
   key: "species" | "color" | "hat" | "eyes" | "outfit" | "extra" | "name";
@@ -25,7 +27,9 @@ const STEPS: Step[] = [
 
 const label = (c: { zh: string; en: string }) => (getLang() === "en" ? c.en : c.zh);
 
-export function CharacterCreator(props: { initial: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void }) {
+export function CharacterCreator(props: { initial: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void; meta: Meta; onMeta: (m: Meta) => void }) {
+  const meta = props.meta;
+  const free = (slot: string, id: string) => isUnlocked(meta, `${slot}:${id}`);
   const [p, setP] = useState<Profile>(props.initial ?? defaultProfile());
   const [step, setStep] = useState(0);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -73,27 +77,50 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
       ...old,
       species,
       color: Math.floor(Math.random() * COLORS[species].length),
-      hat: r(HATS).id,
-      eyes: r(EYES).id,
-      outfit: r(OUTFITS).id,
-      extra: r(EXTRAS).id,
+      hat: r(HATS.filter((c) => free("hat", c.id))).id,
+      eyes: r(EYES.filter((c) => free("eyes", c.id))).id,
+      outfit: r(OUTFITS.filter((c) => free("outfit", c.id))).id,
+      extra: r(EXTRAS.filter((c) => free("extra", c.id))).id,
     }));
   };
 
+  const lockText = (id: string): string => {
+    const l = lockOf(id);
+    if (!l) return "";
+    if (l.kind === "level") return tr(`🔒 玩家 Lv${l.level}`, `🔒 Player Lv${l.level}`);
+    if (l.kind === "cat") return tr(`🔒 ${CAT_BY_ID[l.cat].zh} 好感「${STAGE_NAMES[l.stage]!.zh}」`, `🔒 ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
+    return `🪙 ${l.price}`;
+  };
   const grid = (list: Choice[], value: string, key: "hat" | "eyes" | "outfit" | "extra") => (
     <div className="cc-grid">
-      {list.map((c, i) => (
-        <button
-          key={c.id}
-          className={`cc-opt ${value === c.id ? "on" : ""}`}
-          style={{ animationDelay: `${i * 0.03}s` }}
-          onMouseEnter={sfx.hover}
-          onClick={() => set({ [key]: c.id } as Partial<Profile>)}
-        >
-          <span className="cc-ico">{c.icon}</span>
-          <span>{label(c)}</span>
-        </button>
-      ))}
+      {list.map((c, i) => {
+        const id = `${key}:${c.id}`;
+        const open = isUnlocked(meta, id);
+        const l = lockOf(id);
+        const buyable = !open && l?.kind === "coins" && meta.coins >= l.price;
+        return (
+          <button
+            key={c.id}
+            className={`cc-opt ${value === c.id ? "on" : ""} ${open ? "" : "locked"} ${buyable ? "buyable" : ""}`}
+            style={{ animationDelay: `${i * 0.03}s` }}
+            onMouseEnter={sfx.hover}
+            title={open ? undefined : lockText(id)}
+            onClick={() => {
+              if (open) return set({ [key]: c.id } as Partial<Profile>);
+              const after = buy(meta, id);
+              if (after) {
+                sfx.start();
+                props.onMeta(after);
+                setP((old) => ({ ...old, [key]: c.id }));
+              } else sfx.back();
+            }}
+          >
+            <span className="cc-ico">{c.icon}</span>
+            <span>{label(c)}</span>
+            {!open && <span className="lock">{buyable ? tr(`解锁 🪙${l?.kind === "coins" ? l.price : ""}`, `Unlock 🪙${l?.kind === "coins" ? l.price : ""}`) : lockText(id)}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 
@@ -113,6 +140,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
       <div className="cc-panel">
         <div className="cc-head">
           <h2>{props.initial ? tr("编辑角色", "Edit character") : tr("创建你的角色", "Create your character")}</h2>
+          <span className="cc-wallet">🪙 {meta.coins}</span>
           <button className="cc-dice" onClick={randomize} onMouseEnter={sfx.hover} title={tr("随机", "Randomise")}>
             🎲 {tr("随机", "Random")}
           </button>

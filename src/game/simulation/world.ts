@@ -68,6 +68,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     pending: null,
     queue: [],
     kills: 0,
+    rewards: { coins: 0, affection: {} },
     toasts: [],
     grid: new SpatialGrid(2),
     nextId: 1,

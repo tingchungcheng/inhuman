@@ -11,6 +11,7 @@ import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
 import { MAIN_CATS } from "./mainCats";
+import { MAX_LEVEL, xpToNextLevel, type Meta } from "../game/meta";
 import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
 import { setVolume, sfx } from "./sfx";
@@ -68,6 +69,8 @@ export function MainMenu(props: {
   onDeleteProfile: (id: string) => void;
   onSettings: (s: Settings) => void;
   onStart: (mode: MapMode, theme: Theme) => void;
+  meta: Meta;
+  onBonds: () => void;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [focus, setFocus] = useState(0);
@@ -92,13 +95,14 @@ export function MainMenu(props: {
   const items = [
     { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡 · KL City District", "Cat meme stage · KL City District"), act: () => start("city", "cat"), big: true },
     { icon: "★", label: tr("KL 梗关卡", "KL meme stage"), sub: tr("原来的马来西亚梗", "The original Malaysian memes"), act: () => start("city", "kl") },
-    { icon: "◆", label: tr("视觉原型测试区", "Visual test area"), sub: tr("十字路口 · 两种怪", "One crossroads · two enemies"), act: () => start("proto", "cat") },
+    { icon: "💗", label: tr("猫猫羁绊", "Cat bonds"), sub: tr("4 只主角猫的好感与奖励", "Affection and rewards of the 4 main cats"), act: () => (sfx.open(), props.onBonds()) },
     {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
       label: tr("我的角色", "My character"),
       sub: props.profile?.name || tr("还没创建", "Not created yet"),
       act: () => open("profiles"),
     },
+    { icon: "◆", label: tr("测试区", "Test area"), sub: tr("视觉原型", "Visual prototype"), act: () => start("proto", "cat"), small: true },
     { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex"), small: true },
     { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto"), small: true },
     { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings"), small: true },
@@ -149,6 +153,11 @@ export function MainMenu(props: {
       </div>
 
       <div className="menu-top">
+        <span className="wallet-chip" title={tr(`玩家等级 ${props.meta.level} · 经验 ${props.meta.xp}/${xpToNextLevel(props.meta.level)}`, `Player level ${props.meta.level} · XP ${props.meta.xp}/${xpToNextLevel(props.meta.level)}`)}>
+          <span>Lv <b>{props.meta.level}</b></span>
+          <span className="mini-xp"><i style={{ width: `${props.meta.level >= MAX_LEVEL ? 100 : (props.meta.xp / xpToNextLevel(props.meta.level)) * 100}%` }} /></span>
+          <span>🪙 <b>{props.meta.coins}</b></span>
+        </span>
         {props.profile && (
           <button className="profchip" onMouseEnter={sfx.hover} onClick={() => open("profiles")} title={tr("切换 / 编辑角色", "Switch or edit character")}>
             <span className="pc-ico">{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
@@ -214,7 +223,7 @@ export function MainMenu(props: {
 
       <div className="maincats" aria-label={tr("主角猫", "Main cats")}>
         {MAIN_CATS.map((c, i) => (
-          <figure key={c.id} className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s` }} onMouseEnter={sfx.hover}>
+          <figure key={c.id} className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s`, cursor: "pointer" }} onMouseEnter={sfx.hover} onClick={() => (sfx.open(), props.onBonds())}>
             <img src={c.src} alt={c.name} />
             <figcaption>{c.name}</figcaption>
           </figure>

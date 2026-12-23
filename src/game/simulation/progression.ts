@@ -1,5 +1,7 @@
 import { CHEST_ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../content/items";
-import { MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
+import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
+
+const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
 import { maxHpOf, recomputeStats } from "./stats";
 import { toast } from "./entities";
@@ -69,8 +71,10 @@ export function makeLevelUp(world: World): PendingChoice {
     });
   }
   if (world.weapons.length < MAX_WEAPONS) {
+    const hasMain = world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
     for (const def of WEAPONS) {
       if (world.weapons.some((w) => w.id === def.id)) continue;
+      if (hasMain && MAIN_WEAPONS.includes(def.id)) continue; // one main-cat weapon per run
       pool.push({
         item: { kind: "newWeapon", id: def.id, title: tr(`新武器：${weaponName(def)}`, `New weapon: ${weaponName(def)}`), desc: weaponDesc(def), level: 1 },
         weight: 0.5,
@@ -129,7 +133,8 @@ export function statDesc(stat: StatKey): string {
 function applyUpgrade(world: World, opt: UpgradeOption): void {
   switch (opt.kind) {
     case "newWeapon":
-      if (world.weapons.length < MAX_WEAPONS && !world.weapons.some((w) => w.id === opt.id)) {
+      const mainClash = MAIN_WEAPONS.includes(opt.id) && world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
+      if (world.weapons.length < MAX_WEAPONS && !mainClash && !world.weapons.some((w) => w.id === opt.id)) {
         world.weapons.push({ id: opt.id, level: 1, cooldownT: 0.3, extraT: 0 });
       }
       break;
@@ -285,6 +290,20 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         applyEffects(world, alt);
         break;
       }
+      case "affection":
+        world.rewards.affection[ef.cat] = (world.rewards.affection[ef.cat] ?? 0) + ef.v;
+        {
+          const n = MAIN_CAT_NAME[ef.cat] ?? ef.cat;
+          const sign = ef.v > 0 ? `+${ef.v}` : `${ef.v}`;
+          toast(world, tr(`${ef.v > 0 ? "💗" : "💔"} ${n} 好感 ${sign}`, `${ef.v > 0 ? "💗" : "💔"} ${n} affection ${sign}`), ef.v > 0 ? "#ff8fc8" : "#9aa3ad");
+        }
+        break;
+      case "coins":
+        world.rewards.coins += ef.v;
+        toast(world, tr(`🪙 金币 ${ef.v > 0 ? "+" : ""}${ef.v}`, `🪙 Coins ${ef.v > 0 ? "+" : ""}${ef.v}`), "#ffd23f");
+        break;
+      case "reply":
+        break; // shown by the story scene UI
     }
   }
 }

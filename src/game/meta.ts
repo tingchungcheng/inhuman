@@ -1,0 +1,249 @@
+/**
+ * Progress kept between runs: coins, player level (from kills), the four main
+ * cats' affection, and unlocked decorations. Pure functions plus a tiny
+ * localStorage wrapper, so the rules are easy to test.
+ */
+import type { StatKey } from "./content/types";
+
+export type CatId = "happy" | "banana" | "handshake" | "sigma";
+export const CAT_IDS: CatId[] = ["happy", "banana", "handshake", "sigma"];
+
+export const MAX_LEVEL = 99;
+/** XP from one level to the next. */
+export const xpToNextLevel = (lv: number): number => 30 + lv * 10;
+/** Coins for reaching a level. */
+export const levelUpCoins = (lv: number): number => 20 + lv * 2;
+
+export interface Meta {
+  coins: number;
+  level: number;
+  /** XP into the current level. */
+  xp: number;
+  affection: Record<CatId, number>;
+  /** Decoration ids bought with coins. */
+  bought: string[];
+  /** Highest stage ever reached per cat, so a stage reward is paid only once. */
+  bestStage: Record<CatId, number>;
+  runs: number;
+  totalKills: number;
+}
+
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, runs: 0, totalKills: 0 });
+
+// ------------------------------------------------------------ affection
+
+/** Affection needed for each stage (index = stage). */
+export const STAGE_AT = [0, 3, 8, 15, 25, 40];
+export const STAGE_NAMES: { zh: string; en: string }[] = [
+  { zh: "陌生猫", en: "Stranger" },
+  { zh: "点头之交", en: "Acquaintance" },
+  { zh: "朋友", en: "Friend" },
+  { zh: "好朋友", en: "Close friend" },
+  { zh: "心动", en: "Crush" },
+  { zh: "命中注定", en: "Soulmate" },
+];
+export const stageOf = (aff: number): number => {
+  let s = 0;
+  for (let i = 0; i < STAGE_AT.length; i++) if (aff >= STAGE_AT[i]!) s = i;
+  return s;
+};
+
+export type Reward =
+  | { kind: "coins"; v: number }
+  | { kind: "deco"; id: string }
+  /** Every run starts with this stat bonus. */
+  | { kind: "perk"; stat: StatKey; v: number };
+
+/** What each affection stage (1..5) gives, per cat. */
+export const STAGE_REWARDS: Record<CatId, Reward[]> = {
+  happy: [{ kind: "coins", v: 100 }, { kind: "deco", id: "eyes:happy" }, { kind: "perk", stat: "agi", v: 2 }, { kind: "deco", id: "extra:heart" }, { kind: "perk", stat: "agi", v: 3 }],
+  banana: [{ kind: "coins", v: 100 }, { kind: "deco", id: "hat:banana" }, { kind: "perk", stat: "vit", v: 2 }, { kind: "deco", id: "outfit:bananasuit" }, { kind: "perk", stat: "vit", v: 3 }],
+  handshake: [{ kind: "coins", v: 100 }, { kind: "deco", id: "extra:paw" }, { kind: "perk", stat: "luk", v: 2 }, { kind: "deco", id: "outfit:tux" }, { kind: "perk", stat: "luk", v: 3 }],
+  sigma: [{ kind: "coins", v: 100 }, { kind: "deco", id: "eyes:sigma" }, { kind: "perk", stat: "str", v: 2 }, { kind: "deco", id: "outfit:jacket" }, { kind: "perk", stat: "str", v: 3 }],
+};
+/** Stage 5 also pays out coins on top of its perk. */
+export const SOULMATE_COINS = 500;
+
+/** Stat bonuses every run starts with, from the cats' affection stages. */
+export function runPerks(m: Meta): Partial<Record<StatKey, number>> {
+  const out: Partial<Record<StatKey, number>> = {};
+  for (const c of CAT_IDS) {
+    const st = stageOf(m.affection[c]);
+    STAGE_REWARDS[c].slice(0, st).forEach((r) => {
+      if (r.kind === "perk") out[r.stat] = (out[r.stat] ?? 0) + r.v;
+    });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ decorations
+
+/** Decorations that unlock at a player level. */
+export const LEVEL_REWARDS: { level: number; id: string }[] = [
+  { level: 5, id: "eyes:anime" },
+  { level: 10, id: "hat:tiara" },
+  { level: 20, id: "outfit:kimono" },
+  { level: 35, id: "extra:aura" },
+  { level: 50, id: "outfit:astronaut" },
+  { level: 75, id: "eyes:galaxy" },
+  { level: 99, id: "hat:godcrown" },
+];
+
+/** Decorations sold for coins. */
+export const SHOP: Record<string, number> = {
+  "hat:halo": 120,
+  "hat:viking": 200,
+  "hat:catears": 80,
+  "eyes:starry": 80,
+  "outfit:hoodie": 150,
+  "extra:chain": 250,
+};
+
+export type Lock = { kind: "level"; level: number } | { kind: "cat"; cat: CatId; stage: number } | { kind: "coins"; price: number };
+
+/** How a decoration is unlocked, or null if it is free for everyone. */
+export function lockOf(id: string): Lock | null {
+  const lv = LEVEL_REWARDS.find((r) => r.id === id);
+  if (lv) return { kind: "level", level: lv.level };
+  for (const c of CAT_IDS) {
+    const i = STAGE_REWARDS[c].findIndex((r) => r.kind === "deco" && r.id === id);
+    if (i >= 0) return { kind: "cat", cat: c, stage: i + 1 };
+  }
+  const price = SHOP[id];
+  return price !== undefined ? { kind: "coins", price } : null;
+}
+
+export function isUnlocked(m: Meta, id: string): boolean {
+  const l = lockOf(id);
+  if (!l) return true;
+  if (l.kind === "level") return m.level >= l.level;
+  if (l.kind === "cat") return Math.max(m.bestStage[l.cat], stageOf(m.affection[l.cat])) >= l.stage;
+  return m.bought.includes(id);
+}
+
+export function buy(m: Meta, id: string): Meta | null {
+  const l = lockOf(id);
+  if (!l || l.kind !== "coins" || m.bought.includes(id) || m.coins < l.price) return null;
+  return { ...m, coins: m.coins - l.price, bought: [...m.bought, id] };
+}
+
+// ------------------------------------------------------------ end of run
+
+export interface RunSummary {
+  kills: number;
+  time: number;
+  victory: boolean;
+  /** Coins from story choices. */
+  eventCoins: number;
+  affection: Record<string, number>;
+}
+
+export interface RunResult {
+  coinsFromRun: number;
+  coinsFromEvents: number;
+  xpGained: number;
+  levelBefore: number;
+  xpBefore: number;
+  levelAfter: number;
+  /** Each level reached, with its coin bonus. */
+  levelUps: { level: number; coins: number }[];
+  affection: { cat: CatId; gained: number; before: number; after: number; stageBefore: number; stageAfter: number }[];
+  /** Rewards paid out for affection stages reached this run. */
+  stageRewards: { cat: CatId; stage: number; reward: Reward }[];
+  /** Decorations unlocked this run (level or affection). */
+  unlocked: string[];
+  totalCoins: number;
+}
+
+export const runCoins = (s: RunSummary): number => Math.floor(s.kills / 5) + Math.floor(s.time / 20) + (s.victory ? 150 : 0);
+export const runXp = (s: RunSummary): number => s.kills + (s.victory ? 100 : 0);
+
+export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResult } {
+  const m: Meta = { ...m0, affection: { ...m0.affection }, bestStage: { ...m0.bestStage }, bought: [...m0.bought] };
+  const before = { ...m0 };
+  const coinsFromRun = runCoins(s);
+  const coinsFromEvents = Math.round(s.eventCoins);
+  m.coins = Math.max(0, m.coins + coinsFromRun + coinsFromEvents);
+  m.runs += 1;
+  m.totalKills += s.kills;
+
+  const xpGained = runXp(s);
+  const levelUps: RunResult["levelUps"] = [];
+  let xp = m.xp + xpGained;
+  while (m.level < MAX_LEVEL && xp >= xpToNextLevel(m.level)) {
+    xp -= xpToNextLevel(m.level);
+    m.level++;
+    const c = levelUpCoins(m.level);
+    m.coins += c;
+    levelUps.push({ level: m.level, coins: c });
+  }
+  m.xp = m.level >= MAX_LEVEL ? 0 : xp;
+
+  const affection: RunResult["affection"] = [];
+  const stageRewards: RunResult["stageRewards"] = [];
+  for (const c of CAT_IDS) {
+    const g = Math.round(s.affection[c] ?? 0);
+    if (!g) continue;
+    const b = m.affection[c];
+    m.affection[c] = Math.max(0, b + g);
+    const sb = stageOf(b);
+    const sa = stageOf(m.affection[c]);
+    affection.push({ cat: c, gained: g, before: b, after: m.affection[c], stageBefore: sb, stageAfter: sa });
+    const best = m.bestStage[c];
+    if (sa > best) m.bestStage[c] = sa;
+    for (let st = best + 1; st <= sa; st++) {
+      const r = STAGE_REWARDS[c][st - 1]!;
+      stageRewards.push({ cat: c, stage: st, reward: r });
+      if (r.kind === "coins") m.coins += r.v;
+      if (st === 5) m.coins += SOULMATE_COINS;
+    }
+  }
+
+  const unlocked = [
+    ...LEVEL_REWARDS.filter((r) => r.level > before.level && r.level <= m.level).map((r) => r.id),
+    ...stageRewards.flatMap((r) => (r.reward.kind === "deco" ? [r.reward.id] : [])),
+  ];
+
+  return {
+    meta: m,
+    result: {
+      coinsFromRun,
+      coinsFromEvents,
+      xpGained,
+      levelBefore: before.level,
+      xpBefore: before.xp,
+      levelAfter: m.level,
+      levelUps,
+      affection,
+      stageRewards,
+      unlocked,
+      totalCoins: m.coins,
+    },
+  };
+}
+
+// ------------------------------------------------------------ storage
+
+const KEY = "inhuman.meta.v1";
+
+export function loadMeta(): Meta {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<Meta>;
+      const d = newMeta();
+      return { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, bought: p.bought ?? [] };
+    }
+  } catch {
+    /* corrupted save: start over */
+  }
+  return newMeta();
+}
+
+export function saveMeta(m: Meta): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(m));
+  } catch {
+    /* private mode */
+  }
+}

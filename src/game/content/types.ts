@@ -137,7 +137,19 @@ export type Effect =
   | { t: "swarm"; enemy: string; count: number }
   | { t: "buff"; stat: StatKey; v: number; dur: number }
   | { t: "message"; text: string; textEn?: string }
-  | { t: "random"; options: Effect[][] };
+  | { t: "random"; options: Effect[][] }
+  /** Story scenes: raise a main cat's affection (kept after the run). */
+  | { t: "affection"; cat: string; v: number }
+  | { t: "coins"; v: number }
+  /** Story scenes: a line said after the player picks this option. */
+  | { t: "reply"; speaker: string; text: string; textEn?: string };
+
+/** One line of a visual-novel scene. speaker = main cat id, "you" or "narrator". */
+export interface SceneLine {
+  speaker: string;
+  text: string;
+  textEn?: string;
+}
 
 export interface EventOption {
   label: string;
@@ -156,6 +168,8 @@ export interface EventDef {
   nameEn?: string;
   mapLabelEn?: string;
   questionEn?: string;
+  /** Present when the event is a visual-novel story scene (立绘 / 台词 in events txt). */
+  scene?: { cat: string; lines: SceneLine[] };
 }
 
 export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";
