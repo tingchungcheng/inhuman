@@ -1,27 +1,62 @@
-"""Turn your own GIFs in src/assets/gif/<weaponId>.gif into the frame strips the 3D game uses.
+"""Turn your own GIFs in src/assets/gif/<weaponId>.gif into game-ready files.
 
-    python3 scripts/gif_to_strip.py
+    python3 scripts/gif_to_strip.py [source_dir]
 
-Each GIF becomes <weaponId>.png next to it: up to 12 square 64x64 frames in a row.
-The GIF itself is still used for the menus. Files in that folder are not committed.
+For each GIF (from source_dir, default src/assets/gif) it writes into src/assets/gif:
+  <id>.gif  smaller copy for the menus (max 128 px, up to 24 frames)
+  <id>.png  strip of up to 12 square 64x64 "sticker" frames for the 3D game
+Sources are listed in CREDITS.md.
 """
 import glob
 import os
-from PIL import Image, ImageSequence
+import sys
+from PIL import Image, ImageDraw, ImageSequence
 
-SIZE = 64
-MAX_FRAMES = 12
-HERE = os.path.join(os.path.dirname(__file__), "..", "src", "assets", "gif")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "assets", "gif")
+SRC = sys.argv[1] if len(sys.argv) > 1 else OUT
+CELL, BORDER = 64, 3
 
-for path in sorted(glob.glob(os.path.join(HERE, "*.gif"))):
+
+def frames_of(path):
     im = Image.open(path)
-    frames = [f.convert("RGBA") for f in ImageSequence.Iterator(im)]
-    step = max(1, len(frames) // MAX_FRAMES)
-    frames = frames[::step][:MAX_FRAMES]
-    strip = Image.new("RGBA", (SIZE * len(frames), SIZE), (0, 0, 0, 0))
-    for i, f in enumerate(frames):
-        f.thumbnail((SIZE, SIZE), Image.LANCZOS)
-        strip.paste(f, (i * SIZE + (SIZE - f.width) // 2, (SIZE - f.height) // 2))
-    out = os.path.splitext(path)[0] + ".png"
-    strip.save(out)
-    print(f"{os.path.basename(path)} -> {os.path.basename(out)} ({len(frames)} frames)")
+    out = []
+    for f in ImageSequence.Iterator(im):
+        out.append((f.convert("RGBA"), f.info.get("duration", im.info.get("duration", 80))))
+    return out
+
+
+def sticker(f):
+    w, h = f.size
+    s = min(w, h)
+    f = f.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s)).resize((CELL - 2 * BORDER, CELL - 2 * BORDER), Image.LANCZOS)
+    card = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    ImageDraw.Draw(card).rounded_rectangle((0, 0, CELL - 1, CELL - 1), radius=8, fill=(255, 255, 255, 255))
+    mask = Image.new("L", f.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, f.width - 1, f.height - 1), radius=6, fill=255)
+    card.paste(f, (BORDER, BORDER), mask)
+    return card
+
+
+os.makedirs(OUT, exist_ok=True)
+for path in sorted(glob.glob(os.path.join(SRC, "*.gif"))):
+    name = os.path.splitext(os.path.basename(path))[0]
+    fr = frames_of(path)
+    # menu GIF
+    step = max(1, len(fr) // 24)
+    small = []
+    for f, _ in fr[::step][:24]:
+        g = f.copy()
+        g.thumbnail((128, 128), Image.LANCZOS)
+        small.append(g.convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=128))
+    dur = sum(d for _, d in fr[::step][:24]) // max(1, len(small))
+    tmp = os.path.join(OUT, f".{name}.tmp.gif")
+    small[0].save(tmp, save_all=True, append_images=small[1:], duration=max(40, dur * step), loop=0, optimize=False)
+    os.replace(tmp, os.path.join(OUT, f"{name}.gif"))
+    # game strip
+    step = max(1, len(fr) // 12)
+    cells = [sticker(f) for f, _ in fr[::step][:12]]
+    strip = Image.new("RGBA", (CELL * len(cells), CELL), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        strip.paste(c, (i * CELL, 0))
+    strip.save(os.path.join(OUT, f"{name}.png"))
+    print(f"{name}: {len(fr)} frames -> gif {len(small)}, strip {len(cells)}")

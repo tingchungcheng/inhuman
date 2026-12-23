@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * 2D animated weapon sprites (cat stage).
  *   src/assets/sprites/cat/<weaponId>.gif / .png   original pixel art (committed)
- *   src/assets/gif/<weaponId>.gif / .png            your own GIFs, override the above (git-ignored)
+ *   src/assets/gif/<weaponId>.gif / .png            GIFs from Tenor (see CREDITS.md), override the above
  * The .png is a horizontal strip of square frames for the 3D game; the .gif is for the UI.
  */
 const base = import.meta.glob("../../assets/sprites/cat/*.{gif,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -28,6 +28,8 @@ interface Anim {
   material: THREE.SpriteMaterial;
   frames: number;
   fps: number;
+  /** GIF stickers are drawn a bit bigger than the pixel sprites. */
+  scale: number;
 }
 
 /** Billboard sprites that play a strip animation. One material per weapon. */
@@ -47,7 +49,7 @@ export class AnimSpritePool {
       return null;
     }
     const material = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.4, depthWrite: false });
-    const a: Anim = { material, frames: 1, fps: 8 };
+    const a: Anim = { material, frames: 1, fps: 8, scale: MINE[`${id}.png`] ? 1.5 : 1 };
     this.loader.load(url, (tex) => {
       tex.magFilter = THREE.NearestFilter;
       tex.minFilter = THREE.NearestFilter;
@@ -88,7 +90,7 @@ export class AnimSpritePool {
     a.material.rotation = 0;
     s.visible = true;
     s.position.set(x, y, z);
-    s.scale.set(size, size, 1);
+    s.scale.set(size * a.scale, size * a.scale, 1);
     void rot;
     return true;
   }
