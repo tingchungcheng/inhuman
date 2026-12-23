@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
 import { Results } from "./Results";
+import { STYLE_RANKS, STYLE_WORDS } from "../game/simulation/style";
 import { RARITY_COLOR, RARITY_NAME, RED_BY_ID, itemRarity, type Rarity } from "../game/content/rarity";
 import { redDesc, redName } from "../game/simulation/progression";
 import { CAT_GIF } from "./mainCats";
@@ -114,6 +115,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
 
       <ChatLog toasts={ui.toasts} time={ui.time} />
+      <StyleMeter style={ui.style} />
       {ui.red?.active && ui.red.id === "zawarudo" && (
         <div className="timestop">
           <span>{tr("盯——", "STAAARE")}</span>
@@ -134,6 +136,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           time={ui.time}
           kills={ui.kills}
           runLevel={ui.level}
+          bestStyle={ui.style.best}
           weapons={`${tr("武器：", "Weapons: ")}${ui.weapons.map((w) => `${w.name} Lv${w.level}`).join(tr("、", ", ")) || tr("无", "none")}`}
           result={ui.result}
           onAgain={() => host.restart()}
@@ -141,6 +144,19 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           onMenu={props.onQuit}
         />
       )}
+    </div>
+  );
+}
+
+/** DMC-style combo rank on the right edge. */
+function StyleMeter({ style }: { style: UiState["style"] }) {
+  if (style.rank < 0) return null;
+  const w = STYLE_WORDS[style.rank]!;
+  return (
+    <div className={`stylemeter r${style.rank}`}>
+      <div key={style.changes} className="sm-rank">{STYLE_RANKS[style.rank]}</div>
+      <div className="sm-word">{tr(w[0], w[1])}</div>
+      <div className="sm-gauge"><i style={{ width: `${Math.max(0, Math.min(100, style.gauge))}%` }} /></div>
     </div>
   );
 }

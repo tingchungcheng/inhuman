@@ -1,3 +1,4 @@
+import { STYLE_RANKS } from "../game/simulation/style";
 import { useEffect, useRef, useState } from "react";
 import { MAX_LEVEL, STAGE_NAMES, xpToNextLevel, type RunResult } from "../game/meta";
 import { tr, getLang } from "../i18n/lang";
@@ -26,6 +27,8 @@ export function Results(props: {
   time: number;
   kills: number;
   runLevel: number;
+  /** Best combo rank reached (-1 = none). */
+  bestStyle?: number;
   weapons: string;
   result: RunResult | null;
   onAgain: () => void;
@@ -38,7 +41,7 @@ export function Results(props: {
   const [xpShown, setXpShown] = useState(0);
   const [bursts, setBursts] = useState<number[]>([]);
   const skip = useRef(false);
-  const coinTotal = r ? r.coinsFromRun + r.coinsFromEvents : 0;
+  const coinTotal = r ? r.coinsFromRun + r.coinsFromEvents + (r.coinsFromStyle ?? 0) : 0;
   const lastStep = 5;
 
   // step timeline
@@ -130,10 +133,13 @@ export function Results(props: {
         </div>
 
         {step >= 1 && (
-          <div className="res-stats">
+          <div className={`res-stats ${(props.bestStyle ?? -1) >= 0 ? "four" : ""}`}>
             <div><span>⏱</span><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
             <div><span>☠</span><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
             <div><span>⭐</span><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
+            {(props.bestStyle ?? -1) >= 0 && (
+              <div className={`res-style r${props.bestStyle}`}><span>🔥</span><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+            )}
           </div>
         )}
         {step >= 1 && <p className="res-weapons">{props.weapons}</p>}
@@ -146,6 +152,7 @@ export function Results(props: {
               <small>
                 {tr(`击杀和存活 ${r.coinsFromRun}`, `Kills & time ${r.coinsFromRun}`)}
                 {r.coinsFromEvents ? tr(`　剧情 ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`, `  Story ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`) : ""}
+                {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Style +${r.coinsFromStyle}`) : ""}
                 {levelCoins ? tr(`　升级奖励 +${levelCoins}`, `  Level bonus +${levelCoins}`) : ""}
                 {stageCoins && step >= 4 ? tr(`　亲密度奖励 +${stageCoins}`, `  Bond bonus +${stageCoins}`) : ""}
               </small>

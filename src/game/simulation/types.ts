@@ -1,3 +1,4 @@
+import type { StyleState } from "./style";
 import type { Rarity } from "../content/rarity";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
@@ -317,6 +318,7 @@ export interface World {
   /** One-shot screen effects for the UI (e.g. the giant Sigma stare). */
   screenFx: { id: number; kind: "sigma" | "red"; redId?: string }[];
   red: RedState | null;
+  style: StyleState;
   /** Game time each weapon last fired (render-only pop-ups). */
   lastCast: Record<string, number>;
   grid: SpatialGrid;

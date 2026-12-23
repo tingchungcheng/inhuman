@@ -135,12 +135,15 @@ export interface RunSummary {
   victory: boolean;
   /** Coins from story choices. */
   eventCoins: number;
+  /** Bonus for the best combo rank. */
+  styleCoins?: number;
   affection: Record<string, number>;
 }
 
 export interface RunResult {
   coinsFromRun: number;
   coinsFromEvents: number;
+  coinsFromStyle: number;
   xpGained: number;
   levelBefore: number;
   xpBefore: number;
@@ -163,7 +166,8 @@ export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResu
   const before = { ...m0 };
   const coinsFromRun = runCoins(s);
   const coinsFromEvents = Math.round(s.eventCoins);
-  m.coins = Math.max(0, m.coins + coinsFromRun + coinsFromEvents);
+  const coinsFromStyle = Math.round(s.styleCoins ?? 0);
+  m.coins = Math.max(0, m.coins + coinsFromRun + coinsFromEvents + coinsFromStyle);
   m.runs += 1;
   m.totalKills += s.kills;
 
@@ -209,6 +213,7 @@ export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResu
     result: {
       coinsFromRun,
       coinsFromEvents,
+      coinsFromStyle,
       xpGained,
       levelBefore: before.level,
       xpBefore: before.xp,

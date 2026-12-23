@@ -1,4 +1,5 @@
 import { tryNineLives } from "./red";
+import { addStyle, styleHit } from "./style";
 import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import type { Enemy, World } from "./types";
@@ -87,6 +88,7 @@ export function killEnemy(world: World, e: Enemy): void {
   if (e.dead) return;
   e.dead = true;
   world.kills++;
+  addStyle(world, e.boss ? 150 : e.elite ? 30 : 7);
 
   // XP gem
   if (e.xp > 0) {
@@ -124,6 +126,7 @@ export function hurtPlayer(world: World, amount: number): boolean {
   const dmg = Math.max(1, amount - world.stats.def);
   p.hp -= dmg;
   p.invulnT = 0.6;
+  styleHit(world);
   p.hurtFlashT = 0.25;
   world.screenShake = Math.min(1, world.screenShake + 0.35);
   if (p.hp <= 0 && !tryNineLives(world)) {

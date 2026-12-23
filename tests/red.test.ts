@@ -69,3 +69,18 @@ describe("rarity and red powers", () => {
     expect(e.x).toBe(x);
   });
 });
+
+describe("combo rank", () => {
+  it("kills raise the rank, getting hit or idling drops it", async () => {
+    const { addStyle, styleHit, updateStyle } = await import("../src/game/simulation/style");
+    const w = createWorld(7, EVENTS_BY_THEME.cat, "city");
+    expect(w.style.rank).toBe(-1);
+    for (let i = 0; i < 200; i++) addStyle(w, 7);
+    expect(w.style.rank).toBe(6);
+    styleHit(w);
+    expect(w.style.rank).toBe(5);
+    for (let i = 0; i < 600; i++) updateStyle(w, 1 / 30);
+    expect(w.style.rank).toBeLessThan(5);
+    expect(w.style.best).toBe(6);
+  });
+});

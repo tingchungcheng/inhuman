@@ -9,6 +9,7 @@ import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
 import { REDS, RED_BY_ID, RARITY_WEIGHT, STAT_TIERS, itemRarity, weaponRarity } from "../content/rarity";
 import { giveRed } from "./red";
+import { styleXpMult } from "./style";
 import { tr } from "../../i18n/lang";
 import { itemName, statEffectText, weaponAwaken, weaponDesc, weaponName } from "../../i18n/content";
 
@@ -211,7 +212,7 @@ export function updatePickups(world: World, dt: number): void {
     }
     if (d < 0.6) {
       g.dead = true;
-      addXp(world, g.value);
+      addXp(world, g.value * styleXpMult(world));
     }
   }
   world.gems = world.gems.filter((g) => !g.dead);

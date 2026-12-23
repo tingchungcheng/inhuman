@@ -1,4 +1,5 @@
 import { RED_BY_ID } from "./content/rarity";
+import { styleCoins } from "./simulation/style";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
 import { setTheme, type Theme } from "./content/theme";
@@ -60,6 +61,7 @@ export interface UiState {
   mapMode: MapMode;
   /** Id of the latest giant Sigma stare (0 = none yet); the UI replays its animation when it changes. */
   sigmaFx: number;
+  style: { rank: number; gauge: number; changes: number; best: number };
   /** Latest red cinematic (id 0 = none). */
   redFx: { id: number; redId: string };
   /** The run's red power and its cooldown. */
@@ -180,7 +182,7 @@ export class GameHost {
   private bankRun(): void {
     const w = this.world;
     if (this.demo || this.result || (w.phase !== "gameover" && w.phase !== "victory")) return;
-    const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, affection: w.rewards.affection });
+    const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: w.rewards.affection });
     saveMeta(meta);
     this.result = result;
   }
@@ -343,6 +345,7 @@ export class GameHost {
       seed: w.seed,
       mapMode: this.mapMode,
       result: this.result,
+      style: { rank: w.style.rank, gauge: w.style.gauge, changes: w.style.changes, best: w.style.best },
       sigmaFx: w.screenFx.filter((f) => f.kind === "sigma").at(-1)?.id ?? 0,
       redFx: (() => {
         const f = w.screenFx.filter((x) => x.kind === "red").at(-1);

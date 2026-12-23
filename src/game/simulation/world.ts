@@ -8,6 +8,7 @@ import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
 import { frenzy, timeStopped, updateRed } from "./red";
+import { newStyle, updateStyle } from "./style";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
 import type { InputState, World } from "./types";
@@ -73,6 +74,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     screenFx: [],
     lastCast: {},
     red: null,
+    style: newStyle(),
     toasts: [],
     grid: new SpatialGrid(2),
     nextId: 1,
@@ -166,6 +168,7 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
   rebuildGrid(world);
   updateWeapons(world, frenzy(world) ? dt * 2 : dt);
   updateRed(world, dt);
+  updateStyle(world, dt);
   updateShots(world, dt);
   updateZones(world, dt);
   if (timeStopped(world)) for (const b of world.enemyBullets) { b.px = b.x; b.pz = b.z; }
