@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getTheme } from "../game/content/theme";
+import { weaponGif } from "../game/render/weaponSprites";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
@@ -60,7 +61,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           const def = w ? WEAPON_BY_ID[w.id] : undefined;
           return (
             <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : tr("空", "Empty")}>
-              {def ? weaponGlyph(def).slice(0, 1) : ""}
+              {def && getTheme() === "cat" && weaponGif(def.id) ? <img className="wgif" src={weaponGif(def.id)} alt="" /> : def ? weaponGlyph(def).slice(0, 1) : ""}
               {w && <i>{w.maxed ? "★" : w.level}</i>}
             </div>
           );
@@ -211,6 +212,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               const txt = optionText(o);
               return (
                 <button key={i} className={`card ${o.kind}`} style={def ? { borderColor: weaponColor(def) } : undefined} onClick={() => host.choose(i)}>
+                  {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>

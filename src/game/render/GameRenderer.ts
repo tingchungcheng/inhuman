@@ -19,6 +19,7 @@ import { getLang } from "../../i18n/lang";
 import { enemyColor, eventMapLabel } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
+import { AnimSpritePool } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
@@ -125,6 +126,7 @@ export class GameRenderer {
   private glowBox: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
   private builtFor: World | null = null;
   private builtLang = getLang();
+  private weaponSprites: AnimSpritePool;
   private playerModel(): Model {
     return getPlayerAvatar() ?? (getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL);
   }
@@ -183,6 +185,7 @@ export class GameRenderer {
     this.sprites = new SpritePool(this.dynamicGroup, 10);
     // Labels and damage numbers render in a second pass at native resolution so text stays crisp.
     this.overlaySprites = new SpritePool(this.labelScene, 20);
+    this.weaponSprites = new AnimSpritePool(this.scene);
 
     // Soft contact shadows: a radial gradient blob under every character.
     const blob = document.createElement("canvas");
@@ -280,6 +283,7 @@ export class GameRenderer {
   }
 
   dispose(): void {
+    this.weaponSprites.dispose();
     this.renderer.domElement.remove();
     this.renderer.dispose();
     this.pipeline.dispose();
@@ -480,6 +484,8 @@ export class GameRenderer {
 
     this.sprites.begin();
     this.overlaySprites.begin();
+    this.weaponSprites.begin(wall);
+    const catSprites = getTheme() === "cat";
     this.flatPool.begin();
     this.ringPool.begin();
     this.boxPool.begin();
@@ -736,7 +742,7 @@ export class GameRenderer {
         const tgt = this.ringPool.draw("#ff4444", 0.6);
         tgt.scale.setScalar(s.explodeRadius);
         flat(tgt, s.tx, s.tz, 0.07);
-        this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
+        if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, 0.9))) this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
         addShadow(x, z, 0.3);
         continue;
       }
@@ -746,18 +752,22 @@ export class GameRenderer {
         const tgt = this.ringPool.draw("#ffffff", 0.5);
         tgt.scale.setScalar(s.explodeRadius * (0.4 + t * 0.6));
         flat(tgt, s.tx, s.tz, 0.07);
-        this.debris.box(s.tx, y, s.tz, 0.6, 0.6, 0.6, s.color, wall * 2, 0, 0);
+        if (!(catSprites && this.weaponSprites.draw(s.weaponId, s.tx, y, s.tz, 1.3))) this.debris.box(s.tx, y, s.tz, 0.6, 0.6, 0.6, s.color, wall * 2, 0, 0);
         this.glow.box(s.tx, y + 0.6, s.tz, 0.08, 1.2, 0.08, "#ffffff", 0, 0, 0, 1);
         continue;
       }
       if (s.kind === "orbit") {
         const y = this.playerY + 0.7;
-        this.glow.box(x, y, z, r * 1.2, r * 1.2, r * 1.2, s.color, wall * 6, wall * 4, 0, 1.4);
+        if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, Math.max(0.8, r * 2.4)))) this.glow.box(x, y, z, r * 1.2, r * 1.2, r * 1.2, s.color, wall * 6, wall * 4, 0, 1.4);
         addShadow(x, z, r);
         continue;
       }
       const y = base + 0.65;
-      if (s.kind === "dashby") {
+      if (catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, s.kind === "dashby" ? 1.3 : Math.max(0.65, r * 2.2))) {
+        // short glowing trail behind the sprite
+        const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
+        this.glow.box(x - (s.vx / (sp || 1)) * len * 0.9, y, z - (s.vz / (sp || 1)) * len * 0.9, r * 0.35, r * 0.35, len, s.color, ang, 0, 0, 0.6);
+      } else if (s.kind === "dashby") {
         this.glow.box(x, y, z, 0.5, 0.5, 1.2, s.color, ang, 0, 0, 1.4);
       } else {
         // bolt: bright core + trailing streak
@@ -877,6 +887,7 @@ export class GameRenderer {
     this.shadows.instanceMatrix.needsUpdate = true;
     this.sprites.end();
     this.overlaySprites.end();
+    this.weaponSprites.end();
     this.flatPool.end();
     this.ringPool.end();
     this.boxPool.end();

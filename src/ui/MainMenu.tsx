@@ -10,6 +10,7 @@ import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
+import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
 import { setVolume, sfx } from "./sfx";
 
@@ -306,7 +307,7 @@ function Codex() {
         {tab === "weapons" &&
           WEAPONS.map((w, i) => (
             <div key={w.id} className="ccard" style={{ borderColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>
-              <span className="cglyph" style={{ color: weaponColor(w) }}>{weaponGlyph(w)}</span>
+              {weaponGif(w.id) ? <img className="cgif" src={weaponGif(w.id)} alt="" /> : <span className="cglyph" style={{ color: weaponColor(w) }}>{weaponGlyph(w)}</span>}
               <b>{weaponName(w)}</b>
               <small>{weaponDesc(w)}</small>
             </div>
