@@ -1,0 +1,94 @@
+/**
+ * Cat-meme skin. Keys are the mechanic ids from weapons.ts / items.ts / enemies.ts;
+ * `alias` is the cat-themed id that content/events_cat.txt uses.
+ */
+interface Txt {
+  zh: string;
+  en: string;
+}
+export interface CatWeapon {
+  name: Txt;
+  desc: Txt;
+  glyph: Txt;
+  awaken: Txt;
+  color?: string;
+}
+export interface CatItem {
+  alias: string;
+  name: Txt;
+  desc: Txt;
+}
+export interface CatEnemy {
+  alias: string;
+  name: Txt;
+  bullet?: Txt;
+  color?: string;
+}
+
+const t = (zh: string, en: string): Txt => ({ zh, en });
+
+export const CAT_WEAPONS: Record<string, CatWeapon> = {
+  rotan: { name: t("喵喵拳", "Paw Swipe"), desc: t("朝面向方向挥爪，抓一大片。", "Swipes a wide arc of claws in the direction you face."), glyph: t("喵爪", "Paw"), awaken: t("觉醒：前后同时抓", "Awakened: swipes front and back"), color: "#ffb38a" },
+  belt: { name: t("毛线球卫星", "Orbiting Yarn"), desc: t("毛线球绕身旋转，碰到就缠住。", "Yarn balls spin around you and tangle anything they touch."), glyph: t("毛线", "Yarn"), awaken: t("觉醒：毛线球 +2，转更久", "Awakened: +2 yarn balls, last longer"), color: "#ff6fa8" },
+  pua: { name: t("呼噜光环", "Purr Aura"), desc: t("持续呼噜：伤害并减速附近敌人。", "Constant purring damages and slows nearby enemies."), glyph: t("呼噜", "Purr"), awaken: t("觉醒：呼噜伤害翻倍", "Awakened: purr damage doubled"), color: "#c58cff" },
+  slipper: { name: t("弹跳玩具老鼠", "Bouncy Toy Mouse"), desc: t("追踪最近的敌人，打中后弹到下一个。", "Homes in on the nearest enemy, then bounces to the next."), glyph: t("老鼠", "Mouse"), awaken: t("觉醒：多弹 3 次", "Awakened: +3 bounces"), color: "#9aa7b8" },
+  hanger: { name: t("回旋小鱼干", "Boomerang Fish"), desc: t("飞出去再飞回来，穿透所有敌人。", "Flies out and back, piercing everything."), glyph: t("鱼干", "Fish"), awaken: t("觉醒：小鱼干 +2", "Awakened: +2 fish"), color: "#7fd3ff" },
+  relatives: { name: t("嫌弃的凝视", "Judging Stare"), desc: t("随机盯住附近敌人：“你在看什么？”", "Randomly glares at nearby enemies: \"What are you looking at?\""), glyph: t("盯…", "Stare"), awaken: t("觉醒：盯两倍的人", "Awakened: twice the stares"), color: "#ffe066" },
+  tehtarik: { name: t("激光笔", "Laser Pointer"), desc: t("射出一条红色激光，贯穿一整排敌人。", "Fires a red laser through a whole line of enemies."), glyph: t("激光", "Laser"), awaken: t("觉醒：三道激光", "Awakened: three lasers"), color: "#ff3b3b" },
+  durian: { name: t("吐毛球", "Hairball"), desc: t("吐出一颗毛球，落地爆炸并留下黏黏的毛。", "Coughs up a hairball that explodes and leaves sticky fur."), glyph: t("毛球", "Hairball"), awaken: t("觉醒：一次吐两颗", "Awakened: two at once"), color: "#a3845c" },
+  sambal: { name: t("猫砂盆", "Litter Box"), desc: t("在附近放下猫砂盆，站在上面的敌人会被熏到。", "Drops a litter box nearby; enemies standing in the stink take damage."), glyph: t("猫砂", "Litter"), awaken: t("觉醒：味道范围大很多", "Awakened: much bigger stink"), color: "#9bc53d" },
+  grab: { name: t("半夜暴冲", "Midnight Zoomies"), desc: t("一只猫从远处狂奔而过，撞飞路上所有人。", "A cat zooms in from afar and bowls over everyone in its path."), glyph: t("暴冲", "Zoom"), awaken: t("觉醒：多 2 只猫", "Awakened: +2 cats"), color: "#ff9f1c" },
+  aircond: { name: t("哈气", "Hiss"), desc: t("向前哈气，大幅减速敌人。", "Hisses forward and slows enemies hard."), glyph: t("哈！", "HISS"), awaken: t("觉醒：把敌人吓僵", "Awakened: scares enemies stiff"), color: "#8fe3ff" },
+  lottery: { name: t("推下桌子", "Knocked Off the Table"), desc: t("把桌上的东西随机推下去，伤害看运气（1~4 倍）。", "Knocks random things off the table. Damage is luck (1–4×)."), glyph: t("啪", "Oops"), awaken: t("觉醒：最贵的东西 8 倍伤害", "Awakened: the priciest thing hits 8×"), color: "#ffd23f" },
+  boleh: { name: t("超大声喵——", "MEOW Shockwave"), desc: t("向四周发出“喵——”冲击波，把敌人震开。", "A huge \"MEOW\" shockwave all around you that knocks enemies back."), glyph: t("喵！", "MEOW!"), awaken: t("觉醒：连喵两声", "Awakened: two meows"), color: "#ff4fa3" },
+  chair: { name: t("我能塞进去的纸箱", "If-I-Fits Box"), desc: t("纸箱常驻绕身，又重又慢。", "Cardboard boxes orbit you: heavy and slow."), glyph: t("纸箱", "Box"), awaken: t("觉醒：纸箱 +2", "Awakened: +2 boxes"), color: "#c8945a" },
+  karaoke: { name: t("凌晨三点嚎叫", "3 AM Yowl"), desc: t("向前嚎出音波，慢慢推进并穿透。", "Yowls a sound wave forward that slowly pushes through."), glyph: t("嗷呜", "Yowl"), awaken: t("觉醒：前后一起嚎", "Awakened: yowls front and back"), color: "#b388ff" },
+  horn: { name: t("尾巴横扫", "Tail Whip"), desc: t("用尾巴扫开前方一大片敌人。", "Sweeps enemies in front far away with your tail."), glyph: t("扫！", "Whip!"), awaken: t("觉醒：四面八方都扫", "Awakened: sweeps all around"), color: "#ff8c42" },
+  goodmorning: { name: t("猫猫图群发", "Cat Pic Spam"), desc: t("向八个方向群发可爱猫猫图。", "Spams cute cat pictures in eight directions."), glyph: t("猫图", "Cat pic"), awaken: t("觉醒：每张图穿透 2 个", "Awakened: each pic pierces 2"), color: "#ffc6e0" },
+  homework: { name: t("天降猫猫", "Raining Cats"), desc: t("猫从天而降，砸中一片。", "Cats fall from the sky and flatten an area."), glyph: t("喵落", "Cat drop"), awaken: t("觉醒：猫的数量加倍", "Awakened: twice the cats"), color: "#ffa94d" },
+  walao: { name: t("鱼罐头火箭", "Tuna Can Rocket"), desc: t("射向最近的敌人，命中爆炸。", "Fires at the nearest enemy and explodes on hit."), glyph: t("罐头", "Tuna"), awaken: t("觉醒：爆炸范围大很多", "Awakened: much bigger blast"), color: "#ff6b3d" },
+  chalk: { name: t("猫粮连射", "Kibble Shot"), desc: t("又快又准，专打最近的敌人。", "Fast and accurate. Always hits the nearest enemy."), glyph: t("猫粮", "Kibble"), awaken: t("觉醒：猫粮会穿透", "Awakened: kibble pierces"), color: "#d9a066" },
+};
+
+export const CAT_ITEMS: Record<string, CatItem> = {
+  nasi_lemak: { alias: "kibble_bowl", name: t("满满一碗猫粮", "Big Bowl of Kibble"), desc: t("吃太饱不想动", "Too full to move") },
+  milo_ice: { alias: "catnip", name: t("猫薄荷", "Catnip"), desc: t("嗨起来，跑更快", "Feeling it. Run faster") },
+  milo_hot: { alias: "warm_laptop", name: t("温暖的笔记本电脑", "Warm Laptop"), desc: t("坐在键盘上，暖暖的又回血", "Sitting on the keyboard is warm and healing") },
+  milo_dino: { alias: "lick_treat", name: t("一整包肉泥", "Pack of Lickable Treats"), desc: t("舔个不停，兴奋过头", "Can't stop licking. Way too hyped") },
+  kopi_o: { alias: "night_energy", name: t("凌晨三点的能量", "3 AM Energy"), desc: t("手速飞起，但完全不睡", "Lightning paws, but no sleep at all") },
+  roti_canai: { alias: "biscuits", name: t("踩奶", "Making Biscuits"), desc: t("越踩范围越大", "The more you knead, the bigger it gets") },
+  sister_key: { alias: "open_window", name: t("没关的窗户", "Open Window"), desc: t("说走就走，冲刺冷却 -30%，但容易摔", "Escape anytime: dash cooldown -30%, but you might fall") },
+  sambal_jar: { alias: "spicy", name: t("暴躁脾气", "Spicy Attitude"), desc: t("所有攻击附带燃烧", "All attacks burn") },
+  aircond: { alias: "cold_shoulder", name: t("冷淡的眼神", "Cold Shoulder"), desc: t("所有攻击附带减速，自己也懒得动", "All attacks slow, and you can't be bothered to move") },
+  firecracker: { alias: "static_fur", name: t("静电毛", "Static Fur"), desc: t("敌人死亡时爆炸", "Enemies explode when they die") },
+  durian_shell: { alias: "cone_of_shame", name: t("伊丽莎白圈", "Cone of Shame"), desc: t("敌人碰你会被刮，但很重", "Enemies that touch you get scraped, but it's heavy") },
+  ang_pao: { alias: "lucky_cat", name: t("招财猫", "Lucky Beckoning Cat"), desc: t("运气爆棚，但手一直举着很累", "Luck through the roof, but your paw gets tired") },
+  double_sugar: { alias: "extra_kittens", name: t("又生了一窝", "Extra Kittens"), desc: t("所有武器弹数 +1，攻击力下降", "+1 projectile for every weapon, lower damage") },
+  chicken_rice: { alias: "tuna", name: t("金枪鱼罐头", "Canned Tuna"), desc: t("每击杀回一点血", "Heal a little on every kill") },
+  ai_filter: { alias: "cute_filter", name: t("可爱滤镜", "Cute Filter"), desc: t("看起来什么都很可爱：全属性 +2，体质 -4", "Everything looks adorable: all stats +2, VIT -4") },
+  food_poison: { alias: "ate_grass", name: t("吃了草", "Ate Grass"), desc: t("又吐了。跑得快（AGI +4），但身体很虚", "Threw up again. Faster (AGI +4), but very weak") },
+  tuition_book: { alias: "bird_tv", name: t("窗边看鸟频道", "Bird-Watching Channel"), desc: t("经验 +30%，但一直盯着窗外", "XP +30%, but you keep staring out the window") },
+  shopee_magnet: { alias: "can_opener", name: t("开罐头的声音", "Can-Opener Sound"), desc: t("拾取范围大增", "Much bigger pickup range") },
+  "4d_ticket": { alias: "toe_beans", name: t("爆炸肉垫", "Explosive Toe Beans"), desc: t("暴击会爆炸", "Critical hits explode") },
+  grab_helmet: { alias: "bell_collar", name: t("铃铛项圈", "Bell Collar"), desc: t("冲刺时铃铛放出冲击波", "Dashing rings out a shockwave") },
+  teh_tarik: { alias: "chonk", name: t("胖橘之力", "Chonk Power"), desc: t("力气变大", "Stronger paws") },
+};
+
+export const CAT_ENEMIES: Record<string, CatEnemy> = {
+  basic: { alias: "cucumber", name: t("黄瓜", "Cucumber"), color: "#4caf50" },
+  mosquito: { alias: "laser_dot", name: t("红点", "Laser Dot"), color: "#ff2d2d" },
+  aunty: { alias: "vacuum", name: t("吸尘器", "Vacuum"), color: "#9aa0a6" },
+  rempit: { alias: "shiba", name: t("柴犬", "Shiba"), color: "#e0a050" },
+  matchmaker: { alias: "spray_bottle", name: t("喷水瓶", "Spray Bottle"), bullet: t("水", "Spritz"), color: "#3fa7ff" },
+  groupchat: { alias: "yarn", name: t("毛线团", "Yarn Tangle"), color: "#ff6fa8" },
+  seen: { alias: "mini_yarn", name: t("小毛线", "Mini Yarn"), color: "#ffb3d1" },
+  tutor: { alias: "vet", name: t("兽医", "Vet"), bullet: t("针", "Shot"), color: "#80d0ff" },
+  ahlong: { alias: "big_dog", name: t("大狼狗", "Big Dog"), color: "#5b4636" },
+  sister: { alias: "alley_boss", name: t("街头老大橘猫", "Alley Boss Cat"), color: "#ff8c1a" },
+  headteacher: { alias: "owner", name: t("铲屎官", "The Human"), bullet: t("洗澡", "Bath"), color: "#4fc3f7" },
+  boss: { alias: "chief_vet", name: t("动物医院院长", "Chief Vet"), bullet: t("疫苗", "Vaccine"), color: "#ffd700" },
+};
+
+/** alias → mechanic id, for events_cat.txt. */
+export const CAT_ITEM_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ITEMS).map(([id, v]) => [v.alias, id]));
+export const CAT_ENEMY_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ENEMIES).map(([id, v]) => [v.alias, id]));

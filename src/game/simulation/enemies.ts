@@ -7,6 +7,8 @@ import { moveGround, waypoint } from "./movement";
 import { canStep } from "./terrain";
 import type { Enemy, World } from "./types";
 import { tr } from "../../i18n/lang";
+import { enemyBullet } from "../../i18n/content";
+import { getTheme } from "../content/theme";
 
 const BULLET_COLOR = "#ff3860";
 
@@ -27,7 +29,7 @@ export function fireBullet(world: World, e: Enemy, angle: number, speed: number,
     radius: 0.28,
     damage: Math.max(4, e.damage * 0.7),
     life: 6,
-    glyph: glyph ?? e.def.bulletGlyph ?? "•",
+    glyph: glyph ?? enemyBullet(e.def) ?? "•",
     color: e.boss ? "#ffd700" : BULLET_COLOR,
     dead: false,
   });
@@ -183,7 +185,9 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     e.state = (e.state + 1) % 4;
     e.patternT = phase2 ? 3.2 : 4.2;
     e.stateT = 0;
-    const names = [tr("画大饼！", "Empty promises!"), tr("KPI 扇形攻击！", "KPI fan attack!"), tr("加班螺旋！", "Overtime spiral!"), tr("召唤实习生！", "Summon the interns!")];
+    const names = getTheme() === "cat"
+      ? [tr("打针！", "Shots!"), tr("疫苗扇形攻击！", "Vaccine fan!"), tr("洗澡漩涡！", "Bath whirlpool!"), tr("召唤护士！", "Call the nurses!")]
+      : [tr("画大饼！", "Empty promises!"), tr("KPI 扇形攻击！", "KPI fan attack!"), tr("加班螺旋！", "Overtime spiral!"), tr("召唤实习生！", "Summon the interns!")];
     addEffect(world, "text", e.x, e.z - 2.2, 0.9, { text: names[e.state] ?? "", color: "#ffd700", big: true });
     e.shootT = 0.6; // telegraph before firing
   }

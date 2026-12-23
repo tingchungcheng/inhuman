@@ -49,3 +49,31 @@ describe("English localization", () => {
     expect(w.phase).toBeDefined();
   });
 });
+
+describe("cat theme", () => {
+  it("events_cat.txt parses with cat ids, all in English too", async () => {
+    const { CAT_ITEM_ALIAS, CAT_ENEMY_ALIAS, CAT_WEAPONS, CAT_ITEMS, CAT_ENEMIES } = await import("../src/game/content/catSkin");
+    const src = readFileSync(new URL("../content/events_cat.txt", import.meta.url), "utf8");
+    const { events, errors } = parseEvents(src, { ...ctx, itemAlias: CAT_ITEM_ALIAS, enemyAlias: CAT_ENEMY_ALIAS });
+    expect(errors).toEqual([]);
+    expect(events.length).toBeGreaterThanOrEqual(10);
+    for (const ev of events) {
+      expect(ev.nameEn, ev.id).toBeTruthy();
+      for (const o of ev.options) expect(o.labelEn, `${ev.id}: ${o.label}`).toBeTruthy();
+    }
+    for (const w of WEAPONS) expect(CAT_WEAPONS[w.id], w.id).toBeDefined();
+    for (const i of ITEMS) expect(CAT_ITEMS[i.id], i.id).toBeDefined();
+    for (const e of ENEMIES) expect(CAT_ENEMIES[e.id], e.id).toBeDefined();
+  });
+
+  it("names follow the theme", async () => {
+    const { setTheme } = await import("../src/game/content/theme");
+    const { weaponName } = await import("../src/i18n/content");
+    const rotan = WEAPONS.find((w) => w.id === "rotan")!;
+    setTheme("cat");
+    expect(weaponName(rotan)).toBe("喵喵拳");
+    setTheme("kl");
+    expect(weaponName(rotan)).toBe("小学老师的藤条");
+    setTheme("cat");
+  });
+});

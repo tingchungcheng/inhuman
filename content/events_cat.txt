@@ -1,0 +1,174 @@
+# ============================================================
+#  KL Meme Mayhem · 猫咪梗关卡 · 地图事件文件
+#  写法和 content/events.txt 完全一样（看那个文件开头的说明），
+#  只是道具和敌人用猫咪版的 ID（见文件底部）。
+# ============================================================
+
+=== vase_on_table
+名称: 桌上的花瓶
+地图文字: 花瓶
+颜色: #ff9fd0
+问题: 桌子边上放着一个很贵的花瓶。它在看着你。
+选项: 慢慢推下去 | 随机[宝箱 & 提示 啪！好爽 || Smash! So satisfying / 精英 owner 发现你的铲屎官 || The Human Saw That & 提示 被抓到了 || Caught red-pawed]
+选项: 只是盯着它看 | 经验 40, 提示 你赢了这场对视 || You won the staring contest
+选项: 用头蹭蹭它 | 回血 30
+英文名称: Vase on the Table
+英文地图文字: Vase
+英文问题: A very expensive vase sits on the edge of the table. It is looking at you.
+英文选项: Slowly push it off
+英文选项: Just stare at it
+英文选项: Rub your head on it
+
+=== cucumber_surprise
+名称: 黄瓜惊吓
+地图文字: 黄瓜？
+颜色: #4caf50
+问题: 你一回头，身后居然有一根黄瓜！
+选项: 跳三尺高 | 增益 AGI 4 45, 提示 吓死猫了 || That nearly killed me
+选项: 冷静地闻一闻 | 经验 50, 提示 原来只是黄瓜 || It's just a cucumber
+选项: 先下手为强！ | 怪群 cucumber 12, 经验 80, 提示 黄瓜大军来了 || The cucumber army is here
+英文名称: Cucumber Surprise
+英文地图文字: Cucumber?
+英文问题: You turn around and there is a cucumber right behind you!
+英文选项: Jump three feet in the air
+英文选项: Calmly sniff it
+英文选项: Strike first!
+
+=== cardboard_box
+名称: 空纸箱
+地图文字: 纸箱
+颜色: #c8945a
+问题: 一个空纸箱。If I fits, I sits.
+选项: 钻进去 | 回血 50, 增益 DEF 3 60, 提示 完美的尺寸 || A perfect fit
+选项: 把它拆了 | 道具 bell_collar
+选项: 坐在旁边的小纸箱上（明显太小） | 增益 LUK 6 60, 提示 还是坐进去了 || You fit anyway
+英文名称: Empty Box
+英文地图文字: Box
+英文问题: An empty cardboard box. If I fits I sits.
+英文选项: Climb in
+英文选项: Tear it apart
+英文选项: Sit in the tiny box next to it (clearly too small)
+
+=== red_dot
+名称: 神秘红点
+地图文字: 红点
+颜色: #ff2d2d
+问题: 地上出现一个红点…… 它动了！
+选项: 追！ | 增益 AGI 3 60, 受伤 10, 提示 撞到墙了 || Ran into a wall
+选项: 不追，我是成熟的猫了 | 经验 60
+选项: 追到源头 | 怪群 laser_dot 15, 道具 catnip
+英文名称: Mysterious Red Dot
+英文地图文字: Red Dot
+英文问题: A red dot appears on the ground... it moved!
+英文选项: Chase it!
+英文选项: No. I am a mature cat
+英文选项: Find where it comes from
+
+=== bath_time
+名称: 洗澡时间
+地图文字: 洗澡？
+颜色: #4fc3f7
+问题: 铲屎官拿着毛巾，慢慢走过来了……
+选项: 乖乖洗 | 回血 60, 增益 AGI -3 30, 提示 香香的 || Smelling fresh
+选项: 逃跑！ | 精英 owner 拿着毛巾的铲屎官 || Human With Towel, 提示 铲屎官追过来了 || The human is coming
+选项: 躲进床底 | 经验 30, 提示 没找到你 || They couldn't find you
+英文名称: Bath Time
+英文地图文字: Bath?
+英文问题: The human is slowly walking over with a towel...
+英文选项: Take the bath
+英文选项: Run!
+英文选项: Hide under the bed
+
+=== cat_cafe
+名称: 猫咖试吃
+地图文字: 猫咖
+颜色: #ffb347
+问题: 猫咖今天免费试吃，一只猫只能选一样。
+选项: 一碗猫粮 | 道具 kibble_bowl
+选项: 金枪鱼罐头 | 道具 tuna
+选项: 猫薄荷 | 道具 catnip
+英文名称: Cat Café Samples
+英文地图文字: Cat Café
+英文问题: Free samples at the cat café today. One per cat.
+英文选项: A bowl of kibble
+英文选项: Canned tuna
+英文选项: Catnip
+
+=== vet_visit
+名称: 打疫苗
+地图文字: 兽医
+颜色: #80d0ff
+问题: 该去兽医那里打疫苗了。
+选项: 勇敢地去（扣 20 HP） | 受伤 20, 经验 90, 提示 好乖 || Good kitty
+选项: 装死 | 随机[回血 30 & 提示 骗过去了 || Fooled them / 精英 tutor 追来的兽医 || Chasing Vet & 提示 兽医：别装了 || Vet: Nice try]
+英文名称: Vet Visit
+英文地图文字: Vet
+英文问题: Time for your vaccine at the vet.
+英文选项: Go bravely (costs 20 HP)
+英文选项: Play dead
+
+=== three_am
+名称: 凌晨三点
+地图文字: 3 AM
+颜色: #b388ff
+问题: 凌晨三点，你突然精力充沛。
+选项: 在家里跑酷 | 道具 night_energy
+选项: 对着墙嚎叫 | 怪群 shiba 6, 经验 70, 提示 把隔壁的狗吵醒了 || Woke up the neighbour's dogs
+选项: 继续睡 | 回血 60
+英文名称: 3 AM
+英文地图文字: 3 AM
+英文问题: It is 3 AM and you are suddenly full of energy.
+英文选项: Parkour around the house
+英文选项: Yowl at the wall
+英文选项: Go back to sleep
+
+=== lucky_cat
+名称: 招财猫
+地图文字: 招财猫
+颜色: #ffd23f
+问题: 店门口的招财猫一直向你招手。
+选项: 拜一拜（扣 20 HP） | 受伤 20, 随机[宝箱 & 提示 发财了！ || Jackpot! / 经验 40 & 提示 一点小钱 || A little luck / 提示 什么也没发生 || Nothing happened]
+选项: 把它偷走 | 道具 lucky_cat, 精英 alley_boss 店门口的老大 || Shop Guard Cat
+英文名称: Lucky Cat
+英文地图文字: Lucky Cat
+英文问题: The beckoning cat at the shop door keeps waving at you.
+英文选项: Make a wish (costs 20 HP)
+英文选项: Steal it
+
+=== tasty_grass
+名称: 好吃的草
+地图文字: 草
+颜色: #9bc53d
+问题: 这片草看起来很好吃。你知道吃了会怎样。
+选项: 还是吃 | 随机[回血 40 & 提示 好吃！ || Tasty! / 道具 ate_grass & 提示 吐在地毯上了 || Threw up on the carpet]
+选项: 不吃 | 提示 今天很理智 || Very sensible today
+英文名称: Tasty Grass
+英文地图文字: Grass
+英文问题: This grass looks delicious. You know what happens if you eat it.
+英文选项: Eat it anyway
+英文选项: Don't
+
+# ------------------------------------------------------------
+# 草稿 / idea 区
+# ------------------------------------------------------------
+
+=== monday
+名称: 星期一
+地图文字: 星期一
+问题: 又是星期一。
+状态: 草稿
+
+# ------------------------------------------------------------
+# 猫咪版道具 ID：
+#   kibble_bowl catnip warm_laptop lick_treat night_energy biscuits
+#   open_window spicy cold_shoulder static_fur cone_of_shame lucky_cat
+#   extra_kittens tuna cute_filter ate_grass bird_tv can_opener
+#   toe_beans bell_collar chonk
+# 猫咪版敌人 ID：
+#   cucumber(黄瓜) laser_dot(红点) vacuum(吸尘器) shiba(柴犬)
+#   spray_bottle(喷水瓶) yarn(毛线团) mini_yarn(小毛线) vet(兽医)
+#   big_dog(大狼狗) alley_boss(街头老大橘猫) owner(铲屎官)
+# 精英改名时可用的行为：
+#   cucumber=追击  laser_dot=快速  vacuum=肉盾  shiba=冲撞
+#   spray_bottle=远程扇形弹  vet=环形弹幕  yarn=死后分裂
+# ------------------------------------------------------------

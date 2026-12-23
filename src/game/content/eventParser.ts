@@ -9,6 +9,9 @@ import type { Effect, EventDef, EventOption, StatKey } from "./types";
 export interface ParseContext {
   itemIds: ReadonlySet<string>;
   enemyIds: ReadonlySet<string>;
+  /** Theme ids (e.g. "catnip") that stand for a mechanic id ("milo_ice"). */
+  itemAlias?: Readonly<Record<string, string>>;
+  enemyAlias?: Readonly<Record<string, string>>;
 }
 
 export interface ParseResult {
@@ -82,9 +85,10 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
       return { t: head === "回血" ? "heal" : head === "受伤" ? "damage" : "xp", v };
     }
     case "道具": {
-      const id = rest[0] ?? "";
+      const raw = rest[0] ?? "";
+      const id = ctx.itemAlias?.[raw] ?? raw;
       if (!ctx.itemIds.has(id)) {
-        err(`未知道具 ID「${id}」`);
+        err(`未知道具 ID「${raw}」`);
         return null;
       }
       return { t: "item", id };
@@ -92,9 +96,9 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
     case "宝箱":
       return { t: "chest" };
     case "精英": {
-      const enemy = rest[0] ?? "";
+      const enemy = ctx.enemyAlias?.[rest[0] ?? ""] ?? rest[0] ?? "";
       if (!ctx.enemyIds.has(enemy)) {
-        err(`未知敌人 ID「${enemy}」`);
+        err(`未知敌人 ID「${rest[0] ?? ""}」`);
         return null;
       }
       const [label, labelEn] = splitEn(rest.slice(1).join(" "));
@@ -102,7 +106,7 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
       return labelEn ? { t: "elite", enemy, label, labelEn } : { t: "elite", enemy, label };
     }
     case "怪群": {
-      const enemy = rest[0] ?? "";
+      const enemy = ctx.enemyAlias?.[rest[0] ?? ""] ?? rest[0] ?? "";
       const count = num(rest[1]);
       if (!ctx.enemyIds.has(enemy)) {
         err(`未知敌人 ID「${enemy}」`);

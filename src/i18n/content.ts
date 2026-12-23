@@ -1,6 +1,8 @@
 import type { EnemyDef, EventDef, EventOption, ItemDef, StatKey, WeaponDef } from "../game/content/types";
 import { STAT_LABELS } from "../game/content/types";
 import { getLang } from "./lang";
+import { getTheme } from "../game/content/theme";
+import { CAT_ENEMIES, CAT_ITEMS, CAT_WEAPONS } from "../game/content/catSkin";
 
 /**
  * English text for game content, keyed by id. Chinese stays in the content
@@ -93,13 +95,24 @@ export const STAT_LABELS_EN: Record<StatKey, string> = {
 
 const en = () => getLang() === "en";
 
-export const weaponName = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.name ?? d.name) : d.name);
-export const weaponDesc = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.desc ?? d.desc) : d.desc);
-export const weaponGlyph = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.glyph ?? d.glyph) : d.glyph);
-export const weaponAwaken = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.awaken ?? d.awakenDesc) : d.awakenDesc);
-export const itemName = (d: ItemDef) => (en() ? (ITEM_EN[d.id]?.name ?? d.name) : d.name);
-export const itemDesc = (d: ItemDef) => (en() ? (ITEM_EN[d.id]?.desc ?? d.desc) : d.desc);
-export const enemyName = (d: EnemyDef) => (en() ? (ENEMY_EN[d.id] ?? d.label) : d.label);
+const cat = () => getTheme() === "cat";
+const pick = (x: { zh: string; en: string }) => (en() ? x.en : x.zh);
+
+export const weaponName = (d: WeaponDef) => (cat() && CAT_WEAPONS[d.id] ? pick(CAT_WEAPONS[d.id]!.name) : en() ? (WEAPON_EN[d.id]?.name ?? d.name) : d.name);
+export const weaponDesc = (d: WeaponDef) => (cat() && CAT_WEAPONS[d.id] ? pick(CAT_WEAPONS[d.id]!.desc) : en() ? (WEAPON_EN[d.id]?.desc ?? d.desc) : d.desc);
+export const weaponGlyph = (d: WeaponDef) => (cat() && CAT_WEAPONS[d.id] ? pick(CAT_WEAPONS[d.id]!.glyph) : en() ? (WEAPON_EN[d.id]?.glyph ?? d.glyph) : d.glyph);
+export const weaponAwaken = (d: WeaponDef) => (cat() && CAT_WEAPONS[d.id] ? pick(CAT_WEAPONS[d.id]!.awaken) : en() ? (WEAPON_EN[d.id]?.awaken ?? d.awakenDesc) : d.awakenDesc);
+export const weaponColor = (d: WeaponDef) => (cat() ? (CAT_WEAPONS[d.id]?.color ?? d.color) : d.color);
+export const itemName = (d: ItemDef) => (cat() && CAT_ITEMS[d.id] ? pick(CAT_ITEMS[d.id]!.name) : en() ? (ITEM_EN[d.id]?.name ?? d.name) : d.name);
+export const itemDesc = (d: ItemDef) => (cat() && CAT_ITEMS[d.id] ? pick(CAT_ITEMS[d.id]!.desc) : en() ? (ITEM_EN[d.id]?.desc ?? d.desc) : d.desc);
+export const enemyName = (d: EnemyDef) => (cat() && CAT_ENEMIES[d.id] ? pick(CAT_ENEMIES[d.id]!.name) : en() ? (ENEMY_EN[d.id] ?? d.label) : d.label);
+export const enemyColor = (d: EnemyDef) => (cat() ? (CAT_ENEMIES[d.id]?.color ?? d.color) : d.color);
+export const enemyBullet = (d: EnemyDef) => {
+  const c = cat() ? CAT_ENEMIES[d.id]?.bullet : undefined;
+  if (c) return pick(c);
+  return en() ? (BULLET_EN[d.id] ?? d.bulletGlyph) : d.bulletGlyph;
+};
+const BULLET_EN: Record<string, string> = { matchmaker: "Married?", tutor: "Homework", headteacher: "Lines", boss: "KPI" };
 export const statLabel = (k: StatKey) => (en() ? STAT_LABELS_EN[k] : STAT_LABELS[k]);
 export const eventName = (d: EventDef) => (en() ? (d.nameEn ?? d.name) : d.name);
 export const eventMapLabel = (d: EventDef) => (en() ? (d.mapLabelEn ?? d.nameEn ?? d.mapLabel) : d.mapLabel);

@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { getTheme } from "../game/content/theme";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
-import { eventName, eventQuestion, itemDesc, itemName, optionLabel, statLabel, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { eventName, eventQuestion, itemDesc, itemName, optionLabel, statLabel, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
@@ -58,7 +59,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           const w = ui.weapons[i];
           const def = w ? WEAPON_BY_ID[w.id] : undefined;
           return (
-            <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: def.color, color: def.color } : undefined} title={w ? `${w.name} Lv${w.level}` : tr("空", "Empty")}>
+            <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : tr("空", "Empty")}>
               {def ? weaponGlyph(def).slice(0, 1) : ""}
               {w && <i>{w.maxed ? "★" : w.level}</i>}
             </div>
@@ -115,7 +116,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
                 <div className="head">{tr("武器", "Weapons")} {ui.weapons.length}/{MAX_WEAPONS}</div>
                 {ui.weapons.length === 0 && <div className="small">{tr("还没有武器", "No weapons yet")}</div>}
                 {ui.weapons.map((w) => (
-                  <div key={w.id} className="slot" style={{ borderLeftColor: WEAPON_BY_ID[w.id]?.color }}>
+                  <div key={w.id} className="slot" style={{ borderLeftColor: WEAPON_BY_ID[w.id] && weaponColor(WEAPON_BY_ID[w.id]!) }}>
                     <span className="nm">{w.name}</span>
                     <span className={`lv ${w.maxed ? "max" : ""}`}>{w.maxed ? tr("觉醒", "MAX") : `Lv${w.level}`}</span>
                   </div>
@@ -151,7 +152,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {(ui.phase === "gameover" || ui.phase === "victory") && (
         <div className="overlay">
           <div className="modal">
-            <h2>{ui.phase === "victory" ? tr("🎉 你打倒了大老板！准时下班！", "🎉 You beat the Big Boss! Home on time!") : tr("💀 你倒下了……", "💀 You fell…")}</h2>
+            <h2>{ui.phase === "victory" ? (getTheme() === "cat" ? tr("🎉 你打倒了院长！今天不用打针！", "🎉 You beat the Chief Vet! No shots today!") : tr("🎉 你打倒了大老板！准时下班！", "🎉 You beat the Big Boss! Home on time!")) : tr("💀 你倒下了……", "💀 You fell…")}</h2>
             <p>
               {tr("存活", "Survived")} {fmtTime(ui.time)}　{tr("等级", "Level")} {ui.level}　{tr("击杀", "Kills")} {ui.kills}
             </p>
@@ -209,7 +210,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               const def = o.kind === "newWeapon" || o.kind === "upgradeWeapon" ? WEAPON_BY_ID[o.id] : undefined;
               const txt = optionText(o);
               return (
-                <button key={i} className={`card ${o.kind}`} style={def ? { borderColor: def.color } : undefined} onClick={() => host.choose(i)}>
+                <button key={i} className={`card ${o.kind}`} style={def ? { borderColor: weaponColor(def) } : undefined} onClick={() => host.choose(i)}>
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>

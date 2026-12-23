@@ -6,6 +6,7 @@ import { openChoice, openChest } from "./progression";
 import type { Enemy, Mission, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { enemyName } from "../../i18n/content";
+import { getTheme } from "../content/theme";
 
 export const BOSS_TIME = 8 * 60;
 const MAX_ALIVE_BASE = 90;
@@ -98,7 +99,7 @@ export function updateDirector(world: World, dt: number): void {
     const minute = Math.floor(t / 60);
     const kind = minute % 2 === 1 ? "mosquito" : "basic";
     spawnSwarm(world, kind, 12 + minute * 3);
-    toast(world, kind === "mosquito" ? tr("🦟 蚊子大军来袭！", "🦟 Mosquito swarm incoming!") : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
+    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("🔴 一大群红点来了！", "🔴 A swarm of red dots!") : tr("🦟 蚊子大军来袭！", "🦟 Mosquito swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
   }
 
   // Random elites
@@ -115,7 +116,13 @@ export function updateDirector(world: World, dt: number): void {
     const pt = spawnPoint(world, 11, 13) ?? { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, BOSS_ID, pt.x, pt.z);
     world.bossId = boss.id;
-    toast(world, tr("⚠ 大老板来了：“这个周末加个班吧？”", "⚠ The Big Boss arrives: “Can you work this weekend?”"), "#ffd700");
+    toast(
+      world,
+      getTheme() === "cat"
+        ? tr("⚠ 动物医院院长来了：“该打针了哦～”", "⚠ The Chief Vet arrives: “Time for your shots~”")
+        : tr("⚠ 大老板来了：“这个周末加个班吧？”", "⚠ The Big Boss arrives: “Can you work this weekend?”"),
+      "#ffd700",
+    );
     world.mission = null;
   }
 

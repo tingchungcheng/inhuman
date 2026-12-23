@@ -1,4 +1,6 @@
-import { EVENTS } from "./content/events";
+import { spawnEnemy } from "./simulation/entities";
+import { EVENTS_BY_THEME } from "./content/events";
+import { setTheme, type Theme } from "./content/theme";
 import { detectLang, setLang, type Lang } from "../i18n/lang";
 import { weaponName } from "../i18n/content";
 import { ITEM_BY_ID } from "./content/items";
@@ -112,13 +114,16 @@ export class GameHost {
 
   /** Attract mode for the main menu: the game plays itself behind the UI. */
   readonly demo: boolean;
+  readonly theme: Theme;
   private demoTarget = { x: 0, z: 0, t: 0 };
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean } = {}) {
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme } = {}) {
     this.settings = settings;
     this.demo = !!opts.demo;
+    this.theme = opts.theme ?? "cat";
+    setTheme(this.theme);
     this.mapMode = mapMode;
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, mapMode);
+    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
     this.debugEl = document.createElement("div");
     this.debugEl.className = "debug-overlay";
@@ -151,6 +156,11 @@ export class GameHost {
   private onVisibility = () => {
     if (!this.demo && document.hidden && this.world.phase === "playing") this.setPaused(true);
   };
+
+  /** Test hook: put an enemy next to the player. */
+  debugSpawn(defId: string, dx: number, dz: number): void {
+    spawnEnemy(this.world, defId, this.world.player.x + dx, this.world.player.z + dz);
+  }
 
   private setupDemo(): void {
     const w = this.world;
@@ -325,7 +335,8 @@ export class GameHost {
   }
 
   restart(seed?: number): void {
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, this.mapMode);
+    setTheme(this.theme);
+    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
     if (this.demo) this.setupDemo();
     this.paused = false;
     this.acc = 0;

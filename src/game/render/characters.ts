@@ -25,6 +25,8 @@ export interface Model {
   /** Hovering models (mosquito) float above the ground. */
   hover?: number;
   height: number;
+  /** Four-legged: don't pitch the body forward like a running humanoid. */
+  quadruped?: boolean;
 }
 
 export interface Pose {
@@ -45,7 +47,7 @@ export const restPose = (): Pose => ({ bob: 0, lean: 0, roll: 0, twist: 0, head:
 
 const UPPER = new Set<Role>(["body", "head", "armL", "armR", "wingL", "wingR"]);
 
-const HUMAN_JOINTS: Record<Role, [number, number, number]> = {
+export const HUMAN_JOINTS: Record<Role, [number, number, number]> = {
   root: [0, 0, 0],
   body: [0, 0.42, 0],
   head: [0, 0.92, 0],

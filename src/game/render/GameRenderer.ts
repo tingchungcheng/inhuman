@@ -16,7 +16,9 @@ function surfaceAt(t: Terrain, x: number, z: number): number {
 import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
 import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
-import { eventMapLabel } from "../../i18n/content";
+import { enemyColor, eventMapLabel } from "../../i18n/content";
+import { getTheme } from "../content/theme";
+import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL } from "./catModels";
 import { PixelPipeline } from "./pixelPipeline";
 
 export type RenderMode = "pixel" | "3d";
@@ -121,6 +123,9 @@ export class GameRenderer {
   private glowBox: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
   private builtFor: World | null = null;
   private builtLang = getLang();
+  private playerModel(): Model {
+    return getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL;
+  }
   private tmpMatrix = new THREE.Matrix4();
   private tmpColor = new THREE.Color();
   private camTarget = new THREE.Vector3();
@@ -525,12 +530,12 @@ export class GameRenderer {
         pose.legR = 0.6;
       }
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      if (!blink) this.chars.draw(PLAYER_MODEL, pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
+      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
       addShadow(px, pz, 0.55, this.playerY);
       // dash afterimages and footstep dust
       if (p.dashT > 0) {
         for (let k = 1; k <= 3; k++) {
-          this.chars.draw(PLAYER_MODEL, pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
+          this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
         }
         if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5");
       }
@@ -614,7 +619,8 @@ export class GameRenderer {
     for (const e of world.enemies) {
       const x = lerp(e.px, e.x, alpha);
       const z = lerp(e.pz, e.z, alpha);
-      const model = ENEMY_MODELS[e.def.id] ?? ENEMY_MODELS.basic!;
+      const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : ENEMY_MODELS;
+      const model = models[e.def.id] ?? models.basic!;
       const base = e.boss ? 2.3 : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
       const scale = base * (e.elite ? 1.25 : 1);
       let tr = this.tracks.get(e.id);
@@ -668,6 +674,10 @@ export class GameRenderer {
       const flash = e.flashT > 0 ? 0.85 : 0;
       const tint = e.slowAmt > 0.5 ? "#9fe7ff" : e.burnT > 0 ? "#ff6a00" : undefined;
       const tintAmt = e.slowAmt > 0.5 ? 0.5 : e.burnT > 0 ? 0.3 + Math.sin(wall * 20) * 0.1 : 0;
+      if (model.quadruped) {
+        pose.lean *= 0.15;
+        pose.head *= 0.5;
+      }
       this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
       addShadow(x, z, Math.max(0.4, e.radius * 1.05), tr.y);
       if (e.burnT > 0 && Math.random() < 0.15) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
@@ -687,7 +697,7 @@ export class GameRenderer {
         }
       } else {
         // Small name tag so every enemy type is easy to tell apart.
-        const tm = textMaterial(e.label, { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: e.def.color, size: 40 });
+        const tm = textMaterial(e.label, { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
         this.overlaySprites.draw(tm, x, tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
       }
     }

@@ -3,6 +3,7 @@ import { GameHost, loadSettings, type Settings, type UiState } from "../game/Gam
 import { Hud } from "../ui/Hud";
 import { MainMenu } from "../ui/MainMenu";
 import type { MapMode } from "../game/simulation/mapgen";
+import type { Theme } from "../game/content/theme";
 
 declare global {
   interface Window {
@@ -23,33 +24,39 @@ function modeFromUrl(): MapMode | null {
   return null;
 }
 
+function themeFromUrl(): Theme {
+  return new URLSearchParams(window.location.search).has("kl") ? "kl" : "cat";
+}
+
 export function App() {
   const [screen, setScreen] = useState<"menu" | "game">(modeFromUrl() ? "game" : "menu");
   const [mapMode, setMapMode] = useState<MapMode>(modeFromUrl() ?? "city");
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [theme, setThemeState] = useState<Theme>(themeFromUrl);
 
   return screen === "menu" ? (
     <MainMenu
       settings={settings}
       onSettings={setSettings}
-      onStart={(m) => {
+      onStart={(m, t) => {
         setMapMode(m);
+        setThemeState(t);
         setScreen("game");
       }}
     />
   ) : (
-    <Game settings={settings} mapMode={mapMode} onSettings={setSettings} onQuit={() => setScreen("menu")} />
+    <Game settings={settings} mapMode={mapMode} theme={theme} onSettings={setSettings} onQuit={() => setScreen("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
-    const host = new GameHost(ref.current, props.settings, seedFromUrl(), props.mapMode);
+    const host = new GameHost(ref.current, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme });
     hostRef.current = host;
     window.__game = host;
     const unsub = host.subscribe(setUi);
