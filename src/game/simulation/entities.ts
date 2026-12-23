@@ -1,5 +1,7 @@
 import { ENEMY_BY_ID } from "../content/enemies";
 import type { EffectKind, Enemy, Shot, VisualEffect, World } from "./types";
+import { tr } from "../../i18n/lang";
+import { enemyName } from "../../i18n/content";
 
 export function nextId(world: World): number {
   return world.nextId++;
@@ -59,7 +61,7 @@ export function spawnEnemy(
   const e: Enemy = {
     id: nextId(world),
     def,
-    label: opts.label ?? (elite ? `精英·${def.label}` : def.label),
+    label: opts.label ?? (elite ? tr(`精英·${enemyName(def)}`, `Elite ${enemyName(def)}`) : enemyName(def)),
     x,
     z,
     px: x,

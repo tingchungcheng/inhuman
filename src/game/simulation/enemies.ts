@@ -6,6 +6,7 @@ import { MAP_HALF } from "./mapgen";
 import { moveGround, waypoint } from "./movement";
 import { canStep } from "./terrain";
 import type { Enemy, World } from "./types";
+import { tr } from "../../i18n/lang";
 
 const BULLET_COLOR = "#ff3860";
 
@@ -182,7 +183,7 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     e.state = (e.state + 1) % 4;
     e.patternT = phase2 ? 3.2 : 4.2;
     e.stateT = 0;
-    const names = ["画大饼！", "KPI 扇形攻击！", "加班螺旋！", "召唤实习生！"];
+    const names = [tr("画大饼！", "Empty promises!"), tr("KPI 扇形攻击！", "KPI fan attack!"), tr("加班螺旋！", "Overtime spiral!"), tr("召唤实习生！", "Summon the interns!")];
     addEffect(world, "text", e.x, e.z - 2.2, 0.9, { text: names[e.state] ?? "", color: "#ffd700", big: true });
     e.shootT = 0.6; // telegraph before firing
   }
@@ -206,7 +207,7 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     case 3: // minions
       for (let i = 0; i < (phase2 ? 8 : 5); i++) {
         const a = world.rng.range(0, TAU);
-        spawnEnemy(world, "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, { label: "实习生" });
+        spawnEnemy(world, "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, { label: tr("实习生", "Intern") });
       }
       e.shootT = 99;
       break;

@@ -1,0 +1,107 @@
+import type { EnemyDef, EventDef, EventOption, ItemDef, StatKey, WeaponDef } from "../game/content/types";
+import { STAT_LABELS } from "../game/content/types";
+import { getLang } from "./lang";
+
+/**
+ * English text for game content, keyed by id. Chinese stays in the content
+ * files themselves; anything missing here falls back to Chinese.
+ * Events get their English inside content/events.txt (英文名称 / 英文问题 / 英文选项).
+ */
+
+interface WeaponEn {
+  name: string;
+  desc: string;
+  glyph: string;
+  awaken: string;
+}
+
+export const WEAPON_EN: Record<string, WeaponEn> = {
+  rotan: { name: "Teacher's Rotan Cane", desc: "Whips a wide arc in the direction you face.", glyph: "Cane", awaken: "Awakened: hits front and back" },
+  belt: { name: "Dad's Belt", desc: "Belts spin around you. Touching them hurts.", glyph: "Belt", awaken: "Awakened: +2 belts, lasts longer" },
+  pua: { name: "Boss's PUA", desc: "Empty-promise aura: damages and slows nearby enemies.", glyph: "Promises", awaken: "Awakened: aura damage doubled" },
+  slipper: { name: "Mum's Slipper", desc: "Homes in on the nearest enemy, then bounces to the next.", glyph: "Slipper", awaken: "Awakened: +3 bounces" },
+  hanger: { name: "Clothes-Hanger Boomerang", desc: "Flies out and back, piercing everything.", glyph: "Hanger", awaken: "Awakened: +2 hangers" },
+  relatives: { name: "Relatives' Interrogation", desc: "Randomly grills nearby enemies: \"When are you getting married?\"", glyph: "Married yet?", awaken: "Awakened: twice the questions" },
+  tehtarik: { name: "Mamak Teh Tarik", desc: "Pulls a long stream of tea through a whole line of enemies.", glyph: "Teh Tarik", awaken: "Awakened: three-way pour" },
+  durian: { name: "Durian Bomb", desc: "Lobs a durian that explodes and leaves spikes.", glyph: "Durian", awaken: "Awakened: throws two" },
+  sambal: { name: "Sambal Splash", desc: "Splashes sambal nearby; enemies standing in it catch fire.", glyph: "Sambal", awaken: "Awakened: much bigger puddles" },
+  grab: { name: "Grab Motorbike", desc: "A bike rushes in from afar and runs everyone over.", glyph: "Grab", awaken: "Awakened: +2 bikes" },
+  aircond: { name: "Aircond Remote 16°C", desc: "Blasts cold air forward and slows enemies hard.", glyph: "16°C", awaken: "Awakened: freezes enemies" },
+  lottery: { name: "4D Lottery Tickets", desc: "Throws tickets in random directions. Damage is luck (1–4×).", glyph: "4D", awaken: "Awakened: jackpot pays 8×" },
+  boleh: { name: "Malaysia Boleh! Shockwave", desc: "A shockwave all around you that knocks enemies back.", glyph: "Boleh!", awaken: "Awakened: two waves" },
+  chair: { name: "Kopitiam Plastic Chair", desc: "Red plastic chairs orbit you: heavy and slow.", glyph: "Chair", awaken: "Awakened: +2 chairs" },
+  karaoke: { name: "Karaoke Mic", desc: "Sings a sound wave forward that slowly pushes through.", glyph: "♪La-la", awaken: "Awakened: duet front and back" },
+  horn: { name: "Traffic-Jam Horn", desc: "HOOONK! Pushes enemies in front far away.", glyph: "Honk!", awaken: "Awakened: horns all round" },
+  goodmorning: { name: "Aunty's Good-Morning Pics", desc: "Broadcasts good-morning pictures in eight directions.", glyph: "Morning!", awaken: "Awakened: each pic pierces 2" },
+  homework: { name: "Tuition Homework Rain", desc: "Homework drops from the sky and flattens an area.", glyph: "Homework", awaken: "Awakened: double the homework" },
+  walao: { name: "Walao Eh Rocket", desc: "Fires at the nearest enemy and explodes on hit.", glyph: "Walao", awaken: "Awakened: much bigger blast" },
+  chalk: { name: "Teacher's Chalk", desc: "Fast and accurate. Always hits the nearest enemy.", glyph: "Chalk", awaken: "Awakened: chalk pierces" },
+};
+
+export const ITEM_EN: Record<string, { name: string; desc: string }> = {
+  nasi_lemak: { name: "Nasi Lemak", desc: "Too full to move" },
+  milo_ice: { name: "UTAR Milo Ice", desc: "Ice cold, run faster" },
+  milo_hot: { name: "UTAR Milo Hot", desc: "Warms you up and heals" },
+  milo_dino: { name: "Milo Dinosaur", desc: "A mountain of powder. Sugar spike!" },
+  kopi_o: { name: "Kopi O Kau", desc: "Lightning hands, but no sleep" },
+  roti_canai: { name: "Roti Canai", desc: "The more you flip, the bigger it gets" },
+  sister_key: { name: "Sister's Car Key", desc: "Drive fast: dash cooldown −30%, but if she catches you…" },
+  sambal_jar: { name: "Jar of Sambal", desc: "All attacks set enemies on fire" },
+  aircond: { name: "Aircond at 16°C", desc: "All attacks slow enemies. You're shivering too" },
+  firecracker: { name: "CNY Firecrackers", desc: "Enemies explode when they die" },
+  durian_shell: { name: "Durian-Shell Armour", desc: "Enemies that touch you get spiked. It's heavy" },
+  ang_pao: { name: "Big Ang Pao", desc: "Luck overflowing, but the relatives are watching" },
+  double_sugar: { name: "Kurang Manis? No, Double Sugar", desc: "+1 projectile for every weapon, less damage" },
+  chicken_rice: { name: "Hainanese Chicken Rice", desc: "Heal a little on every kill" },
+  ai_filter: { name: "AI Food Filter", desc: "Everything looks great: all stats +2, VIT −4" },
+  food_poison: { name: "Food Poisoning", desc: "The AI photo lied. Running to the toilet (AGI +4), body very weak" },
+  tuition_book: { name: "Tuition Textbook", desc: "+30% XP, but heavy to carry" },
+  shopee_magnet: { name: "Shopee Magnet", desc: "Much bigger pickup range" },
+  "4d_ticket": { name: "Winning 4D Ticket", desc: "Critical hits explode" },
+  grab_helmet: { name: "Grab Helmet", desc: "Dashing releases a shockwave" },
+  teh_tarik: { name: "Cup of Teh Tarik", desc: "Stronger arms" },
+};
+
+export const ENEMY_EN: Record<string, string> = {
+  basic: "Enemy",
+  mosquito: "Mosquito",
+  aunty: "Aunty",
+  rempit: "Mat Rempit",
+  matchmaker: "Matchmaker",
+  groupchat: "Group Chat",
+  seen: "Seen",
+  tutor: "Tutor",
+  ahlong: "Ah Long",
+  sister: "Sister",
+  headteacher: "Head Tutor",
+  boss: "Big Boss",
+};
+
+export const STAT_LABELS_EN: Record<StatKey, string> = {
+  str: "STR Attack",
+  agi: "AGI Speed",
+  dex: "DEX Fire rate",
+  int: "INT Area",
+  vit: "VIT Health",
+  luk: "LUK Luck",
+  def: "DEF Defence",
+  magnet: "Pickup range",
+  amount: "Projectiles",
+  xpGain: "XP %",
+  dashCd: "Dash cooldown %",
+};
+
+const en = () => getLang() === "en";
+
+export const weaponName = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.name ?? d.name) : d.name);
+export const weaponDesc = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.desc ?? d.desc) : d.desc);
+export const weaponGlyph = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.glyph ?? d.glyph) : d.glyph);
+export const weaponAwaken = (d: WeaponDef) => (en() ? (WEAPON_EN[d.id]?.awaken ?? d.awakenDesc) : d.awakenDesc);
+export const itemName = (d: ItemDef) => (en() ? (ITEM_EN[d.id]?.name ?? d.name) : d.name);
+export const itemDesc = (d: ItemDef) => (en() ? (ITEM_EN[d.id]?.desc ?? d.desc) : d.desc);
+export const enemyName = (d: EnemyDef) => (en() ? (ENEMY_EN[d.id] ?? d.label) : d.label);
+export const statLabel = (k: StatKey) => (en() ? STAT_LABELS_EN[k] : STAT_LABELS[k]);
+export const eventName = (d: EventDef) => (en() ? (d.nameEn ?? d.name) : d.name);
+export const eventMapLabel = (d: EventDef) => (en() ? (d.mapLabelEn ?? d.nameEn ?? d.mapLabel) : d.mapLabel);
+export const eventQuestion = (d: EventDef) => (en() ? (d.questionEn ?? d.question) : d.question);
+export const optionLabel = (o: EventOption) => (en() ? (o.labelEn ?? o.label) : o.label);

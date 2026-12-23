@@ -133,14 +133,15 @@ export type Effect =
   | { t: "xp"; v: number }
   | { t: "item"; id: string }
   | { t: "chest" }
-  | { t: "elite"; enemy: string; label?: string }
+  | { t: "elite"; enemy: string; label?: string; labelEn?: string }
   | { t: "swarm"; enemy: string; count: number }
   | { t: "buff"; stat: StatKey; v: number; dur: number }
-  | { t: "message"; text: string }
+  | { t: "message"; text: string; textEn?: string }
   | { t: "random"; options: Effect[][] };
 
 export interface EventOption {
   label: string;
+  labelEn?: string;
   effects: Effect[];
 }
 
@@ -151,6 +152,10 @@ export interface EventDef {
   color: string;
   question: string;
   options: EventOption[];
+  /** Optional English text (英文名称 / 英文地图文字 / 英文问题 / 英文选项 in events.txt). */
+  nameEn?: string;
+  mapLabelEn?: string;
+  questionEn?: string;
 }
 
 export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";

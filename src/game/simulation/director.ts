@@ -4,6 +4,8 @@ import { spawnEnemy, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
 import type { Enemy, Mission, World } from "./types";
+import { tr } from "../../i18n/lang";
+import { enemyName } from "../../i18n/content";
 
 export const BOSS_TIME = 8 * 60;
 const MAX_ALIVE_BASE = 90;
@@ -96,7 +98,7 @@ export function updateDirector(world: World, dt: number): void {
     const minute = Math.floor(t / 60);
     const kind = minute % 2 === 1 ? "mosquito" : "basic";
     spawnSwarm(world, kind, 12 + minute * 3);
-    toast(world, kind === "mosquito" ? "🦟 蚊子大军来袭！" : "敌人包围了你！", "#ff6b6b");
+    toast(world, kind === "mosquito" ? tr("🦟 蚊子大军来袭！", "🦟 Mosquito swarm incoming!") : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
   }
 
   // Random elites
@@ -104,7 +106,7 @@ export function updateDirector(world: World, dt: number): void {
   if (world.nextEliteT <= 0) {
     world.nextEliteT = world.rng.range(70, 110);
     const e = spawnElite(world);
-    if (e) toast(world, `精英怪「${e.label}」出现了！`, "#ffd700");
+    if (e) toast(world, tr(`精英怪「${e.label}」出现了！`, `Elite ${e.label} appeared!`), "#ffd700");
   }
 
   // Boss
@@ -113,7 +115,7 @@ export function updateDirector(world: World, dt: number): void {
     const pt = spawnPoint(world, 11, 13) ?? { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, BOSS_ID, pt.x, pt.z);
     world.bossId = boss.id;
-    toast(world, "⚠ 大老板来了：“这个周末加个班吧？”", "#ffd700");
+    toast(world, tr("⚠ 大老板来了：“这个周末加个班吧？”", "⚠ The Big Boss arrives: “Can you work this weekend?”"), "#ffd700");
     world.mission = null;
   }
 
@@ -141,7 +143,7 @@ function startMission(world: World): void {
   if (kind === "killQuota") {
     base.goal = 30 + Math.floor(world.time / 8);
     base.timeLeft = 30;
-    base.title = `限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`;
+    base.title = tr(`限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${base.timeLeft}s`);
   } else if (kind === "glowZone") {
     const p = world.player;
     const near = world.buildings
@@ -156,17 +158,17 @@ function startMission(world: World): void {
     base.zoneRadius = 2.5;
     base.goal = 8;
     base.timeLeft = 35;
-    base.title = `在发光的「${pick.sign}」旁边待满 ${base.goal} 秒`;
+    base.title = tr(`在发光的「${pick.sign}」旁边待满 ${base.goal} 秒`, `Stay by the glowing ${pick.sign} for ${base.goal}s`);
   } else {
     const e = spawnElite(world, undefined, undefined, "wanted");
     if (!e) return;
-    e.label = `通缉·${e.def.label}`;
+    e.label = tr(`通缉·${enemyName(e.def)}`, `Wanted: ${enemyName(e.def)}`);
     base.eliteId = e.id;
     base.timeLeft = 40;
-    base.title = `限时击败「${e.label}」`;
+    base.title = tr(`限时击败「${e.label}」`, `Defeat ${e.label} in time`);
   }
   world.mission = base;
-  toast(world, `任务：${base.title}`, "#7fd1ff");
+  toast(world, tr(`任务：${base.title}`, `Mission: ${base.title}`), "#7fd1ff");
 }
 
 function finishMission(world: World, success: boolean): void {
@@ -175,10 +177,10 @@ function finishMission(world: World, success: boolean): void {
   world.nextMissionT = world.rng.range(35, 55);
   if (!m) return;
   if (success) {
-    toast(world, "任务完成！获得宝箱", "#7CFC00");
-    openChest(world, "任务奖励");
+    toast(world, tr("任务完成！获得宝箱", "Mission complete! Chest earned"), "#7CFC00");
+    openChest(world, tr("任务奖励", "Mission reward"));
   } else {
-    toast(world, "任务失败……", "#ff6b6b");
+    toast(world, tr("任务失败……", "Mission failed…"), "#ff6b6b");
   }
 }
 

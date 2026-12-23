@@ -1,4 +1,6 @@
 import { EVENTS } from "./content/events";
+import { detectLang, setLang, type Lang } from "../i18n/lang";
+import { weaponName } from "../i18n/content";
 import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, Stats } from "./content/types";
@@ -24,6 +26,9 @@ export interface Settings {
   renderMode: RenderMode;
   pixelScale: number;
   screenShake: boolean;
+  lang: Lang;
+  /** 0..1 master volume for menu sounds. */
+  volume: number;
 }
 
 export interface UiState {
@@ -53,18 +58,24 @@ export interface UiState {
 const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true };
+  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6 };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return fallback;
+    if (!raw) {
+      setLang(fallback.lang);
+      return fallback;
+    }
     const parsed = JSON.parse(raw) as Partial<Settings>;
-    return { ...fallback, ...parsed };
+    const s = { ...fallback, ...parsed };
+    setLang(s.lang);
+    return s;
   } catch {
     return fallback;
   }
 }
 
 export function saveSettings(s: Settings): void {
+  setLang(s.lang);
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch {
@@ -99,8 +110,13 @@ export class GameHost {
 
   readonly mapMode: MapMode;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city") {
+  /** Attract mode for the main menu: the game plays itself behind the UI. */
+  readonly demo: boolean;
+  private demoTarget = { x: 0, z: 0, t: 0 };
+
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean } = {}) {
     this.settings = settings;
+    this.demo = !!opts.demo;
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, mapMode);
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
@@ -120,7 +136,8 @@ export class GameHost {
       const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length : this.world.items.length;
       if (n - 1 < count) this.choose(n - 1);
     };
-    this.input.attach();
+    if (!this.demo) this.input.attach();
+    else this.setupDemo();
 
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
@@ -132,8 +149,44 @@ export class GameHost {
   }
 
   private onVisibility = () => {
-    if (document.hidden && this.world.phase === "playing") this.setPaused(true);
+    if (!this.demo && document.hidden && this.world.phase === "playing") this.setPaused(true);
   };
+
+  private setupDemo(): void {
+    const w = this.world;
+    // start in the central plaza with a flashy loadout
+    w.player.x = w.player.px = -3;
+    w.player.z = w.player.pz = 8;
+    w.pending = null;
+    w.phase = "playing";
+    w.weapons = ["rotan", "belt", "goodmorning", "boleh"].map((id) => ({ id, level: 4, cooldownT: 0, extraT: 0 }));
+    w.time = 120;
+  }
+
+  /** Wander between interesting spots, keep the hero alive, auto-pick choices. */
+  private demoTick(dt: number): void {
+    const w = this.world;
+    const spots = [[-6, 9], [7, -2], [8, 10], [-7, -3], [0, -5], [12, 4], [-12, 6], [2, 13]] as const;
+    const tg = this.demoTarget;
+    tg.t -= dt;
+    const dx = tg.x - w.player.x;
+    const dz = tg.z - w.player.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1 || tg.t <= 0) {
+      const s = spots[Math.floor(Math.random() * spots.length)] ?? [0, 0];
+      tg.x = s[0];
+      tg.z = s[1];
+      tg.t = 6;
+    }
+    this.scriptedInput = { moveX: d > 0.01 ? (dx / d) * 0.7 : 0, moveZ: d > 0.01 ? (dz / d) * 0.7 : 0, dash: Math.random() < 0.004 };
+    w.player.hp = maxHpOf(w.stats);
+    w.mapEvents.forEach((e) => (e.used = true));
+    if (w.pending) {
+      const c = w.pending;
+      this.choose(c.kind === "chest" || c.kind === "swap" ? -1 : 0);
+    }
+    if (w.phase === "gameover" || w.phase === "victory") this.restart();
+  }
 
   private handleResize(): void {
     const r = this.container.getBoundingClientRect();
@@ -147,6 +200,7 @@ export class GameHost {
     this.fps = this.fps * 0.9 + (delta > 0 ? 1 / delta : 0) * 0.1;
     const t0 = performance.now();
 
+    if (this.demo) this.demoTick(delta);
     if (!this.paused && this.world.phase === "playing") {
       this.acc += delta;
       let steps = 0;
@@ -225,7 +279,7 @@ export class GameHost {
       dashReady: 1 - w.player.dashCdT / dashCooldown(st),
       weapons: w.weapons.map((x) => ({
         id: x.id,
-        name: WEAPON_BY_ID[x.id]?.name ?? x.id,
+        name: WEAPON_BY_ID[x.id] ? weaponName(WEAPON_BY_ID[x.id]!) : x.id,
         level: x.level,
         maxed: x.level >= MAX_WEAPON_LEVEL,
       })),
@@ -272,6 +326,7 @@ export class GameHost {
 
   restart(seed?: number): void {
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS, this.mapMode);
+    if (this.demo) this.setupDemo();
     this.paused = false;
     this.acc = 0;
     this.publish();
@@ -279,7 +334,7 @@ export class GameHost {
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
-    this.input.detach();
+    if (!this.demo) this.input.detach();
     this.resizeObs.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.renderer.dispose();

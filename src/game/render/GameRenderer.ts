@@ -15,6 +15,8 @@ function surfaceAt(t: Terrain, x: number, z: number): number {
 }
 import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
 import { Particles } from "./particles";
+import { getLang } from "../../i18n/lang";
+import { eventMapLabel } from "../../i18n/content";
 import { PixelPipeline } from "./pixelPipeline";
 
 export type RenderMode = "pixel" | "3d";
@@ -118,6 +120,7 @@ export class GameRenderer {
   private playerY = 0;
   private glowBox: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
   private builtFor: World | null = null;
+  private builtLang = getLang();
   private tmpMatrix = new THREE.Matrix4();
   private tmpColor = new THREE.Color();
   private camTarget = new THREE.Vector3();
@@ -324,7 +327,7 @@ export class GameRenderer {
       pad.rotation.x = FLAT;
       pad.scale.setScalar(ev.radius);
       pad.position.y = 0.04;
-      const tm = textMaterial(`！${ev.def.mapLabel}`, { color: "#1a1a1a", bg: ev.def.color, border: "#ffffff", size: 48 });
+      const tm = textMaterial(`！${eventMapLabel(ev.def)}`, { color: "#1a1a1a", bg: ev.def.color, border: "#ffffff", size: 48 });
       const label = new THREE.Sprite(tm.material);
       label.scale.set(0.62 * tm.aspect, 0.62, 1);
       label.position.y = 2.4;
@@ -364,9 +367,10 @@ export class GameRenderer {
 
   render(world: World, alpha: number): void {
     this.world = world;
-    if (this.builtFor !== world) {
+    if (this.builtFor !== world || this.builtLang !== getLang()) {
       this.buildStatic(world);
       this.builtFor = world;
+      this.builtLang = getLang();
     }
     this.frameNo++;
     const T = world.terrain;

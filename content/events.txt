@@ -12,6 +12,14 @@
 #   选项:      选项文字 | 效果, 效果, ...      （1~4 个选项）
 #   状态:      草稿     ← 写了这行就不会进游戏，适合只写 idea
 #
+# 英文版（可省略，省略时英文界面显示中文）：
+#   英文名称:      English name
+#   英文地图文字:  English map label
+#   英文问题:      English question
+#   英文选项:      English option text     ← 按顺序对应上面的「选项」，只写文字，不写效果
+#   提示 / 精英改名可以写成  中文 || English，例如  提示 姐姐勉强相信了 || Sis kind of believes you
+#   英文里不要用 , / & 这三个符号（它们是效果分隔符）
+#
 # 效果（用逗号分隔，可以叠加）：
 #   回血 30              回复 30 HP
 #   受伤 20              扣 20 HP
@@ -33,9 +41,15 @@
 地图文字: 姐姐的车
 颜色: #ff4fa3
 问题: 你为什么偷开姐姐的车？
-选项: 我只是去 Mamak 买宵夜… | 回血 30, 增益 AGI 3 60, 提示 姐姐勉强相信了
-选项: 不是我！是敌人开的！ | 精英 sister, 提示 姐姐：你给我站住！
-选项: 钥匙我拿走了 | 道具 sister_key, 受伤 25, 提示 被姐姐打了一顿
+选项: 我只是去 Mamak 买宵夜… | 回血 30, 增益 AGI 3 60, 提示 姐姐勉强相信了 || Sis kind of believes you
+选项: 不是我！是敌人开的！ | 精英 sister, 提示 姐姐：你给我站住！ || Sis: Stop right there!
+选项: 钥匙我拿走了 | 道具 sister_key, 受伤 25, 提示 被姐姐打了一顿 || Sis beat you up
+英文名称: Big Sister's Car
+英文地图文字: Sis's Car
+英文问题: Why did you take your big sister's car?
+英文选项: I just went to the mamak for supper...
+英文选项: It wasn't me! The enemies drove it!
+英文选项: I'm keeping the keys
 
 === food_stall
 名称: 美食档
@@ -44,7 +58,13 @@
 问题: 老板：要吃什么？（菜单里有一张是 AI 生成的照片……）
 选项: 椰浆饭 Nasi Lemak | 道具 nasi_lemak
 选项: 炒粿条 | 回血 50, 增益 STR 4 45
-选项: 看起来最好吃的那盘（AI 食物照片） | 随机[道具 ai_filter & 提示 居然是真的！ / 道具 food_poison & 提示 照片是 AI 生成的……肚子好痛]
+选项: 看起来最好吃的那盘（AI 食物照片） | 随机[道具 ai_filter & 提示 居然是真的！ || It was real! / 道具 food_poison & 提示 照片是 AI 生成的……肚子好痛 || The photo was AI... tummy hurts]
+英文名称: Hawker Stall
+英文地图文字: Hawker
+英文问题: Boss: What you want? (One photo on the menu is AI-generated...)
+英文选项: Nasi Lemak
+英文选项: Char Kway Teow
+英文选项: The one that looks best (AI food photo)
 
 === utar_milo
 名称: UTAR Milo
@@ -54,23 +74,40 @@
 选项: Milo 冰 | 道具 milo_ice
 选项: Milo 热 | 道具 milo_hot
 选项: Milo Dinosaur | 道具 milo_dino
+英文名称: UTAR Milo
+英文地图文字: UTAR Milo
+英文问题: UTAR is giving out free Milo! One cup each.
+英文选项: Milo Ais
+英文选项: Milo Panas
+英文选项: Milo Dinosaur
 
 === kopitiam_4d
 名称: 4D 投注站
 地图文字: 4D 投注站
 颜色: #ffd23f
 问题: 老板：今天的号码很旺哦，买不买？
-选项: 买！（扣 20 HP） | 受伤 20, 随机[宝箱 & 提示 中头奖！ / 经验 40 & 提示 中了安慰奖 / 提示 槓龟……]
-选项: 不买，存钱 | 提示 理财达人
+选项: 买！（扣 20 HP） | 受伤 20, 随机[宝箱 & 提示 中头奖！ || Jackpot! / 经验 40 & 提示 中了安慰奖 || Consolation prize / 提示 槓龟…… || Lost again...]
+选项: 不买，存钱 | 提示 理财达人 || Financial guru
+英文名称: 4D Shop
+英文地图文字: 4D Shop
+英文问题: Boss: Today's number very ong one. Buy or not?
+英文选项: Buy! (costs 20 HP)
+英文选项: No. Save money
 
 === cny_relatives
 名称: 亲戚聚会
 地图文字: 亲戚聚会
 颜色: #ff4d6d
 问题: 亲戚：几时结婚？薪水多少？买房了没？
-选项: 快了快了 | 经验 40, 提示 敷衍成功
-选项: 关你什么事！ | 怪群 matchmaker 10, 经验 80, 提示 亲戚们生气了
+选项: 快了快了 | 经验 40, 提示 敷衍成功 || Dodged it
+选项: 关你什么事！ | 怪群 matchmaker 10, 经验 80, 提示 亲戚们生气了 || The relatives are angry
 选项: 拿了红包就跑 | 道具 ang_pao
+英文名称: Relatives Gathering
+英文地图文字: Relatives
+英文问题: Relatives: When getting married? How much is your salary? Bought a house yet?
+英文选项: Soon lah soon
+英文选项: None of your business!
+英文选项: Grab the ang pao and run
 
 === tuition_centre
 名称: 补习中心
@@ -78,7 +115,12 @@
 颜色: #4fc3f7
 问题: 补习老师：作业做完了没？
 选项: 认真做（移速下降，经验大增） | 增益 AGI -4 30, 经验 90
-选项: 抄同学的 | 随机[道具 tuition_book & 提示 没被发现 / 精英 headteacher & 提示 被班主任抓到了！]
+选项: 抄同学的 | 随机[道具 tuition_book & 提示 没被发现 || Not caught / 精英 headteacher & 提示 被班主任抓到了！ || Caught by the head teacher!]
+英文名称: Tuition Centre
+英文地图文字: Tuition
+英文问题: Tutor: Finished your homework or not?
+英文选项: Do it properly (slower but lots of XP)
+英文选项: Copy from a classmate
 
 === mamak_supper
 名称: Mamak 宵夜
@@ -88,6 +130,12 @@
 选项: Teh tarik 一杯 | 道具 teh_tarik
 选项: Roti canai 一片 | 道具 roti_canai
 选项: 只是坐着吹风 | 回血 60
+英文名称: Mamak Supper
+英文地图文字: Mamak
+英文问题: 2 AM and the mamak is still open. Teh tarik satu?
+英文选项: One teh tarik
+英文选项: One roti canai
+英文选项: Just sit and enjoy the breeze
 
 === pasar_malam
 名称: 夜市
@@ -96,6 +144,11 @@
 问题: 夜市开了，人山人海。
 选项: 逛一圈 | 宝箱
 选项: 挤进去抢鸡扒 | 受伤 15, 道具 chicken_rice
+英文名称: Night Market
+英文地图文字: Pasar Malam
+英文问题: The pasar malam is open and packed.
+英文选项: Walk around
+英文选项: Squeeze in for fried chicken
 
 === aircond_war
 名称: 冷气遥控之争
@@ -104,6 +157,11 @@
 问题: 家里为了冷气开几度吵起来了。
 选项: 开到 16 度！ | 道具 aircond
 选项: 开风扇就好 | 回血 25, 增益 DEX 3 60
+英文名称: Aircond Remote War
+英文地图文字: Aircond
+英文问题: The family is fighting over the aircond temperature.
+英文选项: Set it to 16!
+英文选项: Just use the fan
 
 === lost_grab
 名称: Grab 司机迷路
@@ -111,7 +169,12 @@
 颜色: #00b14f
 问题: Grab 司机：你在哪里？我绕了三圈了。
 选项: 帮他指路 | 道具 grab_helmet
-选项: 取消订单 | 精英 rempit 生气的司机
+选项: 取消订单 | 精英 rempit 生气的司机 || Angry Driver
+英文名称: Lost Grab Driver
+英文地图文字: Grab
+英文问题: Grab driver: Where are you? I've circled three times already.
+英文选项: Give him directions
+英文选项: Cancel the ride
 
 # ------------------------------------------------------------
 # 草稿 / idea 区（不会进游戏，想好效果后删掉「状态: 草稿」即可）
@@ -122,6 +185,9 @@
 地图文字: LDP
 问题: 下班时间，LDP 塞到不能动。
 状态: 草稿
+英文名称: LDP Traffic Jam
+英文地图文字: LDP
+英文问题: Rush hour and the LDP is not moving at all.
 
 # ------------------------------------------------------------
 # 可用的道具 ID：
@@ -137,3 +203,4 @@
 #   basic=追击  mosquito=快速  aunty=肉盾  rempit=冲撞
 #   matchmaker=远程扇形弹  tutor=环形弹幕  groupchat=死后分裂
 # ------------------------------------------------------------
+

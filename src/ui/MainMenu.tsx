@@ -1,45 +1,296 @@
-import { useState } from "react";
-import { saveSettings, type Settings } from "../game/GameHost";
+import { useEffect, useRef, useState } from "react";
+import { GameHost, saveSettings, type Settings } from "../game/GameHost";
 import { EVENTS, EVENT_ERRORS } from "../game/content/events";
 import { WEAPONS } from "../game/content/weapons";
 import { ITEMS } from "../game/content/items";
-import { SettingsPanel } from "./Settings";
+import { ENEMIES } from "../game/content/enemies";
+import type { StatKey } from "../game/content/types";
 import type { MapMode } from "../game/simulation/mapgen";
+import { tr } from "../i18n/lang";
+import { enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { SettingsPanel } from "./Settings";
+import { setVolume, sfx } from "./sfx";
+
+type Panel = null | "settings" | "howto" | "codex";
+
+const TITLE = "KL MEME MAYHEM";
+
+/** The game plays itself behind the menu (attract mode). */
+function DemoBackground(props: { settings: Settings }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    let host: GameHost | null = null;
+    try {
+      host = new GameHost(ref.current, { ...props.settings, screenShake: false }, 20261221, "city", { demo: true });
+    } catch {
+      host = null; // no WebGL: the CSS skyline below still shows
+    }
+    return () => host?.dispose();
+    // The demo is created once; it ignores later settings changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div className="menu-demo" ref={ref} aria-hidden />;
+}
+
+function Logo() {
+  return (
+    <h1 className="logo" aria-label={TITLE}>
+      <span className="logo-row">
+        {["KL", "MEME", "MAYHEM"].map((word, wi) => (
+          <span key={wi} className={`lword w${wi}`}>
+            {word.split("").map((ch, i) => {
+              const n = wi * 5 + i;
+              return (
+                <span key={i} className="lch" style={{ animationDelay: `${0.04 * n}s, ${1.2 + 0.08 * n}s` }}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
+      <span className="logo-sub">{tr("吉隆坡梗 · 弹幕生存", "A Kuala Lumpur meme survivor")}</span>
+    </h1>
+  );
+}
 
 export function MainMenu(props: { settings: Settings; onSettings: (s: Settings) => void; onStart: (mode: MapMode) => void }) {
-  const [showSettings, setShowSettings] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [focus, setFocus] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const change = (s: Settings) => {
     saveSettings(s);
+    setVolume(s.volume);
     props.onSettings(s);
   };
+  useEffect(() => setVolume(props.settings.volume), [props.settings.volume]);
+
+  const start = (mode: MapMode) => {
+    sfx.start();
+    setLeaving(true);
+    setTimeout(() => props.onStart(mode), 450);
+  };
+  const open = (p: Panel) => {
+    sfx.open();
+    setPanel(p);
+  };
+
+  const items = [
+    { icon: "▶", label: tr("开始游戏", "Start game"), sub: "KL City District · Stage 01", act: () => start("city"), big: true },
+    { icon: "◆", label: tr("视觉原型测试区", "Visual test area"), sub: tr("十字路口 · 两种怪", "One crossroads · two enemies"), act: () => start("proto") },
+    { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex") },
+    { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto") },
+    { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings") },
+  ];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (panel) {
+        if (e.key === "Escape") {
+          sfx.back();
+          setPanel(null);
+        }
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        setFocus((f) => (f + 1) % items.length);
+        sfx.hover();
+        e.preventDefault();
+      } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        setFocus((f) => (f - 1 + items.length) % items.length);
+        sfx.hover();
+        e.preventDefault();
+      } else if (e.key === "Enter" || e.key === " ") {
+        items[focus]?.act();
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const s = props.settings;
   return (
-    <div className="menu">
-      <div className="skyline" aria-hidden>
-        <div className="twin t1" />
-        <div className="twin t2" />
-        <div className="kltower" />
+    <div className={`menu2 ${leaving ? "leaving" : ""}`}>
+      <div className="menu-sky" aria-hidden>
+        <div className="sun" />
+        <div className="cloud c1" />
+        <div className="cloud c2" />
+        <div className="cloud c3" />
       </div>
-      <div className="menu-card">
-        <h1>
-          KL Meme Mayhem
-          <small>吉隆坡梗 · 弹幕生存</small>
-        </h1>
-        <p className="tag">撑过 8 分钟，打倒「大老板」。武器会自动攻击，你只要走位。</p>
-        <button className="big" onClick={() => props.onStart("city")}>
-          开始游戏
+      <DemoBackground settings={s} />
+      <div className="menu-shade" aria-hidden />
+      <div className="menu-scan" aria-hidden />
+      <div className="sparks" aria-hidden>
+        {Array.from({ length: 18 }, (_, i) => (
+          <i key={i} style={{ left: `${(i * 53) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${5 + (i % 5)}s` }} />
+        ))}
+      </div>
+
+      <div className="menu-top">
+        <button
+          className="langpill"
+          onMouseEnter={sfx.hover}
+          onClick={() => {
+            sfx.click();
+            change({ ...s, lang: s.lang === "zh" ? "en" : "zh" });
+          }}
+          aria-label={tr("切换语言", "Switch language")}
+        >
+          <span className={s.lang === "zh" ? "on" : ""}>中文</span>
+          <span className={s.lang === "en" ? "on" : ""}>EN</span>
         </button>
-        <button onClick={() => props.onStart("proto")}>视觉原型测试区（十字路口，2 种怪）</button>
-        <button onClick={() => setShowSettings((v) => !v)}>{showSettings ? "收起设置" : "设置"}</button>
-        {showSettings && <SettingsPanel settings={props.settings} onChange={change} />}
-        <div className="controls">
-          <div><kbd>WASD</kbd> / 方向键 移动</div>
-          <div><kbd>Space</kbd> / <kbd>Shift</kbd> 冲刺（短暂无敌）</div>
-          <div><kbd>1</kbd>–<kbd>4</kbd> 快速选择　<kbd>Esc</kbd> 暂停　<kbd>F3</kbd> 调试信息</div>
+        <button
+          className="iconbtn2"
+          onMouseEnter={sfx.hover}
+          onClick={() => change({ ...s, volume: s.volume > 0 ? 0 : 0.6 })}
+          aria-label={tr("声音", "Sound")}
+          title={tr("声音", "Sound")}
+        >
+          {s.volume > 0 ? "🔊" : "🔇"}
+        </button>
+      </div>
+
+      <div className="menu-main">
+        <Logo />
+        <p className="menu-tag">{tr("撑过 8 分钟，打倒「大老板」。武器会自动攻击，你只要走位。", "Survive 8 minutes and defeat the Big Boss. Weapons fire on their own: you just move.")}</p>
+        <nav className="menu-nav">
+          {items.map((it, i) => (
+            <button
+              key={i}
+              className={`mbtn ${it.big ? "primary" : ""} ${focus === i ? "focus" : ""}`}
+              style={{ animationDelay: `${0.5 + i * 0.08}s` }}
+              onMouseEnter={() => {
+                if (focus !== i) sfx.hover();
+                setFocus(i);
+              }}
+              onClick={() => {
+                sfx.click();
+                it.act();
+              }}
+            >
+              <span className="mico">{it.icon}</span>
+              <span className="mtxt">
+                <b>{it.label}</b>
+                <small>{it.sub}</small>
+              </span>
+              <span className="marrow">›</span>
+            </button>
+          ))}
+        </nav>
+        <div className="menu-hint">
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> {tr("选择", "select")} · <kbd>Enter</kbd> {tr("确认", "confirm")}
         </div>
-        <div className="meta">
-          {WEAPONS.length} 种武器 · {ITEMS.length} 种道具 · {EVENTS.length} 个地图事件（来自 content/events.txt）
-          {EVENT_ERRORS.length > 0 && <div className="warn">events.txt 有 {EVENT_ERRORS.length} 个错误，请看浏览器控制台</div>}
+      </div>
+
+      <div className="menu-foot">
+        {tr(`${EVENTS.length} 个地图事件（来自 content/events.txt）`, `${EVENTS.length} map events (from content/events.txt)`)}
+        {EVENT_ERRORS.length > 0 && <span className="warn"> · {tr(`events.txt 有 ${EVENT_ERRORS.length} 个错误`, `events.txt has ${EVENT_ERRORS.length} errors`)}</span>}
+      </div>
+
+      {panel && (
+        <div
+          className="mpanel-wrap"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              sfx.back();
+              setPanel(null);
+            }
+          }}
+        >
+          <div className="mpanel">
+            <div className="mpanel-head">
+              <h2>{panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : tr("图鉴", "Codex")}</h2>
+              <button
+                className="close"
+                onClick={() => {
+                  sfx.back();
+                  setPanel(null);
+                }}
+                aria-label={tr("关闭", "Close")}
+              >
+                ✕
+              </button>
+            </div>
+            {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
+            {panel === "howto" && <HowTo />}
+            {panel === "codex" && <Codex />}
+          </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function HowTo() {
+  return (
+    <div className="howto">
+      <div className="keys">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {tr("移动（按屏幕方向）", "Move (screen directions)")}</div>
+        <div><kbd>Space</kbd> / <kbd>Shift</kbd> {tr("冲刺，短暂无敌", "Dash, briefly invincible")}</div>
+        <div><kbd>1</kbd>–<kbd>4</kbd> {tr("快速选择卡片", "Pick a card")}</div>
+        <div><kbd>Esc</kbd> {tr("暂停、属性和道具", "Pause, stats and items")}</div>
+      </div>
+      <ul>
+        <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
+        <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>
+        <li>{tr("走进地图上发光的「！」触发事件，选择会带来奖励或麻烦。", "Walk into a glowing “!” to trigger an event: choices bring rewards or trouble.")}</li>
+        <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。8 分钟时大老板登场。", "Timed missions, elites and stairs between levels change the fight. The Big Boss arrives at 8:00.")}</li>
+      </ul>
+    </div>
+  );
+}
+
+function Codex() {
+  const [tab, setTab] = useState<"weapons" | "items" | "enemies">("weapons");
+  const statLine = (stats: Partial<Record<StatKey, number>>) =>
+    (Object.entries(stats) as [StatKey, number][]).map(([k, v]) => `${statLabel(k)} ${v > 0 ? "+" : ""}${v}`).join("  ");
+  return (
+    <div className="codex">
+      <div className="tabs">
+        {(["weapons", "items", "enemies"] as const).map((t) => (
+          <button
+            key={t}
+            className={tab === t ? "on" : ""}
+            onMouseEnter={sfx.hover}
+            onClick={() => {
+              sfx.click();
+              setTab(t);
+            }}
+          >
+            {t === "weapons" ? tr("武器", "Weapons") : t === "items" ? tr("道具", "Items") : tr("敌人", "Enemies")}
+          </button>
+        ))}
+      </div>
+      <div className="cgrid" key={tab}>
+        {tab === "weapons" &&
+          WEAPONS.map((w, i) => (
+            <div key={w.id} className="ccard" style={{ borderColor: w.color, animationDelay: `${i * 0.025}s` }}>
+              <span className="cglyph" style={{ color: w.color }}>{weaponGlyph(w)}</span>
+              <b>{weaponName(w)}</b>
+              <small>{weaponDesc(w)}</small>
+            </div>
+          ))}
+        {tab === "items" &&
+          ITEMS.map((it, i) => (
+            <div key={it.id} className={`ccard ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
+              <b>{itemName(it)}</b>
+              <small>{itemDesc(it)}</small>
+              <small className="statline">{statLine(it.stats)}</small>
+            </div>
+          ))}
+        {tab === "enemies" &&
+          ENEMIES.map((e, i) => (
+            <div key={e.id} className="ccard" style={{ borderColor: e.color, animationDelay: `${i * 0.025}s` }}>
+              <span className="cdot" style={{ background: e.color }} />
+              <b>{enemyName(e)}</b>
+              <small>
+                HP {e.hp} · {tr("速度", "Speed")} {e.speed}
+              </small>
+            </div>
+          ))}
       </div>
     </div>
   );

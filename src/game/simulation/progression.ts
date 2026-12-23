@@ -1,10 +1,12 @@
 import { CHEST_ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../content/items";
 import { MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
-import { STAT_LABELS, type Effect, type StatKey } from "../content/types";
+import type { Effect, StatKey } from "../content/types";
 import { maxHpOf, recomputeStats } from "./stats";
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
+import { tr } from "../../i18n/lang";
+import { itemName, statLabel, weaponAwaken, weaponDesc, weaponName } from "../../i18n/content";
 
 export function xpToNext(level: number): number {
   return Math.floor(4 + level * 4.5 + level * level * 0.3);
@@ -30,7 +32,7 @@ function nextChoice(world: World): void {
 
 // ---------------------------------------------------------------- level-up
 
-const STAT_PICKS: { stat: StatKey; v: number }[] = [
+export const STAT_PICKS: { stat: StatKey; v: number }[] = [
   { stat: "str", v: 2 },
   { stat: "agi", v: 2 },
   { stat: "dex", v: 2 },
@@ -44,8 +46,8 @@ export function makeStartChoice(world: World): PendingChoice {
   const picks = world.rng.sample(WEAPONS, 3);
   return {
     kind: "levelup",
-    title: "选择你的第一把武器",
-    options: picks.map((w) => ({ kind: "newWeapon", id: w.id, title: w.name, desc: w.desc, level: 1 })),
+    title: tr("选择你的第一把武器", "Choose your first weapon"),
+    options: picks.map((w) => ({ kind: "newWeapon", id: w.id, title: weaponName(w), desc: weaponDesc(w), level: 1 })),
   };
 }
 
@@ -59,8 +61,8 @@ export function makeLevelUp(world: World): PendingChoice {
       item: {
         kind: "upgradeWeapon",
         id: w.id,
-        title: `${def.name} Lv${next}`,
-        desc: next >= MAX_WEAPON_LEVEL ? def.awakenDesc : describeLevelUp(w.id),
+        title: `${weaponName(def)} Lv${next}`,
+        desc: next >= MAX_WEAPON_LEVEL ? weaponAwaken(def) : describeLevelUp(w.id),
         level: next,
       },
       weight: 3,
@@ -70,14 +72,14 @@ export function makeLevelUp(world: World): PendingChoice {
     for (const def of WEAPONS) {
       if (world.weapons.some((w) => w.id === def.id)) continue;
       pool.push({
-        item: { kind: "newWeapon", id: def.id, title: `新武器：${def.name}`, desc: def.desc, level: 1 },
+        item: { kind: "newWeapon", id: def.id, title: tr(`新武器：${weaponName(def)}`, `New weapon: ${weaponName(def)}`), desc: weaponDesc(def), level: 1 },
         weight: 0.5,
       });
     }
   }
   for (const s of STAT_PICKS) {
     pool.push({
-      item: { kind: "stat", id: s.stat, title: `${STAT_LABELS[s.stat]} +${s.v}`, desc: statDesc(s.stat) },
+      item: { kind: "stat", id: s.stat, title: `${statLabel(s.stat)} +${s.v}`, desc: statDesc(s.stat) },
       weight: 0.35,
     });
   }
@@ -89,37 +91,37 @@ export function makeLevelUp(world: World): PendingChoice {
     if (entry) options.push(entry.item);
   }
   if (options.length < 3) {
-    options.push({ kind: "heal", id: "heal", title: "吃一碗鸡饭", desc: "回复 50% 生命" });
+    options.push({ kind: "heal", id: "heal", title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP") });
   }
-  return { kind: "levelup", title: `升级！Lv ${world.player.level}`, options };
+  return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
 
-function describeLevelUp(id: string): string {
+export function describeLevelUp(id: string): string {
   const def = WEAPON_BY_ID[id];
   if (!def) return "";
   const names: Record<string, string> = {
-    damage: "伤害",
-    cooldown: "冷却",
-    count: "数量",
-    area: "范围",
-    duration: "持续",
-    speed: "速度",
-    slow: "减速",
+    damage: tr("伤害", "Damage"),
+    cooldown: tr("冷却", "Cooldown"),
+    count: tr("数量", "Count"),
+    area: tr("范围", "Area"),
+    duration: tr("持续", "Duration"),
+    speed: tr("速度", "Speed"),
+    slow: tr("减速", "Slow"),
   };
   return Object.entries(def.perLevel)
     .map(([k, v]) => `${names[k] ?? k} ${v !== undefined && v > 0 ? "+" : ""}${Number(v).toFixed(2).replace(/\.?0+$/, "")}`)
-    .join("，");
+    .join(tr("，", ", "));
 }
 
-function statDesc(stat: StatKey): string {
+export function statDesc(stat: StatKey): string {
   const d: Partial<Record<StatKey, string>> = {
-    str: "所有武器伤害提升",
-    agi: "移动更快",
-    dex: "武器冷却更短",
-    int: "攻击范围更大",
-    vit: "最大生命和回血",
-    luk: "暴击率提升",
-    def: "每次受伤减少",
+    str: tr("所有武器伤害提升", "All weapons deal more damage"),
+    agi: tr("移动更快", "Move faster"),
+    dex: tr("武器冷却更短", "Shorter weapon cooldowns"),
+    int: tr("攻击范围更大", "Bigger attack area"),
+    vit: tr("最大生命和回血", "Max HP and regen"),
+    luk: tr("暴击率提升", "Higher crit chance"),
+    def: tr("每次受伤减少", "Less damage per hit"),
   };
   return d[stat] ?? "";
 }
@@ -200,12 +202,12 @@ export function updatePickups(world: World, dt: number): void {
     k.dead = true;
     if (k.kind === "heal") {
       p.hp = Math.min(maxHpOf(world.stats), p.hp + 30);
-      toast(world, "鸡饭 +30 HP", "#7CFC00");
+      toast(world, tr("鸡饭 +30 HP", "Chicken rice +30 HP"), "#7CFC00");
     } else if (k.kind === "magnet") {
       for (const g of world.gems) g.magnetized = true;
-      toast(world, "磁铁：吸走全部经验", "#7fd1ff");
+      toast(world, tr("磁铁：吸走全部经验", "Magnet: all XP pulled in"), "#7fd1ff");
     } else {
-      openChest(world, "宝箱");
+      openChest(world, tr("宝箱", "Treasure chest"));
     }
   }
   world.pickups = world.pickups.filter((k) => !k.dead);
@@ -218,7 +220,7 @@ export function openChest(world: World, title: string): void {
   const items = world.rng.sample(pool, 3);
   if (items.length === 0) {
     world.player.hp = maxHpOf(world.stats);
-    toast(world, "宝箱空了……回满血", "#7CFC00");
+    toast(world, tr("宝箱空了……回满血", "Empty chest… HP fully restored"), "#7CFC00");
     return;
   }
   openChoice(world, { kind: "chest", title, items });
@@ -227,16 +229,16 @@ export function openChest(world: World, title: string): void {
 export function addItem(world: World, id: string): void {
   if (!ITEM_BY_ID[id]) return;
   if (world.items.includes(id)) {
-    toast(world, `已经有「${ITEM_BY_ID[id].name}」了`, "#cccccc");
+    toast(world, tr(`已经有「${itemName(ITEM_BY_ID[id])}」了`, `Already have ${itemName(ITEM_BY_ID[id])}`), "#cccccc");
     return;
   }
   if (world.items.length >= MAX_ITEMS) {
-    openChoice(world, { kind: "swap", title: "道具满了！要丢掉哪一个？", newItem: id });
+    openChoice(world, { kind: "swap", title: tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?"), newItem: id });
     return;
   }
   world.items.push(id);
   recomputeStats(world);
-  toast(world, `获得道具「${ITEM_BY_ID[id].name}」`, "#ffd23f");
+  toast(world, tr(`获得道具「${itemName(ITEM_BY_ID[id])}」`, `Got item: ${itemName(ITEM_BY_ID[id])}`), "#ffd23f");
 }
 
 // ---------------------------------------------------------------- events
@@ -259,11 +261,12 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         addItem(world, ef.id);
         break;
       case "chest":
-        openChest(world, "宝箱");
+        openChest(world, tr("宝箱", "Treasure chest"));
         break;
       case "elite": {
-        const e = spawnElite(world, ef.enemy, ef.label ? `精英·${ef.label}` : undefined);
-        if (e) toast(world, `「${e.label}」来找你了！`, "#ff4fa3");
+        const lbl = ef.label ? tr(ef.label, ef.labelEn ?? ef.label) : undefined;
+        const e = spawnElite(world, ef.enemy, lbl ? tr(`精英·${lbl}`, `Elite ${lbl}`) : undefined);
+        if (e) toast(world, tr(`「${e.label}」来找你了！`, `${e.label} is coming for you!`), "#ff4fa3");
         break;
       }
       case "swarm":
@@ -272,10 +275,10 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
       case "buff":
         world.buffs.push({ stat: ef.stat, v: ef.v, t: ef.dur });
         recomputeStats(world);
-        toast(world, `${STAT_LABELS[ef.stat]} ${ef.v > 0 ? "+" : ""}${ef.v}（${ef.dur} 秒）`, ef.v > 0 ? "#7CFC00" : "#ff9f43");
+        toast(world, `${statLabel(ef.stat)} ${ef.v > 0 ? "+" : ""}${ef.v}${tr(`（${ef.dur} 秒）`, ` (${ef.dur}s)`)}`, ef.v > 0 ? "#7CFC00" : "#ff9f43");
         break;
       case "message":
-        toast(world, ef.text, "#ffffff");
+        toast(world, tr(ef.text, ef.textEn ?? ef.text), "#ffffff");
         break;
       case "random": {
         const alt = world.rng.pick(ef.options);
@@ -332,7 +335,13 @@ export function resolveChoice(world: World, index: number): void {
         world.items.splice(index, 1);
         world.items.push(c.newItem);
         recomputeStats(world);
-        toast(world, `丢掉「${ITEM_BY_ID[drop]?.name ?? drop}」，换上「${ITEM_BY_ID[c.newItem]?.name ?? c.newItem}」`, "#ffd23f");
+        {
+          const a = ITEM_BY_ID[drop];
+          const b = ITEM_BY_ID[c.newItem];
+          const an = a ? itemName(a) : drop;
+          const bn = b ? itemName(b) : c.newItem;
+          toast(world, tr(`丢掉「${an}」，换上「${bn}」`, `Dropped ${an}, took ${bn}`), "#ffd23f");
+        }
       }
       break;
     }

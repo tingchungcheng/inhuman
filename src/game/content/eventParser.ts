@@ -97,8 +97,9 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
         err(`未知敌人 ID「${enemy}」`);
         return null;
       }
-      const label = rest.slice(1).join(" ").trim();
-      return label ? { t: "elite", enemy, label } : { t: "elite", enemy };
+      const [label, labelEn] = splitEn(rest.slice(1).join(" "));
+      if (!label) return { t: "elite", enemy };
+      return labelEn ? { t: "elite", enemy, label, labelEn } : { t: "elite", enemy, label };
     }
     case "怪群": {
       const enemy = rest[0] ?? "";
@@ -123,12 +124,21 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
       }
       return { t: "buff", stat, v, dur };
     }
-    case "提示":
-      return { t: "message", text: rest.join(" ") };
+    case "提示": {
+      const [zh, en] = splitEn(rest.join(" "));
+      return en ? { t: "message", text: zh, textEn: en } : { t: "message", text: zh };
+    }
     default:
       err(`看不懂的效果「${text}」`);
       return null;
   }
+}
+
+/** "中文 || English" → ["中文", "English"]. */
+function splitEn(text: string): [string, string | undefined] {
+  const i = text.indexOf("||");
+  if (i < 0) return [text.trim(), undefined];
+  return [text.slice(0, i).trim(), text.slice(i + 2).trim() || undefined];
 }
 
 export function parseEvents(source: string, ctx: ParseContext): ParseResult {
@@ -142,6 +152,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     line: number;
     fields: Record<string, string>;
     options: { text: string; line: number }[];
+    optionsEn: string[];
   }
   let cur: Draft | null = null;
 
@@ -173,7 +184,8 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       const effects = splitTopLevel(effectText, [",", "，"])
         .map((e) => parseEffect(e, ctx, (m) => errors.push(`${where} 第 ${opt.line} 行: ${m}`)))
         .filter((e): e is Effect => e !== null);
-      options.push({ label, effects });
+      const labelEn = d.optionsEn[options.length];
+      options.push(labelEn ? { label, labelEn, effects } : { label, effects });
     }
     if (d.options.length > 4) errors.push(`${where}: 最多 4 个选项，多出的被忽略`);
     seen.add(d.id);
@@ -185,6 +197,9 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       color: d.fields["颜色"] ?? "#ffe066",
       question,
       options,
+      ...(d.fields["英文名称"] ? { nameEn: d.fields["英文名称"] } : {}),
+      ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
+      ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),
     });
   };
 
@@ -195,7 +210,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const header = line.match(/^={3,}\s*(\S+)/);
     if (header) {
       finish(cur);
-      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [] };
+      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [] };
       return;
     }
     const kv = line.match(/^([^:：]+)[:：]\s*(.*)$/);
@@ -206,6 +221,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const key = (kv[1] ?? "").trim();
     const value = (kv[2] ?? "").trim();
     if (key === "选项") cur.options.push({ text: value, line: lineNo });
+    else if (key === "英文选项") cur.optionsEn.push(value);
     else cur.fields[key] = value;
   });
   finish(cur);

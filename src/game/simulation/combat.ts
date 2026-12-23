@@ -2,6 +2,7 @@ import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import type { Enemy, World } from "./types";
 import { onEnemyKilled } from "./director";
+import { tr } from "../../i18n/lang";
 
 export interface HitOptions {
   knockback?: number;
@@ -97,7 +98,7 @@ export function killEnemy(world: World, e: Enemy): void {
   }
   if (e.elite) {
     world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, z: e.z, dead: false });
-    toast(world, `击败 ${e.label}！掉落宝箱`, "#ffd700");
+    toast(world, tr(`击败 ${e.label}！掉落宝箱`, `Defeated ${e.label}! Chest dropped`), "#ffd700");
   }
 
   if (hasFlag(world, "lifesteal")) {
