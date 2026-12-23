@@ -8,7 +8,7 @@ import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
 import { tr } from "../../i18n/lang";
-import { itemName, statLabel, weaponAwaken, weaponDesc, weaponName } from "../../i18n/content";
+import { itemName, statEffectText, weaponAwaken, weaponDesc, weaponName } from "../../i18n/content";
 
 export function xpToNext(level: number): number {
   return Math.floor(4 + level * 4.5 + level * level * 0.3);
@@ -83,7 +83,7 @@ export function makeLevelUp(world: World): PendingChoice {
   }
   for (const s of STAT_PICKS) {
     pool.push({
-      item: { kind: "stat", id: s.stat, title: `${statLabel(s.stat)} +${s.v}`, desc: statDesc(s.stat) },
+      item: { kind: "stat", id: s.stat, title: statEffectText(s.stat, s.v), desc: statDesc(s.stat) },
       weight: 0.35,
     });
   }
@@ -280,7 +280,7 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
       case "buff":
         world.buffs.push({ stat: ef.stat, v: ef.v, t: ef.dur });
         recomputeStats(world);
-        toast(world, `${statLabel(ef.stat)} ${ef.v > 0 ? "+" : ""}${ef.v}${tr(`（${ef.dur} 秒）`, ` (${ef.dur}s)`)}`, ef.v > 0 ? "#7CFC00" : "#ff9f43");
+        toast(world, `${statEffectText(ef.stat, ef.v)}${tr(`（${ef.dur} 秒）`, ` (${ef.dur}s)`)}`, ef.v > 0 ? "#7CFC00" : "#ff9f43");
         break;
       case "message":
         toast(world, tr(ef.text, ef.textEn ?? ef.text), "#ffffff");

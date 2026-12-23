@@ -282,6 +282,26 @@ export class GameRenderer {
     }
   }
 
+  /** Litter box pile: brown voxel swirl under a Gintama-style mosaic. */
+  private drawPoop(x: number, z: number, seed: number, fade: number, wall: number): void {
+    const y = this.groundY(x, z);
+    const s = (0.55 + 0.45 * fade) * 1.5;
+    const browns = ["#6b4423", "#7a4e2a", "#5a371b"];
+    const tiers: [number, number][] = [[0.5, 0.0], [0.36, 0.14], [0.22, 0.27], [0.1, 0.38]];
+    tiers.forEach(([w, h], i) => this.debris.box(x, y + 0.07 + h * s, z, w * s, 0.14 * s, w * s, browns[i % 3]!, 0, (seed + i) * 0.7, 0));
+    // mosaic: a floating grid of flickering squares, like censored TV
+    const n = 5;
+    const cell = 0.15 * s;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const k = (i * 7 + j * 13 + seed + Math.floor(wall * 6)) % 5;
+        const c = k === 0 ? "#c9a27a" : k === 1 ? "#8a5a32" : k === 2 ? "#e6c9a0" : k === 3 ? "#5a371b" : "#a87a4a";
+        const u = (i - (n - 1) / 2) * cell;
+        this.glow.box(x + u * Math.cos(CAMERA_YAW) + Math.sin(CAMERA_YAW) * 0.5, y + 0.3 * s + (j - (n - 1) / 2) * cell, z - u * Math.sin(CAMERA_YAW) + Math.cos(CAMERA_YAW) * 0.5, cell * 0.96, cell * 0.96, 0.04, c, CAMERA_YAW, -CAMERA_PITCH * 0.5, 0, 0.9);
+      }
+    }
+  }
+
   dispose(): void {
     this.weaponSprites.dispose();
     this.renderer.domElement.remove();
@@ -594,6 +614,7 @@ export class GameRenderer {
       const m = this.flatPool.draw(z.color, 0.32 * fade);
       m.scale.setScalar(z.radius);
       flat(m, z.x, z.z, 0.06);
+      if (z.poop) this.drawPoop(z.x, z.z, z.id, fade, wall);
     }
 
     // Gems

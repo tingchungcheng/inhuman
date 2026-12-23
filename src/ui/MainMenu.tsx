@@ -8,7 +8,7 @@ import { ENEMIES } from "../game/content/enemies";
 import type { StatKey } from "../game/content/types";
 import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
-import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statsText, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
 import { MAIN_CATS } from "./mainCats";
 import { MAX_LEVEL, xpToNextLevel, type Meta } from "../game/meta";
@@ -304,7 +304,7 @@ function HowTo() {
 function Codex() {
   const [tab, setTab] = useState<"weapons" | "items" | "enemies">("weapons");
   const statLine = (stats: Partial<Record<StatKey, number>>) =>
-    (Object.entries(stats) as [StatKey, number][]).map(([k, v]) => `${statLabel(k)} ${v > 0 ? "+" : ""}${v}`).join("  ");
+    statsText(stats);
   return (
     <div className="codex">
       <div className="tabs">

@@ -2,8 +2,9 @@ import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapo
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
 import { areaMult, cooldownMult, hasFlag } from "./stats";
-import { addEffect, makeShot, nextId } from "./entities";
-import { explode, hitEnemy } from "./combat";
+import { addEffect, makeShot, nextId, toast } from "./entities";
+import { explode, hitEnemy, hurtPlayer } from "./combat";
+import { getTheme } from "../content/theme";
 import type { Enemy, OwnedWeapon, Shot, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { weaponColor, weaponGlyph } from "../../i18n/content";
@@ -210,6 +211,10 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       const base = aimAngle(world);
       const dirs = p.awakened ? [base - 0.45, base, base + 0.45] : [base];
       const width = 0.55;
+      if (def.id === "tehtarik" && getTheme() === "cat") {
+        world.screenFx.push({ id: nextId(world), kind: "sigma" });
+        if (world.screenFx.length > 4) world.screenFx.shift();
+      }
       for (const a of dirs) {
         const x2 = pl.x + Math.cos(a) * p.area;
         const z2 = pl.z + Math.sin(a) * p.area;
@@ -273,6 +278,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
           color: weaponColor(def),
           burn: !!def.burn,
           slow: 0,
+          ...(def.id === "sambal" && getTheme() === "cat" ? { poop: true } : {}),
         });
       }
       break;
@@ -546,8 +552,16 @@ function lotteryRoll(world: World, max: number): number {
 }
 
 export function updateZones(world: World, dt: number): void {
+  const pl = world.player;
   for (const z of world.zones) {
     z.life -= dt;
+    // stepping in your own litter box pile costs 1 HP, once per pile
+    if (z.poop && !z.hitPlayer && Math.hypot(pl.x - z.x, pl.z - z.z) < Math.max(0.5, z.radius * 0.45)) {
+      if (hurtPlayer(world, 1)) {
+        z.hitPlayer = true;
+        toast(world, tr("踩到了……💩 -1", "Stepped in it... 💩 -1"), "#c08a4a");
+      }
+    }
     z.tickT -= dt;
     if (z.tickT > 0) continue;
     z.tickT = z.interval;

@@ -232,41 +232,41 @@
 英文选项: Hide in a box together
 英文选项: Tell it bananas rot anyway
 
-=== story_handshake_secret
-名称: 捂嘴猫的秘密
-地图文字: 🐾 捂嘴
-颜色: #f2f2f2
+=== story_handshake_deal
+名称: 握手猫要谈生意
+地图文字: 🐾 握手
+颜色: #9ad1ff
 立绘: handshake
-台词: handshake | ！！！ || !!!
-台词: handshake | 你……你都听到了吗？我刚刚说的那些八卦…… || Did you... did you hear all that? The gossip I just said...
-台词: handshake | 关于铲屎官偷吃我们猫粮的事……你不能告诉别人！ || About the human secretly eating our kibble... you can't tell anyone!
-问题: 捂嘴猫用爪子死死捂着嘴，眼睛水汪汪的。
-选项: 我会保密的 | 亲密 handshake 3, 增益 LUK 4 60, 回应 handshake 真、真的？那我再告诉你一个…… || R-really? Then let me tell you one more...
-选项: 再多说一点！ | 亲密 handshake 1, 经验 80, 回应 handshake 嘘——！其实隔壁的柴犬…… || Shhh! Actually the shiba next door...
-选项: 我要去告诉大家 | 亲密 handshake -1, 精英 owner 偷吃猫粮的铲屎官 || Kibble-Thief Human, 回应 handshake 你、你这个叛徒！ || You traitor!
-英文名称: The Shy Cat's Secret
-英文地图文字: 🐾 Shy Cat
-英文问题: Handshake Cat presses its paw over its mouth. Its eyes are watery.
-英文选项: Your secret is safe
-英文选项: Tell me more!
-英文选项: I'm telling everyone
+台词: 旁白 | 一只黑猫用后腿站着，挡在你面前，咧嘴一笑。 || A black cat stands on its hind legs in your way and grins.
+台词: handshake | 嘿嘿嘿。我有一个很好的提议。 || Hehehe. I have an excellent proposal.
+台词: handshake | 你给我小鱼干，我保护你一整天。成交就握手。 || You give me fish snacks and I protect you all day. Shake on it if it's a deal.
+问题: 握手猫伸出了爪子，牙齿亮得发光。
+选项: 成交！握手 | 亲密 handshake 3, 增益 LUK 4 60, 回应 handshake 嘿嘿嘿！合作愉快！ || Hehehe! Pleasure doing business!
+选项: 先讨价还价 | 亲密 handshake 1, 金币 40, 回应 handshake 你很会做生意嘛……好吧。 || You drive a hard bargain... fine.
+选项: 拒绝握手 | 亲密 handshake -1, 精英 owner 握手猫请来的保镖 || Handshake Cat's Bodyguard, 回应 handshake 那就别怪我了。嘿嘿。 || Then don't blame me. Hehe.
+英文名称: Handshake Cat Wants a Deal
+英文地图文字: 🐾 Handshake
+英文问题: Handshake Cat holds out its paw. Its teeth are blindingly bright.
+英文选项: Deal! Shake on it
+英文选项: Haggle first
+英文选项: Refuse the handshake
 
 === story_handshake_paw
 名称: 想握手的猫
-地图文字: 🐾 握手
-颜色: #f2f2f2
+地图文字: 🐾 握手?
+颜色: #9ad1ff
 立绘: handshake
-台词: 旁白 | 捂嘴猫站在你面前，犹豫地伸出另一只爪子。 || Handshake Cat stands before you and hesitantly holds out its other paw.
-台词: handshake | 那、那个……听说人类见面要握手…… || U-um... I heard humans shake hands when they meet...
-台词: handshake | 你……愿意跟我握吗？ || Would you... shake mine?
-问题: 它的爪子在发抖。
-选项: 紧紧握住 | 亲密 handshake 3, 回血 30, 回应 handshake （捂嘴）……好、好开心…… || (covers mouth) ...s-so happy...
-选项: 改成击掌 | 亲密 handshake 2, 增益 STR 2 60, 回应 handshake 哇！好酷！再来一次！ || Whoa! So cool! Again!
-选项: 假装没看到 | 回应 handshake ……没关系……我习惯了…… || ...it's okay... I'm used to it...
+台词: 旁白 | 握手猫站在路边，对每个路过的人伸出爪子。没有人理它。 || Handshake Cat stands by the road holding out its paw to everyone. Nobody stops.
+台词: handshake | ……今天握了零次手。 || ...zero handshakes today.
+台词: handshake | 你……要不要握一下？免费的。 || Would you... like one? It's free.
+问题: 它的爪子在空中举了很久，有点抖。
+选项: 紧紧握住 | 亲密 handshake 3, 回血 30, 回应 handshake 嘿嘿嘿……今天握了一次！ || Hehehe... one handshake today!
+选项: 改成击掌 | 亲密 handshake 2, 增益 STR 2 60, 回应 handshake 哇！新招式！再来一次！ || Whoa! A new move! Again!
+选项: 假装没看到 | 回应 handshake ……没关系。明天再站。 || ...it's fine. I'll stand here again tomorrow.
 英文名称: The Cat Who Wants a Handshake
-英文地图文字: 🐾 Handshake
-英文问题: Its paw is trembling.
-英文选项: Hold it tight
+英文地图文字: 🐾 Handshake?
+英文问题: Its paw has been up in the air for ages. It is shaking a little.
+英文选项: Shake it firmly
 英文选项: Make it a high five
 英文选项: Pretend you didn't see
 

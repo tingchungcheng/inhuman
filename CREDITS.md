@@ -9,7 +9,7 @@ Weapon GIFs in `src/assets/gif/` come from [Tenor](https://tenor.com) and belong
 | pua | https://media.tenor.com/F4uKwZns_AYAAAAM/cat-purr.gif |
 | slipper | https://media.tenor.com/j4a05cKCmFcAAAAM/cat-toy.gif |
 | hanger | https://media.tenor.com/irz5AADjf0MAAAAM/cat-cat-pufferfish.gif |
-| relatives | https://media.tenor.com/BKPeBLhnJLQAAAAM/kiss.gif |
+| relatives | https://media.tenor.com/NkREwRhR13cAAAAd/handshake-cat-meme.gif |
 | tehtarik | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
 | durian | https://media.tenor.com/NUkFKD8W4kgAAAAM/banana-cat-cat-banana.gif |
 | sambal | https://media.tenor.com/qjXst1U3rTIAAAAM/ntuni-cat.gif |
@@ -32,7 +32,7 @@ Main cats in `src/assets/main/` (menu, loading screen, end screens), also from T
 | happy.gif (Happy Cat) | https://media.tenor.com/srw_GoyVs2kAAAAM/happy-cat-dancing-cat.gif |
 | banana.gif (Banana Cat) | https://media.tenor.com/NUkFKD8W4kgAAAAM/banana-cat-cat-banana.gif |
 | banana_cry.gif | https://media.tenor.com/u8M7kk5ZXmwAAAAM/banana-cat-crying.gif |
-| handshake.gif (Handshake Cat, the black and white cat covering its mouth) | https://media.tenor.com/BKPeBLhnJLQAAAAM/kiss.gif |
+| handshake.gif (Handshake Cat) | https://tenor.com/view/handshake-cat-meme-black-cat-ai-black-cat-memecat-gif-3910325972591826807 |
 | sigma.gif (Sigma Cat) | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
 
 The GIF backgrounds were removed with [rembg](https://github.com/danielgatis/rembg) (`scripts/cutout_gifs.py`).

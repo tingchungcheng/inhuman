@@ -5,12 +5,13 @@ import { CAT_BY_ID } from "./mainCats";
 import { BOND_LINES } from "./bondLines";
 import { decoLabel } from "./decoLabel";
 import { sfx } from "./sfx";
+import { statEffectText } from "../i18n/content";
 
 function rewardText(r: Reward, stage: number): string {
   const extra = stage === 5 ? tr(` + 🪙${SOULMATE_COINS}`, ` + 🪙${SOULMATE_COINS}`) : "";
   if (r.kind === "coins") return `🪙 ${r.v}`;
   if (r.kind === "deco") return `${tr("限定装饰", "Exclusive")} ${decoLabel(r.id)}`;
-  return tr(`每局开局 ${r.stat.toUpperCase()} +${r.v}`, `${r.stat.toUpperCase()} +${r.v} at every run start`) + extra;
+  return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`) + extra;
 }
 
 /** Out-of-run "dating sim" screen for the four main cats. */

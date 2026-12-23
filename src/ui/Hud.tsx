@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
 import { Results } from "./Results";
+import { CAT_GIF } from "./mainCats";
 import { VnScene } from "./VnScene";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
@@ -9,7 +10,7 @@ import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
-import { eventName, eventQuestion, itemDesc, itemName, optionLabel, statLabel, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statsText, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
@@ -18,9 +19,7 @@ import { SettingsPanel } from "./Settings";
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 function statLine(item: ItemDef): string {
-  return (Object.entries(item.stats) as [StatKey, number][])
-    .map(([k, v]) => `${statLabel(k)} ${v > 0 ? "+" : ""}${v}`)
-    .join("  ");
+  return statsText(item.stats);
 }
 
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
@@ -31,30 +30,36 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className="hud">
-      <div className="hud-mini">
-        <div className="hm-row">
-          <span className="ic heart" aria-label="HP">♥</span>
-          <div className="hm-hp">
-            <div className="fill" style={{ width: `${hpPct}%` }} />
-            <span>{Math.ceil(ui.hp)}</span>
-          </div>
+      <div className="hud2">
+        <div className="h2-lv" title={tr("局内等级", "Run level")}>
+          <small>Lv</small>
+          <b>{ui.level}</b>
         </div>
-        <div className="hm-row">
-          <span className="ic lv">Lv{ui.level}</span>
-          <div className="hm-xp">
+        <div className="h2-bars">
+          <div className={`h2-hp ${hpPct < 30 ? "low" : ""}`}>
+            <div className="lag" style={{ width: `${hpPct}%` }} />
+            <div className="fill" style={{ width: `${hpPct}%` }} />
+            <span className="ico">♥</span>
+            <span className="txt">{Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}</span>
+          </div>
+          <div className="h2-xp">
             <div className="fill" style={{ width: `${xpPct}%` }} />
           </div>
         </div>
-        <div className="hm-row small-row">
-          <span className="ic skull" aria-label={tr("击杀", "Kills")}>☠</span>
-          <b>{ui.kills}</b>
-          {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="bossin">⏱ {fmtTime(bossIn)}</span>}
+      </div>
+
+      <div className="hud2-center">
+        <div className="h2-time">{fmtTime(ui.time)}</div>
+        <div className="h2-chips">
+          <span className="chip kills">☠ {ui.kills}</span>
+          {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
 
       <div className="hud-icons">
-        <button className="iconbtn" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} onClick={() => host.togglePause()}>
-          ❚❚
+        <button className="iconbtn2 pausebtn" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} onClick={() => host.togglePause()}>
+          <span />
+          <span />
         </button>
       </div>
 
@@ -98,60 +103,12 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       )}
 
-      <div className="toasts">
-        {ui.toasts.map((t, i) => (
-          <div key={`${t.text}-${i}`} className="toast" style={{ color: t.color, opacity: Math.min(1, t.t) }}>
-            {t.text}
-          </div>
-        ))}
-      </div>
+      <ChatLog toasts={ui.toasts} time={ui.time} />
+      {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
       {ui.pending && !ui.paused && ui.phase === "choice" && <ChoiceModal ui={ui} host={host} />}
 
-      {ui.paused && (
-        <div className="overlay">
-          <div className="modal">
-            <h2>{tr("暂停", "Paused")}</h2>
-            <button className="big" onClick={() => host.setPaused(false)}>
-              {tr("继续", "Resume")}
-            </button>
-            <div className="pause-grid">
-              <div>
-                <div className="head">{tr("武器", "Weapons")} {ui.weapons.length}/{MAX_WEAPONS}</div>
-                {ui.weapons.length === 0 && <div className="small">{tr("还没有武器", "No weapons yet")}</div>}
-                {ui.weapons.map((w) => (
-                  <div key={w.id} className="slot" style={{ borderLeftColor: WEAPON_BY_ID[w.id] && weaponColor(WEAPON_BY_ID[w.id]!) }}>
-                    <span className="nm">{w.name}</span>
-                    <span className={`lv ${w.maxed ? "max" : ""}`}>{w.maxed ? tr("觉醒", "MAX") : `Lv${w.level}`}</span>
-                  </div>
-                ))}
-                <div className="head" style={{ marginTop: 8 }}>{tr("属性", "Stats")}</div>
-                <div className="stats">
-                  {(["str", "agi", "dex", "int", "vit", "luk", "def"] as StatKey[]).map((k) => (
-                    <div key={k}>
-                      <span>{statLabel(k)}</span>
-                      <b>{Math.round(ui.stats[k] * 10) / 10}</b>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="head">{tr("道具", "Items")} {ui.items.length}/{MAX_ITEMS}</div>
-                {ui.items.length === 0 && <div className="small">{tr("还没有道具", "No items yet")}</div>}
-                {ui.items.map((it) => (
-                  <div key={it.id} className={`slot ${it.cursed ? "cursed" : ""}`} title={`${itemDesc(it)}\n${statLine(it)}`}>
-                    {itemName(it)}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <SettingsPanel settings={props.settings} onChange={props.onSettings} />
-            <button onClick={() => host.restart()}>{tr("重新开始", "Restart")}</button>
-            <button onClick={props.onQuit}>{tr("回主菜单", "Main menu")}</button>
-            <div className="small">{tr("种子", "Seed")} {ui.seed}</div>
-          </div>
-        </div>
-      )}
+      {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
 
       {(ui.phase === "gameover" || ui.phase === "victory") && (
         <Results
@@ -167,6 +124,123 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           onMenu={props.onQuit}
         />
       )}
+    </div>
+  );
+}
+
+/** MMO-style message log, bottom left: last 5 lines, fades when idle, click to pin. */
+function ChatLog(props: { toasts: UiState["toasts"]; time: number }) {
+  const [log, setLog] = useState<{ id: number; text: string; color: string; at: number }[]>([]);
+  const [pinned, setPinned] = useState(false);
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const fresh = props.toasts.filter((t) => !log.some((l) => l.id === t.id));
+    if (fresh.length) setLog((old) => [...old, ...fresh.map((t) => ({ id: t.id, text: t.text, color: t.color, at: performance.now() }))].slice(-30));
+  }, [props.toasts]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(performance.now()), 250);
+    return () => window.clearInterval(t);
+  }, []);
+  const shown = log.slice(-5);
+  const last = shown[shown.length - 1]?.at ?? 0;
+  const idle = now - last > 6000;
+  if (shown.length === 0) return null;
+  return (
+    <div className={`chatlog ${pinned ? "pinned" : ""} ${idle && !pinned ? "idle" : ""}`} onClick={() => setPinned((p) => !p)} title={pinned ? tr("点击取消固定", "Click to unpin") : tr("点击固定", "Click to pin")}>
+      <div className="cl-head">
+        <span>{tr("消息", "Messages")}</span>
+        <span className="pin">{pinned ? "📌" : "📍"}</span>
+      </div>
+      {shown.map((l) => (
+        <div key={l.id} className={`cl-line ${now - l.at > 6000 ? "old" : ""}`} style={{ color: l.color }}>
+          {l.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
+  const { ui, host } = props;
+  const [showSettings, setShowSettings] = useState(false);
+  const d = ui.derived;
+  const p = (x: number) => `${Math.round(x * 100)}%`;
+  const rows: [string, string, string][] = [
+    ["⚔", tr("伤害", "Damage"), p(d.dmg)],
+    ["⚡", tr("攻击速度", "Attack speed"), p(1 / d.cd)],
+    ["◎", tr("攻击范围", "Attack area"), p(d.area)],
+    ["👟", tr("移动速度", "Move speed"), p(d.speed / 5.5)],
+    ["♥", tr("最大生命", "Max HP"), `${Math.round(ui.maxHp)}`],
+    ["✚", tr("每秒回血", "Regen per second"), `${Math.round(d.regen * 100) / 100}`],
+    ["✦", tr("暴击率", "Crit chance"), p(d.crit)],
+    ["🛡", tr("每次受伤少扣", "Less damage per hit"), `${Math.round(ui.stats.def * 10) / 10}`],
+  ];
+  return (
+    <div className="pause2">
+      <div className="p2-card">
+        <div className="p2-head">
+          <div>
+            <div className="p2-kicker">{tr("暂停中", "PAUSED")}</div>
+            <h2>{fmtTime(ui.time)} · ☠ {ui.kills} · Lv {ui.level}</h2>
+          </div>
+          <button className="p2-resume" onClick={() => host.setPaused(false)}>▶ {tr("继续", "Resume")}</button>
+        </div>
+        <div className="p2-grid">
+          <section>
+            <h3>{tr("你的能力", "Your stats")}</h3>
+            <div className="p2-stats">
+              {rows.map(([ic, k, v]) => (
+                <div key={k}>
+                  <span className="ic">{ic}</span>
+                  <span className="k">{k}</span>
+                  <b>{v}</b>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h3>{tr("武器", "Weapons")} <small>{ui.weapons.length}/{MAX_WEAPONS}</small></h3>
+            <div className="p2-weapons">
+              {ui.weapons.length === 0 && <div className="p2-empty">{tr("还没有武器", "No weapons yet")}</div>}
+              {ui.weapons.map((w) => {
+                const def = WEAPON_BY_ID[w.id];
+                const gif = def && getTheme() === "cat" ? weaponGif(def.id) : undefined;
+                return (
+                  <div key={w.id} className="p2-w" style={{ borderColor: def ? weaponColor(def) : undefined }}>
+                    {gif ? <img src={gif} alt="" /> : <span className="glyph">{def ? weaponGlyph(def).slice(0, 2) : "?"}</span>}
+                    <div>
+                      <b>{w.name}</b>
+                      <span className="pips">
+                        {Array.from({ length: MAX_WEAPON_LEVEL }, (_, i) => (
+                          <i key={i} className={i < w.level ? "on" : ""} />
+                        ))}
+                        {w.maxed && <em>{tr("觉醒", "MAX")}</em>}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <h3>{tr("道具", "Items")} <small>{ui.items.length}/{MAX_ITEMS}</small></h3>
+            <div className="p2-items">
+              {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
+              {ui.items.map((it) => (
+                <div key={it.id} className={`p2-it ${it.cursed ? "cursed" : ""}`}>
+                  <b>{itemName(it)}</b>
+                  <small>{statLine(it) || itemDesc(it)}</small>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+        {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
+        <div className="p2-foot">
+          <button onClick={() => setShowSettings((v) => !v)}>⚙ {tr("设置", "Settings")}</button>
+          <button onClick={() => host.restart()}>↻ {tr("重新开始", "Restart")}</button>
+          <button onClick={props.onQuit}>⌂ {tr("回主菜单", "Main menu")}</button>
+          <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -188,7 +262,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
     case "stat": {
       const k = o.id as StatKey;
       const v = STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
-      return { title: `${statLabel(k)} +${v}`, desc: statDesc(k), tag: tr("属性", "Stat") };
+      return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("属性", "Stat") };
     }
     default:
       return { title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP"), tag: tr("回复", "Heal") };

@@ -21,12 +21,12 @@ export const BOND_LINES: Record<CatId, L[][]> = {
     [["你是我的铲屎官……这次是开心的眼泪哦。", "You're my human... these are happy tears this time."], ["就算我变成香蕉面包，你也要记得喂我。", "Even if I become banana bread, remember to feed me."]],
   ],
   handshake: [
-    [["！！！（捂嘴）……你、你好……", "!!! (covers mouth) ...h-hello..."]],
-    [["（从沙发后面偷看你）……没、没什么！", "(peeks at you from behind the sofa) ...n-nothing!"], ["我……我其实知道很多八卦哦……但不能说……", "I... I actually know lots of gossip... but I can't tell..."]],
-    [["可以摸……但是不要摸肚子！", "You can pet me... but not the belly!"], ["只告诉你：隔壁的柴犬昨天对着冰箱唱歌。", "Just between us: the shiba next door sang to the fridge yesterday."]],
-    [["（蹭蹭你的腿然后马上跑开）……我什么都没做！", "(rubs your leg then runs off) ...I didn't do anything!"], ["你守住了我的秘密……你是第一个。", "You kept my secret... you're the first."]],
-    [["（在你腿上捂着嘴打呼噜）……", "(purring on your lap, paw over its mouth) ..."], ["今天的八卦是：有只猫很喜欢它的铲屎官。是谁呢……", "Today's gossip: some cat really likes its human. Who could it be..."]],
-    [["你是我的铲屎官。这件事我可以告诉全世界。", "You're my human. That one I can tell the whole world."], ["这次我不捂嘴了：喵！", "This time I won't cover my mouth: MEOW!"]],
+    [["（站起来伸出爪子）……握手？", "(stands up and holds out a paw) ...handshake?"], ["嘿嘿嘿。（露出很多牙）", "Hehehe. (shows a lot of teeth)"]],
+    [["你握过我的手了。我们现在有合作关系了。", "You shook my paw. We have a business relationship now."], ["今天也站着等你，腿有点酸。", "I stood waiting for you today. My legs are a bit tired."]],
+    [["摸头可以，摸完要握手。规矩。", "Head pats are fine, but a handshake after. Rules."], ["我跟隔壁的柴犬握过手，它的爪子湿湿的。", "I shook paws with the shiba next door. Its paw was wet."]],
+    [["（蹭你的腿然后伸出爪子）蹭完了，握手。", "(rubs your leg then holds out a paw) Done rubbing. Handshake."], ["你是我握过最多次手的人类。", "You're the human I've shaken paws with the most."]],
+    [["（躺在你腿上，爪子还举着）……睡着了也要握手……", "(lying on your lap, paw still up) ...even asleep, handshake..."]],
+    [["你是我的铲屎官。这次不握手了……来，抱一下爪子。", "You're my human. No handshake this time... here, hold my paw."], ["嘿嘿嘿。（这次是真的开心）", "Hehehe. (genuinely happy this time)"]],
   ],
   sigma: [
     [["……", "..."], ["Sigma 不需要铲屎官。", "A sigma needs no human."]],

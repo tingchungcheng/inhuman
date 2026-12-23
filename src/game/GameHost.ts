@@ -57,6 +57,8 @@ export interface UiState {
   pending: PendingChoice | null;
   seed: number;
   mapMode: MapMode;
+  /** Id of the latest giant Sigma stare (0 = none yet); the UI replays its animation when it changes. */
+  sigmaFx: number;
   /** Rewards banked when the run ended (null while playing). */
   result: RunResult | null;
 }
@@ -336,6 +338,7 @@ export class GameHost {
       seed: w.seed,
       mapMode: this.mapMode,
       result: this.result,
+      sigmaFx: w.screenFx.filter((f) => f.kind === "sigma").at(-1)?.id ?? 0,
     };
   }
 

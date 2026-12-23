@@ -4,6 +4,7 @@ import { tr, getLang } from "../i18n/lang";
 import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
 import { sfx } from "./sfx";
+import { statEffectText } from "../i18n/content";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -208,7 +209,7 @@ export function Results(props: {
               .filter((s) => s.reward.kind === "perk")
               .map((s, i) => (
                 <span key={`p${i}`} className="chip perk">
-                  {CAT_BY_ID[s.cat].name}: {s.reward.kind === "perk" ? tr(`每局开局 ${s.reward.stat.toUpperCase()} +${s.reward.v}`, `${s.reward.stat.toUpperCase()} +${s.reward.v} every run`) : ""}
+                  {CAT_BY_ID[s.cat].name}: {s.reward.kind === "perk" ? tr(`每局开局：${statEffectText(s.reward.stat, s.reward.v)}`, `Every run: ${statEffectText(s.reward.stat, s.reward.v)}`) : ""}
                 </span>
               ))}
           </div>

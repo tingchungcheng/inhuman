@@ -145,6 +145,9 @@ export interface Zone {
   color: string;
   burn: boolean;
   slow: number;
+  /** Cat theme litter box: a mosaic poop pile that also hurts the player once. */
+  poop?: boolean;
+  hitPlayer?: boolean;
 }
 
 export interface Gem {
@@ -248,6 +251,9 @@ export type PendingChoice =
 export type Phase = "playing" | "choice" | "gameover" | "victory";
 
 export interface Toast {
+  id: number;
+  /** Game time when it was posted. */
+  at: number;
   text: string;
   t: number;
   color: string;
@@ -293,6 +299,8 @@ export interface World {
   /** Earned this run, banked into the save file when the run ends. */
   rewards: { coins: number; affection: Record<string, number> };
   toasts: Toast[];
+  /** One-shot screen effects for the UI (e.g. the giant Sigma stare). */
+  screenFx: { id: number; kind: "sigma" }[];
   grid: SpatialGrid;
   nextId: number;
   screenShake: number;

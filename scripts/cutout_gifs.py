@@ -2,12 +2,15 @@
 
     pip install "rembg[cpu]" pillow scipy
     python3 scripts/cutout_gifs.py <source_dir> [frames_cache_dir]
+    REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py ...   # slower, keeps more of the cat
 
 Source GIFs are named:
   main_<name>.gif  -> src/assets/main/<name>.gif   (menu / loading / end screens)
   w_<weaponId>.gif -> src/assets/gif/<weaponId>.gif + <weaponId>.png (12-frame 64 px strip)
 
-Each frame goes through rembg (isnet-general-use model). Close-up GIFs where the
+Each frame goes through rembg (isnet-general-use by default; birefnet-general-lite
+is about 20x slower but keeps fur and moving cats much better, so use it when a
+cat gets cut away). Check the result frame by frame before committing. Close-up GIFs where the
 cat fills the whole frame get a soft oval mask instead. Strip cells get a white
 sticker outline so they read well over the 3D map. Sources: CREDITS.md.
 """
@@ -35,7 +38,7 @@ def cut_frames(path, name):
         return [Image.open(os.path.join(od, f"{i:03d}.png")).convert("RGBA") for i in range(m["n"])], m["dur"]
     from rembg import new_session, remove
 
-    sess = new_session("isnet-general-use")
+    sess = new_session(os.environ.get("REMBG_MODEL", "isnet-general-use"))
     os.makedirs(od, exist_ok=True)
     im = Image.open(path)
     fr = [(f.convert("RGB"), f.info.get("duration", im.info.get("duration", 80)) or 80) for f in ImageSequence.Iterator(im)]
@@ -57,7 +60,7 @@ def clean(frames):
     out = []
     for f in frames:
         a = np.asarray(f.getchannel("A"))
-        keep = ndimage.binary_fill_holes(a > 70)
+        keep = ndimage.binary_fill_holes(a > 50)
         lab, k = ndimage.label(keep)
         if k > 1:
             sizes = ndimage.sum(keep, lab, range(1, k + 1))

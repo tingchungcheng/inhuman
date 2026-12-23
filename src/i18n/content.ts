@@ -1,6 +1,6 @@
 import type { EnemyDef, EventDef, EventOption, ItemDef, StatKey, WeaponDef } from "../game/content/types";
 import { STAT_LABELS } from "../game/content/types";
-import { getLang } from "./lang";
+import { getLang, tr } from "./lang";
 import { getTheme } from "../game/content/theme";
 import { CAT_ENEMIES, CAT_ITEMS, CAT_WEAPONS } from "../game/content/catSkin";
 
@@ -118,3 +118,40 @@ export const eventName = (d: EventDef) => (en() ? (d.nameEn ?? d.name) : d.name)
 export const eventMapLabel = (d: EventDef) => (en() ? (d.mapLabelEn ?? d.nameEn ?? d.mapLabel) : d.mapLabel);
 export const eventQuestion = (d: EventDef) => (en() ? (d.questionEn ?? d.question) : d.question);
 export const optionLabel = (o: EventOption) => (en() ? (o.labelEn ?? o.label) : o.label);
+
+const pct = (x: number) => `${x > 0 ? "+" : ""}${Math.round(x)}%`;
+const num = (x: number) => `${x > 0 ? "+" : ""}${Math.round(x * 100) / 100}`;
+
+/** A stat change in plain words, e.g. str +2 → "伤害 +20%". */
+export function statEffectText(k: StatKey, v: number): string {
+  switch (k) {
+    case "str":
+      return tr(`伤害 ${pct(v * 10)}`, `Damage ${pct(v * 10)}`);
+    case "agi":
+      return tr(`移动速度 ${pct((v * 0.17 * 100) / 5.5)}`, `Move speed ${pct((v * 0.17 * 100) / 5.5)}`);
+    case "dex":
+      return tr(`攻击速度 ${pct(v * 4)}`, `Attack speed ${pct(v * 4)}`);
+    case "int":
+      return tr(`攻击范围 ${pct(v * 4)}`, `Attack area ${pct(v * 4)}`);
+    case "vit":
+      return tr(`最大生命 ${num(v * 2)}，每秒回血 ${num(v * 0.08)}`, `Max HP ${num(v * 2)}, regen ${num(v * 0.08)}/s`);
+    case "luk":
+      return tr(`暴击率 ${pct(v)}`, `Crit chance ${pct(v)}`);
+    case "def":
+      return v >= 0 ? tr(`每次受伤少扣 ${v}`, `Take ${v} less damage per hit`) : tr(`每次受伤多扣 ${-v}`, `Take ${-v} more damage per hit`);
+    case "magnet":
+      return tr(`拾取范围 ${num(v)}`, `Pickup range ${num(v)}`);
+    case "amount":
+      return tr(`投射物 ${num(v)}`, `Projectiles ${num(v)}`);
+    case "xpGain":
+      return tr(`经验获得 ${pct(v)}`, `XP gain ${pct(v)}`);
+    case "dashCd":
+      return tr(`冲刺冷却 ${pct(v)}`, `Dash cooldown ${pct(v)}`);
+    default:
+      return `${statLabel(k)} ${num(v)}`;
+  }
+}
+
+/** Several stat changes joined, for item cards. */
+export const statsText = (stats: Partial<Record<StatKey, number>>, sep = tr("，", ", ")): string =>
+  (Object.entries(stats) as [StatKey, number][]).filter(([, v]) => v).map(([k, v]) => statEffectText(k, v)).join(sep);

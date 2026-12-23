@@ -36,7 +36,7 @@ export function addEffect(
 }
 
 export function toast(world: World, text: string, color = "#ffe066"): void {
-  world.toasts.push({ text, t: 3.5, color });
+  world.toasts.push({ id: nextId(world), at: world.time, text, t: 3.5, color });
   if (world.toasts.length > 5) world.toasts.shift();
 }
 
