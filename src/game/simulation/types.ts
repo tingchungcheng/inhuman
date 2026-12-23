@@ -183,6 +183,8 @@ export interface VisualEffect {
   life: number;
   maxLife: number;
   big: boolean;
+  /** Weapon that made it (for sprites). */
+  weaponId?: string;
 }
 
 export interface Building {

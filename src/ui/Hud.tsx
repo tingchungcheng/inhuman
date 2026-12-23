@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
+import { CAT_GIF } from "./mainCats";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
@@ -153,6 +154,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {(ui.phase === "gameover" || ui.phase === "victory") && (
         <div className="overlay">
           <div className="modal">
+            {getTheme() === "cat" && <img className="endgif" src={ui.phase === "victory" ? CAT_GIF.sigma : CAT_GIF.bananaCry} alt="" />}
             <h2>{ui.phase === "victory" ? (getTheme() === "cat" ? tr("🎉 你打倒了院长！今天不用打针！", "🎉 You beat the Chief Vet! No shots today!") : tr("🎉 你打倒了大老板！准时下班！", "🎉 You beat the Big Boss! Home on time!")) : tr("💀 你倒下了……", "💀 You fell…")}</h2>
             <p>
               {tr("存活", "Survived")} {fmtTime(ui.time)}　{tr("等级", "Level")} {ui.level}　{tr("击杀", "Kills")} {ui.kills}

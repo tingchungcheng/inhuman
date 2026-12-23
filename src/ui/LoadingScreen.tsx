@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { tr } from "../i18n/lang";
+import { CAT_GIF } from "./mainCats";
 
 const TIPS: [string, string][] = [
   ["正在给猫咪梳毛……", "Brushing the cats..."],
@@ -66,13 +67,7 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; overl
       <div className="ld-track">
         <div className="ld-fill" style={{ width: `${pct * 100}%` }} />
         <div className="ld-runner" style={{ left: `${pct * 100}%` }}>
-          <div className="ld-cat">
-            <i className="ear l" />
-            <i className="ear r" />
-            <i className="tail" />
-            <i className="leg a" />
-            <i className="leg b" />
-          </div>
+          <img className="ld-happy" src={CAT_GIF.happy} alt="" />
         </div>
       </div>
       <div className="ld-row">

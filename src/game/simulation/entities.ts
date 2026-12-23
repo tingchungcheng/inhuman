@@ -31,6 +31,7 @@ export function addEffect(
     life,
     maxLife: life,
     big: opts.big ?? false,
+    ...(opts.weaponId ? { weaponId: opts.weaponId } : {}),
   });
 }
 

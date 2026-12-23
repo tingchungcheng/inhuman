@@ -326,7 +326,7 @@ kbd { display: inline-block; font-family: monospace; font-size: 12px; padding: 1
   animation: ldPulse 1.6s ease-in-out infinite; }
 .ld-logo .w { color: #fff; text-shadow: 3px 3px 0 #ff3d7f, 6px 6px 0 #0006; }
 @keyframes ldPulse { 50% { transform: scale(1.03) rotate(-1deg); } }
-.ld-sub { padding: 3px 12px; font-weight: 700; letter-spacing: 4px; color: #0b0e1a; background: #22e3ff; transform: skewX(-10deg); box-shadow: 4px 4px 0 #ff3d7f; margin-bottom: 40px; }
+.ld-sub { padding: 3px 12px; font-weight: 700; letter-spacing: 4px; color: #0b0e1a; background: #22e3ff; transform: skewX(-10deg); box-shadow: 4px 4px 0 #ff3d7f; margin-bottom: 80px; }
 .ld-track { position: relative; width: min(520px, 80vw); height: 18px; border-radius: 9px; background: #00000080; border: 2px solid #ffffff33; }
 .ld-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: repeating-linear-gradient(-45deg, #ff3d7f 0 12px, #ff6a8f 12px 24px);
   background-size: 34px 34px; animation: stripes 0.6s linear infinite; box-shadow: 0 0 18px #ff3d7f88; }
@@ -367,3 +367,15 @@ kbd { display: inline-block; font-family: monospace; font-size: 12px; padding: 1
 .wgif { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .cardgif { display: block; width: 64px; height: 64px; margin: 0 auto 6px; image-rendering: pixelated; animation: bob 1.2s ease-in-out infinite; }
 .cgif { width: 48px; height: 48px; image-rendering: pixelated; }
+.maincats { position: absolute; right: 24px; bottom: 44px; display: flex; gap: 12px; z-index: 4; }
+.mcat { margin: 0; padding: 6px 6px 4px; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px #0008, 4px 4px 0 #ff3d7f; text-align: center;
+  animation: dropIn 0.6s both cubic-bezier(.2,1.6,.4,1), mcatBob 2.6s ease-in-out infinite; transition: transform 0.2s; }
+.mcat:nth-child(even) { --r: 4deg; } .mcat:nth-child(odd) { --r: -4deg; }
+@keyframes mcatBob { 0%, 100% { transform: rotate(var(--r)) translateY(0); } 50% { transform: rotate(calc(var(--r) * -1)) translateY(-8px); } }
+.mcat:hover { animation-play-state: paused; transform: scale(1.15) rotate(0deg); z-index: 2; }
+.mcat img { display: block; width: clamp(70px, 9vw, 120px); height: clamp(70px, 9vw, 120px); object-fit: cover; border-radius: 8px; }
+.mcat figcaption { margin-top: 3px; font-size: 12px; font-weight: 800; color: #1b1b1f; }
+@media (max-width: 900px) { .maincats { display: none; } }
+.ld-happy { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 3px solid #fff; transform: translateY(-30px); box-shadow: 0 6px 16px #0008; }
+.ld-runner { top: -40px; }
+.endgif { display: block; width: 140px; height: 140px; object-fit: cover; margin: 0 auto 10px; border-radius: 14px; border: 4px solid #fff; box-shadow: 4px 4px 0 #ff3d7f; }

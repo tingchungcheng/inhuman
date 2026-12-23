@@ -731,6 +731,7 @@ export class GameRenderer {
         const ring = this.ringPool.draw(s.color, 0.8 * (s.life / s.maxLife) + 0.2);
         ring.scale.setScalar(s.radius);
         flat(ring, s.x, s.z, 0.12);
+        if (catSprites) this.weaponSprites.draw(s.weaponId, s.x, base + 1.7 + Math.abs(Math.sin(wall * 8)) * 0.4, s.z, 1.2);
         continue;
       }
       const ang = Math.atan2(s.vx, s.vz);
@@ -797,6 +798,12 @@ export class GameRenderer {
       const base = gy(fx.x, fx.z);
       const fresh = !this.seenFx.has(fx);
       if (fresh) this.seenFx.add(fx);
+      if (catSprites && fx.weaponId) {
+        const pop = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 0.4 + 0.8;
+        if (fx.kind === "strike") this.weaponSprites.draw(fx.weaponId, fx.x, base + 1.1 + t * 0.6, fx.z, 1.1 * pop);
+        else if (fx.kind === "beam") this.weaponSprites.draw(fx.weaponId, fx.x, base + 1.6, fx.z, 1.2 * pop);
+        else if (fx.kind === "arc") this.weaponSprites.draw(fx.weaponId, fx.x + Math.cos(fx.angle) * 1.2, base + 0.8, fx.z + Math.sin(fx.angle) * 1.2, 1.0 * pop);
+      }
       switch (fx.kind) {
         case "explosion":
         case "ring": {

@@ -10,6 +10,7 @@ import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
+import { MAIN_CATS } from "./mainCats";
 import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
 import { setVolume, sfx } from "./sfx";
@@ -209,6 +210,15 @@ export function MainMenu(props: {
           <kbd>↑</kbd>
           <kbd>↓</kbd> {tr("选择", "select")} · <kbd>Enter</kbd> {tr("确认", "confirm")}
         </div>
+      </div>
+
+      <div className="maincats" aria-label={tr("主角猫", "Main cats")}>
+        {MAIN_CATS.map((c, i) => (
+          <figure key={c.id} className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s` }} onMouseEnter={sfx.hover}>
+            <img src={c.src} alt={c.name} />
+            <figcaption>{c.name}</figcaption>
+          </figure>
+        ))}
       </div>
 
       <div className="menu-foot">

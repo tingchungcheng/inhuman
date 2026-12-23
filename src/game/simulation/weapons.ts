@@ -106,7 +106,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       if (p.awakened && def.id === "rotan") dirs.push(pl.facing + Math.PI);
       const arc = fullCircle ? TAU : ((def.arcDeg ?? 90) * Math.PI) / 180;
       for (const dir of dirs) {
-        addEffect(world, "arc", pl.x, pl.z, 0.18, { radius: p.area, angle: dir, arc, color: weaponColor(def), text: weaponGlyph(def) });
+        addEffect(world, "arc", pl.x, pl.z, 0.18, { radius: p.area, angle: dir, arc, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
         for (const e of enemiesWithin(world, pl.x, pl.z, p.area)) {
           const a = Math.atan2(e.z - pl.z, e.x - pl.x);
           if (fullCircle || Math.abs(angleDiff(a, dir)) <= arc / 2 + 0.15) {
@@ -126,7 +126,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       for (let i = 0; i < n; i++) {
         const t = randomEnemyNear(world, 13);
         if (!t) break;
-        addEffect(world, "strike", t.x, t.z, 0.4, { radius: p.area, color: weaponColor(def), text: weaponGlyph(def) });
+        addEffect(world, "strike", t.x, t.z, 0.4, { radius: p.area, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
         for (const e of enemiesWithin(world, t.x, t.z, p.area)) hitEnemy(world, e, p.damage);
       }
       break;
@@ -213,7 +213,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       for (const a of dirs) {
         const x2 = pl.x + Math.cos(a) * p.area;
         const z2 = pl.z + Math.sin(a) * p.area;
-        addEffect(world, "beam", pl.x, pl.z, 0.25, { x2, z2, radius: width, color: weaponColor(def), text: weaponGlyph(def) });
+        addEffect(world, "beam", pl.x, pl.z, 0.25, { x2, z2, radius: width, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
         for (const e of world.enemies) {
           if (e.dead) continue;
           if (distToSegment(e.x, e.z, pl.x, pl.z, x2, z2) <= width + e.radius) {
