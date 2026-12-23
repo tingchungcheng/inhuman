@@ -83,6 +83,7 @@ export function updateWeapons(world: World, dt: number): void {
     if (w.cooldownT > 0) continue;
     w.cooldownT = p.cooldown;
     world.player.attackT = 0;
+    world.lastCast[w.id] = world.time;
     fire(world, w, def, p);
   }
 }

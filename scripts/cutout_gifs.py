@@ -7,6 +7,7 @@
 Source GIFs are named:
   main_<name>.gif  -> src/assets/main/<name>.gif   (menu / loading / end screens)
   w_<weaponId>.gif -> src/assets/gif/<weaponId>.gif + <weaponId>.png (12-frame 64 px strip)
+  m_<enemyId>.gif  -> src/assets/mobs/<enemyId>.gif + <enemyId>.png (cat stage GIF mobs)
 
 Each frame goes through rembg (isnet-general-use by default; birefnet-general-lite
 is about 20x slower but keeps fur and moving cats much better, so use it when a
@@ -42,7 +43,7 @@ def cut_frames(path, name):
     os.makedirs(od, exist_ok=True)
     im = Image.open(path)
     fr = [(f.convert("RGB"), f.info.get("duration", im.info.get("duration", 80)) or 80) for f in ImageSequence.Iterator(im)]
-    cap = 30 if name.startswith("main_") else 24
+    cap = 30 if name.startswith("main_") else 12 if name.startswith("m_") else 24
     step = max(1, -(-len(fr) // cap))
     sel = fr[::step]
     out = []
@@ -134,9 +135,10 @@ for path in sorted(glob.glob(os.path.join(SRC, "*.gif"))):
         name = base[5:]
         n = save_gif(frames, dur, os.path.join(ROOT, "src", "assets", "main", f"{name}.gif"), 160, 30)
         print(f"main {name}: {n} frames")
-    elif base.startswith("w_"):
+    elif base.startswith("w_") or base.startswith("m_"):
         wid = base[2:]
-        out = os.path.join(ROOT, "src", "assets", "gif")
+        out = os.path.join(ROOT, "src", "assets", "gif" if base.startswith("w_") else "mobs")
+        os.makedirs(out, exist_ok=True)
         n = save_gif(frames, dur, os.path.join(out, f"{wid}.gif"), 128, 24)
         step = max(1, -(-len(frames) // 12))
         cells = [sticker(f) for f in frames[::step][:12]]

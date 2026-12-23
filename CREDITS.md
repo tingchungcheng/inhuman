@@ -40,3 +40,14 @@ The GIF backgrounds were removed with [rembg](https://github.com/danielgatis/rem
 The anime portraits in `src/assets/portraits/` (story scenes, cat bonds screen) were generated for this project with Figma AI image generation, then cut out.
 
 All other art (voxel models, pixel sprites in `src/assets/sprites/`) is original to this project.
+
+## Cat stage GIF mobs (src/assets/mobs/)
+
+| enemy | source |
+|---|---|
+| groupchat (Spinning Maxwell) | https://media.tenor.com/8Gs8FSxX48MAAAAd/maxwell-kocykvr.gif |
+| seen (Huh Cat) | https://media.tenor.com/1MfIiC1yllEAAAAd/cat-huh-cat-huh-etr.gif |
+| sister (Alley Boss Orange) | https://media.tenor.com/43P8xVTzgZQAAAAd/dou-dou-oye.gif |
+| ahlong (Swole Doge) | https://media.tenor.com/D6TdUxo5ie4AAAAd/neiro-bropump.gif |
+
+Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` (source files named `m_<enemyId>.gif`).

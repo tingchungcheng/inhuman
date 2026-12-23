@@ -19,7 +19,7 @@ import { getLang } from "../../i18n/lang";
 import { enemyColor, eventMapLabel } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
-import { AnimSpritePool } from "./weaponSprites";
+import { AnimSpritePool, mobStripUrl } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
@@ -34,6 +34,13 @@ const VIEW_H = 13; // world units visible vertically
 const NEAR = 1;
 const FAR = 160;
 const SHADOW_EXTENT = 24;
+/** Cat stage: fast weapons fire a small emoji, and the weapon's GIF cat pops up next to the player instead. */
+const SMALL_SHOT: Record<string, string> = { chalk: "🐟", goodmorning: "📸", lottery: "🥛", slipper: "🐭", walao: "🥫" };
+const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao"];
+const POPUP_TIME = 0.8;
+/** Slow piercing weapons where the GIF itself is the projectile, drawn big. */
+const BIG_SHOT: Record<string, number> = { karaoke: 2, hanger: 1.6 };
+const BURST_TIME = 0.85;
 const FLAT = -Math.PI / 2;
 const CAM_DIR = new THREE.Vector3(
   Math.sin(CAMERA_YAW) * Math.cos(CAMERA_PITCH),
@@ -127,6 +134,11 @@ export class GameRenderer {
   private builtFor: World | null = null;
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
+  private mobSprites: AnimSpritePool;
+  /** Exploding shots seen last frame, to play a GIF burst where they land. */
+  private burstTrack = new Map<number, { w: string; x: number; z: number; frame: number }>();
+  private bursts: { w: string; x: number; z: number; t0: number }[] = [];
+  private burstFrame = 0;
   private playerModel(): Model {
     return getPlayerAvatar() ?? (getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL);
   }
@@ -186,6 +198,7 @@ export class GameRenderer {
     // Labels and damage numbers render in a second pass at native resolution so text stays crisp.
     this.overlaySprites = new SpritePool(this.labelScene, 20);
     this.weaponSprites = new AnimSpritePool(this.scene);
+    this.mobSprites = new AnimSpritePool(this.scene, mobStripUrl, () => 1);
 
     // Soft contact shadows: a radial gradient blob under every character.
     const blob = document.createElement("canvas");
@@ -304,6 +317,7 @@ export class GameRenderer {
 
   dispose(): void {
     this.weaponSprites.dispose();
+    this.mobSprites.dispose();
     this.renderer.domElement.remove();
     this.renderer.dispose();
     this.pipeline.dispose();
@@ -505,6 +519,7 @@ export class GameRenderer {
     this.sprites.begin();
     this.overlaySprites.begin();
     this.weaponSprites.begin(wall);
+    this.mobSprites.begin(wall);
     const catSprites = getTheme() === "cat";
     this.flatPool.begin();
     this.ringPool.begin();
@@ -707,7 +722,11 @@ export class GameRenderer {
         pose.lean *= 0.15;
         pose.head *= 0.5;
       }
-      this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
+      // Some cat stage mobs are meme GIF stickers instead of voxel models.
+      const gifSize = catSprites && !e.boss ? Math.max(1.5, model.height * scale * 1.7) : 0;
+      const hop = moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
+      const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1));
+      if (!isGif) this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
       addShadow(x, z, Math.max(0.4, e.radius * 1.05), tr.y);
       if (e.burnT > 0 && Math.random() < 0.15) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
 
@@ -716,7 +735,7 @@ export class GameRenderer {
         ring.scale.setScalar(e.radius + 0.25);
         flat(ring, x, z, 0.06);
         ring.rotation.z = wall * 2;
-        const top = tr.y + model.height * scale + 0.35;
+        const top = (isGif ? tr.y + gifSize + 0.15 : tr.y + model.height * scale) + 0.35;
         if (!e.boss) {
           const ratio = Math.max(0, e.hp / e.maxHp);
           const bar = this.overlaySprites.draw(hpBar(ratio, false), x, top, z, 0.12);
@@ -727,7 +746,7 @@ export class GameRenderer {
       } else {
         // Small name tag so every enemy type is easy to tell apart.
         const tm = textMaterial(e.label, { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
-        this.overlaySprites.draw(tm, x, tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
+        this.overlaySprites.draw(tm, x, isGif ? tr.y + gifSize + 0.2 : tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
       }
     }
     // Enemies that vanished this frame died: break them into voxel debris.
@@ -744,10 +763,15 @@ export class GameRenderer {
     }
 
     // ---------------------------------------------------------------- player shots
+    const bf = ++this.burstFrame;
     for (const s of world.shots) {
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
       const base = gy(x, z);
+      if (catSprites && (s.kind === "lob" || s.kind === "fall" || s.explodeRadius > 0)) {
+        const at = s.kind === "lob" || s.kind === "fall";
+        this.burstTrack.set(s.id, { w: s.weaponId, x: at ? s.tx : s.x, z: at ? s.tz : s.z, frame: bf });
+      }
       if (s.kind === "wave") {
         const ring = this.ringPool.draw(s.color, 0.8 * (s.life / s.maxLife) + 0.2);
         ring.scale.setScalar(s.radius);
@@ -764,7 +788,8 @@ export class GameRenderer {
         const tgt = this.ringPool.draw("#ff4444", 0.6);
         tgt.scale.setScalar(s.explodeRadius);
         flat(tgt, s.tx, s.tz, 0.07);
-        if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, 0.9))) this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
+        if (catSprites && s.weaponId === "durian") this.sprites.draw(textMaterial("🍌", { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.7);
+        else if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, 0.9))) this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
         addShadow(x, z, 0.3);
         continue;
       }
@@ -785,7 +810,16 @@ export class GameRenderer {
         continue;
       }
       const y = base + 0.65;
-      if (catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, s.kind === "dashby" ? 1.3 : Math.max(0.65, r * 2.2))) {
+      const emoji = catSprites ? SMALL_SHOT[s.weaponId] : undefined;
+      if (emoji) {
+        const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
+        this.glow.box(x - (s.vx / (sp || 1)) * len * 0.7, y, z - (s.vz / (sp || 1)) * len * 0.7, r * 0.3, r * 0.3, len, s.color, ang, 0, 0, 0.7);
+        this.sprites.draw(textMaterial(emoji, { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.62);
+        addShadow(x, z, 0.18);
+        continue;
+      }
+      const big = catSprites ? BIG_SHOT[s.weaponId] : undefined;
+      if (catSprites && this.weaponSprites.draw(s.weaponId, x, big ? y + 0.4 : y, z, big ?? (s.kind === "dashby" ? 1.3 : Math.max(0.65, r * 2.2)))) {
         // short glowing trail behind the sprite
         const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
         this.glow.box(x - (s.vx / (sp || 1)) * len * 0.9, y, z - (s.vz / (sp || 1)) * len * 0.9, r * 0.35, r * 0.35, len, s.color, ang, 0, 0, 0.6);
@@ -798,6 +832,40 @@ export class GameRenderer {
         this.glow.box(x - (s.vx / (sp || 1)) * len * 0.8, y, z - (s.vz / (sp || 1)) * len * 0.8, r * 0.5, r * 0.5, len, s.color, ang, 0, 0, 0.8);
       }
       addShadow(x, z, Math.max(0.15, r));
+    }
+
+    if (catSprites) {
+      // shots that exploded this frame: play their GIF big at the impact point, then fade
+      for (const [id, t] of this.burstTrack) {
+        if (t.frame === bf) continue;
+        this.burstTrack.delete(id);
+        if (world.phase === "playing") this.bursts.push({ w: t.w, x: t.x, z: t.z, t0: wall });
+      }
+      if (this.bursts.length > 24) this.bursts.splice(0, this.bursts.length - 24);
+      this.bursts = this.bursts.filter((b) => wall - b.t0 < BURST_TIME);
+      for (const b of this.bursts) {
+        const k = (wall - b.t0) / BURST_TIME;
+        const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : 1.2 + (k - 0.15) * 0.5;
+        this.weaponSprites.drawFaded(b.w, b.x, gy(b.x, b.z) + 1.3, b.z, 2.2 * pop, 1 - k * k);
+      }
+      // fast weapons: the GIF cat pops up beside the player when it fires
+      const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
+      let slot = 0;
+      for (const w of world.weapons) {
+        if (!POPUP_WEAPONS.includes(w.id)) continue;
+        const i = slot++;
+        const at = world.lastCast[w.id];
+        if (at === undefined) continue;
+        const k = (world.time - at) / POPUP_TIME;
+        if (k < 0 || k >= 1) continue;
+        const side = i % 2 === 0 ? -1 : 1;
+        const row = Math.floor(i / 2);
+        const pop = k < 0.12 ? (k / 0.12) * 1.1 : k < 0.22 ? 1.1 - ((k - 0.12) / 0.1) * 0.1 : 1;
+        const fade = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
+        const ox = right.x * side * (1.25 + row * 0.35);
+        const oz = right.z * side * (1.25 + row * 0.35);
+        this.weaponSprites.drawFaded(w.id, px + ox, this.playerY + 1.3 + row * 1.1 + k * 0.25, pz + oz, 1.7 * pop, fade);
+      }
     }
 
     // Enemy bullets: glowing orbs with a short tail
@@ -916,6 +984,7 @@ export class GameRenderer {
     this.sprites.end();
     this.overlaySprites.end();
     this.weaponSprites.end();
+    this.mobSprites.end();
     this.flatPool.end();
     this.ringPool.end();
     this.boxPool.end();
