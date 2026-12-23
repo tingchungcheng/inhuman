@@ -10,10 +10,10 @@ import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statLabel, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
-import { SPECIES, type Profile } from "../game/render/avatar";
+import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
 import { setVolume, sfx } from "./sfx";
 
-type Panel = null | "settings" | "howto" | "codex";
+type Panel = null | "settings" | "howto" | "codex" | "profiles";
 
 const TITLE = "INHUMAN";
 
@@ -60,7 +60,10 @@ function Logo() {
 export function MainMenu(props: {
   settings: Settings;
   profile: Profile | null;
-  onEditProfile: () => void;
+  profiles: ProfileStore;
+  onEditProfile: (p: Profile | null) => void;
+  onSelectProfile: (id: string) => void;
+  onDeleteProfile: (id: string) => void;
   onSettings: (s: Settings) => void;
   onStart: (mode: MapMode, theme: Theme) => void;
 }) {
@@ -92,10 +95,7 @@ export function MainMenu(props: {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
       label: tr("我的角色", "My character"),
       sub: props.profile?.name || tr("还没创建", "Not created yet"),
-      act: () => {
-        sfx.open();
-        props.onEditProfile();
-      },
+      act: () => open("profiles"),
     },
     { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex"), small: true },
     { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto"), small: true },
@@ -148,7 +148,7 @@ export function MainMenu(props: {
 
       <div className="menu-top">
         {props.profile && (
-          <button className="profchip" onMouseEnter={sfx.hover} onClick={props.onEditProfile} title={tr("编辑角色", "Edit character")}>
+          <button className="profchip" onMouseEnter={sfx.hover} onClick={() => open("profiles")} title={tr("切换 / 编辑角色", "Switch or edit character")}>
             <span className="pc-ico">{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
             <span className="pc-name">{props.profile.name}</span>
             <span className="pc-edit">✎</span>
@@ -232,7 +232,7 @@ export function MainMenu(props: {
         >
           <div className="mpanel">
             <div className="mpanel-head">
-              <h2>{panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : tr("图鉴", "Codex")}</h2>
+              <h2>{panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
               <button
                 className="close"
                 onClick={() => {
@@ -247,6 +247,14 @@ export function MainMenu(props: {
             {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
             {panel === "howto" && <HowTo />}
             {panel === "codex" && <Codex />}
+            {panel === "profiles" && (
+              <Profiles
+                store={props.profiles}
+                onSelect={props.onSelectProfile}
+                onEdit={props.onEditProfile}
+                onDelete={props.onDeleteProfile}
+              />
+            )}
           </div>
         </div>
       )}
@@ -322,6 +330,87 @@ function Codex() {
             </div>
           ))}
       </div>
+    </div>
+  );
+}
+
+function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; onEdit: (p: Profile | null) => void; onDelete: (id: string) => void }) {
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const L = (c: { zh: string; en: string } | undefined) => (c ? tr(c.zh, c.en) : "");
+  return (
+    <div className="profiles">
+      {props.store.list.map((p, i) => {
+        const on = p.id === props.store.active;
+        const sp = SPECIES.find((s) => s.id === p.species);
+        const col = COLORS[p.species][p.color] ?? COLORS[p.species][0];
+        const bits = [HATS.find((x) => x.id === p.hat), EYES.find((x) => x.id === p.eyes), OUTFITS.find((x) => x.id === p.outfit), EXTRAS.find((x) => x.id === p.extra)]
+          .filter((x) => x && x.id !== "none" && x.id !== "normal")
+          .map((x) => x!.icon)
+          .join(" ");
+        return (
+          <div key={p.id} className={`pcard ${on ? "on" : ""}`} style={{ animationDelay: `${i * 0.05}s` }}>
+            <div className="pc-av" style={{ background: col?.c }}>
+              <span>{sp?.icon}</span>
+            </div>
+            <div className="pc-info">
+              <b>{p.name || "???"}</b>
+              <small>
+                {L(sp)} · {L(col)}
+              </small>
+              <small className="pc-bits">{bits || "—"}</small>
+            </div>
+            <div className="pc-acts">
+              {on ? (
+                <span className="pc-badge">{tr("使用中", "Active")}</span>
+              ) : (
+                <button
+                  className="pc-use"
+                  onClick={() => {
+                    sfx.click();
+                    props.onSelect(p.id);
+                  }}
+                >
+                  {tr("使用", "Use")}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  sfx.open();
+                  props.onEdit(p);
+                }}
+                title={tr("编辑", "Edit")}
+              >
+                ✎
+              </button>
+              {props.store.list.length > 1 && (
+                <button
+                  className={confirm === p.id ? "pc-del sure" : "pc-del"}
+                  onClick={() => {
+                    if (confirm === p.id) {
+                      sfx.back();
+                      props.onDelete(p.id);
+                      setConfirm(null);
+                    } else setConfirm(p.id);
+                  }}
+                  title={tr("删除", "Delete")}
+                >
+                  {confirm === p.id ? tr("确定删除？", "Delete?") : "🗑"}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <button
+        className="pcard new"
+        onClick={() => {
+          sfx.open();
+          props.onEdit(null);
+        }}
+      >
+        <span className="pc-plus">＋</span>
+        <b>{tr("新建角色", "New character")}</b>
+      </button>
     </div>
   );
 }

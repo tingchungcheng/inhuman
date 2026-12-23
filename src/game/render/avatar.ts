@@ -8,6 +8,7 @@ import { catFolk } from "./catModels";
  */
 export type Species = "human" | "cat" | "dog" | "croc" | "monkey";
 export interface Profile {
+  id: string;
   name: string;
   species: Species;
   color: number;
@@ -87,25 +88,58 @@ export const EXTRAS: Choice[] = [
 
 export const NAME_IDEAS = ["喵大侠", "Ah Boy", "鳄鱼哥", "Kopi Peng", "不是人", "Uncle Roger", "猴赛雷", "Tikus Hunter"];
 
-export const defaultProfile = (): Profile => ({ name: "", species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" });
+export const newProfileId = (): string => `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+export const defaultProfile = (): Profile => ({ id: newProfileId(), name: "", species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" });
 
-const PROFILE_KEY = "inhuman.profile.v1";
-export function loadProfile(): Profile | null {
-  try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    if (!raw) return null;
-    return { ...defaultProfile(), ...(JSON.parse(raw) as Partial<Profile>) };
-  } catch {
-    return null;
-  }
+const OLD_KEY = "inhuman.profile.v1";
+const KEY = "inhuman.profiles.v1";
+
+/** Several saved characters; one is active. */
+export interface ProfileStore {
+  active: string;
+  list: Profile[];
 }
-export function saveProfile(p: Profile): void {
+
+export function loadProfiles(): ProfileStore {
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const st = JSON.parse(raw) as ProfileStore;
+      const list = (st.list ?? []).map((p) => ({ ...defaultProfile(), ...p }));
+      return { active: list.some((p) => p.id === st.active) ? st.active : (list[0]?.id ?? ""), list };
+    }
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) {
+      const p = { ...defaultProfile(), ...(JSON.parse(old) as Partial<Profile>) };
+      return { active: p.id, list: [p] };
+    }
+  } catch {
+    /* corrupted: start fresh */
+  }
+  return { active: "", list: [] };
+}
+
+export function saveProfiles(st: ProfileStore): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(st));
   } catch {
     /* private mode */
   }
-  setPlayerAvatar(buildAvatar(p));
+  const a = activeProfile(st);
+  setPlayerAvatar(a ? buildAvatar(a) : null);
+}
+
+export const activeProfile = (st: ProfileStore): Profile | null => st.list.find((p) => p.id === st.active) ?? null;
+
+export function upsertProfile(st: ProfileStore, p: Profile): ProfileStore {
+  const i = st.list.findIndex((x) => x.id === p.id);
+  const list = i >= 0 ? st.list.map((x) => (x.id === p.id ? p : x)) : [...st.list, p];
+  return { active: p.id, list };
+}
+
+export function removeProfile(st: ProfileStore, id: string): ProfileStore {
+  const list = st.list.filter((p) => p.id !== id);
+  return { active: st.active === id ? (list[0]?.id ?? "") : st.active, list };
 }
 
 let playerAvatar: Model | null = null;

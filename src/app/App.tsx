@@ -4,7 +4,7 @@ import { Hud } from "../ui/Hud";
 import { MainMenu } from "../ui/MainMenu";
 import { LoadingScreen } from "../ui/LoadingScreen";
 import { CharacterCreator } from "../ui/CharacterCreator";
-import { buildAvatar, loadProfile, saveProfile, setPlayerAvatar, type Profile } from "../game/render/avatar";
+import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, setPlayerAvatar, upsertProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
 
@@ -35,13 +35,19 @@ type Screen = "boot" | "creator" | "menu" | "game";
 
 export function App() {
   const urlMode = modeFromUrl();
-  const [profile, setProfile] = useState<Profile | null>(() => {
-    const p = loadProfile();
-    if (p) setPlayerAvatar(buildAvatar(p));
-    return p;
+  const [store, setStore] = useState<ProfileStore>(() => {
+    const st = loadProfiles();
+    const a = activeProfile(st);
+    if (a) setPlayerAvatar(buildAvatar(a));
+    return st;
   });
+  const profile = activeProfile(store);
+  const commit = (st: ProfileStore) => {
+    saveProfiles(st);
+    setStore(st);
+  };
   const [screen, setScreen] = useState<Screen>(urlMode ? "game" : "boot");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<Profile | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>(urlMode ?? "city");
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
@@ -62,12 +68,11 @@ export function App() {
   if (screen === "creator") {
     return (
       <CharacterCreator
-        initial={editing ? profile : null}
-        onCancel={editing ? () => setScreen("menu") : undefined}
-        onDone={(p) => {
-          saveProfile(p);
-          setProfile(p);
-          setEditing(false);
+        initial={editing}
+        onCancel={store.list.length > 0 ? () => setScreen("menu") : undefined}
+        onDone={(p: Profile) => {
+          commit(upsertProfile(store, p));
+          setEditing(null);
           setScreen("menu");
         }}
       />
@@ -77,10 +82,13 @@ export function App() {
     <MainMenu
       settings={settings}
       profile={profile}
-      onEditProfile={() => {
-        setEditing(true);
+      profiles={store}
+      onEditProfile={(p) => {
+        setEditing(p);
         setScreen("creator");
       }}
+      onSelectProfile={(id) => commit({ ...store, active: id })}
+      onDeleteProfile={(id) => commit(removeProfile(store, id))}
       onSettings={setSettings}
       onStart={(m, t) => {
         setMapMode(m);

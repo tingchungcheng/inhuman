@@ -345,3 +345,22 @@ kbd { display: inline-block; font-family: monospace; font-size: 12px; padding: 1
 .ld-row { display: flex; justify-content: space-between; width: min(520px, 80vw); margin-top: 6px; font-size: 14px; }
 .ld-row b { font-variant-numeric: tabular-nums; color: #ffd23f; }
 .ld-tip { opacity: 0.8; animation: fadeUp2 0.3s; }
+
+/* ---------- saved characters ---------- */
+.profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.pcard { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: #ffffff0a; border: 2px solid #ffffff1a; animation: fadeUp2 0.3s both; transition: transform 0.15s, border-color 0.2s; }
+.pcard:hover { transform: translateY(-2px); border-color: #ffffff44; }
+.pcard.on { border-color: #ff3d7f; background: #ff3d7f1a; box-shadow: 0 0 18px #ff3d7f33; }
+.pc-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; box-shadow: inset -6px -6px 0 #0003; font-size: 30px; }
+.pcard.on .pc-av span { display: inline-block; animation: beat 1s ease-in-out infinite; }
+.pc-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pc-info b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-info small { font-size: 12px; opacity: 0.7; }
+.pc-bits { font-size: 15px !important; opacity: 1 !important; }
+.pc-acts { display: flex; gap: 4px; align-items: center; }
+.pc-acts button { padding: 5px 9px; font-size: 13px; }
+.pc-use { background: #22e3ff; color: #0b0e1a; border-color: transparent; font-weight: 700; }
+.pc-badge { padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #ff3d7f; }
+.pc-del.sure { background: #d94b3d; border-color: #ff8a7a; }
+.pcard.new { justify-content: center; gap: 8px; min-height: 80px; border-style: dashed; background: transparent; }
+.pc-plus { font-size: 26px; color: #22e3ff; }
