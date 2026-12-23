@@ -14,7 +14,7 @@ import { setVolume, sfx } from "./sfx";
 
 type Panel = null | "settings" | "howto" | "codex";
 
-const TITLE = "KL MEME MAYHEM";
+const TITLE = "INHUMAN";
 
 /** The game plays itself behind the menu (attract mode). */
 function DemoBackground(props: { settings: Settings }) {
@@ -38,7 +38,7 @@ function Logo() {
   return (
     <h1 className="logo" aria-label={TITLE}>
       <span className="logo-row">
-        {["KL", "MEME", "MAYHEM"].map((word, wi) => (
+        {["IN", "HUMAN"].map((word, wi) => (
           <span key={wi} className={`lword w${wi}`}>
             {word.split("").map((ch, i) => {
               const n = wi * 5 + i;
@@ -51,7 +51,7 @@ function Logo() {
           </span>
         ))}
       </span>
-      <span className="logo-sub">{tr("猫咪梗 · 弹幕生存", "A cat meme survivor")}</span>
+      <span className="logo-sub">{tr("简直不是人类 · 猫咪梗弹幕生存", "A cat meme survivor")}</span>
     </h1>
   );
 }

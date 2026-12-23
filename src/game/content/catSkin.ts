@@ -75,16 +75,16 @@ export const CAT_ITEMS: Record<string, CatItem> = {
 };
 
 export const CAT_ENEMIES: Record<string, CatEnemy> = {
-  basic: { alias: "cucumber", name: t("黄瓜", "Cucumber"), color: "#4caf50" },
-  mosquito: { alias: "laser_dot", name: t("红点", "Laser Dot"), color: "#ff2d2d" },
-  aunty: { alias: "vacuum", name: t("吸尘器", "Vacuum"), color: "#9aa0a6" },
-  rempit: { alias: "shiba", name: t("柴犬", "Shiba"), color: "#e0a050" },
-  matchmaker: { alias: "spray_bottle", name: t("喷水瓶", "Spray Bottle"), bullet: t("水", "Spritz"), color: "#3fa7ff" },
-  groupchat: { alias: "yarn", name: t("毛线团", "Yarn Tangle"), color: "#ff6fa8" },
-  seen: { alias: "mini_yarn", name: t("小毛线", "Mini Yarn"), color: "#ffb3d1" },
-  tutor: { alias: "vet", name: t("兽医", "Vet"), bullet: t("针", "Shot"), color: "#80d0ff" },
-  ahlong: { alias: "big_dog", name: t("大狼狗", "Big Dog"), color: "#5b4636" },
-  sister: { alias: "alley_boss", name: t("街头老大橘猫", "Alley Boss Cat"), color: "#ff8c1a" },
+  basic: { alias: "cucumber", name: t("可疑的黄瓜", "Suspicious Cucumber"), color: "#4caf50" },
+  mosquito: { alias: "laser_dot", name: t("抓不到的红点", "Uncatchable Dot"), color: "#ff2d2d" },
+  aunty: { alias: "vacuum", name: t("吸尘器大魔王", "Vacuum Overlord"), color: "#9aa0a6" },
+  rempit: { alias: "shiba", name: t("隔壁的柴犬", "Neighbour's Shiba"), color: "#e0a050" },
+  matchmaker: { alias: "spray_bottle", name: t("喷水瓶警察", "Spray Bottle Police"), bullet: t("水", "Spritz"), color: "#3fa7ff" },
+  groupchat: { alias: "yarn", name: t("打结的毛线", "Knotted Yarn"), color: "#ff6fa8" },
+  seen: { alias: "mini_yarn", name: t("线头", "Loose Thread"), color: "#ffb3d1" },
+  tutor: { alias: "vet", name: t("拿针的兽医", "Vet With Needle"), bullet: t("针", "Shot"), color: "#80d0ff" },
+  ahlong: { alias: "big_dog", name: t("隔壁大狼狗", "Neighbour's Big Dog"), color: "#5b4636" },
+  sister: { alias: "alley_boss", name: t("巷口大哥橘猫", "Alley Boss Orange"), color: "#ff8c1a" },
   headteacher: { alias: "owner", name: t("铲屎官", "The Human"), bullet: t("洗澡", "Bath"), color: "#4fc3f7" },
   boss: { alias: "chief_vet", name: t("动物医院院长", "Chief Vet"), bullet: t("疫苗", "Vaccine"), color: "#ffd700" },
 };

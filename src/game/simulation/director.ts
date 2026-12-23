@@ -99,7 +99,7 @@ export function updateDirector(world: World, dt: number): void {
     const minute = Math.floor(t / 60);
     const kind = minute % 2 === 1 ? "mosquito" : "basic";
     spawnSwarm(world, kind, 12 + minute * 3);
-    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("🔴 一大群红点来了！", "🔴 A swarm of red dots!") : tr("🦟 蚊子大军来袭！", "🦟 Mosquito swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
+    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("🔴 一大群红点来了！", "🔴 A swarm of red dots!") : tr("🐀 Tikus 大军来袭！", "🐀 Tikus swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
   }
 
   // Random elites

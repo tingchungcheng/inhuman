@@ -65,14 +65,14 @@ export const ITEM_EN: Record<string, { name: string; desc: string }> = {
 };
 
 export const ENEMY_EN: Record<string, string> = {
-  basic: "Enemy",
-  mosquito: "Mosquito",
-  aunty: "Aunty",
+  basic: "Kopitiam Uncle",
+  mosquito: "Tikus",
+  aunty: "Pasar Aunty",
   rempit: "Mat Rempit",
-  matchmaker: "Matchmaker",
-  groupchat: "Group Chat",
-  seen: "Seen",
-  tutor: "Tutor",
+  matchmaker: "Matchmaking Auntie",
+  groupchat: "Family WhatsApp",
+  seen: "Seen-Zoned",
+  tutor: "Tuition Monster",
   ahlong: "Ah Long",
   sister: "Sister",
   headteacher: "Head Tutor",

@@ -5,14 +5,14 @@ import type { EnemyDef } from "./types";
  * through the asset manifest; behaviour stays the same.
  */
 export const ENEMIES: EnemyDef[] = [
-  { id: "basic", label: "敌人", color: "#ff5a5a", behavior: "chase", hp: 14, speed: 2.2, damage: 5, radius: 0.45, xp: 1, fromMinute: 0, weight: 10 },
-  { id: "mosquito", label: "蚊子", color: "#9aa0a6", behavior: "swarm", hp: 6, speed: 3.6, damage: 3, radius: 0.3, xp: 1, fromMinute: 0.5, weight: 6 },
-  { id: "aunty", label: "安娣", color: "#ff9fd0", behavior: "tank", hp: 70, speed: 1.4, damage: 8, radius: 0.7, xp: 4, fromMinute: 1.5, weight: 3 },
-  { id: "rempit", label: "Rempit", color: "#ffd166", behavior: "charger", hp: 30, speed: 2, damage: 8, radius: 0.5, xp: 3, fromMinute: 2, weight: 3 },
-  { id: "matchmaker", label: "催婚", color: "#ff7b54", behavior: "shooter", hp: 28, speed: 1.8, damage: 6, radius: 0.5, xp: 3, bulletGlyph: "结婚?", fromMinute: 2.5, weight: 2.5 },
-  { id: "groupchat", label: "群消息", color: "#5cd65c", behavior: "splitter", hp: 40, speed: 1.9, damage: 7, radius: 0.6, xp: 2, splitInto: "seen", fromMinute: 3, weight: 2 },
-  { id: "seen", label: "已读", color: "#7ee08a", behavior: "swarm", hp: 10, speed: 3, damage: 4, radius: 0.35, xp: 1, fromMinute: 99, weight: 0 },
-  { id: "tutor", label: "补习", color: "#80d0ff", behavior: "caster", hp: 45, speed: 1.5, damage: 7, radius: 0.55, xp: 4, bulletGlyph: "作业", fromMinute: 4, weight: 2 },
+  { id: "basic", label: "咖啡店阿伯", color: "#ff5a5a", behavior: "chase", hp: 14, speed: 2.2, damage: 5, radius: 0.45, xp: 1, fromMinute: 0, weight: 10 },
+  { id: "mosquito", label: "Tikus 老鼠", color: "#9aa0a6", behavior: "swarm", hp: 6, speed: 3.6, damage: 3, radius: 0.3, xp: 1, fromMinute: 0.5, weight: 6 },
+  { id: "aunty", label: "菜市场安娣", color: "#ff9fd0", behavior: "tank", hp: 70, speed: 1.4, damage: 8, radius: 0.7, xp: 4, fromMinute: 1.5, weight: 3 },
+  { id: "rempit", label: "Mat Rempit", color: "#ffd166", behavior: "charger", hp: 30, speed: 2, damage: 8, radius: 0.5, xp: 3, fromMinute: 2, weight: 3 },
+  { id: "matchmaker", label: "催婚三姑", color: "#ff7b54", behavior: "shooter", hp: 28, speed: 1.8, damage: 6, radius: 0.5, xp: 3, bulletGlyph: "结婚?", fromMinute: 2.5, weight: 2.5 },
+  { id: "groupchat", label: "家族群", color: "#5cd65c", behavior: "splitter", hp: 40, speed: 1.9, damage: 7, radius: 0.6, xp: 2, splitInto: "seen", fromMinute: 3, weight: 2 },
+  { id: "seen", label: "已读不回", color: "#7ee08a", behavior: "swarm", hp: 10, speed: 3, damage: 4, radius: 0.35, xp: 1, fromMinute: 99, weight: 0 },
+  { id: "tutor", label: "补习狂魔", color: "#80d0ff", behavior: "caster", hp: 45, speed: 1.5, damage: 7, radius: 0.55, xp: 4, bulletGlyph: "作业", fromMinute: 4, weight: 2 },
   { id: "ahlong", label: "大耳窿", color: "#c0392b", behavior: "charger", hp: 120, speed: 1.8, damage: 16, radius: 0.75, xp: 8, fromMinute: 5, weight: 1.5 },
   // Event-only enemies (weight 0). Event files can also give any enemy a custom label.
   { id: "sister", label: "姐姐", color: "#ff4fa3", behavior: "charger", hp: 60, speed: 2.6, damage: 12, radius: 0.6, xp: 10, fromMinute: 99, weight: 0 },

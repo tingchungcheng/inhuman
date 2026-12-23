@@ -1,5 +1,5 @@
 # ============================================================
-#  KL Meme Mayhem · 地图事件文件
+#  INHUMAN 简直不是人类 · 地图事件文件
 #  在这里提交事件 idea 和事件设计，游戏启动时会自动读取。
 # ============================================================
 #
@@ -196,8 +196,8 @@
 #   chicken_rice ai_filter food_poison tuition_book shopee_magnet
 #   4d_ticket grab_helmet teh_tarik
 # 可用的敌人 ID：
-#   basic(敌人) mosquito(蚊子) aunty(安娣) rempit(Rempit) matchmaker(催婚)
-#   groupchat(群消息) seen(已读) tutor(补习) ahlong(大耳窿)
+#   basic(咖啡店阿伯) mosquito(Tikus 老鼠) aunty(菜市场安娣) rempit(Mat Rempit) matchmaker(催婚三姑)
+#   groupchat(家族群) seen(已读不回) tutor(补习狂魔) ahlong(大耳窿)
 #   sister(姐姐) headteacher(补习班主任)
 # 精英改名时可用的行为（直接用敌人 ID 当模板）：
 #   basic=追击  mosquito=快速  aunty=肉盾  rempit=冲撞

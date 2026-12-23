@@ -18,7 +18,8 @@ import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
 import { enemyColor, eventMapLabel } from "../../i18n/content";
 import { getTheme } from "../content/theme";
-import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL } from "./catModels";
+import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
+const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
 
 export type RenderMode = "pixel" | "3d";
@@ -619,7 +620,7 @@ export class GameRenderer {
     for (const e of world.enemies) {
       const x = lerp(e.px, e.x, alpha);
       const z = lerp(e.pz, e.z, alpha);
-      const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : ENEMY_MODELS;
+      const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : KL_MODELS;
       const model = models[e.def.id] ?? models.basic!;
       const base = e.boss ? 2.3 : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
       const scale = base * (e.elite ? 1.25 : 1);

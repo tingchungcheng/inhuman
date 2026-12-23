@@ -75,7 +75,7 @@ export function catFolk(o: CatOpts): Model {
 }
 
 /** Four-legged dog: diagonal leg pairs share a joint so it trots. */
-function dog(o: { size: number; fur: string; belly: string; ear: string; collar: string }): Model {
+export function dog(o: { size: number; fur: string; belly: string; ear: string; collar: string; tail?: string }): Model {
   const k = o.size;
   const S = (s: V3): V3 => [s[0] * k, s[1] * k, s[2] * k];
   const Q = (p: V3): V3 => [p[0] * k, p[1] * k, p[2] * k];
@@ -234,3 +234,9 @@ export const CAT_ENEMY_MODELS: Record<string, Model> = {
       P("armR", [0.03, 0.03, 0.3], [0, -0.44, 0.8], "#e5e7eb"),
     ] }),
 };
+
+/** Tikus (rat): a tiny grey "dog" with a long pink tail. Used by the KL stage swarm. */
+const rat = dog({ size: 0.55, fur: "#7c7f86", belly: "#c9ccd2", ear: "#ffb3c1", collar: "#7c7f86" });
+rat.parts.push(P("body", [0.05, 0.05, 0.42], [0, 0.0, -0.4], "#ffb3c1"));
+rat.height = 0.6;
+export const RAT_MODEL: Model = rat;
