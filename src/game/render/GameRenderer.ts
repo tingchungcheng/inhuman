@@ -858,13 +858,21 @@ export class GameRenderer {
         if (at === undefined) continue;
         const k = (world.time - at) / POPUP_TIME;
         if (k < 0 || k >= 1) continue;
-        const side = i % 2 === 0 ? -1 : 1;
-        const row = Math.floor(i / 2);
+        // each cast gets its own random spot on screen and random size (stable for that cast)
+        const h = (n: number) => {
+          const v = Math.sin(at * 127.1 + i * 311.7 + n * 74.7) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        const ang = h(1) * Math.PI * 2;
+        const dist = 1.4 + h(2) * 3.6;
+        const size = 1.1 + h(3) * 1.9;
         const pop = k < 0.12 ? (k / 0.12) * 1.1 : k < 0.22 ? 1.1 - ((k - 0.12) / 0.1) * 0.1 : 1;
         const fade = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
-        const ox = right.x * side * (1.25 + row * 0.35);
-        const oz = right.z * side * (1.25 + row * 0.35);
-        this.weaponSprites.drawFaded(w.id, px + ox, this.playerY + 1.3 + row * 1.1 + k * 0.25, pz + oz, 1.7 * pop, fade);
+        const sx = Math.cos(ang) * dist;
+        const sy = Math.sin(ang) * dist * 0.6;
+        const ox = right.x * sx - right.z * sy;
+        const oz = right.z * sx + right.x * sy;
+        this.weaponSprites.drawFaded(w.id, px + ox, this.playerY + 0.8 + size * 0.5 + k * 0.25, pz + oz, size * pop, fade);
       }
     }
 
