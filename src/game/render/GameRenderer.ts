@@ -38,6 +38,8 @@ const SHADOW_EXTENT = 24;
 const SMALL_SHOT: Record<string, string> = { chalk: "🐟", goodmorning: "📸", lottery: "🥛", slipper: "🐭", walao: "🥫" };
 const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao"];
 const POPUP_TIME = 0.8;
+/** Minimum seconds between pop-ups of the same weapon, so rapid fire doesn't spam the screen. */
+const POPUP_GAP: Record<string, number> = { chalk: 2.6, goodmorning: 2.2, lottery: 2.2, slipper: 2.2, rotan: 2.2, walao: 2 };
 /** Slow piercing weapons where the GIF itself is the projectile, drawn big. */
 const BIG_SHOT: Record<string, number> = { karaoke: 2, hanger: 1.6 };
 const BURST_TIME = 0.85;
@@ -139,6 +141,7 @@ export class GameRenderer {
   private burstTrack = new Map<number, { w: string; x: number; z: number; frame: number }>();
   private bursts: { w: string; x: number; z: number; t0: number }[] = [];
   private burstFrame = 0;
+  private popShown = new Map<string, { start: number; cast: number }>();
   private playerModel(): Model {
     return getPlayerAvatar() ?? (getTheme() === "cat" ? CAT_PLAYER_MODEL : PLAYER_MODEL);
   }
@@ -854,22 +857,27 @@ export class GameRenderer {
       for (const w of world.weapons) {
         if (!POPUP_WEAPONS.includes(w.id)) continue;
         const i = slot++;
-        const at = world.lastCast[w.id];
-        if (at === undefined) continue;
+        const cast = world.lastCast[w.id];
+        if (cast === undefined) continue;
+        // throttle: fast weapons only pop up every few seconds, not on every shot
+        const prev = this.popShown.get(w.id);
+        if (!prev || cast < prev.start || (cast !== prev.cast && cast - prev.start >= (POPUP_GAP[w.id] ?? 1.6))) this.popShown.set(w.id, { start: cast, cast });
+        else if (prev) prev.cast = cast;
+        const at = this.popShown.get(w.id)!.start;
         const k = (world.time - at) / POPUP_TIME;
         if (k < 0 || k >= 1) continue;
-        // each cast gets its own random spot on screen and random size (stable for that cast)
+        // each pop-up gets its own random size and spot (stable for that pop-up), always
+        // to the left or right of the player so it never covers them
         const h = (n: number) => {
           const v = Math.sin(at * 127.1 + i * 311.7 + n * 74.7) * 43758.5453;
           return v - Math.floor(v);
         };
-        const ang = h(1) * Math.PI * 2;
-        const dist = 1.4 + h(2) * 3.6;
         const size = 1.1 + h(3) * 1.9;
+        const side = h(1) < 0.5 ? -1 : 1;
+        const sx = side * (size * 0.55 + 1.0 + h(2) * 2.6);
+        const sy = (h(4) - 0.5) * 3;
         const pop = k < 0.12 ? (k / 0.12) * 1.1 : k < 0.22 ? 1.1 - ((k - 0.12) / 0.1) * 0.1 : 1;
         const fade = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
-        const sx = Math.cos(ang) * dist;
-        const sy = Math.sin(ang) * dist * 0.6;
         const ox = right.x * sx - right.z * sy;
         const oz = right.z * sx + right.x * sy;
         this.weaponSprites.drawFaded(w.id, px + ox, this.playerY + 0.8 + size * 0.5 + k * 0.25, pz + oz, size * pop, fade);

@@ -7,6 +7,7 @@ import { MAP_HALF, generateMap } from "./mapgen";
 import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
+import { frenzy, timeStopped, updateRed } from "./red";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
 import type { InputState, World } from "./types";
@@ -71,6 +72,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     rewards: { coins: 0, affection: {} },
     screenFx: [],
     lastCast: {},
+    red: null,
     toasts: [],
     grid: new SpatialGrid(2),
     nextId: 1,
@@ -115,7 +117,7 @@ function updatePlayer(world: World, input: InputState, dt: number): void {
     dashNova(world);
   }
 
-  const speed = moveSpeed(world.stats);
+  const speed = moveSpeed(world.stats) * (frenzy(world) ? 1.4 : 1);
   if (p.dashT > 0) {
     p.dashT -= dt;
     moveGround(world.terrain, p, p.dashDirX * speed * 3.2 * dt, p.dashDirZ * speed * 3.2 * dt);
@@ -154,12 +156,20 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
   updatePlayer(world, input, dt);
   rebuildGrid(world);
   updateDirector(world, dt);
-  updateEnemies(world, dt);
+  if (timeStopped(world)) {
+    for (const e of world.enemies) {
+      e.px = e.x;
+      e.pz = e.z;
+      e.flashT = Math.max(0, e.flashT - dt);
+    }
+  } else updateEnemies(world, dt);
   rebuildGrid(world);
-  updateWeapons(world, dt);
+  updateWeapons(world, frenzy(world) ? dt * 2 : dt);
+  updateRed(world, dt);
   updateShots(world, dt);
   updateZones(world, dt);
-  updateEnemyBullets(world, dt);
+  if (timeStopped(world)) for (const b of world.enemyBullets) { b.px = b.x; b.pz = b.z; }
+  else updateEnemyBullets(world, dt);
   updatePickups(world, dt);
   updateBuffs(world, dt);
 

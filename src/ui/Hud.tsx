@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
 import { Results } from "./Results";
+import { RARITY_COLOR, RARITY_NAME, RED_BY_ID, itemRarity, type Rarity } from "../game/content/rarity";
+import { redDesc, redName } from "../game/simulation/progression";
 import { CAT_GIF } from "./mainCats";
 import { VnScene } from "./VnScene";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
@@ -24,6 +26,7 @@ function statLine(item: ItemDef): string {
 
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
+  useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo");
   const hpPct = Math.max(0, (ui.hp / ui.maxHp) * 100);
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
@@ -74,6 +77,13 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             </div>
           );
         })}
+        {ui.red && (
+          <div className={`wslot redslot ${ui.red.cd <= 0 || ui.red.active ? "ready" : ""}`} title={`${redName(ui.red.id)}: ${redDesc(ui.red.id)}`}>
+            <span className="redfill" style={{ height: `${(1 - ui.red.cd / ui.red.max) * 100}%` }} />
+            <b>{RED_BY_ID[ui.red.id]?.icon}</b>
+            {ui.red.cd > 0 && <i>{Math.ceil(ui.red.cd)}</i>}
+          </div>
+        )}
         <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Space)", "Dash (Space)")}>
           <span className="dashfill" style={{ height: `${Math.min(1, ui.dashReady) * 100}%` }} />»
         </div>
@@ -104,6 +114,13 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
 
       <ChatLog toasts={ui.toasts} time={ui.time} />
+      {ui.red?.active && ui.red.id === "zawarudo" && (
+        <div className="timestop">
+          <span>{tr("盯——", "STAAARE")}</span>
+        </div>
+      )}
+      {ui.red?.active && ui.red.id === "catnip" && <div className="frenzy" />}
+      {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
       {ui.pending && !ui.paused && ui.phase === "choice" && <ChoiceModal ui={ui} host={host} />}
@@ -124,6 +141,37 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           onMenu={props.onQuit}
         />
       )}
+    </div>
+  );
+}
+
+/** Red (mythic) trigger: letterbox bars, red burst, giant icon and the power's name slamming in. */
+/** Grey out the 3D view while time is stopped (backdrop-filter doesn't reach the WebGL canvas everywhere). */
+function useBodyClass(name: string, on: boolean): void {
+  useEffect(() => {
+    document.body.classList.toggle(name, on);
+    return () => document.body.classList.remove(name);
+  }, [name, on]);
+}
+
+function RedCinematic({ redId }: { redId: string }) {
+  const r = RED_BY_ID[redId];
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDone(true), 2200);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!r || done) return null;
+  return (
+    <div className={`redcine rc-${redId}`}>
+      <div className="rc-bar top" />
+      <div className="rc-bar bottom" />
+      <div className="rc-burst" />
+      <div className="rc-icon">{r.icon}</div>
+      <div className="rc-title">
+        <small>{tr("神话", "MYTHIC")}</small>
+        {tr(r.name[0], r.name[1])}
+      </div>
     </div>
   );
 }
@@ -221,6 +269,12 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
                 );
               })}
             </div>
+            {ui.red && (
+              <div className="p2-red">
+                <b>{redName(ui.red.id)}</b>
+                <span>{redDesc(ui.red.id)}</span>
+              </div>
+            )}
             <h3>{tr("道具", "Items")} <small>{ui.items.length}/{MAX_ITEMS}</small></h3>
             <div className="p2-items">
               {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
@@ -246,6 +300,8 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
 }
 
 /** Option text is built here from ids so it follows the current language. */
+const rarityName = (r: Rarity) => tr(RARITY_NAME[r][0], RARITY_NAME[r][1]);
+
 function optionText(o: UpgradeOption): { title: string; desc: string; tag: string } {
   const def = WEAPON_BY_ID[o.id];
   switch (o.kind) {
@@ -261,8 +317,13 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
     }
     case "stat": {
       const k = o.id as StatKey;
-      const v = STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
+      const v = o.v ?? STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
       return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("属性", "Stat") };
+    }
+    case "red": {
+      const r = RED_BY_ID[o.id];
+      const kind = r?.kind === "weapon" ? tr("红色武器", "Red weapon") : r?.kind === "item" ? tr("红色道具", "Red item") : tr("红色 buff", "Red buff");
+      return { title: redName(o.id), desc: redDesc(o.id), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
     }
     default:
       return { title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP"), tag: tr("回复", "Heal") };
@@ -285,8 +346,10 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               const def = o.kind === "newWeapon" || o.kind === "upgradeWeapon" ? WEAPON_BY_ID[o.id] : undefined;
               const txt = optionText(o);
               return (
-                <button key={i} className={`card ${o.kind}`} style={def ? { borderColor: weaponColor(def) } : undefined} onClick={() => host.choose(i)}>
+                <button key={i} className={`card ${o.kind} rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
+                  {o.kind === "red" && <div className="red-icon">{RED_BY_ID[o.id]?.icon}</div>}
+                  <div className="rar-pill">{rarityName(o.rarity ?? "blue")}</div>
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>
@@ -336,7 +399,8 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               const it = ITEM_BY_ID[id];
               if (!it) return null;
               return (
-                <button key={id} className="card item" onClick={() => host.choose(i)}>
+                <button key={id} className={`card item rar-${itemRarity(id)}`} style={{ "--rar": RARITY_COLOR[itemRarity(id)] } as React.CSSProperties} onClick={() => host.choose(i)}>
+                  <div className="rar-pill">{rarityName(itemRarity(id))}</div>
                   <div className="ttl">{itemName(it)}</div>
                   <div className="desc">{itemDesc(it)}</div>
                   <div className="statline">{statLine(it)}</div>

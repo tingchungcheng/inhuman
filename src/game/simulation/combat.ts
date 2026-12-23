@@ -1,3 +1,4 @@
+import { tryNineLives } from "./red";
 import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import type { Enemy, World } from "./types";
@@ -29,6 +30,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
       crit = true;
     }
   }
+  if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
   e.hp -= dmg;
   e.flashT = 0.1;
 
@@ -124,7 +126,7 @@ export function hurtPlayer(world: World, amount: number): boolean {
   p.invulnT = 0.6;
   p.hurtFlashT = 0.25;
   world.screenShake = Math.min(1, world.screenShake + 0.35);
-  if (p.hp <= 0) {
+  if (p.hp <= 0 && !tryNineLives(world)) {
     p.hp = 0;
     world.phase = "gameover";
   }

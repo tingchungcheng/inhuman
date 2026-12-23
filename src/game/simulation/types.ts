@@ -1,3 +1,4 @@
+import type { Rarity } from "../content/rarity";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
 import type { BuildingStyle, EnemyDef, Stats, StatKey, EventDef } from "../content/types";
@@ -235,11 +236,25 @@ export interface TimedBuff {
 }
 
 export interface UpgradeOption {
-  kind: "newWeapon" | "upgradeWeapon" | "stat" | "heal";
-  id: string; // weapon id, stat key or "heal"
+  kind: "newWeapon" | "upgradeWeapon" | "stat" | "heal" | "red";
+  id: string; // weapon id, stat key, red id or "heal"
   title: string;
   desc: string;
   level?: number;
+  rarity?: Rarity;
+  /** Stat amount for stat cards (already multiplied by the rarity tier). */
+  v?: number;
+}
+
+/** The run's one red (mythic) power. */
+export interface RedState {
+  id: string;
+  /** Time until it triggers again (ninelives: until it can save you again). */
+  cd: number;
+  /** Time left in its active phase (sweep, frenzy, time stop). */
+  activeT: number;
+  /** Nyan beam angle. */
+  angle: number;
 }
 
 export type PendingChoice =
@@ -300,7 +315,8 @@ export interface World {
   rewards: { coins: number; affection: Record<string, number> };
   toasts: Toast[];
   /** One-shot screen effects for the UI (e.g. the giant Sigma stare). */
-  screenFx: { id: number; kind: "sigma" }[];
+  screenFx: { id: number; kind: "sigma" | "red"; redId?: string }[];
+  red: RedState | null;
   /** Game time each weapon last fired (render-only pop-ups). */
   lastCast: Record<string, number>;
   grid: SpatialGrid;

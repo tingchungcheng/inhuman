@@ -7,6 +7,8 @@ import { maxHpOf, recomputeStats } from "./stats";
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
+import { REDS, RED_BY_ID, RARITY_WEIGHT, STAT_TIERS, itemRarity, weaponRarity } from "../content/rarity";
+import { giveRed } from "./red";
 import { tr } from "../../i18n/lang";
 import { itemName, statEffectText, weaponAwaken, weaponDesc, weaponName } from "../../i18n/content";
 
@@ -66,6 +68,7 @@ export function makeLevelUp(world: World): PendingChoice {
         title: `${weaponName(def)} Lv${next}`,
         desc: next >= MAX_WEAPON_LEVEL ? weaponAwaken(def) : describeLevelUp(w.id),
         level: next,
+        rarity: weaponRarity(w.id),
       },
       weight: 3,
     });
@@ -76,14 +79,16 @@ export function makeLevelUp(world: World): PendingChoice {
       if (world.weapons.some((w) => w.id === def.id)) continue;
       if (hasMain && MAIN_WEAPONS.includes(def.id)) continue; // one main-cat weapon per run
       pool.push({
-        item: { kind: "newWeapon", id: def.id, title: tr(`新武器：${weaponName(def)}`, `New weapon: ${weaponName(def)}`), desc: weaponDesc(def), level: 1 },
-        weight: 0.5,
+        item: { kind: "newWeapon", id: def.id, title: tr(`新武器：${weaponName(def)}`, `New weapon: ${weaponName(def)}`), desc: weaponDesc(def), level: 1, rarity: weaponRarity(def.id) },
+        weight: 0.7 * RARITY_WEIGHT[weaponRarity(def.id)],
       });
     }
   }
   for (const s of STAT_PICKS) {
+    const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: t.weight })))]!;
+    const v = Math.max(1, Math.round(s.v * tier.mult));
     pool.push({
-      item: { kind: "stat", id: s.stat, title: statEffectText(s.stat, s.v), desc: statDesc(s.stat) },
+      item: { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v },
       weight: 0.35,
     });
   }
@@ -94,11 +99,25 @@ export function makeLevelUp(world: World): PendingChoice {
     const entry = pool.splice(pick, 1)[0];
     if (entry) options.push(entry.item);
   }
+  // red (mythic): from level 6, rare, and only one per run
+  if (!world.red && world.player.level >= 6 && options.length > 0 && world.rng.chance(0.07)) {
+    const red = world.rng.pick(REDS);
+    options[world.rng.int(0, options.length - 1)] = { kind: "red", id: red.id, title: redName(red.id), desc: redDesc(red.id), rarity: "red" };
+  }
   if (options.length < 3) {
     options.push({ kind: "heal", id: "heal", title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP") });
   }
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
+
+export const redName = (id: string) => {
+  const r = RED_BY_ID[id];
+  return r ? `${r.icon} ${tr(r.name[0], r.name[1])}` : id;
+};
+export const redDesc = (id: string) => {
+  const r = RED_BY_ID[id];
+  return r ? tr(r.desc[0], r.desc[1]) : "";
+};
 
 export function describeLevelUp(id: string): string {
   const def = WEAPON_BY_ID[id];
@@ -143,10 +162,13 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       if (w && w.level < MAX_WEAPON_LEVEL) w.level++;
       break;
     }
+    case "red":
+      giveRed(world, opt.id);
+      break;
     case "stat": {
       const pick = STAT_PICKS.find((s) => s.stat === opt.id);
       if (pick) {
-        world.levelStats[pick.stat] = (world.levelStats[pick.stat] ?? 0) + pick.v;
+        world.levelStats[pick.stat] = (world.levelStats[pick.stat] ?? 0) + (opt.v ?? pick.v);
         recomputeStats(world);
       }
       break;
@@ -222,7 +244,11 @@ export function updatePickups(world: World, dt: number): void {
 
 export function openChest(world: World, title: string): void {
   const pool = CHEST_ITEMS.filter((id) => !world.items.includes(id));
-  const items = world.rng.sample(pool, 3);
+  const items: string[] = [];
+  while (items.length < 3 && pool.length > 0) {
+    const i = world.rng.weighted(pool.map((id, k) => ({ item: k, weight: RARITY_WEIGHT[itemRarity(id)] })));
+    items.push(pool.splice(i, 1)[0]!);
+  }
   if (items.length === 0) {
     world.player.hp = maxHpOf(world.stats);
     toast(world, tr("宝箱空了……回满血", "Empty chest… HP fully restored"), "#7CFC00");

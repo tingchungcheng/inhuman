@@ -1,3 +1,4 @@
+import { RED_BY_ID } from "./content/rarity";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
 import { setTheme, type Theme } from "./content/theme";
@@ -59,6 +60,10 @@ export interface UiState {
   mapMode: MapMode;
   /** Id of the latest giant Sigma stare (0 = none yet); the UI replays its animation when it changes. */
   sigmaFx: number;
+  /** Latest red cinematic (id 0 = none). */
+  redFx: { id: number; redId: string };
+  /** The run's red power and its cooldown. */
+  red: { id: string; cd: number; max: number; active: boolean } | null;
   /** Rewards banked when the run ended (null while playing). */
   result: RunResult | null;
 }
@@ -339,6 +344,11 @@ export class GameHost {
       mapMode: this.mapMode,
       result: this.result,
       sigmaFx: w.screenFx.filter((f) => f.kind === "sigma").at(-1)?.id ?? 0,
+      redFx: (() => {
+        const f = w.screenFx.filter((x) => x.kind === "red").at(-1);
+        return { id: f?.id ?? 0, redId: f?.redId ?? "" };
+      })(),
+      red: w.red ? { id: w.red.id, cd: w.red.cd, max: RED_BY_ID[w.red.id]?.cooldown ?? 1, active: w.red.activeT > 0 } : null,
     };
   }
 
