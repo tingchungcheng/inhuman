@@ -18,9 +18,7 @@ import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
 import { enemyColor } from "../../i18n/content";
 import { getTheme } from "../content/theme";
-import { getPlayerAvatar, getPlayerProfile } from "./avatar";
-import { HdCat } from "./hdCat";
-import { hdFurFor } from "./hdHero";
+import { getPlayerAvatar } from "./avatar";
 import { AnimSpritePool, mobStripUrl } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
@@ -102,7 +100,7 @@ function modelColors(m: Model): string[] {
  * Three.js presentation adapter. Reads the simulation's world state and never
  * writes to it. Pixel 2.5D renders the 3D scene into a low-resolution target
  * and upscales it with nearest-neighbour filtering; Full 3D renders at native
- * resolution through a perspective lens, with a sculpted cat as the player.
+ * resolution through a perspective lens.
  */
 export class GameRenderer {
   mode: RenderMode;
@@ -113,8 +111,6 @@ export class GameRenderer {
   private ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
   private lens = new THREE.PerspectiveCamera(FOV_3D, 1, NEAR, FAR);
   private fog = new THREE.Fog("#a9c4dc", 70, 140);
-  /** Sculpted player for Full 3D; stands in for the voxel cat once it has loaded. */
-  private hdCat: HdCat | null = null;
   get camera(): THREE.OrthographicCamera | THREE.PerspectiveCamera {
     return this.mode === "3d" ? this.lens : this.ortho;
   }
@@ -267,13 +263,6 @@ export class GameRenderer {
     // the lens stands closer than the pixel camera, so the haze starts closer too
     this.fog.near = aa ? CAM_DIST_3D + 12 : 70;
     this.fog.far = aa ? CAM_DIST_3D + 75 : 140;
-    this.hdCat?.dispose();
-    this.hdCat = null;
-    if (aa) {
-      this.hdCat = new HdCat(6);
-      this.dynamicGroup.add(this.hdCat.group);
-      this.hdCat.setEnvironment(this.renderer);
-    }
     this.applySize();
   }
 
@@ -344,7 +333,6 @@ export class GameRenderer {
     this.renderer.domElement.remove();
     this.renderer.dispose();
     this.pipeline.dispose();
-    this.hdCat?.dispose();
     this.city?.dispose();
     this.chars.dispose();
     this.glow.dispose();
@@ -556,21 +544,11 @@ export class GameRenderer {
         pose.legR = 0.6;
       }
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      const fur = this.hdCat?.ready ? hdFurFor(getPlayerProfile(), getTheme()) : null;
-      const hd = fur ? this.hdCat : null;
-      if (hd && fur) {
-        hd.setColors(fur);
-        hd.update(pose, { phase: tr.phase, moving, time: wall }, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.6 : 0);
-        if (p.dashT > 0) hd.showGhosts(-p.dashDirX, -p.dashDirZ);
-        if (blink) hd.group.visible = false;
-      } else {
-        this.hdCat?.hide();
-        if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
-      }
+      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
       addShadow(px, pz, 0.55, this.playerY);
       // dash afterimages and footstep dust
       if (p.dashT > 0) {
-        for (let k = 1; k <= 3 && !hd; k++) {
+        for (let k = 1; k <= 3; k++) {
           this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
         }
         if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5");

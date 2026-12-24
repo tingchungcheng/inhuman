@@ -137,7 +137,7 @@ export function saveProfiles(st: ProfileStore): void {
     /* private mode */
   }
   const a = activeProfile(st);
-  setPlayerAvatar(a ? buildAvatar(a) : null, a);
+  setPlayerAvatar(a ? buildAvatar(a) : null);
 }
 
 export const activeProfile = (st: ProfileStore): Profile | null => st.list.find((p) => p.id === st.active) ?? null;
@@ -155,15 +155,11 @@ export function removeProfile(st: ProfileStore, id: string): ProfileStore {
 
 let playerAvatar: Model | null = null;
 export const getPlayerAvatar = (): Model | null => playerAvatar;
-let playerProfile: Profile | null = null;
-/** The profile behind the avatar, for renderers that don't use the voxel model. */
-export const getPlayerProfile = (): Profile | null => playerProfile;
-export const setPlayerAvatar = (m: Model | null, p: Profile | null = null): void => {
+export const setPlayerAvatar = (m: Model | null): void => {
   playerAvatar = m;
-  playerProfile = p;
 };
 
-export function shade(hex: string, k: number): string {
+function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
   const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
