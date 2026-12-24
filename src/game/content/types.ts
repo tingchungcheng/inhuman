@@ -170,8 +170,28 @@ export interface EventOption {
   label: string;
   labelEn?: string;
   effects: Effect[];
-  /** Riddles only: whether this is the correct answer. */
+  /** Quiz only: whether this is the correct answer. */
   right?: boolean;
+}
+
+export interface Bilingual {
+  zh: string;
+  en: string;
+}
+
+/** One meme quiz question with its fact check (content/quiz_cat.txt). */
+export interface QuizItem {
+  id: string;
+  question: Bilingual;
+  answer: Bilingual;
+  wrong: Bilingual[];
+  /** ISO day of the event or the report. */
+  date: string;
+  place: Bilingual;
+  headline: Bilingual;
+  body: Bilingual;
+  caption?: Bilingual;
+  source: { name: string; url: string };
 }
 
 export interface EventDef {
@@ -190,10 +210,12 @@ export interface EventDef {
   /** Present when the event is a visual-novel story scene (立绘 / 台词 in events txt). */
   scene?: { cat: string; lines: SceneLine[] };
   /**
-   * The cat asks a brain teaser (答对 / 答错 in events txt). Question and options
-   * stay empty until the event opens and a riddle is drawn (see riddles.ts).
+   * The cat asks a meme quiz question (答对 / 答错 in events txt). Question and
+   * options stay empty until the event opens and one is drawn (see quiz.ts).
    */
-  riddle?: { right: Effect[]; wrong: Effect[] };
+  quiz?: { right: Effect[]; wrong: Effect[] };
+  /** The question that was drawn; its facts fill the newspaper after the answer. */
+  quizItem?: QuizItem;
 }
 
 export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";

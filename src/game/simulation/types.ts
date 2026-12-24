@@ -368,8 +368,8 @@ export interface World {
   nextEliteT: number;
   bossSpawned: boolean;
   bossId: number;
-  /** Riddles already asked, oldest first; GameHost carries it over to the next run. */
-  riddlesSeen: string[];
+  /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
+  quizSeen: string[];
   pendingLevelUps: number;
   pending: PendingChoice | null;
   /** Choices waiting behind the current one (e.g. chest after level-up). */

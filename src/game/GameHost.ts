@@ -90,11 +90,11 @@ export interface UiState {
   result: RunResult | null;
 }
 
-/** Riddles already asked, so the next runs bring new ones. */
-const RIDDLES_KEY = "inhuman.riddles.v1";
-function loadRiddlesSeen(): string[] {
+/** Quiz questions already asked, so the next runs bring new ones. */
+const QUIZ_KEY = "inhuman.quiz.v1";
+function loadQuizSeen(): string[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(RIDDLES_KEY) ?? "[]");
+    const v: unknown = JSON.parse(localStorage.getItem(QUIZ_KEY) ?? "[]");
     return Array.isArray(v) ? v.filter((q): q is string => typeof q === "string") : [];
   } catch {
     return [];
@@ -165,7 +165,7 @@ export class GameHost {
   private listeners = new Set<(s: UiState) => void>();
   private lastUiPush = 0;
   private lastPendingRef: PendingChoice | null = null;
-  private savedRiddles: string[] | null = null;
+  private savedQuiz: string[] | null = null;
   private lastPhase: Phase = "playing";
   private debugEl: HTMLDivElement;
   private debug = false;
@@ -197,7 +197,7 @@ export class GameHost {
     this.sound = this.demo ? null : new GameAudio(this.theme);
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
-    this.world.riddlesSeen = loadRiddlesSeen();
+    this.world.quizSeen = loadQuizSeen();
     this.applyPerks();
     this.setupTraining();
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
@@ -249,13 +249,13 @@ export class GameHost {
     this.result = result;
   }
 
-  private saveRiddlesSeen(): void {
-    if (this.demo || this.world.riddlesSeen === this.savedRiddles) return;
-    this.savedRiddles = this.world.riddlesSeen;
+  private saveQuizSeen(): void {
+    if (this.demo || this.world.quizSeen === this.savedQuiz) return;
+    this.savedQuiz = this.world.quizSeen;
     try {
-      localStorage.setItem(RIDDLES_KEY, JSON.stringify(this.savedRiddles));
+      localStorage.setItem(QUIZ_KEY, JSON.stringify(this.savedQuiz));
     } catch {
-      /* storage unavailable: riddles may repeat next run */
+      /* storage unavailable: questions may repeat next run */
     }
   }
 
@@ -359,7 +359,7 @@ export class GameHost {
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
     if (changed) {
       this.bankRun();
-      this.saveRiddlesSeen();
+      this.saveQuizSeen();
     }
     if (changed || now - this.lastUiPush > 100) {
       this.lastPendingRef = this.world.pending;
@@ -507,7 +507,7 @@ export class GameHost {
     setTheme(this.theme);
     this.bankRun();
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
-    this.world.riddlesSeen = loadRiddlesSeen();
+    this.world.quizSeen = loadQuizSeen();
     this.result = null;
     this.mapOpen = false;
     this.trackedId = 0;

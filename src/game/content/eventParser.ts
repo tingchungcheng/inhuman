@@ -194,7 +194,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     options: { text: string; line: number }[];
     optionsEn: string[];
     lines: { text: string; line: number }[];
-    /** 答对 / 答错: effects of a riddle event. */
+    /** 答对 / 答错: effects of a quiz event. */
     right: { text: string; line: number } | null;
     wrong: { text: string; line: number } | null;
   }
@@ -215,25 +215,25 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       splitTopLevel(text, [",", "，"])
         .map((e) => parseEffect(e, ctx, (m) => errors.push(`${where} 第 ${line} 行: ${m}`)))
         .filter((e): e is Effect => e !== null);
-    const isRiddle = d.right !== null || d.wrong !== null;
-    if (isRiddle && (!d.right || !d.wrong || d.fields["立绘"] === undefined)) {
-      errors.push(`${where}: 脑筋急转弯事件要同时写「答对:」「答错:」和「立绘:」`);
+    const isQuiz = d.right !== null || d.wrong !== null;
+    if (isQuiz && (!d.right || !d.wrong || d.fields["立绘"] === undefined)) {
+      errors.push(`${where}: 问答事件要同时写「答对:」「答错:」和「立绘:」`);
       return;
     }
-    if (isRiddle && (d.fields["问题"] !== undefined || d.options.length > 0)) {
-      errors.push(`${where}: 脑筋急转弯事件的题目来自 riddles_cat.txt，不用写「问题」和「选项」`);
+    if (isQuiz && (d.fields["问题"] !== undefined || d.options.length > 0)) {
+      errors.push(`${where}: 问答事件的题目来自 quiz_cat.txt，不用写「问题」和「选项」`);
     }
-    const question = isRiddle ? "" : d.fields["问题"];
-    if (question === undefined || (!isRiddle && !question)) {
+    const question = isQuiz ? "" : d.fields["问题"];
+    if (question === undefined || (!isQuiz && !question)) {
       errors.push(`${where}: 缺少「问题:」`);
       return;
     }
-    if (!isRiddle && d.options.length === 0) {
+    if (!isQuiz && d.options.length === 0) {
       errors.push(`${where}: 至少需要一个「选项:」（只有 idea 的话请加「状态: 草稿」）`);
       return;
     }
     const options: EventOption[] = [];
-    for (const opt of isRiddle ? [] : d.options.slice(0, 4)) {
+    for (const opt of isQuiz ? [] : d.options.slice(0, 4)) {
       const bar = opt.text.search(/[|｜]/);
       const label = (bar >= 0 ? opt.text.slice(0, bar) : opt.text).trim();
       const effectText = bar >= 0 ? opt.text.slice(bar + 1) : "";
@@ -276,7 +276,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
       ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),
       ...(scene ? { scene } : {}),
-      ...(d.right && d.wrong ? { riddle: { right: effectsOf(d.right.text, d.right.line), wrong: effectsOf(d.wrong.text, d.wrong.line) } } : {}),
+      ...(d.right && d.wrong ? { quiz: { right: effectsOf(d.right.text, d.right.line), wrong: effectsOf(d.wrong.text, d.wrong.line) } } : {}),
     });
   };
 

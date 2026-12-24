@@ -155,9 +155,9 @@
 #   新效果：亲密 happy 2（局外亲密度，也可以写「好感」）  金币 30  回应 happy 选完后猫说的话 || English
 #   「回应」的文字里不要用逗号。
 #
-# 脑筋急转弯：主角猫的事件不写「问题 / 选项」，改写「答对:」和「答错:」（格式跟选项的效果一样）。
-#   题目会从 content/riddles_cat.txt 随机抽，中文版和英文版各有自己的题库。想加题就改那个文件。
-#   「回应」是猫先说的一句话，后面会自动接上答案和笑点。
+# 梗知识问答：主角猫的事件不写「问题 / 选项」，改写「答对:」和「答错:」（格式跟选项的效果一样）。
+#   题目会从 content/quiz_cat.txt 随机抽，想加题就改那个文件。
+#   答完以后会弹出报纸「事实查核」，猫同时说「回应」的那句话。
 # ------------------------------------------------------------
 
 === story_happy_dance
@@ -167,7 +167,7 @@
 立绘: happy
 台词: 旁白 | 广场中央传来“happy happy happy”的歌声。 || "Happy happy happy" echoes from the middle of the plaza.
 台词: happy | 啊！你来啦！我一个人跳了三个小时，腿都软了！ || Oh! You came! I've been dancing alone for three hours. My legs are jelly!
-台词: happy | 想跟我一起跳的话，先过我这一关！脑筋急转弯！ || If you wanna dance with me you have to pass my test first! Riddle time!
+台词: happy | 想跟我一起跳的话，先过我这一关！梗知识大考验！ || If you wanna dance with me you have to pass my test first! Meme quiz time!
 答对: 亲密 happy 3, 增益 AGI 3 60, 回应 happy 答对啦！一起跳！ || Correct! Let's dance!
 答错: 经验 20, 回应 happy 哈哈哈哈答错了！ || Hahahaha wrong!
 英文名称: Happy Cat's Dance
@@ -180,7 +180,7 @@
 立绘: happy
 台词: happy | 呜……这里是哪里……我跟着一只蝴蝶跑，然后……就不知道了。 || Uh... where am I... I chased a butterfly and then... I don't know.
 台词: 你 | （它看起来马上要哭了，但嘴角还在笑。） || (It looks about to cry but it's still smiling.)
-台词: happy | 蝴蝶说，答对它的问题才可以回家。你帮我答好不好？ || The butterfly said I can only go home if I answer its riddle. Can you answer it for me?
+台词: happy | 蝴蝶说，答对它的问题才可以回家。你帮我答好不好？ || The butterfly said I can only go home if I answer its question. Can you answer it for me?
 答对: 亲密 happy 3, 回血 40, 回应 happy 哇你好聪明！可以回家了！ || Wow you're so smart! We can go home!
 答错: 怪群 cucumber 10, 回应 happy 答错了！啊啊啊那不是蝴蝶是黄瓜！ || Wrong! And AAAH that's not a butterfly that's a CUCUMBER!
 英文名称: Lost Happy Cat
@@ -193,7 +193,7 @@
 立绘: banana
 台词: 旁白 | 墙角有一根……会哭的香蕉。 || In the corner there is a... crying banana.
 台词: banana | 呜哇啊啊啊——没有人记得今天是我生日！ || Waaaaah! Nobody remembered it's my birthday!
-台词: banana | 我准备了生日派对的脑筋急转弯……可是没有人来猜……呜…… || I even wrote a riddle for my party... and nobody came to guess it... uh...
+台词: banana | 我准备了生日派对的有奖问答……可是没有人来玩……呜…… || I even made a quiz for my party... and nobody came to play... uh...
 答对: 亲密 banana 3, 回血 30, 回应 banana 你猜对了……呜哇啊啊（开心地哭） || You got it... WAAAH (happy crying)
 答错: 经验 20, 回应 banana 呜哇！答错了啦！ || Waaah! That's wrong!
 英文名称: Banana Cat Is Crying
@@ -207,7 +207,7 @@
 台词: banana | 下雨了……香蕉皮淋湿就会变黑的…… || It's raining... banana peels go brown when wet...
 台词: banana | 我会不会……就这样烂掉…… || Will I just... rot away like this...
 台词: 你 | （它把自己裹得更紧了。） || (It wraps itself up tighter.)
-台词: banana | 你讲个好笑的给我听……不然我出题，你来猜…… || Tell me something funny... or I'll ask a riddle and you guess...
+台词: banana | 我在旧报纸上看到一件事……你猜猜看…… || I read something in an old newspaper... take a guess...
 答对: 亲密 banana 3, 增益 DEF 3 60, 回应 banana 噗……答对了……好像没那么冷了。 || Pfft... correct... I'm not so cold anymore.
 答错: 受伤 10, 经验 30, 回应 banana 答错了……雨都笑到下更大了。 || Wrong... even the rain is laughing harder.
 英文名称: Banana in the Rain
@@ -220,7 +220,7 @@
 立绘: handshake
 台词: 旁白 | 一只黑猫用后腿站着，挡在你面前，咧嘴一笑。 || A black cat stands on its hind legs in your way and grins.
 台词: handshake | 嘿嘿嘿。我有一个很好的提议。 || Hehehe. I have an excellent proposal.
-台词: handshake | 答对一题，我们就是合作伙伴。答错的话……我有请保镖。 || Answer one riddle and we're partners. Answer wrong and... well. I hired a bodyguard.
+台词: handshake | 答对一题，我们就是合作伙伴。答错的话……我有请保镖。 || Answer one question and we're partners. Answer wrong and... well. I hired a bodyguard.
 答对: 亲密 handshake 3, 金币 30, 增益 LUK 4 60, 回应 handshake 嘿嘿嘿！答对了！握手！ || Hehehe! Correct! Shake on it!
 答错: 精英 owner 握手猫请来的保镖 || Handshake Cat's Bodyguard, 回应 handshake 答错了。嘿嘿。保镖！ || Wrong. Hehe. Bodyguard!
 英文名称: Handshake Cat Wants a Deal
@@ -233,7 +233,7 @@
 立绘: handshake
 台词: 旁白 | 握手猫站在路边，对每个路过的人伸出爪子。没有人理它。 || Handshake Cat stands by the road holding out its paw to everyone. Nobody stops.
 台词: handshake | ……今天握了零次手。 || ...zero handshakes today.
-台词: handshake | 我想到了，先出题，答对的人就要跟我握手。你来猜？ || I have an idea. I ask a riddle and whoever gets it right has to shake my paw. Wanna try?
+台词: handshake | 我想到了，先出题，答对的人就要跟我握手。你来猜？ || I have an idea. I ask a question and whoever gets it right has to shake my paw. Wanna try?
 答对: 亲密 handshake 3, 回血 30, 回应 handshake 答对了！嘿嘿嘿……今天握了一次！ || Correct! Hehehe... one handshake today!
 答错: 经验 30, 回应 handshake 答错了……还是零次手。 || Wrong... still zero handshakes.
 英文名称: The Cat Who Wants a Handshake

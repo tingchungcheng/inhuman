@@ -6,6 +6,7 @@ import { CAT_BY_ID } from "./mainCats";
 import type { CatId } from "../game/meta";
 import { OptionList } from "./Button";
 import { sfx } from "./sfx";
+import { Newspaper } from "./Newspaper";
 
 /**
  * Story-scene version of a map event: portrait bottom left, slanted dialogue
@@ -17,7 +18,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
   const { def } = props;
   const scene = def.scene!;
   const cat = CAT_BY_ID[scene.cat as CatId];
-  const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: def.riddle ? scene.cat : "narrator", text: eventQuestion(def) }], [def, scene.lines]);
+  const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: def.quizItem ? scene.cat : "narrator", text: eventQuestion(def) }], [def, scene.lines]);
   const [idx, setIdx] = useState(0);
   const [shown, setShown] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -107,10 +108,13 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         <i className="s2" />
         <i className="s3" />
       </div>
-      <div className="vn-title">
-        <span className="kicker">{def.riddle ? tr("脑筋急转弯", "RIDDLE") : tr("剧情", "STORY")}</span>
-        <b>{eventName(def)}</b>
-      </div>
+      {/* the newspaper takes the title's place after a quiz answer */}
+      {!(picked !== null && def.quizItem) && (
+        <div className="vn-title">
+          <span className="kicker">{def.quizItem ? tr("梗知识问答", "MEME QUIZ") : tr("剧情", "STORY")}</span>
+          <b>{eventName(def)}</b>
+        </div>
+      )}
       {cat && <img className={`vn-portrait ${catSpeaking ? "talk" : ""} ${picked !== null ? "react" : ""}`} src={cat.portrait} alt={cat.name} />}
 
       <div className="vn-dlg" key={`${idx}-${picked ?? "q"}`}>
@@ -130,8 +134,10 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         </div>
       )}
 
+      {picked !== null && def.quizItem && <Newspaper item={def.quizItem} />}
+
       {reply && (reply.aff.length > 0 || verdict !== undefined) && (
-        <div className="vn-stamps">
+        <div className={`vn-stamps ${def.quizItem ? "onpaper" : ""}`}>
           {verdict !== undefined && <div className={`vn-stamp ${verdict ? "right" : "down"}`}>{verdict ? tr("⭕ 答对了！", "⭕ Correct!") : tr("❌ 答错啦！", "❌ Wrong!")}</div>}
           {reply.aff.map((a, i) => (
             <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${(i + (verdict === undefined ? 0 : 1)) * 0.15}s` }}>

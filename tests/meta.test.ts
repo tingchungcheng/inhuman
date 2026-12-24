@@ -68,7 +68,7 @@ describe("story scenes", () => {
     for (const e of scenes) {
       expect(e.scene!.lines.length, e.id).toBeGreaterThan(0);
       for (const l of e.scene!.lines) expect(l.textEn, `${e.id}: ${l.text}`).toBeTruthy();
-      expect(e.riddle, e.id).toBeDefined();
+      expect(e.quiz, e.id).toBeDefined();
     }
   });
 

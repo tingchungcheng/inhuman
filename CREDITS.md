@@ -11,7 +11,7 @@ Weapon GIFs in `src/assets/gif/` come from [Tenor](https://tenor.com) and belong
 | hanger | https://media.tenor.com/irz5AADjf0MAAAAM/cat-cat-pufferfish.gif |
 | relatives | https://media.tenor.com/NkREwRhR13cAAAAd/handshake-cat-meme.gif |
 | tehtarik | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
-| durian | https://media.tenor.com/NUkFKD8W4kgAAAAM/banana-cat-cat-banana.gif |
+| durian | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
 | sambal | https://media.tenor.com/qjXst1U3rTIAAAAM/ntuni-cat.gif |
 | grab | https://media.tenor.com/buxL31M4Lu0AAAAM/tole-tole-tole-tole-cat.gif |
 | aircond | https://media.tenor.com/QgcNf5j0OekAAAAM/angry-cat-hissing.gif |
@@ -30,7 +30,7 @@ Main cats in `src/assets/main/` (menu, loading screen, end screens), also from T
 | File | Source |
 |---|---|
 | happy.gif (Happy Cat) | https://media.tenor.com/srw_GoyVs2kAAAAM/happy-cat-dancing-cat.gif |
-| banana.gif (Banana Cat) | https://media.tenor.com/NUkFKD8W4kgAAAAM/banana-cat-cat-banana.gif |
+| banana.gif (Banana Cat) | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
 | banana_cry.gif | https://media.tenor.com/u8M7kk5ZXmwAAAAM/banana-cat-crying.gif |
 | handshake.gif (Handshake Cat) | https://tenor.com/view/handshake-cat-meme-black-cat-ai-black-cat-memecat-gif-3910325972591826807 |
 | sigma.gif (Sigma Cat) | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
@@ -100,3 +100,23 @@ Flying cat mobs (`src/assets/mobs/`, backgrounds removed with rembg, flame and p
 ## Music and sound effects (src/assets/audio/)
 
 All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).
+
+Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped and re-encoded:
+
+| File | Source |
+|---|---|
+| myvi.webp | https://media.tenor.com/mE76-GvRDSoAAAAC/what-did-i-tell-you-about-getting-on-the-customers-car-viralhog.gif |
+| banana.webp | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
+| happy.webp | https://media.tenor.com/-gjcOyhsUacAAAAC/cat-kitty.gif |
+| zoom.webp | https://media.tenor.com/A0JkCYQ6ZgMAAAAC/attorney-zoom.gif |
+| nyan.webp | https://media.tenor.com/zBc1XhcbTSoAAAAC/nyan-cat-rainbow.gif |
+| grumpy.webp | https://media.tenor.com/a6_FfuB3S1sAAAAC/grumpy-cat.gif |
+| smudge.webp | https://media.tenor.com/83zY_9dyDskAAAAC/cat-whats-happening.gif |
+| lizard.webp | https://media.tenor.com/fyz_AAohH-0AAAAC/im-here-ding-dong.gif |
+| tapir.webp | https://media.tenor.com/AKhjZ2-glFgAAAAC/tapir-speech-bubble-tapir.gif |
+| moodeng.webp | https://media.tenor.com/ec5Ul7qdyrwAAAAC/moo-deng-surprised.gif |
+| capybara.webp | https://media.tenor.com/H7SGaqkh78UAAAAC/staring-cat.gif |
+| raccoon.webp | https://media.tenor.com/YJEWhFijulIAAAAC/raccoon-drunk.gif |
+| gator.webp | https://media.tenor.com/rITlpwTjERsAAAAC/gator-gator-scratch.gif |
+| punch.webp | https://media.tenor.com/A0_6aqDeXFEAAAAC/punch-monkey.gif |
+| chipi.webp | https://media.tenor.com/Jc9jT66AJRwAAAAC/chipi-chipi-chapa-chapa.gif |

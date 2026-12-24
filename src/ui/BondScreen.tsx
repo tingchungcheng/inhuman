@@ -100,7 +100,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
               );
             })}
           </ol>
-          <p className="bond-how">{tr("💡 亲密度只能在局内提升：地图上的 🐾 事件里，答对它出的脑筋急转弯。", "💡 Your bond only grows during runs: find it at a 🐾 on the map and solve its riddle.")}</p>
+          <p className="bond-how">{tr("💡 亲密度只能在局内提升：地图上的 🐾 事件里，答对它的梗知识问答。", "💡 Your bond only grows during runs: find it at a 🐾 on the map and answer its meme quiz.")}</p>
         </div>
       </div>
 

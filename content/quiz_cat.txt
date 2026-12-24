@@ -1,0 +1,201 @@
+# ============================================================
+#  INHUMAN 简直不是人类 · 梗知识问答题库
+#
+#  地图上的 🐾 主角猫事件会从这里随机抽一题。答完以后会弹出
+#  「猫猫日报 · 事实查核」，用报纸告诉玩家真相。
+#
+#  写法（一题一段，用 === 开头，后面是这题的 ID）：
+#    题:   中文问题 || English question
+#    对:   正确答案 || Right answer
+#    错:   错误答案 || Wrong answer        （写两个，顺序会自动打乱）
+#    日期: 2026-08-21                      （事件或报道的日期）
+#    地点: 马来西亚 || Malaysia
+#    标题: 报纸标题 || Headline
+#    内文: 报纸内容 || Article text
+#    来源: The Rakyat Post | https://...   （查证用，一定要有）
+#    图说: 图片下面的小字 || Caption       （不是当事照片就写「示意图」）
+#  图片放在 src/assets/quiz/，文件名 = 题目 ID，例如 myvi.webp（也可以 png / jpg / gif）。
+#  没有图片也可以，报纸会只显示文字。
+#
+#  请只放查得到来源的真事。写错了 npm test 会告诉你第几行。
+# ============================================================
+
+=== myvi
+题: 2026 年 8 月，马来西亚一辆行驶中的 Myvi 车顶上，被拍到载着什么动物？ || In August 2026, what animal was filmed riding on the roof of a moving Myvi in Malaysia?
+对: 猫 || A cat
+错: 鳄鱼 || A crocodile
+错: 狗 || A dog
+日期: 2026-08-21
+地点: 马来西亚 || Malaysia
+标题: 橘猫坐 Myvi 车顶兜风，司机浑然不知 || Ginger cat surfs traffic on Myvi roof
+内文: 一名男子看见一只橘猫趴在行驶中的 Myvi 车顶，一路追上去喊司机。司机停车把猫抱下来，看起来完全不知道自己多载了一位乘客。影片获得超过 28 万个赞。 || A man spotted a ginger cat on the roof of a moving Myvi and chased the car to tell the driver. The driver stopped and got the cat down, seemingly unaware of the extra passenger. The clip got over 286,000 likes.
+来源: The Rakyat Post | https://www.therakyatpost.com/news/2026/08/21/oyen-moving-myvi-and-a-chase-this-short-clip-is-a-whole-movie/
+图说: 示意图，不是当事猫 || Illustrative photo, not the actual cat
+
+=== banana
+题: 网上那个一直哭、穿着香蕉皮的，是什么动物？ || Which animal wears a banana suit and cries all over the internet?
+对: 猫 || A cat
+错: 猴子 || A monkey
+错: 狗 || A dog
+日期: 2023-03-17
+地点: TikTok
+标题: 哭泣香蕉证实是一只猫 || Crying banana confirmed to be a cat
+内文: 根据梗百科的记录，香蕉猫最早出现在 2023 年 3 月 17 日的一支 TikTok 影片里，故事是 Happy Cat 被送去医院。之后它在脸书爆红，还有人做了 3D 打印版。 || Know Your Meme traces Banana Cat to a TikTok posted on 17 March 2023, in a story where Happy Cat is taken to hospital. It then blew up on Facebook, and someone even 3D-printed one.
+来源: Know Your Meme | https://knowyourmeme.com/memes/sad-banana-cat
+图说: 当事香蕉 || The banana in question
+
+=== happy
+题: Happy Cat 的原版影片里，那只小猫其实在哪里蹦蹦跳跳？ || In the original Happy Cat video, where was the kitten actually jumping?
+对: 宠物店的玻璃门后面 || Behind a glass door at a pet shop
+错: 夜店的舞池 || On a nightclub dance floor
+错: 主人的跑步机上 || On its owner's treadmill
+日期: 2015-11-08
+地点: 推特 || Twitter
+标题: Happy Cat 原来是宠物店的小猫 || Happy Cat was a pet shop kitten
+内文: 2015 年 11 月 8 日，一位推特用户上传了小猫在玻璃门后跳来跳去的影片，说这家常去的宠物店要关门了，好想把小猫带回家。七年多以后，影片配上儿歌《My Happy Song》才红遍全世界。 || On 8 November 2015 a Twitter user posted a kitten hopping behind a glass door, saying their usual pet shop was closing and they wished they could take it home. It went global over seven years later, set to a children's tune called My Happy Song.
+来源: Know Your Meme | https://knowyourmeme.com/memes/happy-happy-happy-cat
+图说: 原版影片画面 || From the original video
+
+=== zoom
+题: 2021 年，美国德州一位律师在 Zoom 上开庭时，跟法官强调了什么？ || In 2021, what did a Texas lawyer have to tell the judge during a Zoom hearing?
+对: “我不是猫” || "I'm not a cat"
+错: “我的狗吃了证据” || "My dog ate the evidence"
+错: “我没穿裤子” || "I'm not wearing trousers"
+日期: 2021-02-09
+地点: 美国德州 || Texas, USA
+标题: 律师开庭变小猫：“我真的在，我不是猫” || Lawyer to judge: "I'm here live, I'm not a cat"
+内文: 律师 Rod Ponton 参加视讯庭审时关不掉小猫滤镜，只好顶着一张慌张的猫脸向法官解释。法官 Roy Ferguson 很冷静地提醒他滤镜开着。 || Attorney Rod Ponton joined a Zoom hearing with a kitten filter he could not turn off, and had to plead his case as a very worried cat. Judge Roy Ferguson calmly told him the filter was on.
+来源: CBS News | https://www.cbsnews.com/dfw/news/texas-attorney-cat-filter-zoom-court-hearing/
+图说: 当事律师 || The lawyer in question
+
+=== nyan
+题: 彩虹猫 Nyan Cat 的动图，2021 年拍卖卖了多少钱？ || How much did the Nyan Cat GIF sell for at auction in 2021?
+对: 超过 50 万美元 || More than US$500,000
+错: 大约 500 美元 || About US$500
+错: 一个月份的猫罐头 || A month of canned cat food
+日期: 2021-02-19
+地点: 网络拍卖 || Online auction
+标题: 会飞的饼干猫卖出 300 个以太币 || Flying Pop-Tart cat fetches 300 ETH
+内文: 作者 Chris Torres 在 2011 年画了这只身体是果酱吐司饼干的猫。十年后，他把重制版做成 NFT 拍卖，以 300 个以太币成交，当时约值 56 万到 59 万美元。 || Chris Torres drew the cat with a Pop-Tart body in 2011. Ten years later he auctioned a remastered version as an NFT for 300 ETH, worth roughly US$560,000 to US$590,000 at the time.
+来源: Artnet News | https://news.artnet.com/market/nyan-cat-nft-sells-for-560000-1945679
+图说: 比很多房子还贵 || Costs more than many houses
+
+=== grumpy
+题: 不爽猫 Grumpy Cat 的本名叫什么？ || What was Grumpy Cat's real name?
+对: 塔塔酱（Tardar Sauce） || Tardar Sauce
+错: 番茄酱（Ketchup） || Ketchup
+错: 笑笑（Smiley） || Smiley
+日期: 2012-09-22
+地点: 美国亚利桑那州 || Arizona, USA
+标题: 全网最不爽的猫，本名是一种蘸酱 || Internet's grumpiest cat is named after a dip
+内文: 她的照片在 2012 年 9 月 22 日被放上网，一夜爆红。其实她没有在生气，那张脸是天生的。她后来还主演了一部圣诞电影。 || Her photo went online on 22 September 2012 and she was famous almost overnight. She wasn't actually angry, that was just her face. She later starred in her own Christmas movie.
+来源: Wikipedia | https://en.wikipedia.org/wiki/Grumpy_Cat
+图说: 听到你答错的表情 || Her face when you get it wrong
+
+=== smudge
+题: “女人对猫咆哮”的迷因里，白猫 Smudge 面前摆的是什么？ || In the "woman yelling at a cat" meme, what is in front of Smudge the white cat?
+对: 一盘沙拉 || A plate of salad
+错: 一条烤鱼 || A grilled fish
+错: 一张账单 || The bill
+日期: 2019-05-01
+地点: 推特 || Twitter
+标题: 白猫与沙拉对峙，成了吵架专用图 || Cat stares down salad, wins the internet
+内文: Smudge 坚持要坐在餐桌旁，主人在 2018 年把它面对蔬菜的表情放上网。2019 年 5 月 1 日，有人把它跟实境秀里咆哮的女人拼在一起，从此吵架都有图可以用。 || Smudge insists on a seat at the dinner table, and his owner shared his reaction to the greens in 2018. On 1 May 2019 someone paired it with a yelling reality TV star, and arguments were never the same.
+来源: TIME | https://time.com/5762380/woman-yelling-at-cat-meme/
+图说: 当事猫与当事沙拉 || The cat and the salad in question
+
+=== lizard
+题: 2019 年，马来西亚有一只爬上住家围栏的动物，被网民封为“哥斯拉”。它是什么？ || In 2019, which animal climbed a house fence in Malaysia and got nicknamed Godzilla?
+对: 巨蜥 || A monitor lizard
+错: 鳄鱼 || A crocodile
+错: 很胖的壁虎 || A very fat gecko
+日期: 2019-07-04
+地点: 马来西亚 || Malaysia
+标题: 巨蜥登门拜访，网民：恭迎哥斯拉 || Giant lizard drops by, internet hails Godzilla
+内文: 屋主把巨蜥挂在自家围栏上的照片放上脸书，几个小时后就变成东南亚的改图大赛。有人把它改成上门推销员，连 Grab 印尼都拿来打广告。 || A homeowner posted a photo of the lizard hanging on his fence, and within hours Southeast Asia was editing it. It became a door-to-door salesman, and Grab Indonesia even used it in a promo.
+来源: Know Your Meme | https://knowyourmeme.com/memes/monitor-lizard-on-the-fence
+图说: 示意图，不是当事巨蜥 || Illustrative photo, not the actual lizard
+
+=== tapir
+题: 2023 年，什么动物在登嘉楼龙运到处逛街，最后掉进大水沟？ || In 2023, which animal toured Dungun, Terengganu, before falling into a drain?
+对: 马来貘 || A tapir
+错: 大象 || An elephant
+错: 水牛 || A buffalo
+日期: 2023-02-16
+地点: 登嘉楼龙运 || Dungun, Terengganu
+标题: 250 公斤游客逛完龙运，掉进水沟 || 250 kg tourist sees Dungun, ends up in drain
+内文: 这只公马来貘从 2 月 15 日早上开始在龙运各处被人目击，最后困在一条深水沟里。野生动物局和民防部队把它救了上来，只受了轻伤。 || The male tapir was spotted all over Dungun from the morning of 15 February, then got stuck in a deep drain. Wildlife officers and the Civil Defence Force got it out with only minor injuries.
+来源: World of Buzz | https://worldofbuzz.com/watch-viral-lost-tapir-who-toured-entire-dungun-district-before-falling-into-drain-rescued/
+图说: 示意图，不是当事马来貘 || Illustrative photo, not the actual tapir
+
+=== moodeng
+题: 泰国网红小河马 Moo Deng 的名字，是什么意思？ || What does the name of Thailand's famous baby hippo Moo Deng mean?
+对: 弹牙猪肉丸 || Bouncy pork
+错: 小胖妹 || Little chubby
+错: 湿湿的石头 || Wet rock
+日期: 2024-07-10
+地点: 泰国春武里府 || Chonburi, Thailand
+标题: 全民投票通过：小河马叫“弹弹猪” || Public vote names baby hippo "bouncy pork"
+内文: Moo Deng 是一只侏儒河马，2024 年 7 月 10 日在考乔野生动物园出生。名字由网民投票选出，有超过两万人投给它。同年 11 月，它还靠吃水果“猜中”了美国总统选举。 || Moo Deng is a pygmy hippo born at Khao Kheow Open Zoo on 10 July 2024. Over 20,000 people voted for her name. That November she also "predicted" the US election by picking a fruit plate.
+来源: Wikipedia | https://en.wikipedia.org/wiki/Moo_Deng
+图说: 本人，很有弹性 || The hippo herself, very bouncy
+
+=== capybara
+题: 马来西亚国家动物园的橘猫 Oyen，跟哪种动物住在一起？ || Oyen the ginger cat lives with which animals at Zoo Negara in Malaysia?
+对: 水豚 || Capybaras
+错: 老虎 || Tigers
+错: 企鹅 || Penguins
+日期: 2023-06-27
+地点: 吉隆坡国家动物园 || Zoo Negara, Kuala Lumpur
+标题: 橘猫混进水豚家族，还拿到自己的名牌 || Ginger cat joins capybara family, gets own sign
+内文: Oyen 在疫情期间出现在动物园，走进水豚区以后就没有离开，跟着吃面包、睡觉，一住就是两年。园方干脆把它的名字加到水豚的介绍牌上。 || Oyen turned up during the pandemic, walked into the capybara enclosure and never left. After two years of sharing their bread and naps, the zoo added his name to the capybara sign.
+来源: Mothership | https://mothership.sg/2023/06/cat-capybaras-malaysia/
+图说: 橘猫与水豚（网络动图） || A ginger cat with capybaras (GIF from the web)
+
+=== raccoon
+题: 2025 年，美国一家酒行遭闯入，酒瓶碎了一地。嫌犯醉倒在厕所，它是谁？ || In 2025 someone broke into a US liquor store, smashed the bottles and passed out in the bathroom. Who?
+对: 浣熊 || A raccoon
+错: 黑熊 || A black bear
+错: 隔壁的橘猫 || The neighbour's ginger cat
+日期: 2025-11-29
+地点: 美国弗吉尼亚州 || Ashland, Virginia, USA
+标题: 蒙面嫌犯醉倒厕所，酒醒后无罪释放 || Masked suspect found drunk by the toilet
+内文: 浣熊从天花板掉进店里，打碎好几瓶威士忌，最后趴在马桶旁边睡着。动物保护人员把它带回去醒酒，睡了几个小时、确定没受伤后，就放它回野外了。 || The raccoon came in through the ceiling, smashed several bottles and fell asleep next to the toilet. Animal control took it in to sober up. After a few hours of sleep and no injuries, it was released into the wild.
+来源: Axios | https://www.axios.com/local/richmond/2025/12/02/drunk-raccoon-virginia-abc-store-break-in
+图说: 案发现场 || The scene of the crime
+
+=== gator
+题: 2023 年，一名美国球迷想带“情绪支持动物”去看棒球，被挡在门外。他带的是什么？ || In 2023 a fan was refused entry to a US baseball game with his emotional support animal. What was it?
+对: 短吻鳄 || An alligator
+错: 孔雀 || A peacock
+错: 羊驼 || A llama
+日期: 2023-09-27
+地点: 美国费城 || Philadelphia, USA
+标题: 情绪支持鳄鱼看球被拒，主人情绪稳定 || Emotional support alligator turned away from ballpark
+内文: 这只叫 Wally 的短吻鳄约 1.8 米长，绑着牵绳来到费城人队的球场。球场规定只能带导盲犬和服务动物。主人说 Wally 陪他走过忧郁症和人生低潮，这次就不跟球场争了。 || Wally, about six feet long, showed up on a leash at the Phillies' ballpark, which only allows guide dogs and service animals. His owner says Wally helped him through depression, and he took the decision without arguing.
+来源: NPR | https://www.npr.org/2023/09/29/1202615294/wally-emotional-support-alligator-phillies-game
+图说: 示意图，不是 Wally || Illustrative photo, not Wally
+
+=== punch
+题: 2026 年爆红的日本小猴子 Punch，走到哪里都抱着什么？ || Punch, the baby monkey from Japan who went viral in 2026, carried what everywhere?
+对: IKEA 的红毛猩猩玩偶 || An IKEA orangutan plush
+错: 一根比它还大的香蕉 || A banana bigger than itself
+错: 饲养员的拖鞋 || The zookeeper's slipper
+日期: 2026-02-05
+地点: 日本市川市动植物园 || Ichikawa City Zoo, Japan
+标题: 小猴抱玩偶走天下，IKEA 玩偶跟着爆红 || Baby monkey and his plush win the internet
+内文: 日本猕猴 Punch 在 2025 年 7 月出生后就被妈妈抛下，由饲养员带大，把 IKEA 的红毛猩猩玩偶当成依靠。园方 2026 年 2 月放出照片以后，全世界都在看它拖着玩偶走来走去。 || Punch, a Japanese macaque, was abandoned by his mother after birth in July 2025 and raised by zookeepers, with an IKEA orangutan for comfort. The zoo shared a photo in February 2026 and the world watched him drag it around.
+来源: Time Out Tokyo | https://www.timeout.com/tokyo/news/japans-punch-the-monkey-saga-a-timeline-030626
+图说: Punch 和它的靠山 || Punch and his support system
+
+=== chipi
+题: 洗脑猫咪歌“Chipi chipi chapa chapa”，原唱是谁？ || Who originally sang the cat meme song "Chipi chipi chapa chapa"?
+对: 一位 5 岁的智利小女孩 || A five-year-old girl from Chile
+错: 一只会唱歌的猫 || A singing cat
+错: 韩国女团 || A K-pop girl group
+日期: 2023-12-07
+地点: TikTok
+标题: 二十年前的儿歌，被一只猫带红 || Cat turns 20-year-old kids' song into a hit
+内文: 这首歌叫《Dubidubidu》，由智利童星 Christell 在 2003 年录制，当时她只有五岁。2023 年 12 月 7 日，有人把它配上一只点头的小猫，全世界的脑袋就停不下来了。 || The song is Dubidubidu, recorded in 2003 by Chilean child singer Christell when she was five. On 7 December 2023 someone paired it with a bopping kitten, and nobody could get it out of their head again.
+来源: Know Your Meme | https://knowyourmeme.com/memes/chipi-chipi-chapa-chapa-dubidubidu
+图说: 点头中，请勿打扰 || Bopping, do not disturb

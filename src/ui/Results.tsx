@@ -204,7 +204,7 @@ export function Results(props: {
           </div>
         )}
         {r && step >= 4 && r.affection.length === 0 && props.catTheme && (
-          <p className="res-tip">{tr("💡 答对地图上 🐾 主角猫的脑筋急转弯，可以提升亲密度", "💡 Solve the main cats' riddles (🐾 on the map) to raise your bond")}</p>
+          <p className="res-tip">{tr("💡 答对地图上 🐾 主角猫的梗知识问答，可以提升亲密度", "💡 Answer the main cats' meme quiz (🐾 on the map) to raise your bond")}</p>
         )}
 
         {r && step >= 5 && (r.unlocked.length > 0 || r.stageRewards.some((s) => s.reward.kind === "perk")) && (

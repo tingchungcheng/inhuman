@@ -7,8 +7,8 @@ import { openChoice, openChest } from "./progression";
 import { updateTraining } from "./training";
 import type { EnemyDef } from "../content/types";
 import type { Enemy, Mission, World } from "./types";
-import { getLang, tr } from "../../i18n/lang";
-import { RIDDLES, drawRiddle, withRiddle } from "../content/riddles";
+import { tr } from "../../i18n/lang";
+import { QUIZ, drawQuiz, withQuiz } from "../content/quiz";
 import { enemyName } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 
@@ -252,11 +252,10 @@ function checkMapEvents(world: World): void {
     if (ev.used) continue;
     if (Math.hypot(ev.x - p.x, ev.z - p.z) < ev.radius + p.radius) {
       ev.used = true;
-      if (ev.def.riddle) {
-        const lang = getLang();
-        const { riddle, seen } = drawRiddle(RIDDLES[lang], world.riddlesSeen, (xs) => world.rng.pick(xs));
-        world.riddlesSeen = seen;
-        ev.def = withRiddle(ev.def, riddle, lang, world.rng.pick([0, 1, 2]));
+      if (ev.def.quiz) {
+        const { item, seen } = drawQuiz(QUIZ, world.quizSeen, (xs) => world.rng.pick(xs));
+        world.quizSeen = seen;
+        ev.def = withQuiz(ev.def, item, world.rng.pick([0, 1, 2]));
       }
       openChoice(world, {
         kind: "event",
