@@ -73,7 +73,7 @@ flowchart TD
 | --- | --- | --- |
 | `content/` | 事件 txt | 加事件、改对白，不用写代码 |
 | `src/game/content/` | 武器、道具、敌人、稀有度的数据 | 调伤害、冷却、名字 |
-| `src/game/content/stages.ts` | 5 大关 × 3 小关：敌人、Boss、时长、建筑名单、事件数量 | 调关卡 |
+| `src/game/content/stages.ts` | 5 大关 × 3 小关：敌人、Boss 和血量、登场击杀数、建筑名单、事件数量 | 调关卡 |
 | `src/game/simulation/` | 移动、碰撞、敌人 AI、升级、Boss、红色能力 | 改玩法规则 |
 | `src/game/render/` | 镜头、城市、角色模型、特效 | 改画面 |
 | `src/game/map/` | 小地图和大地图的地形、地名 | 改地图显示 |
@@ -116,17 +116,20 @@ flowchart TD
 
 ### 大关和小关
 
-- 关卡表是 `stages.ts`。每个小关 4 分钟，按时间放出敌人和精英，最后出 Boss；打赢后带着武器、道具和等级进下一小关（`campaign.ts`）。
-- 道具和数值分开：道具（`items.ts`，效果状态在 `simulation/gear.ts`）只改变玩法、最多 10 个；数值（`progression.ts` 的 `STAT_PICKS`，公式在 `stats.ts`）靠升级、没有上限。类型 `GearKey` 不让道具加数值。
+- 关卡表是 `stages.ts`。整个战役是一局：从 1-1 开始，武器、道具、等级和数值一路带到最后一关（`campaign.ts` 的 `packUp` / `unpack`）。
+- 每关打够 `bossKills` 只怪 Boss 就登场，最迟 7 分钟。Boss 倒下后开传送门（`director.ts`），玩家自己走进去，或到 7 分钟被吸进去。
+- 难度和 Boss 血量看的是这一关在整局里排第几（`orderOf`），所以加进第 3、5 大关时后面的关会自动往后排。背包格数和武器等级上限每个大关增加（`limits.ts`）。
+- 每次进传送门就存档并发放奖励（`runSave.ts`、`GameHost.bankRun`）。打输可以从这一关的开头再来；通关或重新开始会清掉存档。把 `phase` 设成 `victory` 就算整局结束。
+- 道具和数值分开：道具（`items.ts`，效果状态在 `simulation/gear.ts`）只改变玩法、格数有限；数值（`progression.ts` 的 `STAT_PICKS`，公式在 `stats.ts`）靠升级、没有上限。类型 `GearKey` 不让道具加数值。
 - 地图由 `stageMaps.ts` 生成：地形固定，从 10 个特色建筑里抽 6 到 8 个放到空地上，事件总数固定、内容随机。
 - 新建筑和小物件是一份方块清单（`blueprints.ts`、`propSketches.ts`），画面和碰撞都从同一份清单来，不会对不上。
 - 每个大关的地面、天空、水和灯光颜色在 `biomes.ts`。
-- 图鉴和选关画面的敌人、建筑图片是用游戏里的模型现场拍的，不用另外画。选关用的截图在 `src/assets/stages/`。
+- 图鉴的敌人、建筑图片是用游戏里的模型现场拍的，不用另外画。各大关的截图在 `src/assets/stages/`。
 - 大关专属事件在 `content/events_cat.txt` 里写 `关卡: 1`。
-- 办公室的墙是 `terrain.walls`：任何高度都挡人和子弹，会飞的除外。Boss 在有墙的地图里也会找路（`tests/officeBoss.test.ts`）。
+- 办公室的墙是 `terrain.walls`：任何高度都挡人和子弹，会飞的除外。Boss 和小怪一样会找路（`tests/bossWay.test.ts`）。
 - 背景里会动、但不是敌人的东西（鳄鱼、小船、鸟、扫地机器人上的猫）在 `render/ambience.ts`，其中河里的鳄鱼和船能把人弹起来，位置由游戏时间算出（`simulation/floats.ts`），天空和太阳在 `render/skyBackdrop.ts`。西马都市的太阳会在 4 分钟里慢慢落下（`biomes.ts` 的 `evening`）。
 - **小游戏**：事件写 `小游戏: 闸门 / 拉茶 / 路锥`，加上 `过关:` 和 `失败:`。规则在 `minigames.ts`（没有画面，可以用机器人测试），画面在 `ui/MiniGame.tsx` 和 `ui/miniGameArt.ts`。
-- 网址加 `?stage=2-1` 可以直接打开某一关。
+- 网址加 `?stage=2-1` 可以直接打开某一关，会配一套随机装备，不影响存档。
 
 ### 声音
 

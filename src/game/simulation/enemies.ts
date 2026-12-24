@@ -375,7 +375,7 @@ function separateAndCollide(world: World): void {
       const push = (rr - d) * 0.5;
       const ux = dx / d;
       const uz = dz / d;
-      const wa = a.boss ? 0.05 : b.boss ? 0.95 : 0.5;
+      const wa = a.boss ? 0 : b.boss ? 1 : 0.5; // a crowd cannot hold a boss back
       a.x -= ux * push * 2 * wa;
       a.z -= uz * push * 2 * wa;
       b.x += ux * push * 2 * (1 - wa);
