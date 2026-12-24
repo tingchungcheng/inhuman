@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { createWorld, step } from "../src/game/simulation/world";
 import { makeLevelUp, resolveChoice, openChoice } from "../src/game/simulation/progression";
-import { giveRed } from "../src/game/simulation/red";
+import { giveRed, MEMES } from "../src/game/simulation/red";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
 import { REDS } from "../src/game/content/rarity";
@@ -43,6 +43,66 @@ describe("rarity and red powers", () => {
     const cd = w.red!.cd;
     step(w, { ...(idle as object), skill: true } as never);
     expect(w.red!.cd).toBeLessThan(cd);
+  });
+
+  const release = (id: string) => {
+    const w = createWorld(8, EVENTS_BY_THEME.cat, "city");
+    w.phase = "playing";
+    w.pending = null;
+    giveRed(w, id);
+    return w;
+  };
+  const seconds = (w: ReturnType<typeof release>, s: number, each: () => void = () => {}) => {
+    for (let i = 0; i < s * 60; i++) {
+      w.player.hp = 100;
+      if (w.phase !== "playing") Object.assign(w, { phase: "playing", pending: null });
+      step(w, idle);
+      each();
+    }
+  };
+
+  it("the giant cat stomps in many places and hurts what it lands on", () => {
+    const w = release("catgod");
+    for (const [x, z] of [[5, 0], [-5, 0], [0, 5]]) spawnEnemy(w, "basic", w.player.x + x!, w.player.z + z!);
+    const kills = w.kills;
+    step(w, { ...(idle as object), skill: true } as never);
+    const spots = new Set<string>();
+    let landed = 0;
+    let left = 99;
+    seconds(w, 6, () => {
+      const s = w.red!.stomp;
+      if (!s || s.left === left) return;
+      if (left !== 99) landed++;
+      left = s.left;
+      spots.add(`${s.fromX.toFixed(1)},${s.fromZ.toFixed(1)}`);
+    });
+    expect(landed).toBeGreaterThanOrEqual(8);
+    expect(spots.size).toBeGreaterThanOrEqual(6);
+    expect(w.kills).toBeGreaterThan(kills);
+    expect(w.red!.activeT).toBeLessThanOrEqual(0);
+  });
+
+  it("catnip spams memes, never on top of the player", () => {
+    const w = release("catnip");
+    step(w, { ...(idle as object), skill: true } as never);
+    const seen = new Set<object>();
+    let closest = 99;
+    seconds(w, 7, () => {
+      for (const fx of w.effects) {
+        if (fx.kind !== "meme" || seen.has(fx)) continue;
+        seen.add(fx);
+        closest = Math.min(closest, Math.hypot(fx.x - w.player.x, fx.z - w.player.z));
+      }
+    });
+    expect(seen.size).toBeGreaterThan(60);
+    expect(closest).toBeGreaterThan(2.5);
+  });
+
+  it("every meme and red sprite has its picture", () => {
+    const files = Object.keys(import.meta.glob("../src/assets/red/sprites/*.png"));
+    for (const id of ["stomp", "nyan", "scuba", ...Array.from({ length: MEMES }, (_, i) => `meme${i}`)]) {
+      expect(files.some((f) => f.endsWith(`/${id}.png`)), id).toBe(true);
+    }
   });
 
   it("picking a red card gives it", () => {

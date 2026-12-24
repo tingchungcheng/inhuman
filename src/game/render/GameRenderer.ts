@@ -19,7 +19,8 @@ import { getLang } from "../../i18n/lang";
 import { enemyColor } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
-import { AnimSpritePool, mobStripUrl } from "./weaponSprites";
+import { MEMES } from "../simulation/red";
+import { AnimSpritePool, mobStripUrl, redStripUrl } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
@@ -136,6 +137,7 @@ export class GameRenderer {
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
   private mobSprites: AnimSpritePool;
+  private redSprites: AnimSpritePool;
   /** Exploding shots seen last frame, to play a GIF burst where they land. */
   private burstTrack = new Map<number, { w: string; x: number; z: number; frame: number }>();
   private bursts: { w: string; x: number; z: number; t0: number }[] = [];
@@ -197,6 +199,7 @@ export class GameRenderer {
     this.overlaySprites = new SpritePool(this.labelScene, 20);
     this.weaponSprites = new AnimSpritePool(this.scene);
     this.mobSprites = new AnimSpritePool(this.scene, mobStripUrl, () => 1);
+    this.redSprites = new AnimSpritePool(this.scene, redStripUrl, () => 1);
 
     // Soft contact shadows: a radial gradient blob under every character.
     const blob = document.createElement("canvas");
@@ -317,6 +320,7 @@ export class GameRenderer {
     this.events.dispose();
     this.weaponSprites.dispose();
     this.mobSprites.dispose();
+    this.redSprites.dispose();
     this.renderer.domElement.remove();
     this.renderer.dispose();
     this.pipeline.dispose();
@@ -383,6 +387,81 @@ export class GameRenderer {
   }
 
   // ------------------------------------------------------------ per frame
+
+  /** The catnip cat dances just right of the player on screen. */
+  private catnipSpot(px: number, pz: number): { x: number; y: number; z: number } {
+    return { x: px + Math.cos(CAMERA_YAW) * 2.6, y: this.playerY + 1.5, z: pz - Math.sin(CAMERA_YAW) * 2.6 };
+  }
+
+  /** The stickers that act out the red powers in the world. */
+  private drawRed(world: World, px: number, pz: number, wall: number): void {
+    const r = world.red;
+    if (!r) return;
+    // fetch the pictures while the power is only held, so the first release has them
+    if (r.id === "catgod") this.redSprites.has("stomp");
+    if (r.id === "nyan") this.redSprites.has("nyan");
+    if (r.id === "catnip") for (let i = 0; i < MEMES; i++) this.redSprites.has(`meme${i}`);
+    if (r.id === "catnip") this.redSprites.has("scuba");
+    if (r.activeT <= 0) return;
+    const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
+
+    if (r.id === "catgod" && r.stomp) {
+      const s = r.stomp;
+      const SIZE = 7.5;
+      const leaving = s.left <= 0;
+      const t = Math.min(1, s.t);
+      // stand squashed for a beat after landing, then leap
+      const go = leaving ? 0 : Math.max(0, (t - 0.35) / 0.65);
+      const x = lerp(s.fromX, s.x, go);
+      const z = lerp(s.fromZ, s.z, go);
+      const lift = Math.sin(go * Math.PI) * 3;
+      const squash = t < 0.35 ? 1 - Math.sin((t / 0.35) * Math.PI) * 0.35 : 1 + Math.sin(go * Math.PI) * 0.12;
+      const h = SIZE * squash;
+      const ground = surfaceAt(world.terrain, x, z);
+      const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+      // see-through whenever its body would hide the player
+      const dx = px - x;
+      const dz = pz - z;
+      const side = dx * right.x + dz * right.z;
+      const depth = dx * CAM_DIR.x + dz * CAM_DIR.z;
+      const hides = Math.abs(side) < SIZE * 0.36 && depth < 0.5 && depth > -SIZE * 1.4;
+      const fade = leaving ? 1 - t : 1;
+      this.redSprites.drawFaded("stomp", x + up.x * h * 0.5, ground + lift + up.y * h * 0.5, z + up.z * h * 0.5, SIZE, fade * (hides ? 0.45 : 1), { sx: 2 - squash, sy: squash });
+      // its shadow marks the next landing
+      const mark = this.flatPool.draw("#120812", 0.2 + go * 0.35);
+      mark.rotation.x = FLAT;
+      mark.scale.setScalar(1.4 + go * 1.6);
+      mark.position.set(s.x, surfaceAt(world.terrain, s.x, s.z) + 0.08, s.z);
+    }
+
+    if (r.id === "nyan") {
+      const R = 5.2;
+      const y = this.playerY + 1;
+      const bands = ["#ff3b3b", "#ff9f1a", "#ffe066", "#4cd964", "#4aa8ff", "#b46cff"];
+      for (const half of [0, Math.PI]) {
+        const a = r.angle + half;
+        // rainbow ribbon along the path already flown
+        for (let i = 1; i <= 16; i++) {
+          const b = a - i * 0.085;
+          bands.forEach((c, k) => {
+            const rr = R + (2.5 - k) * 0.26;
+            const wave = Math.sin(wall * 14 + i * 1.3) * 0.08;
+            this.glow.box(px + Math.cos(b) * rr, y + wave, pz + Math.sin(b) * rr, 0.26, 0.12, R * 0.09, c, -b, 0, 0, 1.3 - i * 0.05);
+          });
+        }
+        // flying direction decides which way the cat faces
+        const dir = -Math.sin(a) * right.x + Math.cos(a) * right.z;
+        this.redSprites.drawFaded("nyan", px + Math.cos(a) * R, y + 0.3, pz + Math.sin(a) * R, 3.4, 1, { flip: dir < 0 });
+      }
+    }
+
+    if (r.id === "catnip") {
+      const at = this.catnipSpot(px, pz);
+      const pop = Math.min(1, (6 - r.activeT) / 0.2) * Math.min(1, r.activeT / 0.3);
+      const beat = Math.abs(Math.sin(wall * 9));
+      this.redSprites.drawFaded("scuba", at.x, at.y + beat * 0.25, at.z, 3 * pop, 1, { sx: 1.08 - beat * 0.12, sy: 0.94 + beat * 0.12 });
+    }
+  }
 
   render(world: World, alpha: number): void {
     this.world = world;
@@ -476,6 +555,7 @@ export class GameRenderer {
     this.overlaySprites.begin();
     this.weaponSprites.begin(wall);
     this.mobSprites.begin(wall);
+    this.redSprites.begin(wall);
     const catSprites = getTheme() === "cat";
     this.flatPool.begin();
     this.ringPool.begin();
@@ -830,6 +910,8 @@ export class GameRenderer {
       }
     }
 
+    this.drawRed(world, px, pz, wall);
+
     // Enemy bullets: glowing orbs with a short tail
     for (const b of world.enemyBullets) {
       const x = lerp(b.px, b.x, alpha);
@@ -929,6 +1011,15 @@ export class GameRenderer {
           m.position.set(fx.x + dx / 2, base + 0.05, fx.z + dz / 2);
           break;
         }
+        case "meme": {
+          // thrown from the dancing cat, slaps the target, hangs there a moment
+          const from = this.catnipSpot(px, pz);
+          const k = Math.min(1, t / 0.22);
+          const hit = Math.max(0, (t - 0.22) / 0.78);
+          const size = fx.radius * (k < 1 ? 0.35 + k * 0.5 : hit < 0.15 ? 1.35 - hit * 2.3 : 1);
+          this.redSprites.drawFaded(fx.text, lerp(from.x, fx.x, k), lerp(from.y, base + 1.1, k) + Math.sin(k * Math.PI) * 1.6, lerp(from.z, fx.z, k), size, hit < 0.6 ? 1 : 1 - (hit - 0.6) / 0.4, { rot: fx.angle + (1 - k) * 5 });
+          break;
+        }
         case "text": {
           const tm = textMaterial(fx.text, { color: fx.color, outline: "#000000", size: fx.big ? 56 : 40 });
           const h = (fx.big ? 0.62 : 0.34) * (t < 0.15 ? 0.6 + t * 2.6 : 1);
@@ -947,6 +1038,7 @@ export class GameRenderer {
     this.overlaySprites.end();
     this.weaponSprites.end();
     this.mobSprites.end();
+    this.redSprites.end();
     this.flatPool.end();
     this.ringPool.end();
     this.boxPool.end();

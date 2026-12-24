@@ -330,3 +330,15 @@ body canvas { transition: transform 0.35s ease-out, filter 0.35s; }
 .red-sticker { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rc-cutin-icon .red-sticker, .rc-icon .red-sticker { filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff); }
 .rc-catgod .rc-icon .red-sticker { transform: rotate(180deg); } /* the paw comes down from above */
+
+/* powers that act in the world after the cut-in: clear the view fast */
+.redcine.live .rc-icon { display: none; }
+.redcine.live .rc-burst { animation: rcBurstLive 2.6s ease-out forwards; }
+@keyframes rcBurstLive { 0%, 30% { opacity: 0; transform: scale(0.6); } 33% { opacity: 1; transform: scale(1); } 52%, 100% { opacity: 0; transform: rotate(14deg) scale(1.3); } }
+.redcine.live .rc-bar { animation: rcBarLive 2.6s ease-in-out forwards; }
+@keyframes rcBarLive { 0% { transform: scaleY(0); } 8%, 32% { transform: scaleY(1); } 42%, 100% { transform: scaleY(0); } }
+.redcine.live .rc-title { top: 74%; animation-duration: 2.1s; }
+
+/* Time Stop: a giant see-through cat stares at everything */
+.timestop .gaze { position: absolute; left: 50%; bottom: -3%; height: 95%; transform: translateX(-50%); transform-origin: 50% 100%; opacity: 0.6; mask: linear-gradient(#000 70%, transparent 98%); filter: contrast(1.35) drop-shadow(0 0 40px #ff3b3b); animation: gazeIn 4s ease-out both; }
+@keyframes gazeIn { 0% { opacity: 0; transform: translateX(-50%) translateY(14%) scale(0.86); } 9% { opacity: 0.8; transform: translateX(-50%) scale(1.02); } 14% { opacity: 0.6; transform: translateX(-50%) scale(0.98); } 90% { opacity: 0.6; transform: translateX(-50%) scale(1.04); } 100% { opacity: 0; transform: translateX(-50%) scale(1.2); } }

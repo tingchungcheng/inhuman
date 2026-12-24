@@ -90,14 +90,14 @@ export const REDS: RedDef[] = [
     id: "catgod",
     kind: "weapon",
     name: ["猫神降临", "Cat God Descends"],
-    desc: ["按 Q：一只巨大的猫爪从天而降，拍扁附近所有敌人（冷却 18 秒）。", "Press Q: a giant paw falls from the sky and flattens every enemy nearby (18 s cooldown)."],
+    desc: ["按 Q：一只巨猫从天而降，在敌人堆里四处践踏，最后一脚震飞全场（冷却 18 秒）。", "Press Q: a giant cat drops in and stomps from crowd to crowd, ending with one huge slam (18 s cooldown)."],
     cooldown: 18,
   },
   {
     id: "nyan",
     kind: "weapon",
     name: ["彩虹喵喵炮", "Rainbow Nyan Cannon"],
-    desc: ["按 Q：彩虹光炮绕你扫一整圈，贯穿所有敌人（冷却 20 秒）。", "Press Q: a rainbow beam sweeps a full circle around you, piercing everything (20 s cooldown)."],
+    desc: ["按 Q：两只彩虹猫带着光炮绕你飞一整圈，贯穿所有敌人（冷却 20 秒）。", "Press Q: two Nyan Cats fly a full circle around you with rainbow beams, piercing everything (20 s cooldown)."],
     cooldown: 20,
   },
   {
@@ -118,7 +118,7 @@ export const REDS: RedDef[] = [
     id: "catnip",
     kind: "item",
     name: ["猫薄荷狂欢", "Catnip Frenzy"],
-    desc: ["按 Q：6 秒狂欢，武器冷却快一倍、移动更快，并回复 30% 生命（冷却 25 秒）。", "Press Q: 6 s frenzy with weapons cooling twice as fast, faster movement and 30% HP restored (25 s cooldown)."],
+    desc: ["按 Q：猫猫发狂 6 秒，疯狂往敌人脸上甩表情包；武器冷却快一倍、移动更快，并回复 30% 生命（冷却 25 秒）。", "Press Q: 6 s frenzy. A cat spams memes in your enemies' faces, with weapons cooling twice as fast, faster movement and 30% HP restored (25 s cooldown)."],
     cooldown: 25,
   },
 ];

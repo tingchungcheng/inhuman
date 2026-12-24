@@ -174,7 +174,7 @@ export interface Pickup {
   dead: boolean;
 }
 
-export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline";
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme";
 
 export interface VisualEffect {
   id: number;
@@ -257,6 +257,10 @@ export interface RedState {
   cd: number;
   /** Time left in its active phase (sweep, frenzy, time stop). */
   activeT: number;
+  /** Cat God: the current leap of the giant cat, from one landing spot to the next (t 0..1). */
+  stomp?: { fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
+  /** Catnip: time until the next meme is thrown. */
+  memeT?: number;
   /** Nyan beam angle. */
   angle: number;
   /** >0 during the cinematic freeze before the power lands. */

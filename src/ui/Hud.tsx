@@ -19,6 +19,7 @@ import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
+import gaze from "../assets/red-gaze.webp";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 
@@ -141,6 +142,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       <StyleMeter style={ui.style} />
       {ui.red?.active && ui.red.id === "zawarudo" && (
         <div className="timestop">
+          <img className="gaze" src={gaze} alt="" />
           <span>{tr("盯——", "STAAARE")}</span>
         </div>
       )}
@@ -216,7 +218,7 @@ function RedCinematic({ redId }: { redId: string }) {
   if (!r || done) return null;
   const name = tr(r.name[0], r.name[1]);
   return (
-    <div className={`redcine rc-${redId}`} style={{ "--em": textEms(name) } as React.CSSProperties}>
+    <div className={`redcine rc-${redId} ${redId === "ninelives" ? "" : "live"}`} style={{ "--em": textEms(name) } as React.CSSProperties}>
       {/* beat 1 (0 to 0.8 s): world frozen, darken, cut-in strip slides across */}
       <div className="rc-dim" />
       <div className="rc-lines" />
