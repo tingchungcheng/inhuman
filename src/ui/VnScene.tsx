@@ -4,6 +4,7 @@ import { tr } from "../i18n/lang";
 import { eventName, eventQuestion, optionLabel } from "../i18n/content";
 import { CAT_BY_ID } from "./mainCats";
 import type { CatId } from "../game/meta";
+import { OptionList } from "./Button";
 import { sfx } from "./sfx";
 
 /**
@@ -96,14 +97,14 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         <i className="s3" />
       </div>
       <div className="vn-title">
-        <span className="tag">{tr("剧情", "STORY")}</span>
+        <span className="kicker">{tr("剧情", "STORY")}</span>
         <b>{eventName(def)}</b>
       </div>
       {cat && <img className={`vn-portrait ${catSpeaking ? "talk" : ""} ${picked !== null ? "react" : ""}`} src={cat.portrait} alt={cat.name} />}
 
       <div className="vn-dlg" key={`${idx}-${picked ?? "q"}`}>
         {who && <div className={`vn-name ${speaker === "you" ? "you" : ""}`}>{who}</div>}
-        <div className={`vn-box ${speaker === "narrator" ? "narr" : ""}`}>
+        <div className={`vn-box sheet ${speaker === "narrator" ? "narr" : ""}`}>
           <p>
             {text.slice(0, shown)}
             <span className="ghost">{text.slice(shown)}</span>
@@ -114,20 +115,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
 
       {atChoices && (
         <div className="vn-choices">
-          {def.options.map((o, i) => (
-            <button
-              key={i}
-              style={{ animationDelay: `${i * 0.07}s` }}
-              onMouseEnter={sfx.hover}
-              onClick={(e) => {
-                e.stopPropagation();
-                choose(i);
-              }}
-            >
-              <kbd>{i + 1}</kbd>
-              <span>{optionLabel(o)}</span>
-            </button>
-          ))}
+          <OptionList options={def.options.map((o) => optionLabel(o))} sound="none" onChoose={choose} />
         </div>
       )}
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { CAT_IDS, MAX_LEVEL, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, xpToNextLevel, type CatId, type Meta, type Reward } from "../game/meta";
+import { CAT_IDS, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type Meta, type Reward } from "../game/meta";
 import { getLang, tr } from "../i18n/lang";
 import { CAT_BY_ID } from "./mainCats";
 import { BOND_LINES } from "./bondLines";
 import { decoLabel } from "./decoLabel";
+import { Btn } from "./Button";
+import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { statEffectText } from "../i18n/content";
 
@@ -14,7 +16,7 @@ function rewardText(r: Reward, stage: number): string {
   return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`) + extra;
 }
 
-/** Out-of-run "dating sim" screen for the four main cats. */
+/** Out-of-run pet room for the four main cats. */
 export function BondScreen(props: { meta: Meta; onBack: () => void }) {
   const m = props.meta;
   const [sel, setSel] = useState<CatId>("happy");
@@ -41,7 +43,6 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
   }, [shown, text.length]);
 
   const pick = (c: CatId) => {
-    sfx.open();
     setSel(c);
     setLine(BOND_LINES[c].slice(0, stageOf(m.affection[c]) + 1).flat().length - 1);
   };
@@ -54,13 +55,9 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
         ))}
       </div>
       <header className="bond-top">
-        <button className="cc-ghost" onClick={props.onBack}>‹ {tr("返回", "Back")}</button>
+        <Btn sound="back" onClick={props.onBack}>‹ {tr("返回", "Back")}</Btn>
         <h2>🐾 {tr("猫猫小屋", "Cat Corner")}</h2>
-        <div className="bond-wallet">
-          <span>Lv <b>{m.level}</b></span>
-          <span className="mini-xp"><i style={{ width: `${m.level >= MAX_LEVEL ? 100 : (m.xp / xpToNextLevel(m.level)) * 100}%` }} /></span>
-          <span>🪙 <b>{m.coins}</b></span>
-        </div>
+        <Wallet meta={m} />
       </header>
 
       <nav className="bond-tabs">
@@ -68,18 +65,20 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
           const k = CAT_BY_ID[c];
           const st = stageOf(m.affection[c]);
           return (
-            <button key={c} className={c === sel ? "on" : ""} style={{ "--c": k.color } as React.CSSProperties} onClick={() => pick(c)} onMouseEnter={sfx.hover}>
+            <Btn key={c} tile on={c === sel} sound="open" onClick={() => pick(c)}>
               <img src={k.portrait} alt="" />
-              <span>{en ? k.name : k.zh}</span>
-              <small className="paws">{Array.from({ length: 5 }, (_, j) => <i key={j} className={j < st ? "on" : ""}>🐾</i>)}</small>
-            </button>
+              <span className="nm">
+                {en ? k.name : k.zh}
+                <small className="paws">{Array.from({ length: 5 }, (_, j) => <i key={j} className={j < st ? "on" : ""}>🐾</i>)}</small>
+              </span>
+            </Btn>
           );
         })}
       </nav>
 
       <div className="bond-main">
         <img key={sel} className="bond-portrait" src={cat.portrait} alt={cat.name} onClick={() => setLine((l) => l + 1)} />
-        <div className="bond-side" key={`s-${sel}`}>
+        <div className="bond-side sheet" key={`s-${sel}`}>
           <div className="bond-name">
             <b>{en ? cat.name : cat.zh}</b>
             <small>{en ? cat.tagEn : cat.tagZh}</small>
@@ -94,7 +93,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
               const st = i + 1;
               const got = best >= st;
               return (
-                <li key={st} className={got ? "got" : ""}>
+                <li key={st} className={got ? "info got" : "info"}>
                   <span className="lv">{got ? "🐾" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
                   <span className="rw">{rewardText(r, st)}</span>
                 </li>
@@ -107,7 +106,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
 
       <div className="vn-dlg bond-dlg" onClick={() => (shown < text.length ? setShown(text.length) : (sfx.click(), setLine((l) => l + 1)))}>
         <div className="vn-name">{cat.name}</div>
-        <div className="vn-box">
+        <div className="vn-box sheet">
           <p>
             {text.slice(0, shown)}
             <span className="ghost">{text.slice(shown)}</span>

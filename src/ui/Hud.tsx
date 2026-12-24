@@ -18,6 +18,7 @@ import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progre
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
+import { Btn, OptionList } from "./Button";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -61,10 +62,9 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       </div>
 
       <div className="hud-icons">
-        <button className="iconbtn2 pausebtn" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} onClick={() => host.togglePause()}>
-          <span />
-          <span />
-        </button>
+        <Btn icon sound="open" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} aria-label={tr("暂停", "Pause")} onClick={() => host.togglePause()}>
+          <PauseIcon />
+        </Btn>
       </div>
 
       <div className="hud-weapons">
@@ -100,7 +100,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
 
       {ui.mission && !ui.boss && (
-        <div className="mission panel">
+        <div className="mission">
           <div className="title">📋 {ui.mission.title}</div>
           <div className="bar">
             <div className="fill" style={{ width: `${Math.min(100, (ui.mission.progress / ui.mission.goal) * 100)}%` }} />
@@ -145,6 +145,15 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         />
       )}
     </div>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+      <rect x="2" y="1" width="4" height="14" rx="1.5" />
+      <rect x="10" y="1" width="4" height="14" rx="1.5" />
+    </svg>
   );
 }
 
@@ -241,20 +250,20 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
   ];
   return (
     <div className="pause2">
-      <div className="p2-card">
+      <div className="p2-card sheet">
         <div className="p2-head">
           <div>
-            <div className="p2-kicker">{tr("暂停中", "PAUSED")}</div>
+            <div className="kicker">{tr("暂停中", "PAUSED")}</div>
             <h2>{fmtTime(ui.time)} · ☠ {ui.kills} · Lv {ui.level}</h2>
           </div>
-          <button className="p2-resume" onClick={() => host.setPaused(false)}>▶ {tr("继续", "Resume")}</button>
+          <Btn variant="main" size="lg" sound="back" onClick={() => host.setPaused(false)}>▶ {tr("继续", "Resume")}</Btn>
         </div>
         <div className="p2-grid">
           <section>
             <h3>{tr("你的能力", "Your stats")}</h3>
             <div className="p2-stats">
               {rows.map(([ic, k, v]) => (
-                <div key={k}>
+                <div key={k} className="info">
                   <span className="ic">{ic}</span>
                   <span className="k">{k}</span>
                   <b>{v}</b>
@@ -270,7 +279,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
                 const def = WEAPON_BY_ID[w.id];
                 const gif = def && getTheme() === "cat" ? weaponGif(def.id) : undefined;
                 return (
-                  <div key={w.id} className="p2-w" style={{ borderColor: def ? weaponColor(def) : undefined }}>
+                  <div key={w.id} className="p2-w info" style={{ borderLeftColor: def ? weaponColor(def) : undefined }}>
                     {gif ? <img src={gif} alt="" /> : <span className="glyph">{def ? weaponGlyph(def).slice(0, 2) : "?"}</span>}
                     <div>
                       <b>{w.name}</b>
@@ -295,7 +304,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             <div className="p2-items">
               {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
               {ui.items.map((it) => (
-                <div key={it.id} className={`p2-it ${it.cursed ? "cursed" : ""}`}>
+                <div key={it.id} className={`p2-it info ${it.cursed ? "cursed" : ""}`}>
                   <b>{itemName(it)}</b>
                   <small>{statLine(it) || itemDesc(it)}</small>
                 </div>
@@ -305,9 +314,9 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
         {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
         <div className="p2-foot">
-          <button onClick={() => setShowSettings((v) => !v)}>⚙ {tr("设置", "Settings")}</button>
-          <button onClick={() => host.restart()}>↻ {tr("重新开始", "Restart")}</button>
-          <button onClick={props.onQuit}>⌂ {tr("回主菜单", "Main menu")}</button>
+          <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}>⚙ {tr("设置", "Settings")}</Btn>
+          <Btn sound="start" onClick={() => host.restart()}>↻ {tr("重新开始", "Restart")}</Btn>
+          <Btn sound="back" onClick={props.onQuit}>⌂ {tr("回主菜单", "Main menu")}</Btn>
           <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>
         </div>
       </div>
@@ -346,31 +355,39 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
   }
 }
 
+/** Rarity strip and shortcut key across the top of a card. */
+function CardTop({ rarity, n }: { rarity: Rarity; n: number }) {
+  return (
+    <div className="card-top">
+      <span>{rarityName(rarity)}</span>
+      <kbd>{n}</kbd>
+    </div>
+  );
+}
+
 function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   const c = ui.pending;
-  const [hover, setHover] = useState(-1);
   if (!c) return null;
 
   if (c.kind === "levelup") {
     const first = ui.weapons.length === 0;
     return (
       <div className="overlay">
-        <div className="modal wide">
+        <div className="modal wide sheet">
           <h2>{first ? tr("选择你的第一把武器", "Choose your first weapon") : tr(`升级！Lv ${ui.level}`, `Level up! Lv ${ui.level}`)}</h2>
           <div className="cards">
             {c.options.map((o, i) => {
               const def = o.kind === "newWeapon" || o.kind === "upgradeWeapon" ? WEAPON_BY_ID[o.id] : undefined;
               const txt = optionText(o);
               return (
-                <button key={i} className={`card ${o.kind} rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
+                <Btn key={i} tile className={`card rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
+                  <CardTop rarity={o.rarity ?? "blue"} n={i + 1} />
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
                   {o.kind === "red" && <div className="red-icon">{RED_BY_ID[o.id]?.icon}</div>}
-                  <div className="rar-pill">{rarityName(o.rarity ?? "blue")}</div>
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>
-                  <kbd>{i + 1}</kbd>
-                </button>
+                </Btn>
               );
             })}
           </div>
@@ -389,17 +406,11 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
     if (def?.scene) return <VnScene key={c.eventId} def={def} playerName={activeProfile(loadProfiles())?.name || tr("你", "You")} onChoose={(i) => host.choose(i)} />;
     return (
       <div className="overlay">
-        <div className="modal event">
-          <div className="tagline">{tr("地图事件", "Map event")}</div>
+        <div className="modal sheet">
+          <div className="kicker">{tr("地图事件", "MAP EVENT")}</div>
           <h2>{def ? eventName(def) : c.title}</h2>
           <p className="question">{def ? eventQuestion(def) : c.text}</p>
-          <div className="options">
-            {c.options.map((label, i) => (
-              <button key={i} onClick={() => host.choose(i)}>
-                <kbd>{i + 1}</kbd> {def?.options[i] ? optionLabel(def.options[i]) : label}
-              </button>
-            ))}
-          </div>
+          <OptionList options={c.options.map((label, i) => (def?.options[i] ? optionLabel(def.options[i]) : label))} onChoose={(i) => host.choose(i)} />
         </div>
       </div>
     );
@@ -408,20 +419,19 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   if (c.kind === "chest") {
     return (
       <div className="overlay">
-        <div className="modal wide">
+        <div className="modal wide sheet">
           <h2>🎁 {c.title}{tr("：选一个道具", ": pick one item")}</h2>
           <div className="cards">
             {c.items.map((id, i) => {
               const it = ITEM_BY_ID[id];
               if (!it) return null;
               return (
-                <button key={id} className={`card item rar-${itemRarity(id)}`} style={{ "--rar": RARITY_COLOR[itemRarity(id)] } as React.CSSProperties} onClick={() => host.choose(i)}>
-                  <div className="rar-pill">{rarityName(itemRarity(id))}</div>
+                <Btn key={id} tile className={`card rar-${itemRarity(id)}`} style={{ "--rar": RARITY_COLOR[itemRarity(id)] } as React.CSSProperties} onClick={() => host.choose(i)}>
+                  <CardTop rarity={itemRarity(id)} n={i + 1} />
                   <div className="ttl">{itemName(it)}</div>
                   <div className="desc">{itemDesc(it)}</div>
                   <div className="statline">{statLine(it)}</div>
-                  <kbd>{i + 1}</kbd>
-                </button>
+                </Btn>
               );
             })}
           </div>
@@ -429,7 +439,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
             {tr("道具", "Items")} {ui.items.length}/{MAX_ITEMS}
             {ui.items.length >= MAX_ITEMS ? tr("，已满：选了要丢掉一个", " — full: you will have to drop one") : ""}
           </div>
-          <button onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</button>
+          <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</Btn>
         </div>
       </div>
     );
@@ -439,7 +449,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   const incoming = ITEM_BY_ID[c.newItem];
   return (
     <div className="overlay">
-      <div className="modal wide">
+      <div className="modal wide sheet">
         <h2>{tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?")}</h2>
         {incoming && (
           <p>
@@ -448,13 +458,13 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
         )}
         <div className="swap-grid">
           {ui.items.map((it, i) => (
-            <button key={it.id} className={`swap ${hover === i ? "hover" : ""} ${it.cursed ? "cursed" : ""}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)} onClick={() => host.choose(i)}>
+            <Btn key={it.id} tile sound="back" className="swap" onClick={() => host.choose(i)}>
               <div className="ttl">{tr("丢掉", "Drop")} {itemName(it)}</div>
               <div className="statline">{statLine(it)}</div>
-            </button>
+            </Btn>
           ))}
         </div>
-        <button onClick={() => host.choose(-1)}>{tr("不要新道具", "Keep my items")}</button>
+        <Btn variant="main" onClick={() => host.choose(-1)}>{tr("不要新道具", "Keep my items")}</Btn>
       </div>
     </div>
   );

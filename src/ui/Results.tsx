@@ -5,6 +5,7 @@ import { tr, getLang } from "../i18n/lang";
 import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
 import { sfx } from "./sfx";
+import { Btn } from "./Button";
 import { statEffectText } from "../i18n/content";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -117,11 +118,11 @@ export function Results(props: {
           </i>
         ))}
       </div>
-      <div className="res-card">
+      <div className="res-card sheet">
         <div className="res-head">
           {props.catTheme && <img className="res-gif" src={props.victory ? CAT_GIF.sigma : CAT_GIF.bananaCry} alt="" />}
           <div>
-            <div className="res-kicker">{props.victory ? tr("胜利！", "VICTORY!") : tr("本局结束", "RUN OVER")}</div>
+            <div className="kicker">{props.victory ? tr("胜利！", "VICTORY!") : tr("本局结束", "RUN OVER")}</div>
             <h2>
               {props.victory
                 ? props.catTheme
@@ -134,18 +135,18 @@ export function Results(props: {
 
         {step >= 1 && (
           <div className={`res-stats ${(props.bestStyle ?? -1) >= 0 ? "four" : ""}`}>
-            <div><span>⏱</span><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
-            <div><span>☠</span><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
-            <div><span>⭐</span><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
+            <div className="info"><span>⏱</span><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
+            <div className="info"><span>☠</span><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
+            <div className="info"><span>⭐</span><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
             {(props.bestStyle ?? -1) >= 0 && (
-              <div className={`res-style r${props.bestStyle}`}><span>🔥</span><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+              <div className={`info res-style r${props.bestStyle}`}><span>🔥</span><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
             )}
           </div>
         )}
         {step >= 1 && <p className="res-weapons">{props.weapons}</p>}
 
         {r && step >= 2 && (
-          <div className="res-row coins">
+          <div className="res-row info coins">
             <span className="coin-ico">🪙</span>
             <div>
               <b className="count">+{coins}</b>
@@ -162,7 +163,7 @@ export function Results(props: {
         )}
 
         {r && bar && step >= 3 && (
-          <div className="res-row xp">
+          <div className="res-row info xp">
             <div className="lvbadge" key={bar.level}>Lv {bar.level}</div>
             <div className="xpwrap">
               <div className="xpbar">
@@ -183,12 +184,12 @@ export function Results(props: {
         )}
 
         {r && step >= 4 && r.affection.length > 0 && (
-          <div className="res-row bonds">
+          <div className="res-row info bonds">
             {r.affection.map((a, i) => {
               const c = CAT_BY_ID[a.cat];
               const up = a.stageAfter > a.stageBefore;
               return (
-                <div key={a.cat} className="bond" style={{ animationDelay: `${i * 0.18}s`, borderColor: c.color }}>
+                <div key={a.cat} className="bond info" style={{ animationDelay: `${i * 0.18}s`, borderColor: c.color }}>
                   <img src={c.portrait} alt="" />
                   <div>
                     <b>{en ? c.name : c.zh}</b>
@@ -207,7 +208,7 @@ export function Results(props: {
         )}
 
         {r && step >= 5 && (r.unlocked.length > 0 || r.stageRewards.some((s) => s.reward.kind === "perk")) && (
-          <div className="res-row unlocks">
+          <div className="res-row info unlocks">
             <div className="kick">{tr("🎁 新解锁", "🎁 Unlocked")}</div>
             {r.unlocked.map((id) => (
               <span key={id} className="chip">{decoLabel(id)}</span>
@@ -223,9 +224,9 @@ export function Results(props: {
         )}
 
         <div className={`res-btns ${step >= lastStep ? "on" : ""}`} onClick={(e) => e.stopPropagation()}>
-          <button className="big" onClick={props.onAgain}>{tr("再来一局", "Play again")}</button>
-          <button onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</button>
-          <button onClick={props.onMenu}>{tr("回主菜单", "Main menu")}</button>
+          <Btn variant="main" size="lg" sound="start" onClick={props.onAgain}>{tr("再来一局", "Play again")}</Btn>
+          <Btn sound="start" onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</Btn>
+          <Btn sound="back" onClick={props.onMenu}>{tr("回主菜单", "Main menu")}</Btn>
         </div>
         {step < lastStep && <div className="res-skip">{tr("点击跳过", "Click to skip")}</div>}
       </div>

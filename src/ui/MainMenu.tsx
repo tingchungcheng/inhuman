@@ -11,9 +11,11 @@ import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statsText, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
 import { MAIN_CATS } from "./mainCats";
-import { MAX_LEVEL, xpToNextLevel, type Meta } from "../game/meta";
+import type { Meta } from "../game/meta";
 import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
+import { Btn, Seg } from "./Button";
+import { Wallet } from "./Wallet";
 import { setVolume, sfx } from "./sfx";
 
 type Panel = null | "settings" | "howto" | "codex" | "profiles";
@@ -153,39 +155,17 @@ export function MainMenu(props: {
       </div>
 
       <div className="menu-top">
-        <span className="wallet-chip" title={tr(`玩家等级 ${props.meta.level} · 经验 ${props.meta.xp}/${xpToNextLevel(props.meta.level)}`, `Player level ${props.meta.level} · XP ${props.meta.xp}/${xpToNextLevel(props.meta.level)}`)}>
-          <span>Lv <b>{props.meta.level}</b></span>
-          <span className="mini-xp"><i style={{ width: `${props.meta.level >= MAX_LEVEL ? 100 : (props.meta.xp / xpToNextLevel(props.meta.level)) * 100}%` }} /></span>
-          <span>🪙 <b>{props.meta.coins}</b></span>
-        </span>
+        <Wallet meta={props.meta} />
         {props.profile && (
-          <button className="profchip" onMouseEnter={sfx.hover} onClick={() => open("profiles")} title={tr("切换 / 编辑角色", "Switch or edit character")}>
-            <span className="pc-ico">{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
+          <Btn sound="none" onClick={() => open("profiles")} title={tr("切换 / 编辑角色", "Switch or edit character")}>
+            <span>{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
             <span className="pc-name">{props.profile.name}</span>
-            <span className="pc-edit">✎</span>
-          </button>
+          </Btn>
         )}
-        <button
-          className="langpill"
-          onMouseEnter={sfx.hover}
-          onClick={() => {
-            sfx.click();
-            change({ ...s, lang: s.lang === "zh" ? "en" : "zh" });
-          }}
-          aria-label={tr("切换语言", "Switch language")}
-        >
-          <span className={s.lang === "zh" ? "on" : ""}>中文</span>
-          <span className={s.lang === "en" ? "on" : ""}>EN</span>
-        </button>
-        <button
-          className="iconbtn2"
-          onMouseEnter={sfx.hover}
-          onClick={() => change({ ...s, volume: s.volume > 0 ? 0 : 0.6 })}
-          aria-label={tr("声音", "Sound")}
-          title={tr("声音", "Sound")}
-        >
+        <Seg value={s.lang} label={tr("语言", "Language")} options={[{ v: "zh", label: "中文" }, { v: "en", label: "EN" }]} onChange={(lang) => change({ ...s, lang })} />
+        <Btn icon onClick={() => change({ ...s, volume: s.volume > 0 ? 0 : 0.6 })} aria-label={tr("声音", "Sound")} title={tr("声音", "Sound")}>
           {s.volume > 0 ? "🔊" : "🔇"}
-        </button>
+        </Btn>
       </div>
 
       <div className="menu-main">
@@ -193,18 +173,15 @@ export function MainMenu(props: {
         <p className="menu-tag">{tr("撑过 8 分钟，打倒「动物医院院长」。武器会自动攻击，你只要走位。", "Survive 8 minutes and defeat the Chief Vet. Weapons fire on their own: you just move.")}</p>
         <nav className="menu-nav">
           {items.map((it, i) => (
-            <button
+            <Btn
               key={i}
-              className={`mbtn ${it.big ? "primary" : ""} ${it.small ? "small" : ""} ${focus === i ? "focus" : ""}`}
+              tile
+              variant={it.big ? "main" : "plain"}
+              className={`mbtn ${it.small ? "small" : ""} ${focus === i ? "focus" : ""}`}
               style={{ animationDelay: `${0.5 + i * 0.08}s` }}
-              onMouseEnter={() => {
-                if (focus !== i) sfx.hover();
-                setFocus(i);
-              }}
-              onClick={() => {
-                sfx.click();
-                it.act();
-              }}
+              onMouseEnter={() => setFocus(i)}
+              sound="none"
+              onClick={it.act}
             >
               <span className="mico">{it.icon}</span>
               <span className="mtxt">
@@ -212,7 +189,7 @@ export function MainMenu(props: {
                 <small>{it.sub}</small>
               </span>
               <span className="marrow">›</span>
-            </button>
+            </Btn>
           ))}
         </nav>
         <div className="menu-hint">
@@ -223,10 +200,10 @@ export function MainMenu(props: {
 
       <div className="maincats" aria-label={tr("主角猫", "Main cats")}>
         {MAIN_CATS.map((c, i) => (
-          <figure key={c.id} className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s`, cursor: "pointer" }} onMouseEnter={sfx.hover} onClick={() => (sfx.open(), props.onBonds())}>
-            <img src={c.src} alt={c.name} />
-            <figcaption>{c.name}</figcaption>
-          </figure>
+          <Btn key={c.id} variant="bare" sound="open" className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s` }} onClick={props.onBonds}>
+            <img src={c.src} alt="" />
+            <span className="cap">{s.lang === "en" ? c.name : c.zh}</span>
+          </Btn>
         ))}
       </div>
 
@@ -250,19 +227,12 @@ export function MainMenu(props: {
             }
           }}
         >
-          <div className="mpanel">
+          <div className="mpanel sheet">
             <div className="mpanel-head">
               <h2>{panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
-              <button
-                className="close"
-                onClick={() => {
-                  sfx.back();
-                  setPanel(null);
-                }}
-                aria-label={tr("关闭", "Close")}
-              >
+              <Btn icon sound="back" onClick={() => setPanel(null)} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
                 ✕
-              </button>
+              </Btn>
             </div>
             {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
             {panel === "howto" && <HowTo />}
@@ -286,10 +256,10 @@ function HowTo() {
   return (
     <div className="howto">
       <div className="keys">
-        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {tr("移动（按屏幕方向）", "Move (screen directions)")}</div>
-        <div><kbd>Space</kbd> / <kbd>Shift</kbd> {tr("冲刺，短暂无敌", "Dash, briefly invincible")}</div>
-        <div><kbd>1</kbd>–<kbd>4</kbd> {tr("快速选择卡片", "Pick a card")}</div>
-        <div><kbd>Esc</kbd> {tr("暂停、属性和道具", "Pause, stats and items")}</div>
+        <div className="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>{tr("移动（按屏幕方向）", "Move (screen directions)")}</span></div>
+        <div className="info"><kbd>Space</kbd> / <kbd>Shift</kbd> <span>{tr("冲刺，短暂无敌", "Dash, briefly invincible")}</span></div>
+        <div className="info"><kbd>1</kbd>–<kbd>4</kbd> <span>{tr("快速选择卡片", "Pick a card")}</span></div>
+        <div className="info"><kbd>Esc</kbd> <span>{tr("暂停、属性和道具", "Pause, stats and items")}</span></div>
       </div>
       <ul>
         <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
@@ -307,25 +277,19 @@ function Codex() {
     statsText(stats);
   return (
     <div className="codex">
-      <div className="tabs">
-        {(["weapons", "items", "enemies"] as const).map((t) => (
-          <button
-            key={t}
-            className={tab === t ? "on" : ""}
-            onMouseEnter={sfx.hover}
-            onClick={() => {
-              sfx.click();
-              setTab(t);
-            }}
-          >
-            {t === "weapons" ? tr("武器", "Weapons") : t === "items" ? tr("道具", "Items") : tr("敌人", "Enemies")}
-          </button>
-        ))}
-      </div>
+      <Seg
+        value={tab}
+        options={[
+          { v: "weapons", label: tr("武器", "Weapons") },
+          { v: "items", label: tr("道具", "Items") },
+          { v: "enemies", label: tr("敌人", "Enemies") },
+        ]}
+        onChange={setTab}
+      />
       <div className="cgrid" key={tab}>
         {tab === "weapons" &&
           WEAPONS.map((w, i) => (
-            <div key={w.id} className="ccard" style={{ borderColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>
+            <div key={w.id} className="ccard info" style={{ borderLeftColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>
               {weaponGif(w.id) ? <img className="cgif" src={weaponGif(w.id)} alt="" /> : <span className="cglyph" style={{ color: weaponColor(w) }}>{weaponGlyph(w)}</span>}
               <b>{weaponName(w)}</b>
               <small>{weaponDesc(w)}</small>
@@ -333,7 +297,7 @@ function Codex() {
           ))}
         {tab === "items" &&
           ITEMS.map((it, i) => (
-            <div key={it.id} className={`ccard ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
+            <div key={it.id} className={`ccard info ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
               <b>{itemName(it)}</b>
               <small>{itemDesc(it)}</small>
               <small className="statline">{statLine(it.stats)}</small>
@@ -341,7 +305,7 @@ function Codex() {
           ))}
         {tab === "enemies" &&
           ENEMIES.map((e, i) => (
-            <div key={e.id} className="ccard" style={{ borderColor: enemyColor(e), animationDelay: `${i * 0.025}s` }}>
+            <div key={e.id} className="ccard info" style={{ borderLeftColor: enemyColor(e), animationDelay: `${i * 0.025}s` }}>
               <span className="cdot" style={{ background: enemyColor(e) }} />
               <b>{enemyName(e)}</b>
               <small>
@@ -368,7 +332,7 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
           .map((x) => x!.icon)
           .join(" ");
         return (
-          <div key={p.id} className={`pcard ${on ? "on" : ""}`} style={{ animationDelay: `${i * 0.05}s` }}>
+          <div key={p.id} className={`pcard info ${on ? "on" : ""}`} style={{ animationDelay: `${i * 0.05}s` }}>
             <div className="pc-av" style={{ background: col?.c }}>
               <span>{sp?.icon}</span>
             </div>
@@ -383,31 +347,21 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
               {on ? (
                 <span className="pc-badge">{tr("使用中", "Active")}</span>
               ) : (
-                <button
-                  className="pc-use"
-                  onClick={() => {
-                    sfx.click();
-                    props.onSelect(p.id);
-                  }}
-                >
+                <Btn size="sm" onClick={() => props.onSelect(p.id)}>
                   {tr("使用", "Use")}
-                </button>
+                </Btn>
               )}
-              <button
-                onClick={() => {
-                  sfx.open();
-                  props.onEdit(p);
-                }}
-                title={tr("编辑", "Edit")}
-              >
+              <Btn icon size="sm" sound="open" onClick={() => props.onEdit(p)} title={tr("编辑", "Edit")}>
                 ✎
-              </button>
+              </Btn>
               {props.store.list.length > 1 && (
-                <button
-                  className={confirm === p.id ? "pc-del sure" : "pc-del"}
+                <Btn
+                  size="sm"
+                  icon={confirm !== p.id}
+                  variant={confirm === p.id ? "danger" : "plain"}
+                  sound={confirm === p.id ? "back" : "click"}
                   onClick={() => {
                     if (confirm === p.id) {
-                      sfx.back();
                       props.onDelete(p.id);
                       setConfirm(null);
                     } else setConfirm(p.id);
@@ -415,22 +369,15 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
                   title={tr("删除", "Delete")}
                 >
                   {confirm === p.id ? tr("确定删除？", "Delete?") : "🗑"}
-                </button>
+                </Btn>
               )}
             </div>
           </div>
         );
       })}
-      <button
-        className="pcard new"
-        onClick={() => {
-          sfx.open();
-          props.onEdit(null);
-        }}
-      >
-        <span className="pc-plus">＋</span>
-        <b>{tr("新建角色", "New character")}</b>
-      </button>
+      <Btn className="pc-new" sound="open" onClick={() => props.onEdit(null)}>
+        ＋ {tr("新建角色", "New character")}
+      </Btn>
     </div>
   );
 }

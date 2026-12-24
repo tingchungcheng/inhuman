@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COLORS, EXTRAS, EYES, HATS, NAME_IDEAS, OUTFITS, SPECIES, buildAvatar, defaultProfile, type Choice, type Profile } from "../game/render/avatar";
 import { getLang, tr } from "../i18n/lang";
 import { AvatarPreview, type Focus } from "./avatarPreview";
+import { Btn } from "./Button";
 import { sfx } from "./sfx";
 import { buy, isUnlocked, lockOf, STAGE_NAMES, type Meta } from "../game/meta";
 import { CAT_BY_ID } from "./mainCats";
@@ -54,10 +55,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
   useEffect(() => previewRef.current?.setModel(model), [model]);
   useEffect(() => previewRef.current?.setFocus(cur.focus), [cur.focus]);
 
-  const set = (patch: Partial<Profile>) => {
-    sfx.click();
-    setP((old) => ({ ...old, ...patch }));
-  };
+  const set = (patch: Partial<Profile>) => setP((old) => ({ ...old, ...patch }));
   const go = (d: number) => {
     const n = step + d;
     if (n < 0) return;
@@ -72,7 +70,6 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
   const randomize = () => {
     const r = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]!;
     const species = r(SPECIES).id;
-    sfx.start();
     setP((old) => ({
       ...old,
       species,
@@ -99,11 +96,13 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
         const l = lockOf(id);
         const buyable = !open && l?.kind === "coins" && meta.coins >= l.price;
         return (
-          <button
+          <Btn
             key={c.id}
-            className={`cc-opt ${value === c.id ? "on" : ""} ${open ? "" : "locked"} ${buyable ? "buyable" : ""}`}
+            tile
+            on={value === c.id}
+            sound={open ? "click" : "none"}
+            className={`cc-opt ${open ? "" : "locked"} ${buyable ? "buyable" : ""}`}
             style={{ animationDelay: `${i * 0.03}s` }}
-            onMouseEnter={sfx.hover}
             title={open ? undefined : lockText(id)}
             onClick={() => {
               if (open) return set({ [key]: c.id } as Partial<Profile>);
@@ -118,7 +117,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
             <span className="cc-ico">{c.icon}</span>
             <span>{label(c)}</span>
             {!open && <span className="lock">{buyable ? tr(`解锁 🪙${l?.kind === "coins" ? l.price : ""}`, `Unlock 🪙${l?.kind === "coins" ? l.price : ""}`) : lockText(id)}</span>}
-          </button>
+          </Btn>
         );
       })}
     </div>
@@ -130,7 +129,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
         <div className="cc-bg" aria-hidden />
         <div className="cc-canvas" ref={hostRef} />
         <div className={`cc-spot ${cur.focus}`} aria-hidden />
-        <div className="cc-nameplate">
+        <div className="cc-nameplate sheet">
           <b>{p.name.trim() || "???"}</b>
           <small>{label(SPECIES.find((s) => s.id === p.species)!)}</small>
         </div>
@@ -141,23 +140,22 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
         <div className="cc-head">
           <h2>{props.initial ? tr("编辑角色", "Edit character") : tr("创建你的角色", "Create your character")}</h2>
           <span className="cc-wallet">🪙 {meta.coins}</span>
-          <button className="cc-dice" onClick={randomize} onMouseEnter={sfx.hover} title={tr("随机", "Randomise")}>
+          <Btn size="sm" sound="start" onClick={randomize} title={tr("随机", "Randomise")}>
             🎲 {tr("随机", "Random")}
-          </button>
+          </Btn>
         </div>
         <div className="cc-steps">
           {STEPS.map((s, i) => (
-            <button
+            <Btn
               key={s.key}
-              className={`cc-step ${i === step ? "on" : ""} ${i < step ? "done" : ""}`}
-              onClick={() => {
-                sfx.click();
-                setStep(i);
-              }}
+              size="sm"
+              on={i === step}
+              className={`cc-step ${i < step ? "done" : ""}`}
+              onClick={() => setStep(i)}
             >
               <i>{i < step ? "✓" : i + 1}</i>
               <span>{label(s)}</span>
-            </button>
+            </Btn>
           ))}
         </div>
 
@@ -168,32 +166,34 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
           {cur.key === "species" && (
             <div className="cc-grid big">
               {SPECIES.map((s, i) => (
-                <button
+                <Btn
                   key={s.id}
-                  className={`cc-opt ${p.species === s.id ? "on" : ""}`}
+                  tile
+                  on={p.species === s.id}
+                  className="cc-opt"
                   style={{ animationDelay: `${i * 0.04}s` }}
-                  onMouseEnter={sfx.hover}
                   onClick={() => set({ species: s.id, color: 0 })}
                 >
                   <span className="cc-ico">{s.icon}</span>
                   <span>{label(s)}</span>
-                </button>
+                </Btn>
               ))}
             </div>
           )}
           {cur.key === "color" && (
             <div className="cc-swatches">
               {COLORS[p.species].map((c, i) => (
-                <button
+                <Btn
                   key={c.c}
-                  className={`cc-sw ${p.color === i ? "on" : ""}`}
+                  tile
+                  on={p.color === i}
+                  className="cc-sw"
                   style={{ animationDelay: `${i * 0.03}s` }}
-                  onMouseEnter={sfx.hover}
                   onClick={() => set({ color: i })}
                 >
                   <span className="dot" style={{ background: c.c }} />
                   <span>{label(c)}</span>
-                </button>
+                </Btn>
               ))}
             </div>
           )}
@@ -213,9 +213,9 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
               />
               <div className="cc-ideas">
                 {NAME_IDEAS.map((n) => (
-                  <button key={n} onClick={() => set({ name: n })} onMouseEnter={sfx.hover}>
+                  <Btn key={n} size="sm" onClick={() => set({ name: n })}>
                     {n}
-                  </button>
+                  </Btn>
                 ))}
               </div>
             </div>
@@ -224,17 +224,17 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
 
         <div className="cc-foot">
           {props.onCancel && (
-            <button className="cc-ghost" onClick={props.onCancel}>
+            <Btn sound="back" onClick={props.onCancel}>
               {tr("取消", "Cancel")}
-            </button>
+            </Btn>
           )}
           <span className="sp" />
-          <button className="cc-ghost" disabled={step === 0} onClick={() => go(-1)}>
+          <Btn sound="none" disabled={step === 0} onClick={() => go(-1)}>
             ‹ {tr("上一步", "Back")}
-          </button>
-          <button className="cc-next" onClick={() => go(1)} onMouseEnter={sfx.hover}>
+          </Btn>
+          <Btn variant="main" sound="none" onClick={() => go(1)}>
             {step === STEPS.length - 1 ? tr("完成！", "Done!") : tr("下一步", "Next")} ›
-          </button>
+          </Btn>
         </div>
       </div>
     </div>
