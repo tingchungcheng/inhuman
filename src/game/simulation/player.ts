@@ -13,6 +13,9 @@ import { dashNova, landNova } from "./weapons";
 import type { InputState, World } from "./types";
 import { tr } from "../../i18n/lang";
 
+/** How much a player who was knocked flying can still steer. */
+const AIR_STEER = 0.3;
+
 /** Standing uses a slightly smaller circle than bumping, so nobody hangs in the air beside a box. */
 const FOOT = 0.9;
 const COYOTE = 0.1;
@@ -86,6 +89,7 @@ function splash(world: World): void {
   p.y = p.py = p.peakY = world.solids.floorAt(p.x, p.z, p.radius * FOOT, heightAt(world.terrain, p.x, p.z));
   p.vy = 0;
   p.dashT = 0;
+  p.flung = null;
   p.grounded = true;
   toast(world, tr("掉水里了！猫最讨厌水", "Splash! Cats hate water"), "#9fe7ff");
 }
@@ -96,6 +100,10 @@ function land(world: World): void {
   p.vy = 0;
   p.grounded = true;
   p.peakY = p.y;
+  if (p.flung) {
+    p.flung = null;
+    addEffect(world, "ring", p.x, p.z, 0.35, { y: p.y, radius: 1.4, color: "#ffffff" });
+  }
   if (fall >= HEAVY_FALL) landNova(world, fall);
 }
 
@@ -145,6 +153,17 @@ function moveUpDown(world: World, held: boolean, dt: number): void {
   }
 }
 
+/** Knocked through the air. A dash gets out of it. */
+export function launch(world: World, dx: number, dz: number, speed: number, lift: number): void {
+  const p = world.player;
+  const d = Math.hypot(dx, dz) || 1;
+  p.flung = { vx: (dx / d) * speed, vz: (dz / d) * speed };
+  p.vy = lift;
+  p.grounded = false;
+  p.coyoteT = p.jumpBufT = 0;
+  world.screenShake = 1;
+}
+
 /** Puts the player somewhere, standing on the ground. */
 export function placePlayer(world: World, x: number, z: number): void {
   const p = world.player;
@@ -152,6 +171,7 @@ export function placePlayer(world: World, x: number, z: number): void {
   p.z = p.pz = p.safeZ = z;
   p.y = p.py = p.floorY = p.peakY = world.solids.floorAt(x, z, p.radius * FOOT, heightAt(world.terrain, x, z));
   p.vy = 0;
+  p.flung = null;
   p.grounded = true;
 }
 
@@ -174,6 +194,9 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   }
   p.coyoteT = Math.max(0, p.coyoteT - dt);
   p.jumpBufT = Math.max(0, p.jumpBufT - dt);
+  p.slowT = Math.max(0, p.slowT - dt);
+  if (p.slowT <= 0) p.slowAmt = 0;
+  p.coneT = Math.max(0, p.coneT - dt);
 
   let mx = input.moveX;
   let mz = input.moveZ;
@@ -188,6 +211,7 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
     p.dashes--;
     world.gear.rammed.clear();
     p.dashT = dashTime(world.stats);
+    p.flung = null;
     styleDashStart(world);
     if (p.dashCdT <= 0) p.dashCdT = dashCooldown(world.stats);
     p.dashDirX = m > 0.1 ? mx / Math.min(1, m) : Math.cos(p.facing);
@@ -201,13 +225,14 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   if (input.jump) p.jumpBufT = JUMP_BUFFER;
   if (p.jumpBufT > 0) jump(world);
 
-  const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1);
+  const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1) * (1 - p.slowAmt);
   if (p.dashT > 0) {
     p.dashT -= dt;
     const slip = p.dashT <= 0 ? slipTime(flagCount(world, "slip")) : 0;
     if (slip > 0) p.invulnT = Math.max(p.invulnT, slip);
     moveAcross(world, p.dashDirX * speed * DASH_SPEED * dt, p.dashDirZ * speed * DASH_SPEED * dt);
-  } else moveAcross(world, mx * speed * dt, mz * speed * dt);
+  } else if (p.flung) moveAcross(world, (p.flung.vx + mx * speed * AIR_STEER) * dt, (p.flung.vz + mz * speed * AIR_STEER) * dt);
+  else moveAcross(world, mx * speed * dt, mz * speed * dt);
   moveUpDown(world, !!input.jumpHeld, dt);
   p.perchT = p.floorY > heightAt(world.terrain, p.x, p.z) + PERCH ? p.perchT + dt : 0;
 

@@ -42,6 +42,7 @@ export function Results(props: {
   onMenu: () => void;
 }) {
   const r = props.result;
+  const sold = r?.soldOut ? CAT_BY_ID[r.soldOut.cat] : null;
   const [step, setStep] = useState(0);
   const [coins, setCoins] = useState(0);
   const [xpShown, setXpShown] = useState(0);
@@ -114,21 +115,23 @@ export function Results(props: {
   const en = getLang() === "en";
 
   return (
-    <div className={`res ${props.victory ? "win" : "lose"}`} onClick={finish}>
+    <div className={`res ${sold ? "lose sold" : props.victory ? "win" : "lose"}`} onClick={finish}>
       <div className="res-paws" aria-hidden>
         {Array.from({ length: 14 }, (_, i) => (
           <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 4}s` }}>
-            <Ico n={["paw", "spark", "heart"][i % 3]!} />
+            <Ico n={sold ? "coin" : ["paw", "spark", "heart"][i % 3]!} />
           </i>
         ))}
       </div>
       <div className="res-card sheet">
         <div className="res-head">
-          {props.catTheme && <img className="res-gif" src={props.victory ? CAT_GIF.sigma : CAT_GIF.bananaCry} alt="" />}
+          {props.catTheme && <img className="res-gif" src={sold ? sold.portrait : props.victory ? CAT_GIF.sigma : CAT_GIF.bananaCry} alt="" />}
           <div>
-            <div className="kicker">{props.victory ? tr("胜利！", "VICTORY!") : tr("本局结束", "RUN OVER")}</div>
+            <div className="kicker">{sold ? tr("你被收买了", "BOUGHT OUT") : props.victory ? tr("胜利！", "VICTORY!") : tr("本局结束", "RUN OVER")}</div>
             <h2>
-              {props.victory
+              {sold
+                ? tr(`你拿钱走人了。${sold.zh}全程看在眼里`, `You took the money. ${sold.name} saw everything`)
+                : props.victory
                 ? props.headline ? props.headline : props.catTheme
                   ? tr("你打倒了院长！今天不用打针！", "You beat the Chief Vet! No shots today!")
                   : tr("你打倒了大老板！准时下班！", "You beat the Big Boss! Home on time!")
@@ -199,6 +202,7 @@ export function Results(props: {
                     <span className={a.gained > 0 ? "hearts" : "hearts down"}>
                       <Rich text={a.gained > 0 ? "{paw}".repeat(Math.min(5, a.gained)) : "{angry}"} /> {a.gained > 0 ? `+${a.gained}` : a.gained}
                     </span>
+                    {sold && sold.id === a.cat && <em className="stageup shame">{a.after === 0 ? tr("不认识你了", "Pretends not to know you") : tr("看到你收钱了", "Saw you take the money")}</em>}
                     {up && <em className="stageup">{tr("现在它会：", "Now it: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
                   </div>
                 </div>

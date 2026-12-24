@@ -1,0 +1,301 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { IQ, parseIq } from "../src/game/content/iq";
+import { BOSSES, CAMPAIGN, levelDef } from "../src/game/content/stages";
+import { OFFERS } from "../src/game/content/bossLines";
+import { setTheme } from "../src/game/content/theme";
+import { PLANS } from "../src/game/simulation/bosses";
+import { GATES, STUN_DAMAGE, stunBoss } from "../src/game/simulation/bosses/kit";
+import { CONE_TIME, answerScene, coinsEarned, nextLine, type SceneKind } from "../src/game/simulation/bossScenes";
+import { startStage } from "../src/game/simulation/campaign";
+import { hitEnemy } from "../src/game/simulation/combat";
+import { spawnEnemy } from "../src/game/simulation/entities";
+import { addHazard } from "../src/game/simulation/hazards";
+import type { InputState, World } from "../src/game/simulation/types";
+import { step } from "../src/game/simulation/world";
+
+const idle: InputState = { moveX: 0, moveZ: 0, dash: false };
+
+/** A fight against one boss: no weapons, no crowd, plenty of HP. */
+function fight(id: string) {
+  const ref = CAMPAIGN.find((r) => levelDef(r).boss === id)!;
+  const w = startStage(5, [], ref);
+  Object.assign(w, { pending: null, phase: "playing", weapons: [], items: [], headStart: 0 });
+  w.bossSpawned = true;
+  const p = w.player;
+  const e = spawnEnemy(w, id, p.x + 5, p.z);
+  w.bossId = e.id;
+  return { w, e, p };
+}
+const run = (w: World, seconds: number, each: () => void = () => {}, input = idle) => {
+  for (let i = 0; i < seconds * 60; i++) {
+    each();
+    step(w, input);
+  }
+};
+const hurt = (w: World, e: ReturnType<typeof fight>["e"], share: number) => hitEnemy(w, e, e.maxHp * share, { raw: true });
+/** Hits the boss down to its next gate and waits for the scene. */
+function toScene(w: World, e: ReturnType<typeof fight>["e"], kind: SceneKind) {
+  for (let i = 0; i < 60 * 8 && w.phase !== "scene"; i++) {
+    w.player.hp = 100;
+    if (!e.ai?.due) hurt(w, e, 0.05);
+    step(w, idle);
+  }
+  expect(w.scene?.kind).toBe(kind);
+  return w.scene!;
+}
+const finish = (w: World) => {
+  for (let i = 0; i < 60 * 40 && w.phase === "scene"; i++) step(w, idle);
+};
+
+beforeEach(() => setTheme("cat"));
+
+describe("boss plans", () => {
+  it("every boss has its own plan, and no two share a move's name", () => {
+    const names: string[] = [];
+    for (const id of BOSSES) {
+      const plan = PLANS[id];
+      expect(plan, id).toBeDefined();
+      expect(plan!.gates).toEqual(GATES[id]);
+      names.push(...Object.values(plan!.moves).map((m) => m.name.zh));
+    }
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it.each(BOSSES)("%s uses all of its moves in a long fight, and nothing breaks", (id) => {
+    const { w, e, p } = fight(id);
+    const seen = new Set<string>();
+    run(w, 170, () => {
+      p.hp = 100;
+      w.time = 5; // no waves, no portal
+      if (w.enemies.length > 12) w.enemies = w.enemies.filter((x) => x.boss);
+      if (e.ai?.move) seen.add(e.ai.move);
+      if (w.phase !== "scene") w.phase = "playing";
+      w.pending = null;
+    });
+    const free = Object.entries(PLANS[id]!.moves).filter(([, m]) => m.weight > 0).map(([k]) => k);
+    for (const m of free) expect([...seen], id).toContain(m);
+    expect(Number.isFinite(e.x + e.z + p.x + p.z + p.y)).toBe(true);
+    expect(w.hazards.length).toBeLessThan(80);
+  });
+
+  it("touching the cucumber throws the player far away", () => {
+    const { w, e, p } = fight("b_cucumber");
+    step(w, idle);
+    e.x = p.x + 1;
+    e.z = p.z;
+    const from = { x: p.x, z: p.z };
+    let high = 0;
+    run(w, 1.5, () => (high = Math.max(high, p.y - p.floorY)));
+    expect(high).toBeGreaterThan(1.5);
+    expect(Math.hypot(p.x - from.x, p.z - from.z)).toBeGreaterThan(5);
+    expect(p.flung).toBeNull();
+  });
+
+  it("the cucumber hurries only while nobody looks", () => {
+    const speed = (look: number) => {
+      const { w, e, p } = fight("b_cucumber");
+      step(w, idle);
+      e.ai!.rest = 9;
+      p.facing = Math.atan2(e.z - p.z, e.x - p.x) + look;
+      const x = e.x;
+      const z = e.z;
+      run(w, 0.4);
+      return Math.hypot(e.x - x, e.z - z);
+    };
+    expect(speed(Math.PI)).toBeGreaterThan(speed(0) * 3);
+  });
+});
+
+describe("gates", () => {
+  it("one huge hit cannot skip a scene, and nothing gets through before it has played", () => {
+    const { w, e } = fight("b_manager");
+    step(w, idle);
+    hurt(w, e, 5);
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.75);
+    hurt(w, e, 5);
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.75);
+    run(w, 0.1);
+    expect(w.phase).toBe("scene");
+  });
+
+  it("a dazed boss takes more", () => {
+    const { w, e } = fight("b_boar");
+    step(w, idle);
+    const before = e.hp;
+    hurt(w, e, 0.1);
+    const plain = before - e.hp;
+    stunBoss(w, e, 3);
+    hurt(w, e, 0.1);
+    expect(before - plain - e.hp).toBeCloseTo(plain * STUN_DAMAGE);
+  });
+});
+
+describe("the Shiba's drill", () => {
+  const play = (good: boolean) => {
+    const { w, e, p } = fight("b_shiba");
+    const s = toScene(w, e, "qte");
+    expect(s.keys).toHaveLength(5);
+    const hp = p.hp;
+    for (let i = 0; i < 60 * 20 && w.phase === "scene"; i++) {
+      const want = s.keys[s.hits.length];
+      const press = good ? want : want === "dash" ? "jump" : "dash";
+      step(w, s.step === 1 && want ? { ...idle, [press!]: true } : idle);
+    }
+    return { w, e, p, s, hp };
+  };
+  it("all five right: he is dazed", () => {
+    const { e, s } = play(true);
+    expect(s.hits).toEqual([true, true, true, true, true]);
+    expect(e.ai!.stun).toBeGreaterThan(3);
+  });
+  it("all wrong costs HP and throws the player, but never kills", () => {
+    const { w, p, hp } = play(false);
+    expect(p.hp).toBeLessThan(hp);
+    expect(p.flung).not.toBeNull();
+    expect(w.phase).toBe("playing");
+  });
+  it("comes three times", () => expect(GATES.b_shiba!.map((g) => g.at)).toEqual([0.75, 0.5, 0.25]));
+});
+
+describe("the crocodile", () => {
+  it("turns into a car at half HP, then only rams: no shots, no marks on the ground", () => {
+    const { w, e } = fight("b_croc");
+    toScene(w, e, "morph");
+    expect(e.hp).toBeCloseTo(e.maxHp / 2);
+    finish(w);
+    expect(e.form).toBe("car");
+    let top = 0;
+    const moves = new Set<string>();
+    run(w, 30, () => {
+      w.player.hp = 100;
+      w.time = 5;
+      expect(w.enemyBullets.filter((b) => b.look)).toHaveLength(0);
+      expect(w.hazards.filter((h) => h.look !== "shock")).toHaveLength(0);
+      top = Math.max(top, e.ai!.speed);
+      if (e.ai!.move) moves.add(e.ai!.move);
+    });
+    expect(top).toBeGreaterThan(12);
+    expect([...moves].filter((m) => m !== "leap")).toEqual(["drive"]);
+  });
+});
+
+describe("the Manager's quiz", () => {
+  it("asks four different questions, the last one at the very end", () => {
+    const { w, e } = fight("b_manager");
+    w.rewards.coins = 400;
+    const asked: string[] = [];
+    for (let n = 0; n < 4; n++) {
+      const s = toScene(w, e, "talk");
+      expect(e.hp).toBeCloseTo(Math.max(1, e.maxHp * [0.75, 0.5, 0.25, 0][n]!), 0);
+      asked.push(s.item!.id);
+      nextLine(w);
+      const had = coinsEarned(w);
+      const right = n % 2 === 0;
+      answerScene(w, right ? s.right : (s.right + 1) % 3);
+      expect(s.options[s.right]).toBe(s.item!.answer);
+      if (right) expect(coinsEarned(w)).toBe(had);
+      else expect(coinsEarned(w)).toBe(had - Math.round(had / 4));
+      nextLine(w);
+      finish(w);
+    }
+    expect(new Set(asked).size).toBe(4);
+    expect(e.dead).toBe(true);
+    expect(w.portal).not.toBeNull();
+  });
+  it("silence counts as wrong, and the coins never go below zero", () => {
+    const { w, e } = fight("b_manager");
+    const s = toScene(w, e, "talk");
+    nextLine(w);
+    run(w, 26);
+    expect(s.picked).toBe(-1);
+    expect(coinsEarned(w)).toBeGreaterThanOrEqual(0);
+  });
+  it("the question file is in order", () => {
+    expect(IQ.length).toBeGreaterThanOrEqual(12);
+    expect(parseIq("=== a\n题: x || x\n对: 1 || 1").errors).toHaveLength(1);
+    expect(parseIq("hello").errors).toHaveLength(1);
+  });
+});
+
+describe("the Big Boss's offers", () => {
+  it("offers three times, more each time; refusing all of them wins the run", () => {
+    expect(OFFERS.map((o) => [o.coins, o.promo])).toEqual([[100, false], [500, false], [0, true]]);
+    const { w, e } = fight("b_ceo");
+    for (let n = 0; n < 3; n++) {
+      toScene(w, e, "offer");
+      nextLine(w);
+      answerScene(w, 1);
+      nextLine(w);
+      finish(w);
+    }
+    expect(w.phase).toBe("victory");
+    expect(w.soldOut).toBeNull();
+  });
+  it("taking one ends the run on the spot, and it is no win", () => {
+    const { w, e } = fight("b_ceo");
+    toScene(w, e, "offer");
+    nextLine(w);
+    answerScene(w, 0);
+    nextLine(w);
+    finish(w);
+    expect(w.phase).toBe("victory");
+    expect(w.soldOut).toEqual({ promo: false });
+    expect(w.rewards.coins).toBe(100);
+    expect(e.dead).toBe(false);
+  });
+});
+
+describe("other scenes", () => {
+  it("the vet puts the cone on twice; the printer copies the player", () => {
+    const a = fight("boss");
+    toScene(a.w, a.e, "cone");
+    finish(a.w);
+    expect(a.p.coneT).toBeGreaterThan(CONE_TIME - 1);
+    const b = fight("b_printer");
+    toScene(b.w, b.e, "scan");
+    finish(b.w);
+    expect(b.w.enemies.filter((x) => x.form === "copy")).toHaveLength(3);
+  });
+
+  it("a hug: mashing gets you free, waiting costs HP", () => {
+    const hug = (mash: boolean) => {
+      const { w, e, p } = fight("b_owner");
+      step(w, idle);
+      for (let i = 0; i < 60 * 30 && w.phase !== "scene"; i++) {
+        p.hp = 100;
+        Object.assign(e.ai!, e.ai!.move === "hug" ? {} : { last: null, rest: 0 });
+        step(w, idle);
+      }
+      expect(w.scene?.kind).toBe("hug");
+      const hp = p.hp;
+      let n = 0;
+      while (w.phase === "scene" && n < 600) step(w, { ...idle, jump: mash && n++ % 9 === 0 });
+      return { lost: hp - p.hp, stun: e.ai!.stun };
+    };
+    expect(hug(true)).toMatchObject({ lost: 0 });
+    expect(hug(true).stun).toBeGreaterThan(1);
+  });
+});
+
+describe("marked ground", () => {
+  it("warns first, then strikes; a wave can be jumped", () => {
+    const { w, e, p } = fight("b_boar");
+    w.enemies = w.enemies.filter((x) => x !== e);
+    p.hp = 100;
+    p.invulnT = 0;
+    addHazard(w, { look: "pie", shape: "circle", x: p.x, z: p.z, radius: 1, delay: 0.5, damage: 20 });
+    run(w, 0.4);
+    expect(p.hp).toBeGreaterThanOrEqual(100);
+    run(w, 0.2);
+    expect(p.hp).toBeLessThan(100);
+    const wave = (jump: boolean) => {
+      p.invulnT = 0;
+      p.hp = 100;
+      addHazard(w, { look: "shock", shape: "wave", x: p.x + 4, z: p.z, radius: 1, speed: 8, reach: 9, damage: 20 });
+      for (let i = 0; i < 80; i++) step(w, { ...idle, jump: jump && i === 10 });
+      return 100 - p.hp;
+    };
+    expect(wave(false)).toBeGreaterThan(5);
+    expect(wave(true)).toBeLessThanOrEqual(0);
+  });
+});

@@ -12,6 +12,8 @@ import { SolidMap } from "./solids";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
 import { frenzy, redFreeze, releaseRed, timeStopped, updateRed } from "./red";
+import { openDueScene, stepScene } from "./bossScenes";
+import { updateHazards } from "./hazards";
 import { newStyle, updateStyle } from "./style";
 import { updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
@@ -67,6 +69,10 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
       healAcc: 0,
       calmT: 0,
       aidCdT: 0,
+      flung: null,
+      slowT: 0,
+      slowAmt: 0,
+      coneT: 0,
     },
     baseStats: { ...BASE_STATS },
     levelStats: {},
@@ -79,6 +85,10 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     shots: [],
     enemyBullets: [],
     zones: [],
+    hazards: [],
+    scene: null,
+    soldOut: null,
+    beat: null,
     gems: [],
     pickups: [],
     effects: [],
@@ -139,6 +149,10 @@ function rebuildGrid(world: World): void {
 
 /** Advances the simulation by one fixed step. Pure TypeScript: no DOM, no Three.js. */
 export function step(world: World, input: InputState, dt: number = FIXED_DT): void {
+  if (world.phase === "scene") {
+    stepScene(world, input, dt);
+    return;
+  }
   if (world.phase !== "playing") return;
   if (input.skill) releaseRed(world);
   if (redFreeze(world, dt)) {
@@ -169,6 +183,7 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
   updateZones(world, dt);
   if (timeStopped(world)) for (const b of world.enemyBullets) { b.px = b.x; b.pz = b.z; b.py = b.y; }
   else updateEnemyBullets(world, dt);
+  if (!timeStopped(world)) updateHazards(world, dt);
   updatePickups(world, dt);
   updateBuffs(world, dt);
 
@@ -180,4 +195,5 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
 
   world.enemies = world.enemies.filter((e) => !e.dead);
   world.shots = world.shots.filter((s) => !s.dead);
+  openDueScene(world);
 }

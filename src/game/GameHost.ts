@@ -4,7 +4,7 @@ import { placePlayer } from "./simulation/player";
 import { releaseRed } from "./simulation/red";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
-import { setTheme, type Theme } from "./content/theme";
+import { getTheme, setTheme, type Theme } from "./content/theme";
 import { detectLang, setLang, type Lang } from "../i18n/lang";
 import { weaponName } from "../i18n/content";
 import { ELITE_AT, bossKills, type StageRef } from "./content/stages";
@@ -24,6 +24,8 @@ import {
   maxHpOf,
 } from "./simulation/stats";
 import type { Enemy, InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
+import { GATES } from "./simulation/bosses/kit";
+import { answerScene, nextLine, skipScene, type SceneKind } from "./simulation/bossScenes";
 import { packUp, startStage, unpack } from "./simulation/campaign";
 import { bagSize } from "./simulation/limits";
 import { clearRun, loadRun, saveRun, type RunSave } from "./runSave";
@@ -87,7 +89,14 @@ export interface UiState {
   items: ItemDef[];
   stats: Stats;
   mission: Mission | null;
-  boss: { label: string; hp: number; maxHp: number } | null;
+  /** `gates`: shares of its HP where it stops the fight for something. */
+  boss: { label: string; hp: number; maxHp: number; gates: number[] } | null;
+  /** The boss moment being played; `leaving` once the camera goes back. */
+  scene: { id: number; kind: SceneKind; leaving: boolean } | null;
+  /** The player wears the vet's cone. */
+  cone: boolean;
+  /** The run ended with the Big Boss's money. */
+  soldOut: boolean;
   /** The entrance of a boss is playing; `leaving` once the camera goes back. */
   bossIntro: { id: number; defId: string; leaving: boolean } | null;
   toasts: Toast[];
@@ -300,7 +309,8 @@ export class GameHost {
     const w = this.world;
     if (this.demo || this.result || !(w.phase === "gameover" || w.phase === "victory" || w.phase === "cleared")) return;
     const over = w.phase !== "cleared";
-    const sum = { kills: w.kills, time: w.pastTime + w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection } };
+    const won = w.phase === "victory" && !w.soldOut;
+    const sum = { kills: w.kills, time: w.pastTime + w.time, victory: won, eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection }, soldOut: w.soldOut };
     const { meta, result } = applyRun(loadMeta(), sum, this.save?.banked, over);
     saveMeta(meta);
     this.result = result;
@@ -324,7 +334,7 @@ export class GameHost {
   }
 
   private onVisibility = () => {
-    if (!this.demo && document.hidden && this.world.phase === "playing") this.setPaused(true);
+    if (!this.demo && document.hidden && this.running) this.setPaused(true);
   };
 
   /** Test hook: put an enemy next to the player. */
@@ -408,15 +418,16 @@ export class GameHost {
 
     if (this.demo) this.demoTick(delta);
     this.updateIntro(delta);
-    if (!this.frozen && this.world.phase === "playing") {
-      this.acc += delta;
+    if (!this.frozen && this.running) {
+      const phase = this.world.phase;
+      this.acc += delta * this.tempo(delta);
       let steps = 0;
       while (this.acc >= FIXED_DT && steps < 6) {
         const input = this.scriptedInput ?? this.cameraRelative(this.input.read());
         step(this.world, input);
         this.acc -= FIXED_DT;
         steps++;
-        if (this.world.phase !== "playing" || this.introDue()) break;
+        if (this.world.phase !== phase || this.introDue()) break;
       }
       if (steps >= 6) this.acc = 0;
     } else {
@@ -425,7 +436,7 @@ export class GameHost {
     }
 
     if (!this.settings.screenShake) this.world.screenShake = 0;
-    const alpha = this.world.phase === "playing" && !this.frozen ? this.acc / FIXED_DT : 1;
+    const alpha = this.running && !this.frozen ? this.acc / FIXED_DT : 1;
     this.renderer.render(this.world, alpha, this.intro && { id: this.intro.id, t: this.intro.t, shake: this.settings.screenShake });
     this.sound?.update(this.world, this.paused || this.mapOpen);
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
@@ -443,6 +454,21 @@ export class GameHost {
     }
     if (this.debug) this.updateDebug();
   };
+
+  /** The world moves: the fight itself, or a boss moment. */
+  private get running(): boolean {
+    return this.world.phase === "playing" || this.world.phase === "scene";
+  }
+
+  /** Slow motion right after a big hit, easing back to full speed. */
+  private tempo(delta: number): number {
+    const b = this.world.beat;
+    if (!b) return 1;
+    b.t -= delta;
+    if (b.t <= 0) this.world.beat = null;
+    const end = Math.max(0, 1 - b.t / (b.max * 0.4));
+    return b.speed + (1 - b.speed) * Math.min(1, end);
+  }
 
   /** A boss has arrived that nobody has introduced yet. Waits until no window is open. */
   private introDue(): boolean {
@@ -512,7 +538,25 @@ export class GameHost {
 
   /** On-screen buttons. */
   press(action: "jump" | "dash" | "skill"): void {
-    if (this.world.phase === "playing" && !this.frozen) this.input.press(action);
+    if (this.running && !this.frozen) this.input.press(action);
+  }
+
+  /** Boss moments: on to the next line, an answer, or enough of it. */
+  sceneNext(): void {
+    if (!this.frozen) nextLine(this.world);
+    this.publish();
+  }
+  sceneAnswer(i: number): void {
+    if (!this.frozen) answerScene(this.world, i);
+    this.publish();
+  }
+  sceneSkip(): void {
+    if (!this.frozen) skipScene(this.world);
+  }
+
+  /** Where the player is on the screen, in css pixels. */
+  playerOnScreen(): { x: number; y: number } {
+    return this.renderer.playerOnScreen();
   }
 
   /** The on-screen jump button is held down (or let go). */
@@ -588,7 +632,10 @@ export class GameHost {
       items: w.items.map((id) => ITEM_BY_ID[id]).filter((i): i is ItemDef => !!i),
       stats: { ...st },
       mission: w.mission ? { ...w.mission } : null,
-      boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp } : null,
+      boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp, gates: getTheme() === "cat" ? (GATES[boss.def.id] ?? []).map((g) => g.at).filter((at) => at > 0) : [] } : null,
+      scene: w.scene && w.phase === "scene" ? { id: w.scene.id, kind: w.scene.kind, leaving: w.scene.out !== null } : null,
+      cone: w.player.coneT > 0 && w.phase === "playing",
+      soldOut: !!w.soldOut,
       bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT },
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,

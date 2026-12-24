@@ -1,6 +1,7 @@
-import { BOSS_KITS } from "../content/stages";
 import { TAU } from "../core/math";
 import { CHEST, addEffect, nextId, spawnEnemy, threatTime } from "./entities";
+import { touchBoss, updateBoss } from "./bosses";
+import { bossTakes } from "./bosses/kit";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
 import { tryStomp } from "./gear";
 import { bodyScale, flagCount } from "./stats";
@@ -134,8 +135,9 @@ export function updateEnemies(world: World, dt: number): void {
     }
     if (e.burnT > 0) {
       e.burnT -= dt;
-      e.hp -= e.burnDps * dt;
-      recordDamage(world, e.burnDps * dt);
+      const burn = bossTakes(e, e.burnDps * dt);
+      e.hp -= burn;
+      recordDamage(world, burn);
       if (e.hp <= 0) {
         killEnemy(world, e);
         continue;
@@ -272,7 +274,8 @@ export function updateEnemies(world: World, dt: number): void {
         }
         break;
       case "boss":
-        updateBoss(world, e, dt);
+        if (getTheme() === "cat") ({ vx, vz } = updateBoss(world, e, dt, nx, nz, dist));
+        else updateOldBoss(world, e, dt);
         break;
       default:
         break;
@@ -298,8 +301,10 @@ export function updateEnemies(world: World, dt: number): void {
       e.y = Math.max(world.solids.floorAt(e.x, e.z, 0.1, e.y), e.y + Math.max(-rate, Math.min(rate, want - e.y)));
     } else e.y = groundUnder(world, e.x, e.z);
 
+    if (e.ai && (e.ai.hidden || e.ai.lift > 1.2)) continue;
     if (tryStomp(world, e, dist, bodyHeight(e))) continue;
     if (touchesPlayer(world, e, dist)) {
+      if (e.boss && touchBoss(world, e, dt, vx, vz, dist)) continue;
       if (hurtPlayer(world, e.damage) || thorns > 0) {
         if (thorns > 0 && e.contactT <= 0) {
           e.contactT = 0.4;
@@ -312,7 +317,8 @@ export function updateEnemies(world: World, dt: number): void {
   separateAndCollide(world);
 }
 
-function updateBoss(world: World, e: Enemy, dt: number): void {
+/** The KL theme's one boss: rings, fans, spirals and interns in turn. */
+function updateOldBoss(world: World, e: Enemy, dt: number): void {
   e.patternT -= dt;
   e.shootT -= dt;
   const phase2 = e.hp < e.maxHp * 0.5;
@@ -320,10 +326,7 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     e.state = (e.state + 1) % 4;
     e.patternT = phase2 ? 3.2 : 4.2;
     e.stateT = 0;
-    const kit = getTheme() === "cat" ? BOSS_KITS[e.def.id] : undefined;
-    const names = kit
-      ? kit.attacks.map((a) => tr(a.zh, a.en))
-      : [tr("画大饼！", "Empty promises!"), tr("KPI 扇形攻击！", "KPI fan attack!"), tr("加班螺旋！", "Overtime spiral!"), tr("召唤实习生！", "Summon the interns!")];
+    const names = [tr("画大饼！", "Empty promises!"), tr("KPI 扇形攻击！", "KPI fan attack!"), tr("加班螺旋！", "Overtime spiral!"), tr("召唤实习生！", "Summon the interns!")];
     addEffect(world, "text", e.x, e.z - 2.2, 0.9, { text: names[e.state] ?? "", color: "#ffd700", big: true });
     e.shootT = 0.6; // telegraph before firing
   }
@@ -347,9 +350,7 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     case 3: // minions
       for (let i = 0; i < (phase2 ? 8 : 5); i++) {
         const a = world.rng.range(0, TAU);
-        const kit = BOSS_KITS[e.def.id];
-        const name = kit ? kit.minionName : { zh: "实习生", en: "Intern" };
-        spawnEnemy(world, kit?.minion ?? "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, name ? { label: () => tr(name.zh, name.en) } : {});
+        spawnEnemy(world, "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, { label: () => tr("实习生", "Intern") });
       }
       e.shootT = 99;
       break;
@@ -440,7 +441,13 @@ export function updateEnemyBullets(world: World, dt: number): void {
     const dx = b.x - p.x;
     const dz = b.z - p.z;
     if (dx * dx + dz * dz < rr * rr && b.y > p.y - 0.1 && b.y < p.y + BODY_HEIGHT * bodyScale(world)) {
-      if (hurtPlayer(world, b.damage)) b.dead = true;
+      if (hurtPlayer(world, b.damage)) {
+        b.dead = !b.pierce;
+        if (b.slow) {
+          p.slowAmt = Math.max(p.slowAmt, b.slow);
+          p.slowT = Math.max(p.slowT, 1.2);
+        }
+      }
     }
   }
   world.enemyBullets = world.enemyBullets.filter((b) => !b.dead);

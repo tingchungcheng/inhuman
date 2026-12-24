@@ -19,6 +19,7 @@ import { ENEMY_BY_ID } from "../game/content/enemies";
 import { CAMPAIGN, levelDef, levelTag } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
 import { BossIntro } from "./BossIntro";
+import { BossSceneView, ConeView } from "./BossScene";
 import { textEms } from "./textEms";
 import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statNow, statStep, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevel, statDesc, STAT_PICKS } from "../game/simulation/progression";
@@ -52,7 +53,7 @@ function stacked(items: readonly ItemDef[]): { it: ItemDef; n: number }[] {
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
   const touch = useTouch();
-  useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo");
+  useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo" && !ui.scene);
   useBodyClass("red-freeze", !!ui.red?.windup);
   // let the red cinematic finish before a level-up card covers it
   const [cinePlaying, setCinePlaying] = useState(false);
@@ -72,7 +73,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const bossIn = ui.bossTime - ui.time;
 
   return (
-    <div className={`hud ${ui.bossIntro && !ui.bossIntro.leaving ? "cine" : ""}`}>
+    <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) ? "cine" : ""}`}>
+      {ui.cone && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
@@ -154,6 +156,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           <div className="name">{ui.boss.label}</div>
           <div className="bar">
             <div className="fill" style={{ width: `${(ui.boss.hp / ui.boss.maxHp) * 100}%` }} />
+            {ui.boss.gates.map((at) => <i key={at} style={{ left: `${at * 100}%` }} />)}
           </div>
         </div>
       )}
@@ -182,7 +185,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       )}
       {ui.red?.active && ui.red.id === "catnip" && <div className="frenzy" />}
-      {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
+      {ui.redFx.id > 0 && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
       {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && (
@@ -191,7 +194,9 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </TapGuard>
       )}
 
-      {ui.bossIntro && <BossIntro key={ui.bossIntro.id} defId={ui.bossIntro.defId} leaving={ui.bossIntro.leaving} onSkip={() => host.skipIntro()} />}
+      {ui.bossIntro && <BossIntro key={`intro${ui.bossIntro.id}`} defId={ui.bossIntro.defId} leaving={ui.bossIntro.leaving} onSkip={() => host.skipIntro()} />}
+
+      {ui.scene && <BossSceneView key={`scene${ui.scene.id}`} host={host} paused={ui.paused} />}
 
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
@@ -204,7 +209,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       {over && resultsOpen && (
         <Results
-          victory={ui.phase === "victory"}
+          victory={ui.phase === "victory" && !ui.soldOut}
           catTheme={getTheme() === "cat"}
           {...(ui.stage && ui.phase === "victory" ? { headline: tr(`${CAMPAIGN.length} 关，一套打到底！`, `${CAMPAIGN.length} levels, one build!`) } : {})}
           {...(ui.stage && ui.phase === "gameover" && ui.savedAt ? { retryFrom: ui.savedAt, onRetry: () => wipeTo(() => host.retry()) } : {})}

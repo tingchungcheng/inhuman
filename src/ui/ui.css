@@ -525,7 +525,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .pcard, .pc-info { min-width: 0; } .pc-bits { display: flex; flex-wrap: wrap; gap: 3px; } .pc-bits .gi { margin: 1px 0 0; }
 
 /* ---------- boss entrance (BossIntro.tsx) ---------- */
-.hud.cine > :not(.bossintro) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.15s; }
+.hud.cine > :not(.bossintro):not(.bscene):not(.pause2) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.15s; }
 .bossintro { container-type: size; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: auto; touch-action: none; cursor: pointer; }
 .bi-lines { position: absolute; inset: 0; width: 100%; height: 100%; animation: biIn 0.3s both; }
 .bi-bar { position: absolute; left: 0; right: 0; height: 10%; background: var(--ink); animation: biBar 0.35s cubic-bezier(0.2, 1, 0.3, 1) both; }
@@ -563,3 +563,56 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
   .bi-name { font-size: min(15cqh, calc(80cqw / var(--em))); }
   .bi-line { margin-left: 0; font-size: min(26px, calc(78cqw / var(--lem))); }
 }
+
+/* ---- boss moments: quiz, offers, drill, hug and the scenes to watch (BossScene.tsx) */
+.bossbar .bar { position: relative; }
+.bossbar .bar > i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px var(--ink); }
+.bscene { container-type: size; position: absolute; inset: 0; z-index: 19; overflow: hidden; pointer-events: auto; touch-action: none; user-select: none; }
+.bscene.leaving { pointer-events: none; }
+.bscene.leaving .bi-bar { transform: scaleY(0); transition: transform 0.35s; animation: none; }
+.bscene.leaving .bi-lines { opacity: 0; transition: opacity 0.2s; animation: none; }
+.bs-talk, .bs-hug, .bs-watch { position: absolute; inset: 0; cursor: pointer; }
+.bs-talk { background: linear-gradient(90deg, #1d153000 30%, #1d1530a0); animation: biIn 0.25s both; }
+.bs-kicker { position: absolute; left: calc(26px + var(--sl)); top: calc(10% + 18px); padding: 4px 16px 6px; font-size: clamp(15px, 3.4cqh, 24px); font-weight: 900; color: #fff; background: var(--pink); border: 3px solid var(--ink); box-shadow: 0 0 0 4px #fff; transform: skewX(-10deg) rotate(-3deg); }
+.bs-clock { position: absolute; right: calc(26px + var(--sr)); top: calc(10% + 18px); width: 150px; padding: 4px 14px 12px; font-size: 24px; font-weight: 900; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: var(--r); box-shadow: 0 0 0 4px #fff; }
+.bs-clock i { position: absolute; left: 0; bottom: 0; height: 7px; background: #26a269; }
+.bs-clock.low { background: #ffd2d2; animation: bsThrob 0.5s infinite alternate; } .bs-clock.low i { background: #e5383b; }
+.bs-price { position: absolute; right: 9cqw; top: 17%; padding: 4px 30px 8px; font-size: clamp(32px, 11cqh, 84px); font-weight: 900; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); border-radius: var(--r); box-shadow: 0 0 0 6px #fff; transform: rotate(5deg); animation: vnStamp 0.45s backwards cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+.bs-low { position: absolute; left: 4%; right: 4%; bottom: calc(10% + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 24px; }
+.bs-choices { width: min(50%, 560px); }
+.bs-say { position: relative; align-self: stretch; }
+.bs-say .vn-box { min-height: 104px; }
+.bs-verdict { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 14px; }
+.bs-why { flex-basis: 100%; text-align: right; font-size: clamp(14px, 2.6cqh, 20px); font-weight: 700; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); }
+.bs-hint { position: absolute; right: calc(18px + var(--sr)); bottom: 0; height: 10%; display: flex; align-items: center; font-size: 14px; font-weight: 700; color: #ffffffb0; }
+.bs-shout { position: absolute; left: 0; right: 0; top: calc(10% + 2cqh); text-align: center; pointer-events: none; animation: biStamp 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.bs-shout.low { top: auto; bottom: calc(10% + 4cqh); }
+.bs-shout span { display: inline-block; max-width: 90cqw; padding: 6px 26px 10px; font-size: clamp(18px, 5cqh, 40px); font-weight: 900; color: var(--ink); background: var(--paper); border: 4px solid var(--ink); box-shadow: 0 0 0 5px #fff; transform: skewX(-8deg) rotate(-2deg); }
+.bs-keys { position: absolute; left: 0; right: 0; bottom: calc(10% + 3cqh); display: flex; justify-content: center; align-items: center; gap: 18px; pointer-events: none; }
+.bs-keys.wait .bs-key { opacity: 0.85; }
+.bs-key { position: relative; width: 92px; height: 92px; transition: transform 0.12s; animation: resPop 0.3s backwards var(--pop); }
+.bs-key .face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 2px; color: var(--ink); background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 0 0 4px #fff, 0 8px 0 4px #0006; }
+.bs-key svg, .bs-pad svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.bs-key b, .bs-pad b { font-size: 36px; line-height: 40px; font-weight: 900; }
+.bs-key small { font-size: 15px; font-weight: 900; }
+.bs-key.k-dash .face { background: #9be7ff; } .bs-key.k-jump .face { background: var(--yellow); } .bs-key.k-skill .face { background: #ff9aa8; }
+.bs-key.now { transform: scale(1.45) translateY(-8px); z-index: 1; margin: 0 34px; }
+.bs-key.now::before { content: ""; position: absolute; inset: -15px; z-index: -1; border-radius: 28px; background: conic-gradient(#fff var(--left), #1d1530aa 0); }
+.bs-key.ok { opacity: 0.95; filter: saturate(0.6); } .bs-key.bad { transform: rotate(-9deg) translateY(8px); filter: grayscale(1); }
+.bs-key em { position: absolute; right: -14px; top: -16px; animation: vnStamp 0.3s backwards; }
+.bs-pads { position: absolute; left: 0; right: 0; bottom: calc(12px + var(--sb)); display: flex; justify-content: center; gap: 16px; }
+.hud .bs-pad.btn { flex-direction: column; gap: 0; width: 96px; height: 96px; padding: 0; border-radius: 50%; font-weight: 900; touch-action: none; }
+.bs-mash { position: absolute; left: 50%; bottom: calc(10% + 4cqh); width: min(520px, 86cqw); transform: translateX(-50%); text-align: center; pointer-events: none; }
+.bs-mash b { display: inline-block; font-size: clamp(24px, 7cqh, 46px); font-weight: 900; color: var(--yellow); -webkit-text-stroke: 0.2em var(--ink); paint-order: stroke fill; animation: bsThrob 0.12s infinite alternate; }
+.bs-meter { height: 26px; margin-top: 8px; background: #000a; border: 3px solid var(--ink); border-radius: 13px; box-shadow: 0 0 0 4px #fff; overflow: hidden; }
+.bs-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--yellow)); }
+.bs-meter.time { height: 8px; margin: 10px 60px 0; border-width: 2px; box-shadow: none; } .bs-meter.time i { background: #fff; }
+.bs-title { position: absolute; left: -4%; right: -4%; bottom: 11%; padding: 0.04em 6cqw 0.12em; text-align: center; font-size: min(13cqh, calc(80cqw / var(--em))); font-weight: 900; line-height: 1.25; white-space: nowrap; color: #fff; background: linear-gradient(90deg, #d63a3a, #ffb02e); border: solid var(--ink); border-width: 6px 0; transform: rotate(-3deg); animation: biIn 0.12s both; }
+.bs-title span { display: inline-block; -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; animation: biStamp 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.bi-flash.go { animation: biFlash 0.35s ease-out; }
+.bs-scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #7dff9a18 0 2px, transparent 2px 6px); box-shadow: inset 0 0 120px #0b3d1ecc; }
+.coneview { --x: 50%; --y: 50%; --k: 1; position: absolute; inset: 0; pointer-events: none; opacity: var(--k); --r: 29vmin;
+  background: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #5ab4e8 calc(var(--r) + 1px), #5ab4e8 calc(var(--r) + 9px), #e8f6ffd8 calc(var(--r) + 10px), #cfeaf8e8 calc(var(--r) * 1.7), #9fc6dcf4 calc(var(--r) * 3)); }
+.res.sold { filter: saturate(0.45); } .res.sold .bonds, .res.sold .unlocks { filter: saturate(1.8); }
+@keyframes bsThrob { from { transform: scale(1); } to { transform: scale(1.06); } }
+.res .stageup.shame { background: #57606f; color: #fff; }

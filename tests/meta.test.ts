@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS_BY_THEME, EVENT_ERRORS_BY_THEME } from "../src/game/content/events";
-import { applyRun, buy, claim, loadMeta, waitingCats, waitingStages, isUnlocked, lockOf, MAX_LEVEL, newMeta, runPerks, stageOf, xpToNextLevel } from "../src/game/meta";
+import { PROMO, applyRun, buy, claim, loadMeta, waitingCats, waitingStages, isUnlocked, lockOf, MAX_LEVEL, newMeta, runPerks, stageOf, xpToNextLevel } from "../src/game/meta";
 import { createWorld } from "../src/game/simulation/world";
 import { applyEffects, makeLevelUp } from "../src/game/simulation/progression";
 import { MAIN_WEAPONS } from "../src/game/content/weapons";
@@ -134,5 +134,42 @@ describe("main-cat weapons", () => {
     });
     expect(meta).toEqual(whole.meta);
     expect(banked!.result).toEqual(whole.result);
+  });
+});
+
+describe("selling out to the big boss", () => {
+  const fond = () => applyRun(newMeta(), run(0, { affection: { banana: 9 } })).meta;
+
+  it("pays the coins, but a cat that trusted the player likes them less", () => {
+    const m = fond();
+    const { meta, result } = applyRun(m, run(50, { eventCoins: 500, soldOut: { promo: false } }), null, true, () => 0);
+    expect(result.soldOut).toEqual({ cat: "banana" });
+    expect(meta.affection.banana).toBe(4);
+    expect(result.coinsFromEvents).toBe(500);
+    expect(result.unlocked.filter((id) => PROMO.includes(id))).toEqual([]);
+  });
+
+  it("the lost affection can come back, its claimed reward cannot be claimed again", () => {
+    const got = claim(claim(fond(), "banana", 1)!, "banana", 2)!;
+    const low = applyRun(got, run(0, { soldOut: { promo: false } }), null, true, () => 0).meta;
+    expect(stageOf(low.affection.banana)).toBeLessThan(2);
+    expect(isUnlocked(low, "hat:banana")).toBe(true);
+    const up = applyRun(low, run(0, { affection: { banana: 9 } }));
+    expect(up.result.stageRewards).toEqual([]);
+    expect(waitingCats(up.meta)).toEqual([]);
+    expect(claim(up.meta, "banana", 2)).toBeNull();
+  });
+
+  it("each promotion gives a missing piece of the supervisor outfit, then coins", () => {
+    let m = newMeta();
+    for (const id of PROMO) {
+      expect(isUnlocked(m, id)).toBe(false);
+      expect(buy(m, id)).toBeNull();
+    }
+    for (let i = 0; i < PROMO.length; i++) m = applyRun(m, run(0, { soldOut: { promo: true } })).meta;
+    expect(PROMO.every((id) => isUnlocked(m, id))).toBe(true);
+    const again = applyRun(m, run(0, { soldOut: { promo: true } })).result;
+    expect(again.unlocked).toEqual([]);
+    expect(again.coinsFromEvents).toBeGreaterThan(0);
   });
 });

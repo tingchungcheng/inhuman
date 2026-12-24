@@ -1,4 +1,7 @@
 import type { BuildingId } from "../../i18n/mapText";
+import type { BossAi } from "./bosses/kit";
+import type { Hazard } from "./hazards";
+import type { BossScene } from "./bossScenes";
 import type { StyleState } from "./style";
 import type { GearState } from "./gear";
 import type { TrainingState } from "./training";
@@ -24,6 +27,8 @@ export interface InputState {
   jumpHeld?: boolean;
   /** Q: release the red (mythic) power when it is ready. */
   skill?: boolean;
+  /** Played with the on-screen controls. */
+  touch?: boolean;
 }
 
 export interface Player {
@@ -75,6 +80,13 @@ export interface Player {
   calmT: number;
   /** Cooldown of the first-aid item. */
   aidCdT: number;
+  /** Knocked flying by a boss: speed over the ground until the landing. */
+  flung: { vx: number; vz: number } | null;
+  /** Stuck in mud, foam or paperwork: time left, and the share of speed it takes. */
+  slowT: number;
+  slowAmt: number;
+  /** Wearing the vet's cone: sees only what is right around for this long. */
+  coneT: number;
 }
 
 export interface OwnedWeapon {
@@ -122,6 +134,10 @@ export interface Enemy {
   contactT: number;
   /** Mission tag (e.g. mission elites). */
   tag?: string;
+  /** Bosses only: what it is doing (see bosses/). */
+  ai?: BossAi;
+  /** "car": the crocodile on wheels. "copy": a photocopy of the player. */
+  form?: "car" | "copy";
   dead: boolean;
 }
 
@@ -191,6 +207,12 @@ export interface EnemyBullet {
   life: number;
   glyph: string;
   color: string;
+  /** What a boss throws, e.g. "slice" (drawn by render/bossFx.ts). */
+  look?: string;
+  /** Flies on through the player. */
+  pierce?: boolean;
+  /** Share of speed a hit takes away for a moment. */
+  slow?: number;
   dead: boolean;
 }
 
@@ -235,7 +257,7 @@ export interface Pickup {
   dead: boolean;
 }
 
-export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme" | "puff" | "heal";
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme" | "puff" | "heal" | "burst";
 
 export interface VisualEffect {
   id: number;
@@ -330,6 +352,8 @@ export interface RedState {
   angle: number;
   /** >0 during the cinematic freeze before the power lands. */
   windup: number;
+  /** Seconds since it was last released. */
+  castT?: number;
 }
 
 export type PendingChoice =
@@ -339,8 +363,8 @@ export type PendingChoice =
   | { kind: "chest"; title: string; items: string[]; stat?: UpgradeOption }
   | { kind: "swap"; title: string; newItem: string };
 
-/** "cleared": the player went through the portal and the next level is waiting. */
-export type Phase = "playing" | "choice" | "gameover" | "cleared" | "victory";
+/** "cleared": the player went through the portal and the next level is waiting. "scene": a boss stops the fight for a quiz, an offer or a trick. */
+export type Phase = "playing" | "choice" | "scene" | "gameover" | "cleared" | "victory";
 
 export interface Toast {
   id: number;
@@ -378,6 +402,14 @@ export interface World {
   shots: Shot[];
   enemyBullets: EnemyBullet[];
   zones: Zone[];
+  /** Marked ground and shock waves of the bosses. */
+  hazards: Hazard[];
+  /** The boss moment being played while `phase` is "scene". */
+  scene: BossScene | null;
+  /** Took the Big Boss's offer: the run ends without a win. `promo`: the offer was a promotion. */
+  soldOut: { promo: boolean } | null;
+  /** A big hit shown in slow motion; GameHost counts `t` down in real seconds. */
+  beat: { t: number; max: number; speed: number; x: number; z: number } | null;
   gems: Gem[];
   pickups: Pickup[];
   effects: VisualEffect[];

@@ -41,6 +41,9 @@ export interface Pose {
   legL: number;
   legR: number;
   wing: number;
+  /** Somersault, and rolling around the long axis; the whole body turns about its middle. */
+  flip?: number;
+  spin?: number;
 }
 
 export const restPose = (): Pose => ({ bob: 0, lean: 0, roll: 0, twist: 0, head: 0, armL: 0, armR: 0, armRRoll: 0, legL: 0, legR: 0, wing: 0 });
@@ -331,6 +334,12 @@ export class CharacterBatch {
     tmpRoot.scale(tmpScale.set(scale, scale, scale));
     tmpRoot.setPosition(x, y + (model.hover ?? 0) * scale + pose.bob * scale, z);
 
+    if (pose.flip || pose.spin) {
+      const mid = model.height / 2;
+      tmpRoot.multiply(tmpA.makeTranslation(0, mid, 0));
+      tmpRoot.multiply(tmpA.makeRotationFromEuler(tmpEuler.set(pose.flip ?? 0, 0, pose.spin ?? 0)));
+      tmpRoot.multiply(tmpA.makeTranslation(0, -mid, 0));
+    }
     const hip = model.joints.body;
     tmpEuler.set(pose.lean, pose.twist, pose.roll, "YXZ");
     tmpUpper.makeTranslation(hip[0], hip[1], hip[2]);

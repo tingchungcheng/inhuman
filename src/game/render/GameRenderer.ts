@@ -36,6 +36,9 @@ import { EventStage } from "./eventStage";
 import { CAMERA_PITCH, CAMERA_YAW } from "./view";
 import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
+import { sceneShot } from "../sceneShot";
+import { CONE_ON, MORPH_ON, sceneBoss } from "../simulation/bossScenes";
+import { CONE_PARTS, drawBossShot, drawBurst, drawHazard, dressBoss, poseBoss, type FxKit } from "./bossFx";
 import { SHOT_LAND, SHOT_TOTAL, shotCloseness, shotDrop, shotFocus, type BossShot } from "../bossShot";
 
 export type RenderMode = "pixel" | "3d";
@@ -116,6 +119,18 @@ function rayHitsBox(o: THREE.Vector3, d: THREE.Vector3, min: THREE.Vector3, max:
     if (t1 < t0) return false;
   }
   return true;
+}
+
+/** A close-up: what is in the middle of it, how much of the world it shows, and from where. */
+interface CloseUp {
+  at: THREE.Vector3;
+  subject: THREE.Vector3;
+  view: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  /** Everything more than this in front of the subject is cut away. */
+  front: number;
 }
 
 /** How far a model stretches from its middle, seen from above. */
@@ -206,7 +221,7 @@ export class GameRenderer {
   private sunDir = SUN_OFFSET.clone().normalize();
   private wasVista = false;
   /** Where the close-up of this boss is filmed from. */
-  private angle = { id: -1, yaw: CAMERA_YAW };
+  private angle: { id: string; yaw: number } = { id: "", yaw: CAMERA_YAW };
   /** Boss whose landing has been shown. */
   private landed = -1;
   /** World units visible vertically at the current screen shape. */
@@ -423,7 +438,7 @@ export class GameRenderer {
   }
 
   /** What the camera looks at in the close-up of a boss, and how much of the world it sees. */
-  private closeUp(world: World, shot: BossShot): { at: THREE.Vector3; boss: THREE.Vector3; view: number; yaw: number; front: number } | null {
+  private closeUp(world: World, shot: BossShot): CloseUp | null {
     const e = world.enemies.find((x) => x.id === shot.id);
     if (!e) return null;
     const tall = (this.modelOf(e).height + 0.25) * BOSS_SCALE;
@@ -438,23 +453,65 @@ export class GameRenderer {
     // on an upright phone the floor sinks into the dark; elsewhere it has to reach the lower bar
     const front = focus.upright ? CLOSE.frontUpright : Math.max(CLOSE.front, (view * (0.9 - focus.y) - tall / 2) / Math.sin(CLOSE.pitch));
     const boss = new THREE.Vector3(e.x, e.y + tall * 0.5, e.z);
-    if (this.angle.id !== e.id) this.angle = { id: e.id, yaw: this.clearYaw(world, boss, tall) };
+    if (this.angle.id !== `in${e.id}`) this.angle = { id: `in${e.id}`, yaw: this.clearYaw(world, boss, tall) };
     const yaw = this.angle.yaw - 0.14 + (shot.t / SHOT_TOTAL) * 0.24;
     // shift the view so the boss stands at the focus instead of the middle
     const side = (0.5 - focus.x) * view * aspect;
     const at = new THREE.Vector3(boss.x + Math.cos(yaw) * side, boss.y + (focus.y - 0.5) * view, boss.z - Math.sin(yaw) * side);
-    return { at, boss, view, yaw, front };
+    return { at, subject: boss, view, yaw, front, pitch: CLOSE.pitch, roll: 0 };
+  }
+
+  /** The camera of a boss moment (sceneShot.ts), fitted to who is in the picture. */
+  private sceneUp(world: World): (CloseUp & { k: number }) | null {
+    const s = world.scene;
+    const e = sceneBoss(world);
+    if (!s || !e || world.phase !== "scene") return null;
+    const shot = sceneShot(s, this.width, this.height);
+    const aspect = this.width / this.height;
+    const p = world.player;
+    const you = 1.55 * bodyScale(world);
+    const bossTall = (this.modelOf(e).height + 0.25) * BOSS_SCALE;
+    const reach = reachOf(this.modelOf(e)) * BOSS_SCALE;
+    const tall = shot.on === "player" ? you : bossTall;
+    const subject = shot.on === "player" ? new THREE.Vector3(p.x, p.y + you * 0.55, p.z) : new THREE.Vector3(e.x, e.y + bossTall * 0.5, e.z);
+    let view: number;
+    if (shot.on === "both") {
+      subject.set((e.x + p.x) / 2, Math.max(e.y, p.y) + bossTall * 0.42, (e.z + p.z) / 2);
+      view = Math.max(bossTall * 2.2, (Math.hypot(e.x - p.x, e.z - p.z) + reach + 1.4) / (0.85 * aspect));
+    } else if (shot.on === "player") view = Math.max(you * 2.6, 2.6 / aspect);
+    else {
+      const wide = Math.max(tall, reach * 1.8);
+      view = Math.max(tall * 1.75, shot.focus.upright ? Math.max(tall * 1.5, wide) / aspect : wide / ((shot.focus.x < 0.4 ? 0.46 : 0.7) * aspect));
+    }
+    view *= shot.zoom;
+    const id = `${s.id}${shot.on}`;
+    if (this.angle.id !== id) {
+      // both in the picture: from the side, so neither hides the other
+      const side = Math.atan2(e.z - p.z, -(e.x - p.x));
+      const yaws = shot.on === "both" ? [0, 0.3, -0.3].flatMap((t) => [side + t, side + Math.PI + t]).sort((a, b) => Math.cos(b - CAMERA_YAW) - Math.cos(a - CAMERA_YAW)) : undefined;
+      this.angle = { id, yaw: this.clearYaw(world, subject, tall, yaws) };
+    }
+    const yaw = this.angle.yaw + shot.turn;
+    const front = Math.max(shot.on === "player" ? 2.2 : CLOSE.front, (view * (0.9 - shot.focus.y) - tall / 2) / Math.sin(shot.pitch));
+    const side = (0.5 - shot.focus.x) * view * aspect;
+    const at = new THREE.Vector3(subject.x + Math.cos(yaw) * side, subject.y + (shot.focus.y - 0.5) * view, subject.z - Math.sin(yaw) * side);
+    return { at, subject, view, yaw, pitch: shot.pitch, roll: shot.roll, front, k: shot.k };
+  }
+
+  /** Where the player's chest is on the screen, in css pixels. */
+  playerOnScreen(): { x: number; y: number } {
+    const v = new THREE.Vector3(this.player.lastX, this.playerY + 0.7, this.player.lastZ).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.width, y: ((1 - v.y) / 2) * this.height };
   }
 
   /** The side with the fewest lamps, cars and trees in front of the boss; the usual one if it is as good. */
-  private clearYaw(world: World, boss: THREE.Vector3, tall: number): number {
+  private clearYaw(world: World, boss: THREE.Vector3, tall: number, yaws = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1].map((t) => CAMERA_YAW + t)): number {
     const lo = new THREE.Vector3();
     const hi = new THREE.Vector3();
     const near = world.solids.list.filter((s) => Math.hypot(s.x - boss.x, s.z - boss.z) < CLOSE.front + 1 + Math.max(s.hw, s.hd));
-    let best = CAMERA_YAW;
+    let best = yaws[0]!;
     let least = Infinity;
-    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
-      const yaw = CAMERA_YAW + turn;
+    for (const yaw of yaws) {
       const dir = camDir(CLOSE.pitch, yaw);
       let hits = 0;
       for (const side of [-1.5, -0.75, 0, 0.75, 1.5]) for (const up of [-0.35, 0, 0.35]) {
@@ -471,6 +528,8 @@ export class GameRenderer {
   }
 
   private modelOf(e: Enemy): Model {
+    if (e.form === "copy") return this.playerModel();
+    if (e.form === "car") return CAT_ENEMY_MODELS.b_croc_car!;
     const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : KL_MODELS;
     return models[e.def.id] ?? models.basic!;
   }
@@ -631,6 +690,80 @@ export class GameRenderer {
     pose.legR = 0.2;
   }
 
+  /** What a boss does with its body while its moment plays. */
+  private actScene(pose: Pose, e: Enemy, s: NonNullable<World["scene"]>, wall: number, x: number, z: number): void {
+    switch (s.kind) {
+      case "talk":
+        // looks up from the clipboard, taps the foot while it waits
+        pose.armR = -1.15;
+        pose.armL = s.step === 1 ? -0.5 - Math.abs(Math.sin(wall * 2)) * 0.5 : -0.4;
+        pose.legR = s.step === 1 ? -Math.abs(Math.sin(wall * 9)) * 0.25 : 0;
+        pose.head = Math.sin(wall * 2.2) * 0.07;
+        if (s.step === 2) pose.lean = s.picked === s.right ? -0.2 : 0.18;
+        break;
+      case "offer":
+        // holds out his hand; the smaller his HP, the bigger the gesture
+        pose.armR = -1.5 + Math.sin(wall * 3) * 0.12;
+        pose.armL = -0.35;
+        pose.head = Math.sin(wall * 1.7) * 0.06;
+        if (s.step === 2 && s.picked === 1) {
+          pose.armL = pose.armR = -2.7;
+          pose.roll = Math.sin(wall * 60) * 0.06;
+        }
+        if (s.round === 2) pose.lean = 0.35;
+        break;
+      case "qte": {
+        const good = s.hits.at(-1);
+        pose.armL = pose.armR = -1.45;
+        if (good && s.stepT < 0.3) pose.lean = -0.35 * (1 - s.stepT / 0.3);
+        pose.bob = Math.abs(Math.sin(wall * 8 + 1)) * 0.06;
+        if (s.step === 0 || s.step === 2) this.strikePose(pose, Math.min(1.4, s.stepT), wall);
+        break;
+      }
+      case "hug":
+        pose.armL = pose.armR = s.step < 2 ? -1.6 : -2.6;
+        pose.roll = Math.sin(wall * 6) * 0.12;
+        break;
+      case "cone":
+        pose.armL = pose.armR = s.t < 0.75 ? -1.3 : -2.4;
+        break;
+      case "morph": {
+        const on = s.t - MORPH_ON;
+        if (on < 0) {
+          // parts fly in from everywhere
+          pose.roll = Math.sin(wall * 55) * 0.05 * Math.min(1, s.t);
+          for (let i = 0; i < 14; i++) {
+            const far = Math.max(0, (MORPH_ON - s.t) * 4 - (i % 5) * 0.35);
+            const a = i * 2.4 + far;
+            this.debris.box(x + Math.cos(a) * (1 + far), e.y + 0.8 + (i % 4) * 0.4 + far * 0.4, z + Math.sin(a) * (1 + far), 0.5, 0.3, 0.4, ["#d63a3a", "#ffffff", "#1b1b1f", "#cbd5e1"][i % 4]!, a + wall * 3, wall * 4);
+          }
+          if (Math.random() < 0.4) this.particles.sparks(x, e.y + 0.8, z, Math.random() - 0.5, Math.random() - 0.5, "#ffe14d", 4, 7);
+        } else {
+          pose.bob = Math.abs(Math.sin(wall * 34)) * 0.04;
+          pose.head = -0.35 * Math.max(0, 1 - on);
+          if (this.landed !== s.id) {
+            this.landed = s.id;
+            this.particles.explosion(x, z, 2.5, "#ffb02e", e.y);
+            this.particles.dust(x, z, 40, 3, undefined, e.y);
+          }
+        }
+        break;
+      }
+      case "scan":
+        break;
+    }
+  }
+
+  /** The bar of light of a photocopier, going down over the player. */
+  private drawScan(px: number, pz: number, t: number): void {
+    const u = (t / 1.1) % 1;
+    const y = this.playerY + 1.9 - u * 1.9;
+    const yaw = this.angle.yaw;
+    this.glow.box(px, y, pz, 2.4, 0.06, 2.4, "#7dff9a", yaw, 0, 0, 1.5);
+    this.glow.box(px, y + 0.1, pz, 2.1, 0.3, 0.06, "#c9ffd6", yaw, 0, 0, 0.9);
+    for (const s of [-1.3, 1.3]) this.debris.box(px + Math.cos(yaw) * s, this.playerY + 1, pz - Math.sin(yaw) * s, 0.12, 2, 0.12, "#cfd6de", yaw);
+  }
+
   // ------------------------------------------------------------ per frame
 
   /** The catnip cat dances just right of the player on screen. */
@@ -727,7 +860,8 @@ export class GameRenderer {
     const wall = performance.now() / 1000;
     const dt = Math.min(0.05, Math.max(0, wall - (this.lastWall || wall)));
     this.lastWall = wall;
-    const simDt = world.phase === "playing" ? dt : 0;
+    const beat = world.phase === "playing" ? world.beat : null;
+    const simDt = world.phase === "playing" || world.phase === "scene" ? dt * (beat ? beat.speed : 1) : 0;
 
     // stairs are smoothed; jumps follow the simulation exactly
     const feet = lerp(p.py, p.y, alpha);
@@ -742,33 +876,38 @@ export class GameRenderer {
     this.camTarget.x += (tx - this.camTarget.x) * 0.12;
     this.camTarget.z += (tz - this.camTarget.z) * 0.12;
     this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
-    const close = shot && this.closeUp(world, shot);
-    const k = close ? shotCloseness(shot.t) : 0;
+    const scene = shot ? null : this.sceneUp(world);
+    const close = shot ? this.closeUp(world, shot) : scene;
+    const k = shot && close ? shotCloseness(shot.t) : (scene?.k ?? 0);
     const sinceLand = shot ? shot.t - SHOT_LAND : -1;
     // the frozen world keeps its shake, so the close-up brings its own
-    const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : world.screenShake * 0.2;
+    const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : world.screenShake * (scene ? 0.12 : 0.2);
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = close ? this.camTarget.clone().lerp(close.at, k) : easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
+    // a big hit in slow motion: the camera jumps in and drifts back
+    const punch = beat ? Math.min(1, (beat.max - beat.t) / 0.08) * Math.min(1, beat.t / (beat.max * 0.5)) : 0;
+    if (beat && !close) ct.lerp(new THREE.Vector3(beat.x, ct.y, beat.z), punch * 0.35);
     const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing") || world.phase === "cleared" || world.phase === "victory");
     this.vista = showing ? Math.min(1, this.vista + dt / 1.6) : Math.max(0, this.vista - dt / 0.9);
     const v = this.vista * this.vista * (3 - 2 * this.vista);
     if (this.sky) this.sky.mesh.visible = v > 0 || k > 0;
     const flat3d = this.mode === "3d";
-    const CAM_DIR = close ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, CLOSE.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
+    const CAM_DIR = close ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, close.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
     let camDist = flat3d ? this.lensDist : CAM_DIST;
-    const viewH = close ? lerp(this.viewH, close.view, k) : lerp(this.viewH, VISTA.view, v);
-    if (v > 0 || close || this.wasVista) {
+    const viewH = close ? lerp(this.viewH, close.view, k) : lerp(this.viewH, VISTA.view, v) * (1 - punch * 0.3);
+    if (v > 0 || close || punch > 0 || this.wasVista) {
       const h = viewH;
       if (flat3d) camDist = (CAM_DIST_3D * h) / VIEW_H;
       else this.setOrtho(h);
       this.fog.near = lerp(flat3d ? this.lensDist + 12 : 70, camDist + 40, v);
       this.fog.far = lerp(flat3d ? this.lensDist + 75 : 140, camDist + 170, v);
-      this.wasVista = v > 0 || !!close;
+      this.wasVista = v > 0 || !!close || punch > 0;
     }
     this.setNear(Math.max(NEAR, lerp(NEAR, camDist - (close?.front ?? 0), k)));
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
+    if (close?.roll) this.camera.rotateZ(close.roll * k);
     if (this.mode === "pixel") {
       // Snap the camera to whole low-res pixels so static voxels never shimmer.
       this.camera.updateMatrixWorld();
@@ -811,7 +950,7 @@ export class GameRenderer {
 
     // Buildings between the camera and the player (or the boss being shown) fade out.
     if (this.city) {
-      const o = close && k > 0.4 ? close.boss : new THREE.Vector3(px, this.playerY + 0.7, pz);
+      const o = close && k > 0.4 ? close.subject : new THREE.Vector3(px, this.playerY + 0.7, pz);
       const bmin = new THREE.Vector3();
       const bmax = new THREE.Vector3();
       for (const v of this.city.buildings) {
@@ -867,6 +1006,37 @@ export class GameRenderer {
       tr.phase += moved * 4.2;
       tr.facing = angleLerp(tr.facing, p.facing, 0.25);
       const pose = this.walkPose(tr, moving, wall, 0);
+      const act = world.phase === "scene" ? world.scene : null;
+      const partner = act && sceneBoss(world);
+      let lifted = 0;
+      if (act && partner) {
+        if (act.kind === "qte" || act.kind === "hug") tr.facing = Math.atan2(partner.z - pz, partner.x - px);
+        else tr.facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x), k);
+        if (act.kind === "qte") {
+          // boxing along with the coach
+          const u = Math.min(1, act.stepT / 0.25);
+          const left = act.hits.length % 2 === 0;
+          const good = act.hits.at(-1);
+          pose.armL = pose.armR = -1.3;
+          if (good && act.stepT < 0.25) pose[left ? "armL" : "armR"] = -1.9 + u * 0.5;
+          if (good) pose.twist = (left ? -1 : 1) * 0.5 * (1 - u);
+          if (good === false && act.stepT < 0.5) pose.lean = -0.5;
+          pose.bob = Math.abs(Math.sin(wall * 8)) * 0.05;
+        }
+        if (act.kind === "hug" && act.step < 2) {
+          lifted = 0.55;
+          pose.legL = Math.sin(wall * 16) * 0.8;
+          pose.legR = -pose.legL;
+          pose.armL = pose.armR = -2.5;
+          pose.roll = Math.sin(wall * 22) * 0.15 * act.meter;
+        }
+        if (act.kind === "talk" || act.kind === "offer" || act.kind === "cone") {
+          pose.head = 0.35;
+          pose.lean = 0.12;
+          pose.armL = pose.armR = 0.05;
+        }
+        if (act.kind === "scan") pose.armL = pose.armR = -2.6;
+      }
       // attack: right arm swings from overhead down and forward
       if (p.attackT < 0.24) {
         const k = p.attackT / 0.24;
@@ -889,6 +1059,15 @@ export class GameRenderer {
         pose.lean = 0.1 + up * 0.12;
         pose.bob = 0;
       }
+      if (p.flung) {
+        // head over heels
+        pose.flip = -wall * 13;
+        pose.armL = pose.armR = -2.4;
+        pose.legL = 0.7;
+        pose.legR = -0.7;
+        pose.lean = 0;
+        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#ffffff", this.playerY);
+      }
       if (p.dashT > 0) {
         pose.lean = 0.55;
         pose.armL = 1.1;
@@ -898,7 +1077,10 @@ export class GameRenderer {
       }
       const body = bodyScale(world);
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0);
+      const coned = p.coneT > 0 || (act?.kind === "cone" && act.t >= CONE_ON);
+      const muddy = p.slowT > 0;
+      if (!blink || act) this.chars.draw(this.playerModel(), pose, px, this.playerY + lifted, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0, muddy ? "#8a7a5a" : undefined, muddy ? 0.35 : 0, coned ? CONE_PARTS : undefined);
+      if (act?.kind === "cone" && act.t < CONE_ON && act.t > CONE_ON - 0.35) this.chars.draw({ ...this.playerModel(), parts: CONE_PARTS }, pose, px, this.playerY + (CONE_ON - act.t) * 9, pz, tr.facing, tr.scale * body);
       // the shadow stays below, so you can see where you will land
       const under = p.grounded ? this.playerY : p.floorY;
       addShadow(px, pz, Math.max(0.3, 0.55 - (this.playerY - under) * 0.08), under);
@@ -937,8 +1119,11 @@ export class GameRenderer {
       px, pz, groundY: gy, shadow: addShadow, glow: this.glow, particles: this.particles, labels: this.overlaySprites, cats: this.weaponSprites,
     });
 
+    // in a close-up the weapons, their cats and shots stay out of the picture
+    const quiet = !!scene && k > 0.3;
+    const weapons = quiet ? [] : world.weapons;
     // Aura weapons around the player
-    for (const w of world.weapons) {
+    for (const w of weapons) {
       const def = WEAPON_BY_ID[w.id];
       if (def?.archetype !== "aura") continue;
       const eff = effectiveParams(world, w, def);
@@ -958,7 +1143,7 @@ export class GameRenderer {
     }
 
     // Zones
-    for (const z of world.zones) {
+    for (const z of quiet ? [] : world.zones) {
       const fade = Math.min(1, z.life / 0.4);
       const m = this.flatPool.draw(z.color, 0.32 * fade);
       m.scale.setScalar(z.radius);
@@ -994,15 +1179,20 @@ export class GameRenderer {
       addShadow(k.x, k.z, 0.45, k.y);
     }
 
+    const fxKit: FxKit = { glow: this.glow, solid: this.debris, flat: this.flatPool, ring: this.ringPool, plane: this.planeGeom, particles: this.particles, wall, groundY: (x, z, y) => this.groundY(x, z, y) };
+    for (const h of world.hazards) drawHazard(fxKit, h);
+    if (world.scene?.kind === "scan" && scene) this.drawScan(px, pz, world.scene.t);
+
     // ---------------------------------------------------------------- enemies
     const frame = this.frameNo;
     for (const e of world.enemies) {
       const x = lerp(e.px, e.x, alpha);
       const z = lerp(e.pz, e.z, alpha);
       const model = this.modelOf(e);
-      const starring = !!close && e.id === shot.id;
+      const starring = !!shot && !!close && e.id === shot.id;
+      const acting = !!scene && e.id === world.scene?.bossId;
       // the crowd makes room for a boss that is being introduced
-      const room = close && !starring && Math.hypot(e.x - close.boss.x, e.z - close.boss.z) < CLOSE.clear ? 1 - k : 1;
+      const room = close && !starring && !acting && Math.hypot(e.x - close.subject.x, e.z - close.subject.z) < (scene ? 9 : CLOSE.clear) ? 1 - k : 1;
       const base = e.boss ? BOSS_SCALE : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
       const scale = base * (e.elite ? 1.25 : 1) * room;
       let tr = this.tracks.get(e.id);
@@ -1013,7 +1203,8 @@ export class GameRenderer {
       }
       const moved = Math.hypot(x - tr.lastX, z - tr.lastZ);
       const moving = Math.min(1, moved / Math.max(1e-4, dt) / 2);
-      if (moved > 1e-4) tr.facing = angleLerp(tr.facing, Math.atan2(z - tr.lastZ, x - tr.lastX), 0.2);
+      if (e.ai) tr.facing = angleLerp(tr.facing, e.ai.face, 0.25);
+      else if (moved > 1e-4) tr.facing = angleLerp(tr.facing, Math.atan2(z - tr.lastZ, x - tr.lastX), 0.2);
       tr.lastX = x;
       tr.lastZ = z;
       tr.phase += moved * (model.hover ? 0 : 4.5);
@@ -1021,6 +1212,7 @@ export class GameRenderer {
       tr.y = flies ? lerp(e.py, e.y, alpha) + Math.sin(wall * 4 + e.id) * 0.12 : tr.y + (e.y - tr.y) * 0.35;
       tr.seen = frame;
       tr.scale = scale;
+      if (e.ai?.hidden) continue; // under the ground
       // hit reaction: sparks thrown away from the player
       if (e.flashT > tr.flashT + 1e-3) {
         const dx = x - px;
@@ -1046,7 +1238,7 @@ export class GameRenderer {
       } else if (e.def.behavior === "charger" && e.state === 2) {
         pose.lean = 0.6;
       }
-      if ((e.def.behavior === "shooter" || e.def.behavior === "caster" || e.boss) && e.shootT < 0.25) {
+      if ((e.def.behavior === "shooter" || e.def.behavior === "caster" || (e.boss && !e.ai)) && e.shootT < 0.25) {
         pose.armR = -1.7;
         pose.armL = -0.6;
       }
@@ -1057,8 +1249,16 @@ export class GameRenderer {
       const flash = e.flashT > 0 ? 0.85 : 0;
       const tint = e.slowAmt > 0.5 ? "#9fe7ff" : e.burnT > 0 ? "#ff6a00" : undefined;
       const tintAmt = e.slowAmt > 0.5 ? 0.5 : e.burnT > 0 ? 0.3 + Math.sin(wall * 20) * 0.1 : 0;
-      let lift = 0;
+      let lift = e.ai?.lift ?? 0;
       let facing = tr.facing;
+      poseBoss(pose, e, wall);
+      if (acting) {
+        const act = world.scene!;
+        if (scene.k > 0 && (act.kind === "talk" || act.kind === "offer" || act.kind === "cone")) facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x) - 0.25, k);
+        else if (act.kind === "morph") facing = Math.PI / 2 - this.angle.yaw - 0.75;
+        else if (act.kind === "qte" || act.kind === "hug") facing = Math.atan2(pz - z, px - x);
+        this.actScene(pose, e, act, wall, x, z);
+      }
       if (starring) {
         lift = shotDrop(shot.t);
         this.strikePose(pose, sinceLand, wall);
@@ -1080,14 +1280,16 @@ export class GameRenderer {
         pose.head *= 0.5;
       }
       // Some cat stage mobs are meme GIF stickers instead of voxel models.
-      const gifSize = catSprites && !e.boss ? Math.max(1.5 * room, model.height * scale * 1.7) : 0;
+      const gifSize = catSprites && !e.boss && !e.form ? Math.max(1.5 * room, model.height * scale * 1.7) : 0;
       // the flying GIFs look to the left; the rocket also points along its dive
       const goesRight = flies && (Math.cos(tr.facing) * Math.cos(CAMERA_YAW) - Math.sin(tr.facing) * Math.sin(CAMERA_YAW)) > 0.15 && e.def.id !== "helicat";
       const hop = flies ? 0 : moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
       const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1), goesRight);
       // the crown sits on a standing body: it would float over the long bosses, and the cucumber has its own
-      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_cucumber");
-      if (!isGif) this.chars.draw(model, pose, x, tr.y + lift, z, facing, scale, flash, tint, tintAmt, crowned ? ELITE_CROWN : undefined);
+      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_manager" && e.def.id !== "b_cucumber");
+      const paper = e.form === "copy";
+      if (!isGif) this.chars.draw(model, pose, x, tr.y + lift, z, facing, paper ? scale * 1.05 : scale, flash, paper ? "#f4f7fb" : tint, paper ? 0.78 : tintAmt, crowned ? ELITE_CROWN : undefined);
+      if (e.ai) dressBoss(fxKit, e, x, tr.y + lift, z, model.height * scale, facing);
       const below = flies ? world.solids.floorAt(x, z, 0.1, e.y) : tr.y;
       addShadow(x, z, Math.max(0.4, e.radius * (flies ? 0.85 : 1.05)), below);
       if (e.def.id === "helicat") {
@@ -1132,7 +1334,7 @@ export class GameRenderer {
 
     // ---------------------------------------------------------------- player shots
     const bf = ++this.burstFrame;
-    for (const s of world.shots) {
+    for (const s of quiet ? [] : world.shots) {
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
       const sy = lerp(s.py, s.y, alpha);
@@ -1209,11 +1411,11 @@ export class GameRenderer {
       for (const [id, t] of this.burstTrack) {
         if (t.frame === bf) continue;
         this.burstTrack.delete(id);
-        if (world.phase === "playing") this.bursts.push({ w: t.w, x: t.x, y: t.y, z: t.z, t0: wall });
+        if (!quiet) this.bursts.push({ w: t.w, x: t.x, y: t.y, z: t.z, t0: wall });
       }
       if (this.bursts.length > 24) this.bursts.splice(0, this.bursts.length - 24);
       this.bursts = this.bursts.filter((b) => wall - b.t0 < BURST_TIME);
-      for (const b of this.bursts) {
+      for (const b of quiet ? [] : this.bursts) {
         const k = (wall - b.t0) / BURST_TIME;
         const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : 1.2 + (k - 0.15) * 0.5;
         this.weaponSprites.drawFaded(b.w, b.x, b.y + 1.3, b.z, 2.2 * pop, 1 - k * k);
@@ -1221,7 +1423,7 @@ export class GameRenderer {
       // fast weapons: the GIF cat pops up beside the player when it fires
       const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
       let slot = 0;
-      for (const w of world.weapons) {
+      for (const w of weapons) {
         if (!POPUP_WEAPONS.includes(w.id)) continue;
         const i = slot++;
         const cast = world.lastCast[w.id];
@@ -1272,6 +1474,10 @@ export class GameRenderer {
         this.debris.box(x, y, z, 0.3, 0.46, 0.3, "#b5814f", wall * 7 + 0.8, wall * 5, 0.8);
         continue;
       }
+      if (b.look && drawBossShot(fxKit, b, x, y, z)) {
+        addShadow(x, z, s * 1.1, under);
+        continue;
+      }
       this.glow.box(x, y, z, s, s, s, b.color, wall * 5 + b.id, wall * 3, 0.6, 1.5);
       this.glow.box(x, y, z, s * 0.55, s * 0.55, s * 0.55, "#ffffff", 0, 0, 0, 1.2);
       const sp = Math.hypot(b.vx, b.vz) || 1;
@@ -1285,6 +1491,7 @@ export class GameRenderer {
       const base = fx.y ?? gy(fx.x, fx.z);
       const fresh = !this.seenFx.has(fx);
       if (fresh) this.seenFx.add(fx);
+      if (quiet && fx.weaponId) continue;
       if (catSprites && fx.weaponId) {
         const pop = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 0.4 + 0.8;
         if (fx.kind === "strike") this.weaponSprites.draw(fx.weaponId, fx.x, base + 1.1 + t * 0.6, fx.z, 1.1 * pop);
@@ -1374,6 +1581,9 @@ export class GameRenderer {
           this.redSprites.drawFaded(fx.text, lerp(from.x, fx.x, k), lerp(from.y, base + 1.1, k) + Math.sin(k * Math.PI) * 1.6, lerp(from.z, fx.z, k), size, hit < 0.6 ? 1 : 1 - (hit - 0.6) / 0.4, { rot: fx.angle + (1 - k) * 5 });
           break;
         }
+        case "burst":
+          drawBurst(fxKit, fx, t, fresh);
+          break;
         case "puff":
           // a shot or bullet stopped by something solid
           if (fresh) this.particles.sparks(fx.x, base, fx.z, 0, 0, fx.color, 4, 2.5);

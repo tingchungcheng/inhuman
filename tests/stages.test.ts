@@ -205,6 +205,7 @@ describe("playing the campaign", () => {
       expect(boss.def.id).toBe(levelDef(ref).boss);
       expect(boss.maxHp).toBe(bossHp(ref));
       settle(w);
+      boss.ai!.gate = 9; // its scenes are tested in bosses.test.ts
       hitEnemy(w, boss, 1e9, { raw: true });
       if (i === CAMPAIGN.length - 1) {
         expect(w.phase).toBe("victory");
@@ -261,6 +262,7 @@ describe("playing the campaign", () => {
       const boss = toBoss(w);
       settle(w);
       const seen = reach(w);
+      boss.ai!.gate = 9; // its scenes are tested in bosses.test.ts
       hitEnemy(w, boss, 1e9, { raw: true });
       const t = w.terrain;
       expect(seen.has((Math.floor(w.portal!.z) + t.half) * t.size + Math.floor(w.portal!.x) + t.half), `${ref.stage}-${ref.level} seed ${seed}`).toBe(true);

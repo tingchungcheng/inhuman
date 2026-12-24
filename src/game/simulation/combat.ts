@@ -6,6 +6,7 @@ import { critChance, critDamage, damageMult, damageTaken, flagCount, stackRadius
 import { addEffect, nextId, spawnEnemy, toast, threatTime } from "./entities";
 import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
+import { bossTakes } from "./bosses/kit";
 import { onEnemyKilled } from "./director";
 import { recordDamage, trainingRevive } from "./training";
 import { tr } from "../../i18n/lang";
@@ -36,6 +37,8 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
     }
   }
   if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
+  dmg = bossTakes(e, dmg);
+  if (dmg <= 0) return;
   e.hp -= dmg;
   recordDamage(world, dmg);
   healOnHit(world);
@@ -99,6 +102,12 @@ export function killEnemy(world: World, e: Enemy): void {
   e.dead = true;
   world.kills++;
   addStyle(world, e.boss ? 150 : e.elite ? 30 : 7);
+  if (e.boss) {
+    // whatever it had in the air goes with it
+    world.hazards = [];
+    world.enemyBullets = world.enemyBullets.filter((b) => !b.look);
+    world.beat = { t: 1.1, max: 1.1, speed: 0.25, x: e.x, z: e.z };
+  }
 
   // loot drops onto whatever is below
   const y = surfaceBelow(world, e);

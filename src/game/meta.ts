@@ -113,7 +113,14 @@ export const SHOP: Record<string, number> = {
   "extra:chain": 250,
 };
 
-export type Lock = { kind: "level"; level: number } | { kind: "cat"; cat: CatId; stage: number } | { kind: "coins"; price: number };
+/** The Manager's outfit, one piece per slot. The Big Boss hands out one with his last offer. */
+export const PROMO: string[] = ["hat:manager", "eyes:manager", "outfit:manager", "extra:manager"];
+/** Paid instead when the outfit is complete. */
+export const PROMO_COINS = 800;
+/** What the shame of selling out costs with one of the main cats. */
+export const SHAME = 5;
+
+export type Lock = { kind: "level"; level: number } | { kind: "cat"; cat: CatId; stage: number } | { kind: "coins"; price: number } | { kind: "promo" };
 
 /** How a decoration is unlocked, or null if it is free for everyone. */
 export function lockOf(id: string): Lock | null {
@@ -123,6 +130,7 @@ export function lockOf(id: string): Lock | null {
     const i = STAGE_REWARDS[c].findIndex((r) => r.kind === "deco" && r.id === id);
     if (i >= 0) return { kind: "cat", cat: c, stage: i + 1 };
   }
+  if (PROMO.includes(id)) return { kind: "promo" };
   const price = SHOP[id];
   return price !== undefined ? { kind: "coins", price } : null;
 }
@@ -152,6 +160,8 @@ export interface RunSummary {
   /** Bonus for the best combo rank. */
   styleCoins?: number;
   affection: Record<string, number>;
+  /** Ended by taking the Big Boss's offer; `promo` = the one that comes with a piece of the outfit. */
+  soldOut?: { promo: boolean } | null;
 }
 
 export interface RunResult {
@@ -170,6 +180,8 @@ export interface RunResult {
   /** Decorations unlocked this run by player level. */
   unlocked: string[];
   totalCoins: number;
+  /** The run was sold: which cat saw it. */
+  soldOut?: { cat: CatId } | null;
 }
 
 export const runCoins = (s: RunSummary): number => Math.floor(s.kills / 5) + Math.floor(s.time / 20) + (s.victory ? 150 : 0);
@@ -217,8 +229,16 @@ const since = (s: RunSummary, was: RunSummary | undefined): { coins: number; xp:
  * Pays out a run. `s` is always the total so far; what `banked` holds is not
  * paid twice. `over` = false after a level, when the run goes on.
  */
-export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, over = true): { meta: Meta; result: RunResult } {
+export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, over = true, rnd: () => number = Math.random): { meta: Meta; result: RunResult } {
   const part = since(s, banked?.sum);
+  let shamed: CatId | null = null;
+  if (s.soldOut) {
+    // one of the cats that trusted the player saw it all
+    const fond = CAT_IDS.filter((c) => m0.affection[c] + (part.affection[c] ?? 0) > 0);
+    const from = fond.length ? fond : CAT_IDS;
+    shamed = from[Math.floor(rnd() * from.length)]!;
+    part.affection[shamed] = (part.affection[shamed] ?? 0) - SHAME;
+  }
   const m: Meta = { ...m0, affection: { ...m0.affection }, bestStage: { ...m0.bestStage }, bought: [...m0.bought] };
   const before = { ...m0 };
   const coinsFromRun = part.coins;
@@ -249,7 +269,7 @@ export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, 
     m.affection[c] = Math.max(0, b + g);
     const sb = stageOf(b);
     const sa = stageOf(m.affection[c]);
-    affection.push({ cat: c, gained: g, before: b, after: m.affection[c], stageBefore: sb, stageAfter: sa });
+    affection.push({ cat: c, gained: Math.max(g, -b), before: b, after: m.affection[c], stageBefore: sb, stageAfter: sa });
     const best = m.bestStage[c];
     if (sa > best) m.bestStage[c] = sa;
     for (let st = best + 1; st <= sa; st++) {
@@ -258,10 +278,22 @@ export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, 
   }
 
   const unlocked = LEVEL_REWARDS.filter((r) => r.level > before.level && r.level <= m.level).map((r) => r.id);
+  let promoCoins = 0;
+  if (s.soldOut?.promo) {
+    const left = PROMO.filter((id) => !m.bought.includes(id));
+    const piece = left[Math.floor(rnd() * left.length)];
+    if (piece) {
+      m.bought.push(piece);
+      unlocked.push(piece);
+    } else {
+      promoCoins = PROMO_COINS;
+      m.coins += promoCoins;
+    }
+  }
 
   const paid: RunResult = {
     coinsFromRun,
-    coinsFromEvents,
+    coinsFromEvents: coinsFromEvents + promoCoins,
     coinsFromStyle,
     xpGained,
     levelBefore: before.level,
@@ -272,6 +304,7 @@ export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, 
     stageRewards,
     unlocked,
     totalCoins: m.coins,
+    soldOut: shamed && { cat: shamed },
   };
   return { meta: m, result: banked ? joinResults(banked.result, paid) : paid };
 }

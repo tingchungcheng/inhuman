@@ -11,7 +11,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 
 /* keep clear of notches and the home bar; full-screen layers inside the HUD still reach the edges */
 .hud { top: var(--st); right: var(--sr); bottom: var(--sb); left: var(--sl); }
-.hud .overlay, .hud .pause2, .hud .redcine, .hud .bossintro, .hud .timestop, .hud .frenzy { top: calc(-1 * var(--st)); right: calc(-1 * var(--sr)); bottom: calc(-1 * var(--sb)); left: calc(-1 * var(--sl)); }
+.hud .overlay, .hud .pause2, .hud .redcine, .hud .bossintro, .hud .bscene, .hud .coneview, .hud .timestop, .hud .frenzy { top: calc(-1 * var(--st)); right: calc(-1 * var(--sr)); bottom: calc(-1 * var(--sb)); left: calc(-1 * var(--sl)); }
 .overlay, .pause2, .mpanel-wrap, .res { padding: calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl)); }
 .tap-guard .btn { pointer-events: none; }
 
@@ -270,4 +270,28 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 @media (max-width: 600px), (max-height: 500px) {
   .mg-stamp { font-size: 52px; } .mg-count { font-size: 84px; }
   .mg-bars b { min-width: 76px; }
+}
+
+/* boss moments (BossScene.tsx) */
+.touch .bs-keys { bottom: calc(10% + var(--sb) + 112px); }
+@media (max-width: 600px) {
+  .bs-choices { width: 100%; }
+  .bs-low { bottom: calc(10% + 8px); gap: 18px; }
+  .bs-keys { gap: 10px; }
+  .bs-key { width: 54px; height: 54px; } .bs-key .face { border-radius: 13px; border-width: 3px; }
+  .bs-key svg { width: 26px; height: 26px; } .bs-key b { font-size: 24px; line-height: 26px; } .bs-key small { font-size: 11px; }
+  .bs-key.now { margin: 0 18px; } .bs-key.now::before { inset: -9px; border-radius: 20px; }
+  .bs-clock { width: 104px; font-size: 20px; }
+  .bs-kicker { font-size: 15px; }
+  .bs-shout span { font-size: 20px; padding: 4px 16px 7px; }
+}
+@media (max-height: 500px) {
+  .bs-low { gap: 10px; bottom: calc(10% + 4px); left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); }
+  .bs-say { padding-top: 6px; } .bs-say .vn-box { min-height: 0; padding-top: 16px; padding-bottom: 10px; }
+  .bs-choices { width: 48%; } .bs-choices .btn { min-height: 40px; padding-top: 4px; padding-bottom: 6px; }
+  .bs-key { width: 58px; height: 58px; } .bs-key small { font-size: 11px; } .bs-key svg { width: 26px; height: 26px; } .bs-key b { font-size: 24px; line-height: 26px; }
+  .touch .bs-keys { bottom: calc(var(--sb) + 22px); right: auto; left: calc(22px + var(--sl)); gap: 9px; z-index: 1; }
+  .touch .bs-key { width: 48px; height: 48px; } .touch .bs-key.now { margin: 0 16px; }
+  .hud .bs-pad.btn { width: 80px; height: 80px; } .bs-pad svg { width: 30px; height: 30px; }
+  .bs-pads { justify-content: flex-end; right: calc(20px + var(--sr)); }
 }

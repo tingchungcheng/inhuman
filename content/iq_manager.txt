@@ -1,0 +1,115 @@
+# 主管的 IQ 题。Boss 主管每掉 25% 血就问一题，答错或超时会扣这一局赚到的金币。
+# 加题：复制一组，换掉 === 后面的 ID（不能重复）。中文在前，|| 后面是英文。
+# 每题要有：题、对、两个错、解（答完后主管说的解释）。
+
+=== bat_ball
+题: 一根逗猫棒加一颗毛球一共 110 元，逗猫棒比毛球贵 100 元。毛球多少钱？ || A cat wand and a yarn ball cost 110 together. The wand costs 100 more than the ball. How much is the ball?
+对: 5 元 || 5
+错: 10 元 || 10
+错: 15 元 || 15
+解: 5 加 105 刚好 110。 || 5 plus 105 makes 110.
+
+=== machines
+题: 5 台打印机 5 分钟印 5 份报告。100 台打印机印 100 份要几分钟？ || 5 printers make 5 reports in 5 minutes. How long do 100 printers need for 100 reports?
+对: 5 分钟 || 5 minutes
+错: 100 分钟 || 100 minutes
+错: 20 分钟 || 20 minutes
+解: 每台打印机印一份都要 5 分钟。 || Each printer takes 5 minutes per report.
+
+=== lily
+题: 工作量每天翻一倍，第 48 天把你淹没。淹到一半是第几天？ || Your workload doubles every day and buries you on day 48. On which day were you half buried?
+对: 第 47 天 || Day 47
+错: 第 24 天 || Day 24
+错: 第 46 天 || Day 46
+解: 每天翻倍，所以前一天刚好是一半。 || It doubles daily, so half was the day before.
+
+=== nines
+题: 从 1 写到 100，数字 9 一共要写几次？ || Writing out 1 to 100, how many times do you write the digit 9?
+对: 20 次 || 20
+错: 10 次 || 10
+错: 19 次 || 19
+解: 个位 10 次，十位 10 次。 || 10 in the ones place and 10 in the tens place.
+
+=== race
+题: 赛跑时你超过了第二名，你现在是第几名？ || In a race you overtake the person in second place. What place are you in?
+对: 第二名 || Second
+错: 第一名 || First
+错: 第三名 || Third
+解: 你只是换掉了第二名。 || You only took over second place.
+
+=== fibonacci
+题: 1、1、2、3、5、8、13，下一个是？ || 1, 1, 2, 3, 5, 8, 13. What comes next?
+对: 21 || 21
+错: 18 || 18
+错: 20 || 20
+解: 每个数都是前两个数加起来。 || Each number is the sum of the two before it.
+
+=== steps
+题: 2、6、12、20、30，下一个是？ || 2, 6, 12, 20, 30. What comes next?
+对: 42 || 42
+错: 36 || 36
+错: 40 || 40
+解: 每次多加 2：加 4、6、8、10、12。 || The gaps grow by 2: 4, 6, 8, 10, 12.
+
+=== cats_mice
+题: 3 只猫 3 分钟抓 3 只老鼠。要在 100 分钟抓 100 只，需要几只猫？ || 3 cats catch 3 mice in 3 minutes. How many cats catch 100 mice in 100 minutes?
+对: 3 只 || 3
+错: 100 只 || 100
+错: 33 只 || 33
+解: 这 3 只猫平均每分钟就抓 1 只。 || Those 3 cats already catch one mouse a minute.
+
+=== clock_angle
+题: 3 点 15 分，时针和分针的夹角是几度？ || At 3:15, what is the angle between the hour and minute hands?
+对: 7.5 度 || 7.5 degrees
+错: 0 度 || 0 degrees
+错: 15 度 || 15 degrees
+解: 那 15 分钟里，时针也往前走了 7.5 度。 || In those 15 minutes the hour hand moved 7.5 degrees too.
+
+=== discount
+题: 罐头先涨价 20%，再打八折，和原价比呢？ || Canned food goes up 20%, then gets 20% off. Compared to the first price?
+对: 便宜 4% || 4% cheaper
+错: 一样 || The same
+错: 贵 4% || 4% dearer
+解: 1.2 乘 0.8 等于 0.96。 || 1.2 times 0.8 is 0.96.
+
+=== weekday
+题: 今天是星期三，100 天后是星期几？ || Today is Wednesday. What day is it in 100 days?
+对: 星期五 || Friday
+错: 星期四 || Thursday
+错: 星期六 || Saturday
+解: 100 除以 7 余 2，往后数两天。 || 100 divided by 7 leaves 2, so count two days on.
+
+=== well
+题: 蜗牛爬 10 米的井，白天爬 3 米，晚上滑下 2 米。第几天爬出来？ || A snail climbs a 10 m well: up 3 m by day, down 2 m by night. On which day does it get out?
+对: 第 8 天 || Day 8
+错: 第 10 天 || Day 10
+错: 第 7 天 || Day 7
+解: 7 天后在 7 米，第 8 天再爬 3 米就出来了。 || After 7 days it is at 7 m, and day 8 adds 3 m.
+
+=== handshake
+题: 5 个人开会，每两个人握一次手，一共握几次？ || 5 people meet and every pair shakes hands once. How many handshakes?
+对: 10 次 || 10
+错: 20 次 || 20
+错: 15 次 || 15
+解: 4 加 3 加 2 加 1。 || 4 plus 3 plus 2 plus 1.
+
+=== suits
+题: 一副牌 52 张，最少抽几张，才一定有两张同花色？ || From a 52-card deck, how many cards must you draw to be sure two share a suit?
+对: 5 张 || 5
+错: 4 张 || 4
+错: 14 张 || 14
+解: 只有 4 种花色，第 5 张一定重复。 || There are only 4 suits, so the fifth must repeat.
+
+=== bells
+题: 时钟敲 6 下，从第一下到最后一下用了 5 秒。敲 12 下要几秒？ || A clock strikes 6 times, 5 seconds from first to last. How long for 12 strikes?
+对: 11 秒 || 11 seconds
+错: 10 秒 || 10 seconds
+错: 12 秒 || 12 seconds
+解: 12 下之间只有 11 个间隔。 || 12 strikes have 11 gaps between them.
+
+=== cube
+题: 把外面涂红的方块切成 27 个一样的小方块，三面都是红色的有几个？ || A cube painted red outside is cut into 27 equal small cubes. How many have three red sides?
+对: 8 个 || 8
+错: 6 个 || 6
+错: 12 个 || 12
+解: 只有 8 个角有三面红色。 || Only the 8 corners have three red sides.

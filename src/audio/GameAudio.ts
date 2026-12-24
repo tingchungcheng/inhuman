@@ -1,6 +1,7 @@
 import type { Theme } from "../game/content/theme";
 import type { PickupKind, World } from "../game/simulation/types";
 import { maxHpOf } from "../game/simulation/stats";
+import { CONE_ON, MORPH_ON } from "../game/simulation/bossScenes";
 import { audio, type MusicId } from "./engine";
 
 /** Cast sound per weapon. Orbiting and aura weapons have none: they never stop. */
@@ -50,6 +51,8 @@ export class GameAudio {
   private rank = -1;
   private styleChanges = 0;
   private dangerT = 0;
+  private scene: { id: number; step: number; hits: number; out: boolean } | null = null;
+  private flung = false;
 
   constructor(private theme: Theme) {}
 
@@ -84,7 +87,7 @@ export class GameAudio {
     const over = w.phase === "gameover" || w.phase === "victory" || w.phase === "cleared";
     const pd = w.pending;
     const story = pd?.kind === "event" && !!w.mapEvents.find((e) => e.id === pd.eventId)?.def.scene;
-    if (w.phase !== this.phase && over && this.phase !== "cleared") audio.jingle(w.phase === "gameover" ? "gameover" : "victory", "cozy");
+    if (w.phase !== this.phase && over && this.phase !== "cleared") audio.jingle(w.phase === "gameover" || w.soldOut ? "gameover" : "victory", "cozy");
     if (w.portal && this.boss) {
       this.boss = false;
       audio.play("success");
@@ -95,7 +98,13 @@ export class GameAudio {
       audio.play("warning");
     }
     if (!over) audio.playMusic(story ? "cozy" : this.battleSong());
-    audio.setMuffled(paused || (w.phase === "choice" && !story) || (w.red?.id === "zawarudo" && w.red.activeT > 0));
+    audio.setMuffled(paused || (w.phase === "choice" && !story) || w.scene?.kind === "talk" || w.scene?.kind === "offer" || (w.red?.id === "zawarudo" && w.red.activeT > 0));
+
+    this.updateScene(w);
+    if (!!pl.flung !== this.flung) {
+      this.flung = !!pl.flung;
+      if (this.flung) audio.play("launch", { rate: 0.6, gain: 1.6 });
+    }
 
     // ---- choices
     if (pd !== this.pending) {
@@ -152,6 +161,7 @@ export class GameAudio {
       for (const fx of w.effects) {
         if (fx.id <= this.lastId) continue;
         if (fx.kind === "explosion") audio.play("explode", { vary: true, rate: fx.radius > 3 ? 0.75 : 1.1, gain: fx.radius > 3 ? 1.2 : 0.8 });
+        else if (fx.kind === "burst") this.burst(fx.text, fx.radius);
         else if (fx.kind === "text") audio.play(fx.big ? "crit" : "hit", { vary: true });
       }
       for (const e of w.enemies) if (e.id > this.lastId && e.elite) audio.play("elite");
@@ -170,6 +180,48 @@ export class GameAudio {
     }
     this.phase = w.phase;
   }
+
+  /** What a boss attack sounds like when it lands. */
+  private burst(look: string, size: number): void {
+    const heavy = { cucumber: 0.7, dumbbell: 0.9, pie: 0.65, kpi: 1.2, splash: 0.6, shock: 0.7, deadline: 1.1, layoff: 1 }[look];
+    if (heavy) audio.play("explode", { rate: heavy, gain: Math.min(1, 0.4 + size * 0.2), vary: true });
+    else if (look === "clipper") audio.play("strike", { rate: 1.6, vary: true });
+    else if (look === "punch") audio.play("strike", { rate: 1 + (this.scene?.hits ?? 0) * 0.12, gain: 1.4 });
+    else if (look === "miss") audio.play("fail");
+    else if (look === "boing") audio.play("strike", { rate: 0.6, gain: 1.6 });
+    else audio.play("plop", { vary: true, gain: 0.8 });
+  }
+
+  /** Boss moments: the camera, the parts of the talk, the engine. */
+  private updateScene(w: World): void {
+    const s = w.scene;
+    const was = this.scene;
+    if (!s) {
+      this.scene = null;
+      return;
+    }
+    if (was?.id !== s.id) {
+      audio.play("zoom", { rate: 0.8, gain: 1.2 });
+      if (s.kind === "qte" || s.kind === "hug") audio.play("warning");
+      if (s.kind === "scan") audio.play("beam", { rate: 0.7 });
+    } else {
+      if (s.step === 2 && was.step !== 2) {
+        if (s.kind === "talk") audio.play(s.picked === s.right ? "success" : "fail");
+        if (s.kind === "talk" && s.lost > 0) audio.play("coins", { rate: 0.7 });
+        if (s.kind === "offer") audio.play(s.picked === 0 ? "coins" : "mythic", { rate: 0.9 });
+        if (s.kind === "qte" && s.hits.every(Boolean)) audio.play("success");
+        if (s.kind === "hug") audio.play(s.meter >= 1 ? "success" : "fail");
+      }
+      if (s.kind === "cone" && this.sceneT < CONE_ON && s.t >= CONE_ON) audio.play("plop", { rate: 0.6, gain: 1.6 });
+      if (s.kind === "morph" && this.sceneT < MORPH_ON && s.t >= MORPH_ON) {
+        audio.play("explode", { rate: 0.6, gain: 1.8 });
+        audio.play("mythic", { rate: 0.7 });
+      }
+    }
+    this.sceneT = s.t;
+    this.scene = { id: s.id, step: s.step, hits: s.hits.length, out: s.out !== null };
+  }
+  private sceneT = 0;
 
   /** The camera rushes over to a boss. */
   bossEnters(): void {

@@ -48,6 +48,7 @@ export function updateRed(world: World, dt: number): void {
   if (!def) return;
   const pl = world.player;
   r.cd = Math.max(0, r.cd - dt);
+  if (r.castT !== undefined) r.castT += dt;
 
   if (r.activeT > 0) {
     r.activeT -= dt;
@@ -156,6 +157,7 @@ export function releaseRed(world: World): boolean {
   if (!r || !redReady(world)) return false;
   r.cd = RED_BY_ID[r.id]!.cooldown;
   r.windup = WINDUP;
+  r.castT = 0;
   cinematic(world, r.id);
   return true;
 }
@@ -238,6 +240,7 @@ export function tryNineLives(world: World): boolean {
   pl.hp = maxHpOf(world.stats);
   pl.invulnT = 3 + WINDUP;
   r.windup = WINDUP;
+  r.castT = 0;
   cinematic(world, "ninelives");
   toast(world, tr("九条命：复活！", "Nine Lives: revived!"), "#ff3b3b");
   return true;

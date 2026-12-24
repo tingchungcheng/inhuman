@@ -167,10 +167,9 @@ export function stageEnemies(id: StageId): string[] {
 /** The boss of every built level, in order. */
 export const BOSSES: string[] = STAGES.flatMap((s) => s.build?.levels.map((l) => l.boss) ?? []);
 
-/** What a boss says and does. The four attacks are: ring of shots, fan, spiral, and calling helpers. */
+/** How a boss arrives and who it calls for help. How it fights is in simulation/bosses/. */
 export interface BossKit {
   arrive: Bilingual;
-  attacks: [Bilingual, Bilingual, Bilingual, Bilingual];
   minion: string;
   minionName?: Bilingual;
 }
@@ -179,53 +178,44 @@ const t = (zh: string, en: string): Bilingual => ({ zh, en });
 export const BOSS_KITS: Record<string, BossKit> = {
   boss: {
     arrive: t("{warn} 动物医院院长来了：“该打针了哦～”", "{warn} The Chief Vet arrives: “Time for your shots~”"),
-    attacks: [t("打针！", "Shots!"), t("疫苗扇形攻击！", "Vaccine fan!"), t("洗澡漩涡！", "Bath whirlpool!"), t("召唤护士！", "Call the nurses!")],
     minion: "basic",
     minionName: t("实习生", "Intern"),
   },
   b_cucumber: {
     arrive: t("{warn} 黄瓜大王从你背后冒出来了！", "{warn} The Cucumber King popped up right behind you!"),
-    attacks: [t("黄瓜切片！", "Cucumber slices!"), t("拍黄瓜！", "Smashed cucumber!"), t("榨汁漩涡！", "Juicer spiral!"), t("小黄瓜集合！", "Gherkins, assemble!")],
     minion: "basic",
     minionName: t("小黄瓜", "Gherkin"),
   },
   b_shiba: {
     arrive: t("{warn} 肌肉柴犬来了：“今天练你。”", "{warn} Swole Shiba arrives: “Today I train on you.”"),
-    attacks: [t("蛋白粉爆炸！", "Protein powder blast!"), t("哑铃连投！", "Dumbbell toss!"), t("甩毛大风车！", "Shake-off spiral!"), t("叫上健身搭子！", "Calling the gym bros!")],
     minion: "rempit",
   },
   b_owner: {
     arrive: t("{warn} 终极铲屎官来了：“宝贝～亲一个！”", "{warn} The Ultimate Human arrives: “Baby! Kissies!”"),
-    attacks: [t("乱撒猫砂！", "Litter everywhere!"), t("指甲刀连发！", "Nail clipper volley!"), t("洗澡漩涡！", "Bath whirlpool!"), t("叫全家来看猫！", "The whole family wants to see!")],
     minion: "human",
     minionName: t("亲戚", "Relative"),
   },
   b_boar: {
     arrive: t("{warn} 野猪王来了：“谁踩了我的泥坑？”", "{warn} The Boar King arrives: “Who stepped in my mud?”"),
-    attacks: [t("泥巴四溅！", "Mud splash!"), t("獠牙冲击！", "Tusk barrage!"), t("泥坑打滚！", "Mud roll!"), t("小弟们上！", "Piglets, charge!")],
     minion: "boar",
     minionName: t("小野猪", "Piglet"),
   },
   b_croc: {
     arrive: t("{warn} 鳄鱼大哥浮上来了：“我只是来晒太阳的。”", "{warn} Big Croc surfaces: “I only came to sunbathe.”"),
-    attacks: [t("拍水！", "Belly flop!"), t("牙齿喷射！", "Tooth volley!"), t("死亡翻滚！", "Death roll!"), t("水蛭快来！", "Leeches, come!")],
     minion: "leech",
   },
   b_printer: {
     arrive: t("{warn} 卡纸打印机醒了：“PC LOAD LETTER”", "{warn} The Jammed Printer wakes up: “PC LOAD LETTER”"),
-    attacks: [t("双面打印！", "Double-sided!"), t("彩色墨水喷射！", "Colour ink jet!"), t("无限复印！", "Infinite copies!"), t("呼叫 IT！", "Calling IT!")],
     minion: "clock",
     minionName: t("还没修好的闹钟", "Unfixed Clock"),
   },
   b_manager: {
     arrive: t("{warn} 主管来了：“有空吗？五分钟就好。”", "{warn} The Manager arrives: “Got five minutes?”"),
-    attacks: [t("需求又改了！", "Requirements changed!"), t("@所有人！", "@everyone!"), t("开会开到死！", "Meeting spiral!"), t("找人加班！", "Overtime volunteers!")],
     minion: "ox",
     minionName: t("被抓来加班的牛", "Overtime Ox"),
   },
   b_ceo: {
     arrive: t("{warn} 大老板来了：“公司就像一个家。”", "{warn} The Big Boss arrives: “We are a family here.”"),
-    attacks: [t("画大饼！", "Empty promises!"), t("KPI 扇形攻击！", "KPI fan!"), t("加班螺旋！", "Overtime spiral!"), t("拉你进群！", "Added you to the group!")],
     minion: "horse",
     minionName: t("赶死线的马", "Deadline Horse"),
   },

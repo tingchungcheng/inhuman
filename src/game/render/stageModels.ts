@@ -247,6 +247,31 @@ const croc: Model = beast({
   ],
 });
 
+/** Half HP: he straps himself to a kancil-sized car and drives. */
+const crocCar: Model = (() => {
+  const red = "#d63a3a";
+  const wheel = (role: Role, z: number, s: number): Part[] => [P(role, [0.18, 0.42, 0.3], [s, 0, z], "#1b1b1f"), P(role, [0.18, 0.3, 0.42], [s, 0, z], "#1b1b1f"), P(role, [0.2, 0.18, 0.18], [s, 0, z], "#d1d5db"), P(role, [0.21, 0.06, 0.34], [s, 0, z], "#9ca3af")];
+  return {
+    ...croc,
+    height: croc.height + 0.2,
+    joints: { ...croc.joints, body: [0, 0.52, 0], head: [0, 0.6, 0.52], legL: [0, 0.21, 0], legR: [0, 0.21, 0] },
+    parts: [
+      ...croc.parts.filter((p) => p.role !== "legL" && p.role !== "legR"),
+      // body shell around the belly, bonnet stripes, bumper, number plate
+      P("body", [0.94, 0.26, 1.42], [0, -0.16, 0.02], red), P("body", [0.98, 0.07, 1.46], [0, -0.05, 0.02], "#ffffff"), P("body", [0.9, 0.12, 0.1], [0, -0.26, 0.78], "#cbd5e1"), P("body", [0.9, 0.12, 0.1], [0, -0.26, -0.74], "#cbd5e1"),
+      P("body", [0.34, 0.12, 0.03], [0, -0.14, 0.76], "#111827"), P("body", [0.26, 0.04, 0.02], [0, -0.14, 0.78], "#ffffff"),
+      P("body", [0.2, 0.15, 0.06], [0.33, -0.08, 0.76], "#fff6c9"), P("body", [0.2, 0.15, 0.06], [-0.33, -0.08, 0.76], "#fff6c9"),
+      P("body", [0.16, 0.1, 0.04], [0.34, -0.1, -0.74], "#ff3b3b"), P("body", [0.16, 0.1, 0.04], [-0.34, -0.1, -0.74], "#ff3b3b"),
+      // mirrors, exhaust pipes, roof rack with luggage
+      P("body", [0.14, 0.1, 0.06], [0.54, 0.14, 0.42], red), P("body", [0.14, 0.1, 0.06], [-0.54, 0.14, 0.42], red),
+      P("body", [0.1, 0.1, 0.3], [0.2, -0.28, -0.84], "#4b5563"), P("body", [0.1, 0.1, 0.3], [-0.2, -0.28, -0.84], "#4b5563"),
+      ...[0.24, -0.24].map((x) => P("body", [0.05, 0.05, 0.84], [x, 0.38, -0.12], "#1f2937")), ...[0.24, -0.06, -0.42].map((z) => P("body", [0.56, 0.05, 0.05], [0, 0.4, z], "#1f2937")),
+      P("body", [0.36, 0.2, 0.3], [0.05, 0.52, -0.02], "#b5814f"), P("body", [0.38, 0.05, 0.05], [0.05, 0.54, -0.02], "#ffd23f"), P("body", [0.22, 0.26, 0.24], [-0.1, 0.55, -0.34], "#8bbf3a"),
+      ...wheel("legL", 0.46, 0.5), ...wheel("legR", 0.46, -0.5), ...wheel("legL", -0.46, 0.5), ...wheel("legR", -0.46, -0.5),
+    ],
+  };
+})();
+
 const greatJam = walker(
   [
     ...printerBody(true),
@@ -281,5 +306,5 @@ const bigBoss = coat({
 export const STAGE_MODELS: Record<string, Model> = {
   human, leech: leech(), monkey, boar: boar(0.95), hornbill: hornbill(),
   ox, clock: alarm, horse, email, laptop, printer,
-  b_cucumber: cucumberKing, b_shiba: swoleShiba, b_owner: ultimateHuman, b_boar: boar(1.25, true), b_croc: croc, b_printer: greatJam, b_manager: manager, b_ceo: bigBoss,
+  b_cucumber: cucumberKing, b_shiba: swoleShiba, b_owner: ultimateHuman, b_boar: boar(1.25, true), b_croc: croc, b_croc_car: crocCar, b_printer: greatJam, b_manager: manager, b_ceo: bigBoss,
 };

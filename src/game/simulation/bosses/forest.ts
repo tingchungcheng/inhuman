@@ -1,0 +1,217 @@
+import { angleDiff } from "../../core/math";
+import { startScene } from "../bossScenes";
+import { sendFlying } from "./city";
+import { GATES, type Plan } from "./kit";
+
+/** Bosses of the rainforest. */
+
+/** Loves you too much: always close, always reaching for a hug. */
+export const owner: Plan = {
+  rest: (b) => (b.angry ? 0.6 : 1),
+  walk: (b) => {
+    b.ai.pose = "hug";
+    b.follow(b.angry ? 2.4 : 2.1, 1.2);
+  },
+  touch: (b) => {
+    const { ai, world, p, e } = b;
+    if (ai.move !== "hug" || ai.t < 0.6) return false;
+    if (p.invulnT > 0 || p.dashT > 0 || !p.grounded) return true; // jumped clear
+    startScene(world, "hug", e);
+    return true;
+  },
+  moves: {
+    hug: {
+      name: { zh: "宝贝，抱抱！", en: "Baby, hug!" }, weight: 3, time: 1.7,
+      run: (b) => {
+        const { ai } = b;
+        ai.pose = "hug";
+        if (b.at(0)) b.takeAim(9, 0.6, "#ff7ac0");
+        if (!b.between(0.6, 1.5)) return;
+        // leans after the player a little, so one step aside is not enough
+        const a = Math.atan2(ai.dz, ai.dx) + Math.max(-0.9 * b.dt, Math.min(0.9 * b.dt, angleDiff(b.aim, Math.atan2(ai.dz, ai.dx))));
+        ai.dx = Math.cos(a);
+        ai.dz = Math.sin(a);
+        b.run(ai.dx, ai.dz, 10.5);
+      },
+    },
+    litter: {
+      name: { zh: "乱撒猫砂！", en: "Litter everywhere!" }, weight: 2, time: 1.6,
+      run: (b) => {
+        b.ai.pose = "throw";
+        if (b.every(0.5, 0.45, 1.5)) b.fan(b.angry ? 13 : 10, 1.2, 6.5, "litter", { radius: 0.22 });
+      },
+    },
+    clipper: {
+      name: { zh: "剪指甲咯！", en: "Nail time!" }, weight: 2, time: (b) => (b.angry ? 3 : 2.2),
+      run: (b) => {
+        b.ai.pose = "aim";
+        if (!b.every(0.8, 0.2, b.angry ? 2.5 : 1.7)) return;
+        const a = b.rng.range(0, Math.PI);
+        for (const turn of [0.62, -0.62]) b.line(b.p.x, b.p.z, a + turn, 7.5, 0.55, 0.75, "clipper", 0.8);
+      },
+    },
+    bath: {
+      name: { zh: "该洗澡了！", en: "Bath time!" }, weight: 2, time: 1.4,
+      run: (b) => {
+        b.ai.pose = "raise";
+        if (b.every(0.4, 0.5, 1.2)) b.ring(b.angry ? 10 : 8, 2.4, "bubble", b.ai.t * 3, { radius: 0.6, slow: 0.5, life: 5 });
+      },
+    },
+    helpers: {
+      name: { zh: "叫全家来看猫！", en: "The whole family wants to see!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      run: (b) => {
+        b.ai.pose = "raise";
+        if (b.at(0.4)) b.helpers(b.angry ? 8 : 5);
+      },
+    },
+  },
+};
+
+/** Charges first and thinks never. Walls are its weakness. */
+export const boar: Plan = {
+  rest: (b) => (b.angry ? 0.6 : 1),
+  walk: (b) => b.follow(1.3, 1.5),
+  touch: (b) => b.ai.move === "charge" && sendFlying(b, 10, 9, b.e.damage),
+  moves: {
+    charge: {
+      name: { zh: "横冲直撞！", en: "Coming through!" }, weight: 4, time: (b) => (b.angry ? 4 : 3) * 1.25,
+      run: (b) => {
+        const { ai, e } = b;
+        const round = 1.25;
+        const u = ai.t % round;
+        ai.pose = u < 0.55 ? "aim" : "charge";
+        if (b.every(round, 0, 5)) b.takeAim(10, 0.55);
+        if (u < 0.55) return;
+        b.run(ai.dx, ai.dz, b.angry ? 16 : 14);
+        if (ai.blocked && u > 0.62) {
+          b.wave("mud", 7, 6, 0.4);
+          b.shake(0.9);
+          b.stun(2.8);
+          return;
+        }
+        if (b.every(0.16, 0, 5)) b.circle(e.x, e.z, 1, 0.01, "mud", 0, { hold: 5, slow: 0.45 });
+      },
+    },
+    stomp: {
+      name: { zh: "跺脚！", en: "Stomp!" }, weight: 2, time: 2.3,
+      run: (b) => {
+        b.ai.lift = Math.max(0, Math.sin((((b.ai.t - 0.1) / 0.7) % 1) * Math.PI)) * 0.7;
+        if (!b.every(0.7, 0.8, 2.3)) return;
+        b.wave("mud", 9, 12, 0.6);
+        b.shake(0.5);
+      },
+    },
+    fling: {
+      name: { zh: "泥巴四溅！", en: "Mud splash!" }, weight: 2, time: 1.7,
+      run: (b) => {
+        b.ai.pose = "shake";
+        if (!b.every(0.16, 0.4, 1.5)) return;
+        const at = b.near(b.p.x, b.p.z, 0, 4.5);
+        b.circle(at.x, at.z, 1.35, 0.9, "mudball", 0.6, { hold: 3.5, slow: 0.45 });
+      },
+    },
+    helpers: {
+      name: { zh: "小弟们上！", en: "Piglets, charge!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      run: (b) => {
+        b.ai.pose = "raise";
+        if (b.at(0.4)) b.helpers(b.angry ? 4 : 2);
+      },
+    },
+  },
+};
+
+const DRIVE = 15;
+/** How fast the car can turn, in radians per second. */
+const STEER = 1.5;
+
+/** First a lazy animal that would rather sunbathe. At half HP it starts the engine and only rams. */
+export const croc: Plan = {
+  rest: (b) => (b.e.form === "car" ? 0.35 : 2.1),
+  walk: (b) => {
+    if (b.e.form === "car") b.ai.pose = "aim";
+    else b.follow(0.9, 2);
+  },
+  gates: GATES.b_croc!,
+  next: (b) => (b.e.form === "car" ? "drive" : null),
+  touch: (b) => {
+    if (b.e.form === "car") return b.ai.move === "drive" && b.ai.t > 0.75 ? sendFlying(b, 15, 11, b.e.damage) : false;
+    return b.ai.move === "roll" && b.ai.t > 0.5 ? sendFlying(b, 9, 8, b.e.damage) : false;
+  },
+  moves: {
+    flop: {
+      name: { zh: "拍水！", en: "Belly flop!" }, weight: 3, time: 2.2,
+      run: (b) => {
+        const { ai, e, p } = b;
+        ai.pose = "flop";
+        if (b.at(0)) {
+          const d = Math.min(7, b.dist);
+          ai.x = e.x + ((p.x - e.x) / b.dist) * d;
+          ai.z = e.z + ((p.z - e.z) / b.dist) * d;
+          b.circle(ai.x, ai.z, 2.7, 1.3, "splash", 1, { knock: 7, lift: 7 });
+        }
+        if (b.between(0.5, 1.3)) {
+          const left = 1.3 - ai.t + b.dt;
+          b.vx = (ai.x - e.x) / left;
+          b.vz = (ai.z - e.z) / left;
+          ai.lift = Math.sin(((ai.t - 0.5) / 0.8) * Math.PI) * 4;
+        }
+        if (b.at(1.3)) {
+          ai.lift = 0;
+          b.wave("water", 7.5, 11, 0.6);
+          b.shake(0.8);
+        }
+      },
+    },
+    teeth: {
+      name: { zh: "牙齿喷射！", en: "Tooth volley!" }, weight: 2, time: 2,
+      run: (b) => {
+        b.ai.pose = "raise";
+        if (b.at(0.5)) b.ring(16, 4.5, "tooth");
+        if (b.every(0.35, 0.9, 1.9)) b.fan(5, 0.5, 7, "tooth");
+      },
+    },
+    roll: {
+      name: { zh: "死亡翻滚！", en: "Death roll!" }, weight: 2, time: 1.9,
+      run: (b) => {
+        const { ai } = b;
+        ai.pose = "aim";
+        if (b.at(0)) b.takeAim(9, 0.5);
+        if (!b.between(0.5, 1.7)) {
+          ai.roll = 0;
+          return;
+        }
+        ai.roll += b.dt * 14;
+        b.run(ai.dx, ai.dz, 7.5);
+      },
+    },
+    helpers: {
+      name: { zh: "水蛭快来！", en: "Leeches, come!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      run: (b) => {
+        b.ai.pose = "raise";
+        if (b.at(0.4)) b.helpers(6);
+      },
+    },
+    drive: {
+      name: { zh: "东马汽车，油门到底！", en: "Pedal to the metal!" }, weight: 0, time: 3.6,
+      run: (b) => {
+        const { ai } = b;
+        if (b.at(0)) b.takeAim(14, 0.75, "#ffb02e");
+        if (ai.t < 0.75) {
+          ai.pose = "shake";
+          return;
+        }
+        ai.pose = "charge";
+        const was = Math.atan2(ai.dz, ai.dx);
+        const a = was + Math.max(-STEER * b.dt, Math.min(STEER * b.dt, angleDiff(b.aim, was)));
+        ai.dx = Math.cos(a);
+        ai.dz = Math.sin(a);
+        b.run(ai.dx, ai.dz, DRIVE * Math.min(1, (ai.t - 0.75) / 0.4));
+        if (ai.blocked && ai.t > 1.25) {
+          b.shake(1);
+          b.world.beat = { t: 0.5, max: 0.5, speed: 0.35, x: b.e.x, z: b.e.z };
+          b.stun(2.6);
+        }
+      },
+    },
+  },
+};

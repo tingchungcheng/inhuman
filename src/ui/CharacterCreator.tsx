@@ -89,6 +89,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
     if (l.kind === "level") return tr(`{lock} 玩家 Lv${l.level}`, `{lock} Player Lv${l.level}`);
     if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("{gift} 去猫猫小屋领取", "{gift} Claim it in the Cat corner");
     if (l.kind === "cat") return tr(`{lock} ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `{lock} ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
+    if (l.kind === "promo") return tr("{lock} 大老板给你升职", "{lock} Get promoted by the Big Boss");
     return `{coin} ${l.price}`;
   };
   const grid = (list: Choice[], value: string, key: "hat" | "eyes" | "outfit" | "extra") => (

@@ -70,6 +70,7 @@ export const HATS: Choice[] = [
   ch("durian", "榴莲头盔", "Durian helmet"), ch("bucket", "水桶", "Bucket"),
   ch("catears", "猫耳发箍", "Cat-ear headband"), ch("halo", "天使光环", "Halo"), ch("viking", "维京头盔", "Viking helmet"),
   ch("banana", "香蕉皮头套", "Banana peel hood"), ch("tiara", "公主皇冠", "Tiara"), ch("godcrown", "神之皇冠", "Crown of the Gods"),
+  ch("manager", "主管油头", "Manager slick-back"),
 ];
 export const EYES: Choice[] = [
   ch("normal", "正常", "Normal"), ch("shades", "墨镜", "Shades"), ch("heart", "爱心眼", "Heart eyes"),
@@ -77,6 +78,7 @@ export const EYES: Choice[] = [
   ch("sleepy", "没睡醒", "Sleepy"), ch("dizzy", "转圈圈", "Dizzy"),
   ch("starry", "星星眼", "Starry eyes"), ch("happy", "Happy 眯眯眼", "Happy squint"), ch("sigma", "Sigma 挑眉", "Sigma brow"),
   ch("anime", "少女漫画眼", "Anime sparkle"), ch("galaxy", "宇宙之眼", "Galaxy eyes"),
+  ch("manager", "主管黑框眼镜", "Manager glasses"),
 ];
 export const OUTFITS: Choice[] = [
   ch("none", "什么都不穿", "Nothing"), ch("batik", "蜡染衫", "Batik shirt"), ch("suit", "西装领带", "Suit and tie"),
@@ -84,13 +86,14 @@ export const OUTFITS: Choice[] = [
   ch("rider", "外卖骑手", "Delivery rider"), ch("tutu", "芭蕾舞裙", "Tutu"),
   ch("hoodie", "宅宅卫衣", "Cosy hoodie"), ch("bananasuit", "香蕉全身装", "Banana suit"), ch("tux", "燕尾服", "Tuxedo"),
   ch("jacket", "Sigma 皮衣", "Sigma leather jacket"), ch("kimono", "和服", "Kimono"), ch("astronaut", "宇航服", "Space suit"),
+  ch("manager", "主管西装", "Manager suit"),
 ];
 export const EXTRAS: Choice[] = [
   ch("none", "没有", "None"), ch("moustache", "八字胡", "Moustache"), ch("fish", "叼一条鱼", "Fish in mouth"),
   ch("pacifier", "奶嘴", "Pacifier"), ch("bobba", "珍珠奶茶", "Bubble tea"), ch("gum", "吹泡泡糖", "Bubble gum"),
   ch("rose", "咬玫瑰", "Rose"), ch("slipper", "手拿拖鞋", "Slipper in hand"),
   ch("chain", "大金链子", "Gold chain"), ch("paw", "捂嘴", "Paw over mouth"), ch("heart", "头顶爱心", "Floating heart"),
-  ch("aura", "霸气光环", "Power aura"),
+  ch("aura", "霸气光环", "Power aura"), ch("manager", "主管的咖啡和报表", "Manager coffee and report"),
 ];
 
 export const NAME_IDEAS = ["喵大侠", "Captain Nap", "鳄鱼哥", "Kopi Peng", "不是人", "Sir Meow", "铲屎官", "Tikus Hunter"];
@@ -270,6 +273,8 @@ function hatParts(id: string): Part[] {
       out.push(H([0.1, 0.1, 0.03], [0, 0.55, 0.235], "#22e3ff"), H([0.06, 0.06, 0.03], [0.14, 0.55, 0.235], "#ff3b3b"), H([0.06, 0.06, 0.03], [-0.14, 0.55, 0.235], "#7CFC00"), H([0.5, 0.02, 0.1], [0, 0.95, 0], "#fff59d"), H([0.1, 0.02, 0.5], [0, 0.95, 0], "#fff59d"));
       return out;
     }
+    case "manager":
+      return [H([0.52, 0.12, 0.48], [0, 0.48, -0.01], "#3b2a20"), H([0.5, 0.26, 0.08], [0, 0.32, -0.21], "#3b2a20"), H([0.4, 0.06, 0.1], [0.05, 0.5, 0.2], "#4d382b"), H([0.08, 0.03, 0.44], [0.12, 0.55, 0], "#7a5b48"), H([0.05, 0.03, 0.42], [-0.04, 0.55, 0], "#5b4334")];
     default:
       return [];
   }
@@ -303,6 +308,8 @@ function eyeParts(id: string, skin: string): Part[] {
       return [L, R].flatMap((x) => [H([0.12, 0.12, 0.02], [x, Y, Z], "#4c1d95"), H([0.06, 0.06, 0.02], [x, Y, Z + 0.004], "#ec4899"), H([0.02, 0.02, 0.02], [x + 0.03, Y + 0.03, Z + 0.008], "#ffffff"), H([0.02, 0.02, 0.02], [x - 0.03, Y - 0.02, Z + 0.008], "#a5f3fc")]);
     case "dizzy":
       return [L, R].flatMap((x) => [H([0.1, 0.1, 0.02], [x, Y, Z], "#ffffff"), H([0.1, 0.02, 0.02], [x, Y, Z + 0.01], "#1b1b1f"), H([0.02, 0.1, 0.02], [x, Y, Z + 0.01], "#1b1b1f")]);
+    case "manager":
+      return [...[L, R].flatMap((x) => [H([0.17, 0.03, 0.03], [x, 0.29, Z], "#111827"), H([0.17, 0.03, 0.03], [x, 0.16, Z], "#111827"), H([0.03, 0.14, 0.03], [x + 0.075, 0.225, Z], "#111827"), H([0.03, 0.14, 0.03], [x - 0.075, 0.225, Z], "#111827"), H([0.05, 0.03, 0.01], [x + 0.03, 0.26, Z + 0.008], "#ffffff")]), H([0.06, 0.03, 0.03], [0, 0.26, Z], "#111827")];
     default:
       return [];
   }
@@ -342,6 +349,8 @@ function outfitParts(id: string): Part[] {
       return [...shirt("#f1f5f9"), B([0.4, 0.46, 0.24], [0, 0.3, -0.3], "#cbd5e1"), B([0.16, 0.12, 0.02], [0, 0.34, 0.19], "#3b82f6"), B([0.06, 0.06, 0.02], [0.13, 0.2, 0.19], "#ef4444"), P("legL", [0.19, 0.3, 0.21], [0, -0.15, 0], "#f1f5f9"), P("legR", [0.19, 0.3, 0.21], [0, -0.15, 0], "#f1f5f9")];
     case "tutu":
       return [B([0.52, 0.4, 0.36], [0, 0.28, 0], "#ff9fd0"), B([0.8, 0.08, 0.7], [0, 0.02, 0], "#ffc6e0"), B([0.7, 0.06, 0.6], [0, -0.04, 0], "#ff9fd0")];
+    case "manager":
+      return [...shirt("#5b6b8c"), B([0.16, 0.36, 0.02], [0, 0.3, 0.19], "#f8fafc"), B([0.07, 0.28, 0.02], [0, 0.29, 0.202], "#ef4444"), B([0.09, 0.06, 0.02], [0, 0.45, 0.204], "#dc2626"), B([0.05, 0.3, 0.03], [0.11, 0.32, 0.195], "#46546f"), B([0.05, 0.3, 0.03], [-0.11, 0.32, 0.195], "#46546f"), B([0.1, 0.13, 0.02], [0.19, 0.22, 0.2], "#f8fafc"), B([0.06, 0.05, 0.02], [0.19, 0.24, 0.212], "#3b82f6"), P("legL", [0.18, 0.3, 0.2], [0, -0.15, 0], "#334155"), P("legR", [0.18, 0.3, 0.2], [0, -0.15, 0], "#334155")];
     default:
       return [];
   }
@@ -371,6 +380,8 @@ function extraParts(id: string, f: Face): Part[] {
       return [H([0.08, 0.08, 0.06], [-0.05, 0.86, 0], "#ff2d55"), H([0.08, 0.08, 0.06], [0.05, 0.86, 0], "#ff2d55"), H([0.12, 0.06, 0.06], [0, 0.8, 0], "#ff2d55"), H([0.05, 0.05, 0.06], [0, 0.75, 0], "#ff2d55")];
     case "aura":
       return [P("body", [0.7, 0.04, 0.7], [0, -0.32, 0], "#ff6b3d"), P("body", [0.06, 0.4, 0.06], [0.34, 0, 0.34], "#ffb02e"), P("body", [0.06, 0.5, 0.06], [-0.34, 0.05, 0.34], "#ff6b3d"), P("body", [0.06, 0.45, 0.06], [0.34, 0.02, -0.34], "#ff6b3d"), P("body", [0.06, 0.4, 0.06], [-0.34, 0, -0.34], "#ffb02e")];
+    case "manager":
+      return [P("armL", [0.15, 0.22, 0.15], [0, -0.48, 0.07], "#ffffff"), P("armL", [0.16, 0.06, 0.16], [0, -0.45, 0.07], "#7a4a2a"), P("armL", [0.17, 0.04, 0.17], [0, -0.36, 0.07], "#334155"), P("armR", [0.3, 0.38, 0.04], [0, -0.48, 0.12], "#8a5a34"), P("armR", [0.25, 0.32, 0.02], [0, -0.49, 0.145], "#ffffff"), P("armR", [0.18, 0.03, 0.01], [0, -0.42, 0.158], "#ef4444"), P("armR", [0.18, 0.03, 0.01], [0, -0.5, 0.158], "#94a3b8"), P("armR", [0.18, 0.03, 0.01], [0, -0.58, 0.158], "#94a3b8")];
     case "slipper":
       return [P("armR", [0.14, 0.04, 0.3], [0, -0.44, 0.12], "#2563eb"), P("armR", [0.04, 0.04, 0.1], [0, -0.41, 0.16], "#f8fafc")];
     default:

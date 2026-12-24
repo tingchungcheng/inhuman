@@ -8,6 +8,7 @@ export class Input {
   private skillQueued = false;
   private stick = { x: 0, y: 0 };
   private jumpButton = false;
+  private touched = false;
   onPause: (() => void) | null = null;
   onDebug: (() => void) | null = null;
   onMap: (() => void) | null = null;
@@ -19,6 +20,7 @@ export class Input {
       return;
     }
     this.keys.add(e.code);
+    this.touched = false;
     if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       this.dashQueued = true;
       e.preventDefault();
@@ -46,12 +48,14 @@ export class Input {
 
   /** On-screen joystick, screen directions, length 0..1. */
   setStick(x: number, y: number): void {
+    if (x || y) this.touched = true;
     this.stick.x = x;
     this.stick.y = y;
   }
 
   /** On-screen button: acts like one press of its key. */
   press(action: "jump" | "dash" | "skill"): void {
+    this.touched = true;
     if (action === "jump") this.jumpQueued = true;
     else if (action === "dash") this.dashQueued = true;
     else this.skillQueued = true;
@@ -92,6 +96,6 @@ export class Input {
     this.jumpQueued = false;
     const skill = this.skillQueued;
     this.skillQueued = false;
-    return { moveX: x, moveZ: z, dash, jump, skill, jumpHeld: k.has("Space") || this.jumpButton };
+    return { moveX: x, moveZ: z, dash, jump, skill, jumpHeld: k.has("Space") || this.jumpButton, touch: this.touched };
   }
 }
