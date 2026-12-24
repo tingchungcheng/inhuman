@@ -3,7 +3,8 @@ import { MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, MAIN_WEAPONS } from "../src/gam
 import { ITEMS, MAX_ITEMS } from "../src/game/content/items";
 import { REDS } from "../src/game/content/rarity";
 import { EMPTY_LOADOUT, cleanLoadout, countGear, place, randomLoadout, remove, setLevel, type Loadout } from "../src/game/simulation/loadout";
-import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type Foe } from "../src/game/simulation/training";
+import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, summonBoss, trainingWorld, type Foe } from "../src/game/simulation/training";
+import { BOSSES } from "../src/game/content/stages";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { createWorld, step } from "../src/game/simulation/world";
 
@@ -143,6 +144,23 @@ describe("training ground", () => {
       step(fast, idle);
       expect(slow.red!.cd).toBeGreaterThan(10);
       expect(fast.red!.cd).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe("training maps and bosses", () => {
+  it.each(["yard", 1, 2, 4] as const)("map %s: no events or waves, and every boss can be called", (map) => {
+    const w = trainingWorld(3, map);
+    startTraining(w, build(plain[0]!), { ...DEFAULT_TRAINING, map, foe: "boss" });
+    expect(w.stage).toBeNull();
+    expect(w.mapEvents).toEqual([]);
+    expect(BOSSES).toHaveLength(9);
+    for (const boss of BOSSES) {
+      setTrainingOptions(w, { ...DEFAULT_TRAINING, map, foe: "boss", boss });
+      expect(summonBoss(w)?.def.id).toBe(boss);
+      run(w, 1);
+      expect(w.enemies.filter((e) => e.boss).map((e) => e.def.id)).toEqual([boss]);
+      expect(w.phase).toBe("playing");
     }
   });
 });

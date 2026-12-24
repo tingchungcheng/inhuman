@@ -1,4 +1,5 @@
 import { BOSS_ID } from "../content/enemies";
+import { BOSSES, STAGE_BY_ID, type StageId } from "../content/stages";
 import { TAU } from "../core/math";
 import { tr } from "../../i18n/lang";
 import { spawnElite, spawnPool, spawnPoint } from "./director";
@@ -7,12 +8,17 @@ import type { Loadout } from "./loadout";
 import { isBlocked } from "./mapgen";
 import { giveRed } from "./red";
 import { maxHpOf, recomputeStats } from "./stats";
-import type { World } from "./types";
+import type { Enemy, World } from "./types";
+import { createWorld } from "./world";
 
 /** Who you practise on. */
 export type Foe = "dummy" | "crowd" | "elite" | "boss";
 export interface TrainingOptions {
   foe: Foe;
+  /** Which boss comes when `foe` is "boss". */
+  boss: string;
+  /** Where you practise: the small practice yard, or the map of a stage. */
+  map: "yard" | StageId;
   invincible: boolean;
   /** Red powers come back after a few seconds instead of their full cooldown. */
   fastRed: boolean;
@@ -26,7 +32,7 @@ export interface TrainingState extends TrainingOptions {
   respawnT: number;
 }
 
-export const DEFAULT_TRAINING: TrainingOptions = { foe: "dummy", invincible: true, fastRed: true };
+export const DEFAULT_TRAINING: TrainingOptions = { foe: "dummy", boss: BOSS_ID, map: "yard", invincible: true, fastRed: true };
 export const DUMMY_TAG = "dummy";
 const SLICE = 0.25;
 const SLICES = 12; // a 3 s window
@@ -34,6 +40,14 @@ const FAST_RED = 3;
 const CROWD = 28;
 /** Red powers grow with the run level, so practise at a typical mid-run one. */
 const LEVEL = 10;
+
+/** The chosen map without events, waves or level rules. */
+export function trainingWorld(seed: number, map: TrainingOptions["map"]): World {
+  if (map === "yard" || !STAGE_BY_ID[map]?.build) return createWorld(seed, [], "proto");
+  const w = createWorld(seed, [], "stage", { stage: map, level: 1 });
+  w.stage = null;
+  return w;
+}
 
 export function startTraining(world: World, loadout: Loadout, options: TrainingOptions): void {
   world.training = { ...options, slices: [], sliceT: 0, dps: 0, best: 0, respawnT: 0 };
@@ -67,7 +81,7 @@ export function applyLoadout(world: World, loadout: Loadout): void {
 export function setTrainingOptions(world: World, options: TrainingOptions): void {
   const t = world.training;
   if (!t) return;
-  if (t.foe !== options.foe) {
+  if (t.foe !== options.foe || (options.foe === "boss" && t.boss !== options.boss)) {
     world.enemies = [];
     world.enemyBullets = [];
     t.respawnT = 0;
@@ -122,6 +136,26 @@ function placeDummies(world: World): void {
   }
 }
 
+function spawnBoss(world: World, minR: number, maxR: number): Enemy | null {
+  const pt = spawnPoint(world, minR, maxR);
+  const id = world.training!.boss;
+  return pt && spawnEnemy(world, BOSSES.includes(id) ? id : BOSS_ID, pt.x, pt.z);
+}
+
+/** Clears the arena and brings in the chosen boss at once. */
+export function summonBoss(world: World): Enemy | null {
+  world.enemies = [];
+  world.enemyBullets = [];
+  // a red power that is still going would talk over the entrance
+  if (world.red) Object.assign(world.red, { windup: 0, activeT: 0 });
+  resetMeter(world);
+  for (let i = 0; i < 5; i++) {
+    const boss = spawnBoss(world, 7, 10);
+    if (boss) return boss;
+  }
+  return null;
+}
+
 function spawnFoes(world: World, dt: number): void {
   const t = world.training!;
   const alive = world.enemies.filter((e) => !e.dead);
@@ -147,10 +181,7 @@ function spawnFoes(world: World, dt: number): void {
       if (present) t.respawnT = 1.5;
       else if (t.respawnT <= 0) {
         if (t.foe === "elite") spawnElite(world);
-        else {
-          const pt = spawnPoint(world, 8, 11);
-          if (pt) spawnEnemy(world, BOSS_ID, pt.x, pt.z);
-        }
+        else spawnBoss(world, 8, 11);
       }
     }
   }
