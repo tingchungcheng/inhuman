@@ -7,17 +7,28 @@ import type { World } from "./types";
 import { tr } from "../../i18n/lang";
 
 /**
- * The red (mythic) powers. One per run, long cooldowns, and each trigger asks the
- * UI for a cinematic via world.screenFx.
+ * The red (mythic) powers. One per run, long cooldowns. The active ones are released
+ * with Q when ready: the world freezes for a cinematic beat (WINDUP), then the power
+ * lands. Nine Lives stays passive (it saves you when you would die).
  */
+export const WINDUP = 0.8;
 const RAINBOW = ["#ff3b3b", "#ff9f1a", "#ffe066", "#4cd964", "#4aa8ff", "#b46cff"];
 const NYAN_RANGE = 16;
-const NYAN_TIME = 1.6;
+const NYAN_TIME = 2.2;
+/** Cat God: a giant cat leaps from crowd to crowd, then slams down next to you. */
+const STOMP_GAP = 0.5;
+const STOMPS = 8;
+const STOMP_REACH = 8;
+const STOMP_RADIUS = 4;
+/** Catnip: seconds between memes, and how many different ones there are (src/assets/red/sprites/meme<n>.png). */
+const MEME_GAP = 0.07;
+export const MEMES = 16;
 
 export function giveRed(world: World, id: string): void {
   if (world.red || !RED_BY_ID[id]) return;
   // first trigger comes fairly soon so the player sees what they picked
-  world.red = { id, cd: id === "ninelives" ? 0 : 4, activeT: 0, angle: 0 };
+  // ready straight away so the player can try it
+  world.red = { id, cd: 0, activeT: 0, angle: 0, windup: 0 };
 }
 
 function cinematic(world: World, id: string): void {
@@ -40,34 +51,147 @@ export function updateRed(world: World, dt: number): void {
   if (r.activeT > 0) {
     r.activeT -= dt;
     if (r.id === "nyan") {
+      // two beams back to back, each led by a Nyan Cat
       const prev = r.angle;
       r.angle += (TAU / NYAN_TIME) * dt;
       const mid = (prev + r.angle) / 2;
       const half = (r.angle - prev) / 2 + 0.12;
+      const onBeam = (a: number) => Math.min(Math.abs(angleDiff(a, mid)), Math.abs(angleDiff(a, mid + Math.PI))) <= half;
       for (const e of world.enemies) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - pl.x, e.z - pl.z);
         if (d > NYAN_RANGE) continue;
-        if (Math.abs(angleDiff(Math.atan2(e.z - pl.z, e.x - pl.x), mid)) <= half) hitEnemy(world, e, scaled(world, 70), { knockback: 3, fromX: pl.x, fromZ: pl.z });
+        if (onBeam(Math.atan2(e.z - pl.z, e.x - pl.x))) hitEnemy(world, e, scaled(world, 70), { knockback: 3, fromX: pl.x, fromZ: pl.z });
       }
-      const c = RAINBOW[Math.floor(world.time * 12) % RAINBOW.length]!;
-      addEffect(world, "beam", pl.x, pl.z, 0.18, { x2: pl.x + Math.cos(r.angle) * NYAN_RANGE, z2: pl.z + Math.sin(r.angle) * NYAN_RANGE, color: c, radius: 1.2 });
+      RAINBOW.forEach((c, k) => {
+        for (const side of [0, Math.PI]) {
+          const a = r.angle + side - k * 0.035;
+          addEffect(world, "beam", pl.x, pl.z, 0.18, { x2: pl.x + Math.cos(a) * NYAN_RANGE, z2: pl.z + Math.sin(a) * NYAN_RANGE, color: c, radius: 1.6 });
+        }
+      });
+    }
+    if (r.id === "catgod" && r.stomp) updateStomp(world, r.stomp, dt);
+    if (r.id === "catnip") {
+      r.memeT = (r.memeT ?? 0) - dt;
+      while (r.memeT <= 0) {
+        r.memeT += MEME_GAP;
+        throwMeme(world);
+      }
     }
     if (r.activeT <= 0) r.activeT = 0;
   }
 
-  if (r.id === "ninelives" || r.cd > 0) return;
-  r.cd = def.cooldown;
+}
+
+/** How far a spot lies toward the top of the screen (camera yaw 40°). The cat is tall, so it stays below that. */
+const upScreen = (dx: number, dz: number): number => -(dx * 0.643 + dz * 0.766);
+const STOMP_UP = 0.5;
+
+/** The thickest crowd in reach that is not where the cat already stands. */
+function nextStomp(world: World, fromX: number, fromZ: number): { x: number; z: number } {
+  const pl = world.player;
+  const near = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) <= STOMP_REACH && upScreen(e.x - pl.x, e.z - pl.z) < STOMP_UP);
+  let best: { x: number; z: number } | null = null;
+  let score = 0;
+  for (const e of near) {
+    if (Math.hypot(e.x - fromX, e.z - fromZ) < STOMP_RADIUS * 0.8) continue;
+    const n = near.filter((o) => Math.hypot(o.x - e.x, o.z - e.z) < STOMP_RADIUS).length;
+    if (n > score) [best, score] = [{ x: e.x, z: e.z }, n];
+  }
+  if (best) return best;
+  // nobody there: keep rampaging in a circle around the player
+  const a = Math.atan2(fromZ - pl.z, fromX - pl.x) + world.rng.range(1.4, 2.4);
+  const d = world.rng.range(4, STOMP_REACH - 1);
+  const dx = Math.cos(a) * d;
+  const dz = Math.sin(a) * d;
+  const over = Math.max(0, upScreen(dx, dz) - STOMP_UP);
+  return { x: pl.x + dx + over * 0.643, z: pl.z + dz + over * 0.766 };
+}
+
+function slam(world: World, x: number, z: number, radius: number, damage: number): void {
+  world.screenShake = 1;
+  for (const e of world.enemies) {
+    if (e.dead || Math.hypot(e.x - x, e.z - z) > radius + e.radius) continue;
+    hitEnemy(world, e, scaled(world, damage), { knockback: 5, fromX: x, fromZ: z });
+  }
+  addEffect(world, "explosion", x, z, 0.6, { radius, color: "#ffc531" });
+  addEffect(world, "ring", x, z, 0.7, { radius: radius * 1.5, color: "#ff3b3b" });
+}
+
+function updateStomp(world: World, s: NonNullable<NonNullable<World["red"]>["stomp"]>, dt: number): void {
+  s.t += dt / STOMP_GAP;
+  if (s.t < 1) return;
+  s.t -= 1;
+  s.left--;
+  if (s.left < 0) return; // leaving
+  slam(world, s.x, s.z, s.left === 0 ? 11 : STOMP_RADIUS, s.left === 0 ? 160 : 110);
+  s.fromX = s.x;
+  s.fromZ = s.z;
+  if (s.left > 1) Object.assign(s, nextStomp(world, s.x, s.z));
+  else if (s.left === 1) {
+    // the last one lands beside the player (right on screen), so the cat never hides them
+    s.x = world.player.x + 2.7;
+    s.z = world.player.z - 2.2;
+  }
+}
+
+/** Slap a meme on a random enemy in range, or on the ground when there is none. Never on top of the player. */
+function throwMeme(world: World): void {
+  const pl = world.player;
+  const near = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 11);
+  const e = near.length > 0 && world.rng.chance(0.75) ? world.rng.pick(near) : null;
+  const a = e ? Math.atan2(e.z - pl.z, e.x - pl.x) : world.rng.range(0, TAU);
+  const d = Math.max(3.2, e ? Math.hypot(e.x - pl.x, e.z - pl.z) : world.rng.range(3.2, 9));
+  if (e) hitEnemy(world, e, scaled(world, 22), { knockback: 1.5, fromX: pl.x, fromZ: pl.z });
+  addEffect(world, "meme", pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, 0.8, { text: `meme${world.rng.int(0, MEMES - 1)}`, radius: world.rng.range(1.5, 2.6), angle: world.rng.range(-0.5, 0.5) });
+}
+
+/** Is the red power ready to release with Q? */
+export const redReady = (world: World): boolean => !!world.red && world.red.id !== "ninelives" && world.red.cd <= 0 && world.red.windup <= 0 && world.red.activeT <= 0;
+
+/** Q pressed: start the cinematic freeze. */
+export function releaseRed(world: World): boolean {
+  const r = world.red;
+  if (!r || !redReady(world)) return false;
+  r.cd = RED_BY_ID[r.id]!.cooldown;
+  r.windup = WINDUP;
   cinematic(world, r.id);
-  switch (r.id) {
+  return true;
+}
+
+/**
+ * Runs instead of the normal step while the cinematic freeze is on.
+ * Returns true while the world should stay frozen.
+ */
+export function redFreeze(world: World, dt: number): boolean {
+  const r = world.red;
+  if (!r || r.windup <= 0) return false;
+  r.windup -= dt;
+  for (const e of world.enemies) {
+    e.px = e.x;
+    e.pz = e.z;
+  }
+  for (const b of world.enemyBullets) {
+    b.px = b.x;
+    b.pz = b.z;
+  }
+  world.player.px = world.player.x;
+  world.player.pz = world.player.z;
+  if (r.windup > 0) return true;
+  r.windup = 0;
+  land(world, r.id);
+  return false;
+}
+
+function land(world: World, id: string): void {
+  const r = world.red!;
+  const pl = world.player;
+  world.screenShake = 1;
+  switch (id) {
     case "catgod": {
-      const R = 12;
-      for (const e of world.enemies) {
-        if (e.dead || Math.hypot(e.x - pl.x, e.z - pl.z) > R) continue;
-        hitEnemy(world, e, scaled(world, e.boss ? 120 : 220), { knockback: 6, fromX: pl.x, fromZ: pl.z });
-      }
-      addEffect(world, "explosion", pl.x, pl.z, 1.2, { radius: R, color: "#ffc531" });
-      addEffect(world, "ring", pl.x, pl.z, 1, { radius: R, color: "#ff3b3b" });
+      const first = nextStomp(world, pl.x, pl.z);
+      r.stomp = { fromX: first.x, fromZ: first.z, x: first.x, z: first.z, t: 0.5, left: STOMPS };
+      r.activeT = (STOMPS + 1) * STOMP_GAP;
       break;
     }
     case "nyan":
@@ -76,12 +200,22 @@ export function updateRed(world: World, dt: number): void {
       break;
     case "zawarudo":
       r.activeT = 4;
+      addEffect(world, "ring", pl.x, pl.z, 1.2, { radius: 30, color: "#ff3b3b" });
       toast(world, tr("盯——（时间停止 4 秒）", "Staaare... (time stopped, 4 s)"), "#ff3b3b");
       break;
     case "catnip":
       r.activeT = 6;
+      r.memeT = 0;
       pl.hp = Math.min(maxHpOf(world.stats), pl.hp + maxHpOf(world.stats) * 0.3);
-      toast(world, tr("🌿 猫薄荷狂欢！", "🌿 Catnip frenzy!"), "#7CFC00");
+      addEffect(world, "ring", pl.x, pl.z, 1, { radius: 8, color: "#7CFC00" });
+      toast(world, tr("猫薄荷狂欢！", "Catnip frenzy!"), "#7CFC00");
+      break;
+    case "ninelives":
+      for (const e of world.enemies) {
+        if (e.dead || Math.hypot(e.x - pl.x, e.z - pl.z) > 7) continue;
+        hitEnemy(world, e, scaled(world, 60), { knockback: 9, fromX: pl.x, fromZ: pl.z });
+      }
+      addEffect(world, "ring", pl.x, pl.z, 1, { radius: 7, color: "#ff3b3b" });
       break;
   }
 }
@@ -98,13 +232,9 @@ export function tryNineLives(world: World): boolean {
   r.cd = RED_BY_ID.ninelives!.cooldown;
   const pl = world.player;
   pl.hp = maxHpOf(world.stats);
-  pl.invulnT = 3;
-  for (const e of world.enemies) {
-    if (e.dead || Math.hypot(e.x - pl.x, e.z - pl.z) > 7) continue;
-    hitEnemy(world, e, scaled(world, 60), { knockback: 9, fromX: pl.x, fromZ: pl.z });
-  }
-  addEffect(world, "ring", pl.x, pl.z, 1, { radius: 7, color: "#ff3b3b" });
+  pl.invulnT = 3 + WINDUP;
+  r.windup = WINDUP;
   cinematic(world, "ninelives");
-  toast(world, tr("😼 九条命：复活！", "😼 Nine Lives: revived!"), "#ff3b3b");
+  toast(world, tr("九条命：复活！", "Nine Lives: revived!"), "#ff3b3b");
   return true;
 }

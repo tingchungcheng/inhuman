@@ -3,6 +3,7 @@ import { TAU, pointInRect } from "../core/math";
 import { spawnEnemy, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
+import { updateTraining } from "./training";
 import type { Enemy, Mission, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { enemyName } from "../../i18n/content";
@@ -11,7 +12,7 @@ import { getTheme } from "../content/theme";
 export const BOSS_TIME = 8 * 60;
 const MAX_ALIVE_BASE = 90;
 
-function spawnPoint(world: World, minR: number, maxR: number): { x: number; z: number } | null {
+export function spawnPoint(world: World, minR: number, maxR: number): { x: number; z: number } | null {
   const p = world.player;
   for (let i = 0; i < 10; i++) {
     const a = world.rng.range(0, TAU);
@@ -73,6 +74,10 @@ function updateProtoDirector(world: World, dt: number): void {
 }
 
 export function updateDirector(world: World, dt: number): void {
+  if (world.training) {
+    updateTraining(world, dt);
+    return;
+  }
   if (world.mode === "proto") {
     updateProtoDirector(world, dt);
     return;
@@ -217,7 +222,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "killQuota") m.progress++;
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
-  if (e.boss) {
+  if (e.boss && !world.training) {
     world.phase = "victory";
   }
 }

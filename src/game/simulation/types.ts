@@ -1,4 +1,5 @@
 import type { StyleState } from "./style";
+import type { TrainingState } from "./training";
 import type { Rarity } from "../content/rarity";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
@@ -10,6 +11,8 @@ export interface InputState {
   moveX: number; // -1..1
   moveZ: number; // -1..1
   dash: boolean;
+  /** Q: release the red (mythic) power when it is ready. */
+  skill?: boolean;
 }
 
 export interface Player {
@@ -171,7 +174,7 @@ export interface Pickup {
   dead: boolean;
 }
 
-export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline";
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme";
 
 export interface VisualEffect {
   id: number;
@@ -254,8 +257,14 @@ export interface RedState {
   cd: number;
   /** Time left in its active phase (sweep, frenzy, time stop). */
   activeT: number;
+  /** Cat God: the current leap of the giant cat, from one landing spot to the next (t 0..1). */
+  stomp?: { fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
+  /** Catnip: time until the next meme is thrown. */
+  memeT?: number;
   /** Nyan beam angle. */
   angle: number;
+  /** >0 during the cinematic freeze before the power lands. */
+  windup: number;
 }
 
 export type PendingChoice =
@@ -318,6 +327,8 @@ export interface World {
   /** One-shot screen effects for the UI (e.g. the giant Sigma stare). */
   screenFx: { id: number; kind: "sigma" | "red"; redId?: string }[];
   red: RedState | null;
+  /** Set only in the training ground. */
+  training: TrainingState | null;
   style: StyleState;
   /** Game time each weapon last fired (render-only pop-ups). */
   lastCast: Record<string, number>;

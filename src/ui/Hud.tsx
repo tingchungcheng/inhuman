@@ -19,6 +19,8 @@ import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
+import gaze from "../assets/red-gaze.webp";
+import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -30,6 +32,15 @@ function statLine(item: ItemDef): string {
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
   useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo");
+  useBodyClass("red-freeze", !!ui.red?.windup);
+  // let the red cinematic finish before a level-up card covers it
+  const [cinePlaying, setCinePlaying] = useState(false);
+  useEffect(() => {
+    if (!ui.redFx.id) return;
+    setCinePlaying(true);
+    const t = window.setTimeout(() => setCinePlaying(false), 2300);
+    return () => window.clearTimeout(t);
+  }, [ui.redFx.id]);
   const hpPct = Math.max(0, (ui.hp / ui.maxHp) * 100);
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
@@ -58,11 +69,16 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         <div className="h2-time">{fmtTime(ui.time)}</div>
         <div className="h2-chips">
           <span className="chip kills">☠ {ui.kills}</span>
+          {ui.training && (
+            <span className="chip dps">
+              {tr("每秒伤害", "Damage/s")} {Math.round(ui.training.dps).toLocaleString()} · {tr("最高", "best")} {Math.round(ui.training.best).toLocaleString()}
+            </span>
+          )}
           {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
 
-      <MiniMap host={host} tracked={ui.tracked} />
+      {!ui.training && <MiniMap host={host} tracked={ui.tracked} />}
       <div className="hud-icons">
         <Btn icon sound="open" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} aria-label={tr("暂停", "Pause")} onClick={() => host.togglePause()}>
           <PauseIcon />
@@ -81,10 +97,16 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           );
         })}
         {ui.red && (
-          <div className={`wslot redslot ${ui.red.cd <= 0 || ui.red.active ? "ready" : ""}`} title={`${redName(ui.red.id)}: ${redDesc(ui.red.id)}`}>
+          <div
+            className={`wslot redslot ${ui.red.cd <= 0 ? "ready" : ""} ${ui.red.passive ? "passive" : ""}`}
+            title={`${redName(ui.red.id)}: ${redDesc(ui.red.id)}${ui.red.passive ? "" : tr("（按 Q 释放）", " (press Q)")}`}
+            onClick={() => !ui.red?.passive && host.releaseRed()}
+          >
             <span className="redfill" style={{ height: `${(1 - ui.red.cd / ui.red.max) * 100}%` }} />
-            <b>{RED_BY_ID[ui.red.id]?.icon}</b>
+            <RedSticker id={ui.red.id} />
             {ui.red.cd > 0 && <i>{Math.ceil(ui.red.cd)}</i>}
+            {!ui.red.passive && <kbd className="qkey">Q</kbd>}
+            {!ui.red.passive && ui.red.cd <= 0 && <span className="qready">{tr("按 Q！", "Press Q!")}</span>}
           </div>
         )}
         <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Space)", "Dash (Space)")}>
@@ -120,6 +142,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       <StyleMeter style={ui.style} />
       {ui.red?.active && ui.red.id === "zawarudo" && (
         <div className="timestop">
+          <img className="gaze" src={gaze} alt="" />
           <span>{tr("盯——", "STAAARE")}</span>
         </div>
       )}
@@ -127,7 +150,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
-      {ui.pending && !ui.paused && ui.phase === "choice" && <ChoiceModal ui={ui} host={host} />}
+      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && <ChoiceModal ui={ui} host={host} />}
 
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
@@ -182,23 +205,39 @@ function useBodyClass(name: string, on: boolean): void {
   }, [name, on]);
 }
 
+/** Rough text width in ems, so the name can be sized to fit its strip. */
+const textEms = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1.1 : 0.72), 0);
+
 function RedCinematic({ redId }: { redId: string }) {
   const r = RED_BY_ID[redId];
   const [done, setDone] = useState(false);
   useEffect(() => {
-    const t = window.setTimeout(() => setDone(true), 2200);
+    const t = window.setTimeout(() => setDone(true), 2600);
     return () => window.clearTimeout(t);
   }, []);
   if (!r || done) return null;
+  const name = tr(r.name[0], r.name[1]);
   return (
-    <div className={`redcine rc-${redId}`}>
+    <div className={`redcine rc-${redId} ${redId === "ninelives" ? "" : "live"}`} style={{ "--em": textEms(name) } as React.CSSProperties}>
+      {/* beat 1 (0 to 0.8 s): world frozen, darken, cut-in strip slides across */}
+      <div className="rc-dim" />
+      <div className="rc-lines" />
       <div className="rc-bar top" />
       <div className="rc-bar bottom" />
+      <div className="rc-cutin">
+        <div className="rc-cutin-strip">
+          <span className="rc-cutin-icon"><RedSticker id={redId} /></span>
+          <span className="rc-cutin-name">{name}</span>
+        </div>
+      </div>
+      {/* beat 2 (0.8 s): impact */}
+      <div className="rc-flash" />
+      <div className="rc-shock" />
       <div className="rc-burst" />
-      <div className="rc-icon">{r.icon}</div>
-      <div className="rc-title">
+      <div className="rc-icon"><RedSticker id={redId} /></div>
+      <div className="rc-title" data-text={name}>
         <small>{tr("神话", "MYTHIC")}</small>
-        {tr(r.name[0], r.name[1])}
+        {name}
       </div>
     </div>
   );
@@ -299,6 +338,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             </div>
             {ui.red && (
               <div className="p2-red">
+                <RedSticker id={ui.red.id} />
                 <b>{redName(ui.red.id)}</b>
                 <span>{redDesc(ui.red.id)}</span>
               </div>
@@ -386,7 +426,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                 <Btn key={i} tile className={`card rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   <CardTop rarity={o.rarity ?? "blue"} n={i + 1} />
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
-                  {o.kind === "red" && <div className="red-icon">{RED_BY_ID[o.id]?.icon}</div>}
+                  {o.kind === "red" && <div className="red-icon"><RedSticker id={o.id} /></div>}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>

@@ -7,8 +7,8 @@ import { MAP_HALF, generateMap } from "./mapgen";
 import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
-import { frenzy, timeStopped, updateRed } from "./red";
-import { newStyle, updateStyle } from "./style";
+import { frenzy, redFreeze, releaseRed, timeStopped, updateRed } from "./red";
+import { newStyle, styleDashStart, updateStyle } from "./style";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
 import type { InputState, World } from "./types";
@@ -74,6 +74,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     screenFx: [],
     lastCast: {},
     red: null,
+    training: null,
     style: newStyle(),
     toasts: [],
     grid: new SpatialGrid(2),
@@ -113,6 +114,7 @@ function updatePlayer(world: World, input: InputState, dt: number): void {
 
   if (input.dash && p.dashCdT <= 0 && p.dashT <= 0) {
     p.dashT = 0.2;
+    styleDashStart(world);
     p.dashCdT = dashCooldown(world.stats);
     p.dashDirX = m > 0.1 ? mx : Math.cos(p.facing);
     p.dashDirZ = m > 0.1 ? mz : Math.sin(p.facing);
@@ -152,6 +154,11 @@ function rebuildGrid(world: World): void {
 /** Advances the simulation by one fixed step. Pure TypeScript: no DOM, no Three.js. */
 export function step(world: World, input: InputState, dt: number = FIXED_DT): void {
   if (world.phase !== "playing") return;
+  if (input.skill) releaseRed(world);
+  if (redFreeze(world, dt)) {
+    world.tick++;
+    return;
+  }
   world.tick++;
   world.time += dt;
 

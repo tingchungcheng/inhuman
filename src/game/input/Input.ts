@@ -4,6 +4,7 @@ import type { InputState } from "../simulation/types";
 export class Input {
   private keys = new Set<string>();
   private dashQueued = false;
+  private skillQueued = false;
   onPause: (() => void) | null = null;
   onDebug: (() => void) | null = null;
   onMap: (() => void) | null = null;
@@ -19,6 +20,7 @@ export class Input {
       this.dashQueued = true;
       e.preventDefault();
     }
+    if (e.code === "KeyQ") this.skillQueued = true;
     if (e.code === "Escape" || e.code === "KeyP") this.onPause?.();
     if (e.code === "KeyM") this.onMap?.();
     if (e.code === "F3" || e.code === "Backquote") {
@@ -57,6 +59,8 @@ export class Input {
     if (k.has("KeyS") || k.has("ArrowDown")) z += 1;
     const dash = this.dashQueued;
     this.dashQueued = false;
-    return { moveX: x, moveZ: z, dash };
+    const skill = this.skillQueued;
+    this.skillQueued = false;
+    return { moveX: x, moveZ: z, dash, skill };
   }
 }

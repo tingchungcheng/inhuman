@@ -21,6 +21,9 @@ const mobs = import.meta.glob("../../assets/mobs/*.png", { eager: true, query: "
 const MOBS = index(mobs);
 /** Cat stage enemies drawn as GIF stickers instead of voxel models (src/assets/mobs/<enemyId>.png). */
 export const mobStripUrl = (id: string): string | undefined => MOBS[`${id}.png`];
+const RED = index(import.meta.glob("../../assets/red/sprites/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>);
+/** Stickers used inside the red powers (packed by scripts/red_sprites.py). */
+export const redStripUrl = (id: string): string | undefined => RED[`${id}.png`];
 const BASE = index(base);
 const MINE = index(mine);
 const find = (file: string): string | undefined => MINE[file] ?? BASE[file];
@@ -34,6 +37,7 @@ interface Anim {
   fps: number;
   /** GIF stickers are drawn a bit bigger than the pixel sprites. */
   scale: number;
+  mirror?: THREE.Texture;
 }
 
 /** Billboard sprites that play a strip animation. One material per weapon. */
@@ -68,6 +72,7 @@ export class AnimSpritePool {
       const img = tex.image as { width: number; height: number };
       a.frames = Math.max(1, Math.round(img.width / img.height));
       tex.repeat.set(1 / a.frames, 1);
+      tex.wrapS = THREE.RepeatWrapping;
       material.map = tex;
       material.needsUpdate = true;
     });
@@ -108,7 +113,7 @@ export class AnimSpritePool {
   }
 
   /** Like draw, but semi-transparent (pop-ups and impact bursts). Drawn on top of the map. */
-  drawFaded(id: string, x: number, y: number, z: number, size: number, opacity: number): boolean {
+  drawFaded(id: string, x: number, y: number, z: number, size: number, opacity: number, warp: { rot?: number; sx?: number; sy?: number; flip?: boolean } = {}): boolean {
     const a = this.anim(id);
     if (!a || !a.material.map) return false;
     let s = this.fx[this.fxUsed];
@@ -120,15 +125,29 @@ export class AnimSpritePool {
     }
     this.fxUsed++;
     const m = s.material;
-    if (m.map !== a.material.map) {
-      m.map = a.material.map;
+    const map = warp.flip ? this.mirrored(a) : a.material.map;
+    if (m.map !== map) {
+      m.map = map;
       m.needsUpdate = true;
     }
     m.opacity = Math.max(0, Math.min(1, opacity));
+    m.rotation = warp.rot ?? 0;
     s.visible = true;
     s.position.set(x, y, z);
-    s.scale.set(size * a.scale, size * a.scale, 1);
+    s.scale.set(size * a.scale * (warp.sx ?? 1), size * a.scale * (warp.sy ?? 1), 1);
     return true;
+  }
+
+  /** The same frame, seen in a mirror. */
+  private mirrored(a: Anim): THREE.Texture {
+    const src = a.material.map!;
+    if (!a.mirror) {
+      a.mirror = src.clone();
+      a.mirror.needsUpdate = true;
+    }
+    a.mirror.repeat.set(-1 / a.frames, 1);
+    a.mirror.offset.x = src.offset.x + 1 / a.frames;
+    return a.mirror;
   }
 
   end(): void {
@@ -140,6 +159,7 @@ export class AnimSpritePool {
     for (const s of this.fx) s.material.dispose();
     for (const a of this.anims.values()) {
       a?.material.map?.dispose();
+      a?.mirror?.dispose();
       a?.material.dispose();
     }
   }

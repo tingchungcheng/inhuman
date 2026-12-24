@@ -4,6 +4,7 @@ import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
 import { hasFlag } from "./stats";
 import { MAP_HALF } from "./mapgen";
 import { moveGround, waypoint } from "./movement";
+import { DUMMY_TAG, recordDamage } from "./training";
 import { canStep } from "./terrain";
 import type { Enemy, World } from "./types";
 import { tr } from "../../i18n/lang";
@@ -65,10 +66,18 @@ export function updateEnemies(world: World, dt: number): void {
     if (e.burnT > 0) {
       e.burnT -= dt;
       e.hp -= e.burnDps * dt;
+      recordDamage(world, e.burnDps * dt);
       if (e.hp <= 0) {
         killEnemy(world, e);
         continue;
       }
+    }
+
+    if (e.tag === DUMMY_TAG) {
+      e.x = e.aimX;
+      e.z = e.aimZ;
+      e.kbX = e.kbZ = 0;
+      continue;
     }
 
     const dx = p.x - e.x;

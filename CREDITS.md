@@ -52,6 +52,43 @@ All other art (voxel models, pixel sprites in `src/assets/sprites/`) is original
 
 Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` (source files named `m_<enemyId>.gif`).
 
+## Red power stickers (src/assets/red/)
+
+Transparent stickers from Tenor, cropped and resized.
+
+| Red power | Source |
+|---|---|
+| catgod | https://media.tenor.com/VPvRG_pVVqAAAAAm/paws-cute.webp |
+| nyan | https://media.tenor.com/8lR3_1m-i94AAAAl/cat.webp |
+| ninelives | https://media.tenor.com/7vgWVZ_RZ9MAAAAm/black-cat.webp |
+| zawarudo | https://media.tenor.com/tTiQYT0w_nUAAAAl/elgatitolover-elgatito.webp |
+| catnip | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
+
+Used inside the powers (`src/assets/red/sprites/`, `src/assets/red-gaze.webp`), packed by `scripts/red_sprites.py`:
+
+| File | Source |
+|---|---|
+| stomp | https://media.tenor.com/W5ppfXKF4msAAAAl/ore-tsushima.webp |
+| nyan | https://media.tenor.com/z32Db6mvztoAAAAl/nyan-cat.webp |
+| scuba | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
+| meme0 | https://media.tenor.com/CtOA3KjpwowAAAAl/cat-vomit-cat-disgust.webp |
+| meme1 | https://media.tenor.com/9MlInP80F58AAAAl/cat-tongue-shake-cat-meme.webp |
+| meme2 | https://media.tenor.com/vnkvXD3l-vgAAAAl/happy-cat.webp |
+| meme3 | https://media.tenor.com/3b88NzIqifUAAAAl/cat-cool-cat-sungl.webp |
+| meme4 | https://media.tenor.com/KCKDTPigCugAAAAl/cat-heart-cat-love.webp |
+| meme5 | https://media.tenor.com/QIL_2SBkkQ4AAAAl/cat-bleh-meme-cat-blehh.webp |
+| meme6 | https://media.tenor.com/bPAj0VPUsNoAAAAl/cat-thumbs-up.webp |
+| meme7 | https://media.tenor.com/5wirO0wUoFEAAAAl/cute-sphynx-cat-yawning---mouth-closed-to-wide-open-yawn-eyes-closed.webp |
+| meme8 | https://media.tenor.com/rsB1gU-erYUAAAAl/cat-cats.webp |
+| meme9 | https://media.tenor.com/G5NyhSoiMPoAAAAl/cat-cat-meme.webp |
+| meme10 | https://media.tenor.com/fG15dB5OWVMAAAAl/neko-cat-emoji.webp |
+| meme11 | https://media.tenor.com/H291r5XVCUwAAAAl/cat-cat-meme.webp |
+| meme12 | https://media.tenor.com/anoP5tMXdYgAAAAl/cat-cat-emoji.webp |
+| meme13 | https://media.tenor.com/u4mpua8vD3IAAAAl/%C3%BCzg%C3%BCnkedikuzeyefe.webp |
+| meme14 | https://media.tenor.com/E6BAeeW1KFwAAAAl/cat-meme-angry-cat.webp |
+| meme15 | https://media.tenor.com/EGUX1i2lR6AAAAAl/grumpy-snackcat.webp |
+| ../red-gaze.webp (background removed with rembg) | https://tenor.com/view/cats-stupid-images-gif-4063445784772477156 |
+
 ## Music and sound effects (src/assets/audio/)
 
 All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).

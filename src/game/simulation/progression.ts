@@ -113,7 +113,7 @@ export function makeLevelUp(world: World): PendingChoice {
 
 export const redName = (id: string) => {
   const r = RED_BY_ID[id];
-  return r ? `${r.icon} ${tr(r.name[0], r.name[1])}` : id;
+  return r ? tr(r.name[0], r.name[1]) : id;
 };
 export const redDesc = (id: string) => {
   const r = RED_BY_ID[id];
