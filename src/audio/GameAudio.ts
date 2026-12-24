@@ -167,6 +167,17 @@ export class GameAudio {
     this.phase = w.phase;
   }
 
+  /** The camera rushes over to a boss. */
+  bossEnters(): void {
+    audio.play("zoom", { rate: 0.7, gain: 1.4 });
+  }
+
+  /** The boss hits the ground and its name slams in. */
+  bossLands(): void {
+    audio.play("explode", { rate: 0.55, gain: 2 });
+    audio.play("mythic", { rate: 0.8, gain: 0.8 });
+  }
+
   dispose(): void {
     audio.setMuffled(false);
   }

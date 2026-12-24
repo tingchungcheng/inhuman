@@ -30,6 +30,7 @@ import { recomputeStats } from "./simulation/stats";
 import { GameAudio } from "../audio/GameAudio";
 import { DEFAULT_LOADOUT, cleanLoadout, type Loadout } from "./simulation/loadout";
 import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type TrainingOptions } from "./simulation/training";
+import { SHOT_GRACE, SHOT_LAND, SHOT_OUT, SHOT_SKIP_FROM, SHOT_TOTAL } from "./bossShot";
 import { applyRun, clearLevel, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
@@ -76,6 +77,8 @@ export interface UiState {
   stats: Stats;
   mission: Mission | null;
   boss: { label: string; hp: number; maxHp: number } | null;
+  /** The entrance of a boss is playing; `leaving` once the camera goes back. */
+  bossIntro: { id: number; defId: string; leaving: boolean } | null;
   toasts: Toast[];
   pending: PendingChoice | null;
   seed: number;
@@ -165,6 +168,9 @@ export class GameHost {
   private paused = false;
   private mapOpen = false;
   private trackedId = 0;
+  /** The boss entrance being shown, and the last boss that had one. */
+  private intro: { id: number; defId: string; t: number } | null = null;
+  private introduced: { world: World; id: number } | null = null;
   private listeners = new Set<(s: UiState) => void>();
   private lastUiPush = 0;
   private lastPendingRef: PendingChoice | null = null;
@@ -303,6 +309,11 @@ export class GameHost {
     spawnEnemy(this.world, defId, this.world.player.x + dx, this.world.player.z + dz);
   }
 
+  /** Dev shortcut (?boss): the clock stands a few seconds before the boss. */
+  skipToBoss(): void {
+    this.world.time = (this.world.stage ? LEVEL_SECONDS : BOSS_TIME) - 3;
+  }
+
   private setupTraining(): void {
     if (this.training) startTraining(this.world, this.training.loadout, this.training.options);
   }
@@ -369,6 +380,7 @@ export class GameHost {
     const t0 = performance.now();
 
     if (this.demo) this.demoTick(delta);
+    this.updateIntro(delta);
     if (!this.frozen && this.world.phase === "playing") {
       this.acc += delta;
       let steps = 0;
@@ -377,7 +389,7 @@ export class GameHost {
         step(this.world, input);
         this.acc -= FIXED_DT;
         steps++;
-        if (this.world.phase !== "playing") break;
+        if (this.world.phase !== "playing" || this.introDue()) break;
       }
       if (steps >= 6) this.acc = 0;
     } else {
@@ -387,8 +399,8 @@ export class GameHost {
 
     if (!this.settings.screenShake) this.world.screenShake = 0;
     const alpha = this.world.phase === "playing" && !this.frozen ? this.acc / FIXED_DT : 1;
-    this.renderer.render(this.world, alpha);
-    this.sound?.update(this.world, this.frozen);
+    this.renderer.render(this.world, alpha, this.intro && { id: this.intro.id, t: this.intro.t, shake: this.settings.screenShake });
+    this.sound?.update(this.world, this.paused || this.mapOpen);
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
@@ -405,6 +417,48 @@ export class GameHost {
     }
     if (this.debug) this.updateDebug();
   };
+
+  /** A boss has arrived that nobody has introduced yet. Waits until no window is open. */
+  private introDue(): boolean {
+    const w = this.world;
+    if (this.demo || this.training || !w.bossSpawned || w.phase !== "playing") return false;
+    return this.introduced?.world !== w || this.introduced.id !== w.bossId;
+  }
+
+  private updateIntro(dt: number): void {
+    const w = this.world;
+    if (!this.intro) {
+      if (this.frozen || !this.introDue()) return;
+      this.introduced = { world: w, id: w.bossId };
+      const boss = w.enemies.find((e) => e.id === w.bossId);
+      if (!boss) return;
+      this.intro = { id: boss.id, defId: boss.def.id, t: 0 };
+      this.sound?.bossEnters();
+      this.publish();
+      return;
+    }
+    const was = this.intro.t;
+    this.intro.t += dt;
+    const passed = (at: number) => was < at && this.intro!.t >= at;
+    if (passed(SHOT_LAND)) this.sound?.bossLands();
+    if (passed(SHOT_TOTAL - SHOT_OUT)) this.publish();
+    if (this.intro.t >= SHOT_TOTAL) this.endIntro();
+  }
+
+  private endIntro(): void {
+    if (!this.intro) return;
+    this.intro = null;
+    this.world.player.invulnT = Math.max(this.world.player.invulnT, SHOT_GRACE);
+    this.publish();
+  }
+
+  /** Enough of the boss: the camera goes back at once. */
+  skipIntro(): void {
+    const leave = SHOT_TOTAL - SHOT_OUT;
+    if (!this.intro || this.intro.t < SHOT_SKIP_FROM || this.intro.t >= leave) return;
+    this.intro.t = leave;
+    this.publish();
+  }
 
   /** WASD is screen-relative: rotate it by the camera's yaw into world space. */
   /** On-screen joystick (screen directions, length 0..1). */
@@ -424,7 +478,7 @@ export class GameHost {
 
   /** Click on the red slot = Q. */
   releaseRed(): void {
-    if (this.world.phase === "playing") releaseRed(this.world);
+    if (this.world.phase === "playing" && !this.frozen) releaseRed(this.world);
   }
 
   private cameraRelative(i: InputState): InputState {
@@ -487,6 +541,7 @@ export class GameHost {
       stats: { ...st },
       mission: w.mission ? { ...w.mission } : null,
       boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp } : null,
+      bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT },
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,
       seed: w.seed,
@@ -509,13 +564,13 @@ export class GameHost {
   }
 
   private get frozen(): boolean {
-    return this.paused || this.mapOpen;
+    return this.paused || this.mapOpen || !!this.intro;
   }
 
   /** Open or close the big map. Only during play: not over a choice, the pause window or the results. */
   toggleMap(): void {
     if (this.training) return;
-    if (!this.mapOpen && (this.paused || this.world.phase !== "playing")) return;
+    if (!this.mapOpen && (this.frozen || this.world.phase !== "playing")) return;
     this.mapOpen = !this.mapOpen;
     audio.play(this.mapOpen ? "open" : "back");
     this.publish();
@@ -534,10 +589,12 @@ export class GameHost {
 
   togglePause(): void {
     if (this.world.phase === "gameover" || this.world.phase === "victory" || this.world.phase === "cleared") return;
-    this.setPaused(!this.paused);
+    if (this.intro) this.skipIntro();
+    else this.setPaused(!this.paused);
   }
 
   setPaused(p: boolean): void {
+    if (p) this.endIntro();
     this.paused = p;
     this.mapOpen = false;
     this.publish();
@@ -559,6 +616,7 @@ export class GameHost {
     this.world = this.newWorld(seed);
     this.world.quizSeen = loadQuizSeen();
     this.result = null;
+    this.intro = null;
     this.mapOpen = false;
     this.trackedId = 0;
     this.applyPerks();

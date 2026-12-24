@@ -170,8 +170,8 @@ export function updateDirector(world: World, dt: number): void {
     if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
   }
 
-  // Boss
-  if (!world.bossSpawned && t >= bossTime) {
+  // Boss. It waits for a red power to finish: two cinematics at once would be a mess
+  if (!world.bossSpawned && t >= bossTime && (world.red?.activeT ?? 0) <= 0) {
     world.bossSpawned = true;
     const bossId = world.stage ? levelDef(world.stage).boss : BOSS_ID;
     const arrive = BOSS_KITS[bossId]?.arrive;

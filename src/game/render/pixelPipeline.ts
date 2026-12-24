@@ -78,8 +78,13 @@ export class PixelPipeline {
     const u = this.mat.uniforms;
     (u.uSize!.value as THREE.Vector2).set(lw, lh);
     u.uScale!.value = scale;
+    this.setDepthRange(depthRange);
+  }
+
+  /** Distance between the near and far plane, in world units. */
+  setDepthRange(range: number): void {
     // ~0.35 world units of depth discontinuity counts as an edge
-    u.uEdge!.value = 0.35 / depthRange;
+    this.mat.uniforms.uEdge!.value = 0.35 / range;
   }
 
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {

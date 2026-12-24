@@ -511,3 +511,43 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-slot .tp-ico.gi, .tp-card .tp-ico.gi { width: 40px; height: 40px; margin: 0; }
 .tp-slot.item .tp-ico.gi { width: 20px; height: 20px; }
 .pcard, .pc-info { min-width: 0; } .pc-bits { display: flex; flex-wrap: wrap; gap: 3px; } .pc-bits .gi { margin: 1px 0 0; }
+
+/* ---------- boss entrance (BossIntro.tsx) ---------- */
+.hud.cine > :not(.bossintro) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.15s; }
+.bossintro { container-type: size; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: auto; touch-action: none; cursor: pointer; }
+.bi-lines { position: absolute; inset: 0; width: 100%; height: 100%; animation: biIn 0.3s both; }
+.bi-bar { position: absolute; left: 0; right: 0; height: 10%; background: var(--ink); animation: biBar 0.35s cubic-bezier(0.2, 1, 0.3, 1) both; }
+.bi-bar.top { top: 0; transform-origin: top; }
+.bi-bar.bottom { bottom: 0; transform-origin: bottom; }
+.bi-text { position: absolute; left: 47%; right: 0; bottom: 17%; display: flex; flex-direction: column; align-items: flex-start; transform: rotate(-4deg); }
+.bi-title { margin-left: 5cqw; padding: 5px 18px 7px; font-size: clamp(15px, 4cqh, 30px); font-weight: 900; color: #fff; background: var(--pink); border: 3px solid var(--ink); box-shadow: 0 0 0 4px #fff; transform: skewX(-10deg);
+  animation: biSlam 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--land) + 0.3s) both; }
+.bi-name { align-self: stretch; margin: 14px -12cqw 16px 0; padding: 0.06em 12cqw 0.12em 3cqw; font-size: min(17cqh, calc(43cqw / var(--em))); font-weight: 900; line-height: 1.25; white-space: nowrap; color: #fff;
+  background: linear-gradient(90deg, var(--boss), color-mix(in srgb, var(--boss) 55%, var(--ink))); border: solid var(--ink); border-width: 5px 0 5px 5px; box-shadow: 0 0 0 5px #fff, 0 14px 0 5px #1d153088; transform: skewX(-10deg);
+  animation: biSweep 0.24s cubic-bezier(0.1, 0.9, 0.3, 1) calc(var(--land) + 0.02s) both; }
+.bi-name span { display: inline-block; -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; text-shadow: 0.05em 0.06em 0 var(--ink); animation: biStamp 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--land) + 0.12s) both; }
+.bi-line { margin-left: 2cqw; padding: 8px 20px 10px; font-size: min(clamp(15px, 4.4cqh, 32px), calc(44cqw / var(--lem))); font-weight: 800; white-space: nowrap; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: 0 0 0 4px #fff;
+  animation: biSlam 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--land) + 0.75s) both; }
+.bi-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; animation: biFlash 0.35s ease-out var(--land); }
+.bi-skip { position: absolute; right: calc(18px + var(--sr)); bottom: 0; height: 10%; display: flex; align-items: center; font-size: 14px; font-weight: 700; color: #ffffffb0; animation: biIn 0.3s 0.9s both; }
+.bossintro.leaving { pointer-events: none; }
+.bossintro.leaving > * { opacity: 0; transition: opacity 0.2s; animation: none; }
+.bossintro.leaving .bi-bar { opacity: 1; transform: scaleY(0); transition: transform 0.4s; }
+.bossintro.leaving .bi-text { translate: 60cqw 0; transition: translate 0.25s ease-in, opacity 0.25s; }
+.bossintro.leaving .bi-text * { animation: none; }
+@keyframes biIn { from { opacity: 0; } }
+@keyframes biBar { from { transform: scaleY(0); } }
+@keyframes biSweep { from { transform: skewX(-10deg) translateX(110%); } }
+@keyframes biStamp { from { opacity: 0; transform: scale(2.6); } }
+@keyframes biSlam { from { opacity: 0; transform: translateY(24px) scale(1.5); } }
+@keyframes biFlash { from { opacity: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .bi-flash { display: none; } }
+/* phone held upright: the boss above, the words below */
+@container (max-aspect-ratio: 95/100) {
+  .bi-text { left: 4%; bottom: 14%; }
+  /* the floor ends down there: let it sink into the dark */
+  .bi-lines { background: linear-gradient(transparent 52%, var(--ink) 63%); }
+  .bi-title { margin-left: 2cqw; font-size: clamp(14px, 5cqw, 26px); }
+  .bi-name { font-size: min(15cqh, calc(80cqw / var(--em))); }
+  .bi-line { margin-left: 0; font-size: min(26px, calc(78cqw / var(--lem))); }
+}

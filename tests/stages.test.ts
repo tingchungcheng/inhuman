@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codexEnemies } from "../src/ui/Codex";
 import { BLUEPRINTS } from "../src/game/content/blueprints";
+import { BOSS_INTROS } from "../src/game/content/bossIntros";
 import { ENEMY_BY_ID } from "../src/game/content/enemies";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { BOSS_KITS, BUILDINGS_PER_LEVEL, EVENTS_PER_LEVEL, LEVELS, LEVEL_SECONDS, STAGES, STAGE_EVENTS_PER_LEVEL, buildOf, levelDef, parseStageRef, type StageRef } from "../src/game/content/stages";
@@ -64,6 +65,11 @@ describe("campaign tables", () => {
       }
       expect(ENEMY_BY_ID[l.boss]!.behavior).toBe("boss");
       expect(ENEMY_BY_ID[BOSS_KITS[l.boss]!.minion], l.boss).toBeDefined();
+      const intro = BOSS_INTROS[l.boss];
+      for (const text of [intro?.title, intro?.line]) {
+        expect(text?.zh, l.boss).toMatch(/[\u4e00-\u9fff]/);
+        expect(text?.en, l.boss).toMatch(/^[\x20-\x7e]+$/);
+      }
     }
   });
 

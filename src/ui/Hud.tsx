@@ -18,6 +18,8 @@ import { tr } from "../i18n/lang";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { STAGE_BY_ID, levelDef, levelTag, type StageRef } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
+import { BossIntro } from "./BossIntro";
+import { textEms } from "./textEms";
 import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statNow, statStep, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
@@ -69,8 +71,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const bossIn = ui.bossTime - ui.time;
 
   return (
-    <div className="hud">
-      {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen} />}
+    <div className={`hud ${ui.bossIntro && !ui.bossIntro.leaving ? "cine" : ""}`}>
+      {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
           <small>Lv</small>
@@ -183,6 +185,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </TapGuard>
       )}
 
+      {ui.bossIntro && <BossIntro key={ui.bossIntro.id} defId={ui.bossIntro.defId} leaving={ui.bossIntro.leaving} onSkip={() => host.skipIntro()} />}
+
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
 
@@ -255,9 +259,6 @@ function useBodyClass(name: string, on: boolean): void {
     return () => document.body.classList.remove(name);
   }, [name, on]);
 }
-
-/** Rough text width in ems, so the name can be sized to fit its strip. */
-const textEms = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1.1 : 0.72), 0);
 
 function RedCinematic({ redId }: { redId: string }) {
   const r = RED_BY_ID[redId];

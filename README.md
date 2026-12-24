@@ -109,6 +109,10 @@ npm run build      # 类型检查 + 生产构建（dist/）
 
 还没做的：手柄 / 触屏、正式美术（敌人仍是文字占位）。
 
+## Boss 登场特写
+
+Boss 登场时游戏暂停，镜头推近，约 4.6 秒，可以跳过。绰号和介绍（中英文）写在 `src/game/content/bossIntros.ts`，时间写在 `src/game/bossShot.ts`。想直接看某个 Boss：网址加 `?stage=2-3&boss`，选完武器几秒后就登场。
+
 ## 小图标
 
 游戏里不用 emoji（`tests/icons.test.ts` 会检查）。图标写在 `scripts/icons.py`，跑 `python3 scripts/icons.py` 会同时生成像素和高清两套。在任何游戏文字里写 `{paw}`、`{coin}` 这样的名字就会显示图标，`content/` 的 txt 也可以。

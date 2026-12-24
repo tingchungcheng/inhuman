@@ -35,7 +35,7 @@ function seedFromUrl(): number | undefined {
 
 const trainingFromUrl = () => new URLSearchParams(window.location.search).has("training");
 
-/** ?stage=2-1 opens that level directly. */
+/** ?stage=2-1 opens that level directly; ?stage=2-1&boss a few seconds before its boss. */
 const stageFromUrl = () => parseStageRef(new URLSearchParams(window.location.search).get("stage"));
 
 function modeFromUrl(): MapMode | null {
@@ -173,6 +173,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     let raf = 0;
     const build = () => {
       const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, stage: props.stage });
+      if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
       hostRef.current = host;
       window.__game = host;
       const unsub = host.subscribe(setUi);

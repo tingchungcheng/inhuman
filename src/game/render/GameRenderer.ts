@@ -34,6 +34,7 @@ import { EventStage } from "./eventStage";
 import { CAMERA_PITCH, CAMERA_YAW } from "./view";
 import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
+import { SHOT_LAND, SHOT_TOTAL, shotCloseness, shotDrop, shotFocus, type BossShot } from "../bossShot";
 
 export type RenderMode = "pixel" | "3d";
 
@@ -48,6 +49,8 @@ const VIEW_H = 13; // world units visible vertically
 /** A tall phone screen would only show a sliver of street: zoom out until this much width fits, within reason. */
 const MIN_VIEW_W = 9;
 const MAX_VIEW_H = 19;
+/** Bosses are this much bigger than their model. */
+const BOSS_SCALE = 2.3;
 const NEAR = 1;
 const FAR = 260;
 const SHADOW_EXTENT = 24;
@@ -55,6 +58,8 @@ const SHADOW_EXTENT = 24;
 const SUN_DISTANCE = 130;
 /** The opening view of a stage: low, wide, slowly panning along the skyline. */
 const VISTA = { pitch: (9 * Math.PI) / 180, view: 58, y: 17, pan: 22 };
+/** The close-up of a boss: from low in front of it. Everything more than `front` in front of it is cut away, so no tree or wall hides it (an upright phone sees more of the floor, so more must stay). */
+const CLOSE = { pitch: (15 * Math.PI) / 180, front: 3.5, frontUpright: 4.8, clear: 5.5 };
 /** Cat stage: fast weapons fire a small picture, and the weapon's GIF cat pops up next to the player instead. */
 const SMALL_SHOT: Record<string, string> = { chalk: "{fish}", goodmorning: "{camera}", lottery: "{milk}", slipper: "{mouse}", walao: "{can}" };
 const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao", "nurse"];
@@ -67,8 +72,7 @@ const BURST_TIME = 0.85;
 const FLAT = -Math.PI / 2;
 /** Between playing and the vista, eased. */
 const easeTo = (play: THREE.Vector3, vista: THREE.Vector3, k: number) => (k <= 0 ? play : play.clone().lerp(vista, k * k * (3 - 2 * k)));
-const camDir = (pitch: number) =>
-  new THREE.Vector3(Math.sin(CAMERA_YAW) * Math.cos(pitch), Math.sin(pitch), Math.cos(CAMERA_YAW) * Math.cos(pitch));
+const camDir = (pitch: number, yaw = CAMERA_YAW) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 const CAM_DIR_PIXEL = camDir(CAMERA_PITCH);
 const CAM_DIR_3D = camDir(PITCH_3D);
 /** Far enough that the lens shows VIEW_H world units at the player, same as the pixel view. */
@@ -196,6 +200,10 @@ export class GameRenderer {
   private stepDist = 0;
   private sunDir = SUN_OFFSET.clone().normalize();
   private wasVista = false;
+  /** Where the close-up of this boss is filmed from. */
+  private angle = { id: -1, yaw: CAMERA_YAW };
+  /** Boss whose landing has been shown. */
+  private landed = -1;
   /** World units visible vertically at the current screen shape. */
   private viewH = VIEW_H;
   private seenFx = new WeakSet<VisualEffect>();
@@ -379,6 +387,64 @@ export class GameRenderer {
     mix(this.scene.background as THREE.Color, a.fog, b.fog);
   }
 
+  /** Moves the near plane; the outline pass reads depth relative to both planes. */
+  private setNear(near: number): void {
+    const cam = this.camera;
+    if (cam.near === near) return;
+    cam.near = near;
+    cam.updateProjectionMatrix();
+    this.pipeline.setDepthRange(FAR - near);
+  }
+
+  /** What the camera looks at in the close-up of a boss, and how much of the world it sees. */
+  private closeUp(world: World, shot: BossShot): { at: THREE.Vector3; boss: THREE.Vector3; view: number; yaw: number } | null {
+    const e = world.enemies.find((x) => x.id === shot.id);
+    if (!e) return null;
+    const tall = (this.modelOf(e).height + 0.25) * BOSS_SCALE;
+    const aspect = this.width / this.height;
+    const focus = shotFocus(this.width, this.height);
+    // a slow push in, with a kick when the boss lands
+    const since = shot.t - SHOT_LAND;
+    const push = 1.08 - 0.14 * Math.min(1, Math.max(0, since / (SHOT_TOTAL - SHOT_LAND))) - (since > 0 ? 0.12 * Math.exp(-since * 7) : 0);
+    const view = Math.max(tall * 1.75, (tall * 1.5) / aspect) * push;
+    const boss = new THREE.Vector3(e.x, e.y + tall * 0.5, e.z);
+    if (this.angle.id !== e.id) this.angle = { id: e.id, yaw: this.clearYaw(world, boss, tall) };
+    const yaw = this.angle.yaw - 0.14 + (shot.t / SHOT_TOTAL) * 0.24;
+    // shift the view so the boss stands at the focus instead of the middle
+    const side = (0.5 - focus.x) * view * aspect;
+    const at = new THREE.Vector3(boss.x + Math.cos(yaw) * side, boss.y + (focus.y - 0.5) * view, boss.z - Math.sin(yaw) * side);
+    return { at, boss, view, yaw };
+  }
+
+  /** The side with the fewest lamps, cars and trees in front of the boss; the usual one if it is as good. */
+  private clearYaw(world: World, boss: THREE.Vector3, tall: number): number {
+    const lo = new THREE.Vector3();
+    const hi = new THREE.Vector3();
+    const near = world.solids.list.filter((s) => Math.hypot(s.x - boss.x, s.z - boss.z) < CLOSE.front + 1 + Math.max(s.hw, s.hd));
+    let best = CAMERA_YAW;
+    let least = Infinity;
+    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
+      const yaw = CAMERA_YAW + turn;
+      const dir = camDir(CLOSE.pitch, yaw);
+      let hits = 0;
+      for (const side of [-1.5, -0.75, 0, 0.75, 1.5]) for (const up of [-0.35, 0, 0.35]) {
+        const from = new THREE.Vector3(boss.x + Math.cos(yaw) * side, boss.y + up * tall, boss.z - Math.sin(yaw) * side);
+        // things as low as a kerb don't matter
+        if (near.some((s) => s.y1 > boss.y - tall * 0.35 && rayHitsBox(from, dir, lo.set(s.x - s.hw, s.y0, s.z - s.hd), hi.set(s.x + s.hw, s.y1, s.z + s.hd)))) hits++;
+      }
+      if (hits < least) {
+        least = hits;
+        best = yaw;
+      }
+    }
+    return best;
+  }
+
+  private modelOf(e: Enemy): Model {
+    const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : KL_MODELS;
+    return models[e.def.id] ?? models.basic!;
+  }
+
   private applySize(): void {
     const aspect = this.width / this.height;
     this.viewH = Math.min(MAX_VIEW_H, Math.max(VIEW_H, MIN_VIEW_W / aspect));
@@ -510,6 +576,31 @@ export class GameRenderer {
     return pose;
   }
 
+  /** A boss being introduced: it lands in a crouch, roars with its arms up, then glares. */
+  private strikePose(pose: Pose, since: number, wall: number): void {
+    if (since < 0) {
+      pose.armL = pose.armR = -2.4;
+      pose.legL = -0.4;
+      pose.legR = 0.4;
+      return;
+    }
+    const step = (from: number, to: number) => {
+      const v = Math.min(1, Math.max(0, (since - from) / (to - from)));
+      return v * v * (3 - 2 * v);
+    };
+    const roar = step(0.14, 0.32) * (1 - step(1.5, 1.9));
+    const crouch = 1 - step(0.14, 0.32);
+    const quake = roar * Math.sin(wall * 70) * 0.05;
+    pose.lean = 0.6 * crouch - 0.16 * roar + 0.1 * (1 - roar) * (1 - crouch);
+    pose.head = 0.35 * crouch - 0.32 * roar;
+    pose.armL = 0.5 * crouch - 2.5 * roar + quake;
+    pose.armR = 0.5 * crouch - 2.5 * roar - quake;
+    pose.bob = -0.1 * crouch + Math.sin(wall * 3) * 0.015;
+    pose.roll = quake * 0.5;
+    pose.legL = -0.2;
+    pose.legR = 0.2;
+  }
+
   // ------------------------------------------------------------ per frame
 
   /** The catnip cat dances just right of the player on screen. */
@@ -587,7 +678,7 @@ export class GameRenderer {
     }
   }
 
-  render(world: World, alpha: number): void {
+  render(world: World, alpha: number, shot: BossShot | null = null): void {
     this.world = world;
     if (this.builtFor !== world || this.builtLang !== getLang()) {
       this.buildStatic(world);
@@ -621,31 +712,37 @@ export class GameRenderer {
     this.camTarget.x += (tx - this.camTarget.x) * 0.12;
     this.camTarget.z += (tz - this.camTarget.z) * 0.12;
     this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
-    const shake = world.screenShake * 0.2;
+    const close = shot && this.closeUp(world, shot);
+    const k = close ? shotCloseness(shot.t) : 0;
+    const sinceLand = shot ? shot.t - SHOT_LAND : -1;
+    // the frozen world keeps its shake, so the close-up brings its own
+    const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : world.screenShake * 0.2;
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
-    const ct = easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
+    const ct = close ? this.camTarget.clone().lerp(close.at, k) : easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
     const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing") || world.phase === "cleared" || world.phase === "victory");
     this.vista = showing ? Math.min(1, this.vista + dt / 1.6) : Math.max(0, this.vista - dt / 0.9);
     const v = this.vista * this.vista * (3 - 2 * this.vista);
-    if (this.sky) this.sky.mesh.visible = v > 0;
+    if (this.sky) this.sky.mesh.visible = v > 0 || k > 0;
     const flat3d = this.mode === "3d";
-    const CAM_DIR = v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
+    const CAM_DIR = close ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, CLOSE.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
     let camDist = flat3d ? this.lensDist : CAM_DIST;
-    if (v > 0 || this.wasVista) {
-      const h = lerp(this.viewH, VISTA.view, v);
+    const viewH = close ? lerp(this.viewH, close.view, k) : lerp(this.viewH, VISTA.view, v);
+    if (v > 0 || close || this.wasVista) {
+      const h = viewH;
       if (flat3d) camDist = (CAM_DIST_3D * h) / VIEW_H;
       else this.setOrtho(h);
       this.fog.near = lerp(flat3d ? this.lensDist + 12 : 70, camDist + 40, v);
       this.fog.far = lerp(flat3d ? this.lensDist + 75 : 140, camDist + 170, v);
-      this.wasVista = v > 0;
+      this.wasVista = v > 0 || !!close;
     }
+    this.setNear(Math.max(NEAR, lerp(NEAR, camDist - (this.width < this.height ? CLOSE.frontUpright : CLOSE.front), k)));
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
     if (this.mode === "pixel") {
       // Snap the camera to whole low-res pixels so static voxels never shimmer.
       this.camera.updateMatrixWorld();
-      const texel = this.viewH / this.pipeline.size.y;
+      const texel = viewH / this.pipeline.size.y;
       const e = this.camera.matrixWorld.elements;
       const right = new THREE.Vector3(e[0], e[1], e[2]);
       const up = new THREE.Vector3(e[4], e[5], e[6]);
@@ -682,9 +779,9 @@ export class GameRenderer {
       if (this.city.water) this.city.water.material.emissive.set(this.waterGlow).multiplyScalar(1 + Math.sin(wall * 1.5) * 0.15);
     }
 
-    // Buildings between the camera and the player fade out.
+    // Buildings between the camera and the player (or the boss being shown) fade out.
     if (this.city) {
-      const o = new THREE.Vector3(px, this.playerY + 0.7, pz);
+      const o = close && k > 0.4 ? close.boss : new THREE.Vector3(px, this.playerY + 0.7, pz);
       const bmin = new THREE.Vector3();
       const bmax = new THREE.Vector3();
       for (const v of this.city.buildings) {
@@ -870,10 +967,12 @@ export class GameRenderer {
     for (const e of world.enemies) {
       const x = lerp(e.px, e.x, alpha);
       const z = lerp(e.pz, e.z, alpha);
-      const models = getTheme() === "cat" ? CAT_ENEMY_MODELS : KL_MODELS;
-      const model = models[e.def.id] ?? models.basic!;
-      const base = e.boss ? 2.3 : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
-      const scale = base * (e.elite ? 1.25 : 1);
+      const model = this.modelOf(e);
+      const starring = !!close && e.id === shot.id;
+      // the crowd makes room for a boss that is being introduced
+      const room = close && !starring && Math.hypot(e.x - close.boss.x, e.z - close.boss.z) < CLOSE.clear ? 1 - k : 1;
+      const base = e.boss ? BOSS_SCALE : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
+      const scale = base * (e.elite ? 1.25 : 1) * room;
       let tr = this.tracks.get(e.id);
       if (!tr) {
         tr = { facing: Math.atan2(p.z - z, p.x - x), phase: Math.random() * 6, lastX: x, lastZ: z, y: e.y, flashT: 0, model, scale, seen: frame };
@@ -926,17 +1025,37 @@ export class GameRenderer {
       const flash = e.flashT > 0 ? 0.85 : 0;
       const tint = e.slowAmt > 0.5 ? "#9fe7ff" : e.burnT > 0 ? "#ff6a00" : undefined;
       const tintAmt = e.slowAmt > 0.5 ? 0.5 : e.burnT > 0 ? 0.3 + Math.sin(wall * 20) * 0.1 : 0;
+      let lift = 0;
+      let facing = tr.facing;
+      if (starring) {
+        lift = shotDrop(shot.t);
+        this.strikePose(pose, sinceLand, wall);
+        facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x) - 0.3, k);
+        if (sinceLand > 0 && this.landed !== e.id) {
+          this.landed = e.id;
+          this.particles.dust(x, z, 30, 3, undefined, e.y);
+          for (let i = 0; i < 10; i++) this.particles.sparks(x, e.y + 0.2, z, Math.cos(i * 0.63), Math.sin(i * 0.63), i % 2 ? "#ffe9a8" : enemyColor(e.def), 3, 8);
+          this.particles.decal(x, z, e.radius * 1.4, "#2b2622", 9, e.y);
+        }
+        if (sinceLand > 0 && sinceLand < 0.6) {
+          const wave = this.ringPool.draw("#ffffff", 0.9 * (1 - sinceLand / 0.6));
+          wave.scale.setScalar(e.radius + sinceLand * 14);
+          flat(wave, x, z, 0.08, e.y);
+        }
+      }
       if (model.quadruped) {
         pose.lean *= 0.15;
         pose.head *= 0.5;
       }
       // Some cat stage mobs are meme GIF stickers instead of voxel models.
-      const gifSize = catSprites && !e.boss ? Math.max(1.5, model.height * scale * 1.7) : 0;
+      const gifSize = catSprites && !e.boss ? Math.max(1.5 * room, model.height * scale * 1.7) : 0;
       // the flying GIFs look to the left; the rocket also points along its dive
       const goesRight = flies && (Math.cos(tr.facing) * Math.cos(CAMERA_YAW) - Math.sin(tr.facing) * Math.sin(CAMERA_YAW)) > 0.15 && e.def.id !== "helicat";
       const hop = flies ? 0 : moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
       const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1), goesRight);
-      if (!isGif) this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
+      // the crown sits on a standing body: it would float over the long bosses, and the cucumber has its own
+      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_cucumber");
+      if (!isGif) this.chars.draw(model, pose, x, tr.y + lift, z, facing, scale, flash, tint, tintAmt, crowned ? ELITE_CROWN : undefined);
       const below = flies ? world.solids.floorAt(x, z, 0.1, e.y) : tr.y;
       addShadow(x, z, Math.max(0.4, e.radius * (flies ? 0.85 : 1.05)), below);
       if (e.def.id === "helicat") {
@@ -1261,6 +1380,7 @@ export class GameRenderer {
 
     if (this.mode === "pixel") this.pipeline.render(this.renderer, this.scene, this.camera);
     else this.renderer.render(this.scene, this.camera);
+    if (k > 0.25) return; // no name tags and damage numbers in the close-up
     this.renderer.autoClear = false;
     this.renderer.render(this.labelScene, this.camera);
     this.renderer.autoClear = true;
