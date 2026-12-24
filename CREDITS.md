@@ -87,7 +87,7 @@ Used inside the powers (`src/assets/red/sprites/`, `src/assets/red-gaze.webp`), 
 | meme13 | https://media.tenor.com/u4mpua8vD3IAAAAl/%C3%BCzg%C3%BCnkedikuzeyefe.webp |
 | meme14 | https://media.tenor.com/E6BAeeW1KFwAAAAl/cat-meme-angry-cat.webp |
 | meme15 | https://media.tenor.com/EGUX1i2lR6AAAAAl/grumpy-snackcat.webp |
-| ../red-gaze.webp (background removed with rembg) | https://media.tenor.com/Vq9Vdk97qakAAAAl/canny-cat-cat.webp |
+| ../red-gaze.webp (background removed with rembg) | https://tenor.com/view/cats-stupid-images-gif-4063445784772477156 |
 
 ## Music and sound effects (src/assets/audio/)
 
