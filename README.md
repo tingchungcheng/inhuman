@@ -93,7 +93,7 @@ npm run build      # 类型检查 + 生产构建（dist/）
 
 ## 架构
 
-按 `architecture.md` 的原则：
+完整的 tech stack 和结构说明在 [`ARCHITECTURE.md`](ARCHITECTURE.md)。最初的设计规格在 [`docs/architecture.md`](docs/architecture.md)，代码按它的原则分层：
 
 - `src/game/simulation/` 纯 TypeScript 模拟（固定 60Hz 步长、种子随机、不引用 Three.js 或 React）。
 - `src/game/content/` 纯数据：武器、敌人、道具、建筑主题、事件解析。

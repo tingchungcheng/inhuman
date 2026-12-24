@@ -1,7 +1,7 @@
-# Architecture --- KL Meme Bullet Hell
+# Architecture --- INHUMAN
 
 > **Project type:** Browser-based top-down 2.5D bullet-hell game\
-> **Working title:** KL Meme Mayhem\
+> **Working title:** INHUMAN\
 > **Architecture status:** MVP implementation brief for Claude Code\
 > **Primary target:** Desktop browsers; responsive controls can follow
 > after the desktop vertical slice\
