@@ -2,7 +2,7 @@ import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapo
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
 import { areaMult, cooldownMult, flagCount, maxHpOf, stackRadius } from "./stats";
-import { CHEST, addEffect, makeShot, nextId, toast } from "./entities";
+import { CHEST, addEffect, makeShot, nextId, toast, threatTime } from "./entities";
 import { healPercent } from "./heal";
 import { glide } from "./solids";
 import { heightAt } from "./terrain";
@@ -648,7 +648,7 @@ export function dashNova(world: World): void {
     sx: pl.x,
     sz: pl.z,
     explodeRadius: 3.2 * stackRadius(n),
-    damage: (12 + world.time / 15) * n,
+    damage: (12 + threatTime(world) / 15) * n,
     pierce: 999,
     life: 0.35,
     knockback: 3,
@@ -669,7 +669,7 @@ export function landNova(world: World, fall: number): void {
     x: pl.x,
     z: pl.z,
     explodeRadius: (1.8 + power * 0.9) * stackRadius(n),
-    damage: (14 + world.time / 12) * power * n,
+    damage: (14 + threatTime(world) / 12) * power * n,
     pierce: 999,
     life: 0.3,
     knockback: 2.5,

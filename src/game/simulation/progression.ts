@@ -36,6 +36,13 @@ function nextChoice(world: World): void {
   if (world.phase === "choice" && !world.pending) world.phase = "playing";
 }
 
+/** Drops the first-weapon choice of a new world and opens whatever is owed instead. */
+export function skipStartChoice(world: World): void {
+  world.pending = null;
+  world.phase = "choice";
+  nextChoice(world);
+}
+
 // ---------------------------------------------------------------- level-up
 
 export const STAT_PICKS: { stat: StatKey; v: number }[] = [

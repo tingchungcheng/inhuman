@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENEMIES } from "../src/game/content/enemies";
 import { WEAPONS } from "../src/game/content/weapons";
-import { CAT_ENEMY_MODELS } from "../src/game/render/catModels";
+import { CAT_ENEMY_MODELS } from "../src/game/render/enemyModels";
 import { mobGif, weaponGif } from "../src/game/render/weaponSprites";
 
 describe("codex pictures", () => {

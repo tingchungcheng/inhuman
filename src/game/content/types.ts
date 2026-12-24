@@ -211,6 +211,8 @@ export interface EventDef {
   options: EventOption[];
   /** 保底: every run has at least one event marked like this. */
   guaranteed?: true;
+  /** 关卡: only appears in this stage of the campaign. */
+  stage?: number;
   /** 素材: borrow the map prop of another event id (see render/eventProps.ts). */
   prop?: string;
   /** Optional English text (英文名称 / 英文地图文字 / 英文问题 / 英文选项 in events.txt). */
@@ -228,7 +230,9 @@ export interface EventDef {
   quizItem?: QuizItem;
 }
 
-export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";
+export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain"
+  /** Described box by box in blueprints.ts. */
+  | "blueprint";
 
 export interface BuildingTheme {
   id: BuildingId;

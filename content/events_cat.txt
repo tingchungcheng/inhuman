@@ -313,6 +313,187 @@
 英文地图文字: {paw} Sigma?
 
 # ------------------------------------------------------------
+# 大关专属事件。「关卡: 1」= 只在第 1 大关出现（1 西马都市 / 2 东马森林 / 4 牛马办公室）
+# 每个小关卡最多抽 3 个专属事件，其余从上面的普通事件里抽。
+# ------------------------------------------------------------
+
+=== lrt_gate
+关卡: 1
+名称: 不认猫的闸门
+地图文字: 闸门
+颜色: #4aa8ff
+问题: 轻快铁的闸门亮着红灯。它不认识你的爪子。
+选项: 从底下钻过去 | 增益 AGI 4 60, 提示 闸门：我什么都没看到 || Gate: I saw nothing
+选项: 把爪子按上去 | 随机[宝箱 & 提示 居然是会员 || You are a member? / 受伤 10 & 提示 被夹了一下 || It pinched you]
+选项: 一屁股坐在闸门上 | 金币 25, 怪群 shiba 6, 提示 后面排队的柴犬生气了 || The Shibas in the queue are angry
+英文名称: The Gate That Doesn't Know Cats
+英文地图文字: Gate
+英文问题: The LRT gate shows a red light. It does not recognise your paw.
+英文选项: Crawl under it
+英文选项: Press your paw on it
+英文选项: Sit down right on the gate
+
+=== teh_tarik_show
+关卡: 1
+名称: 拉茶大赛
+地图文字: 拉茶
+颜色: #d08a4a
+问题: 一杯茶被拉到两米高。你的头跟着上下上下上下。
+选项: 伸爪子去拦 | 随机[回血 40 & 提示 甜的！ || Sweet! / 受伤 8 & 提示 烫的！ || Hot!]
+选项: 报名参赛 | 增益 DEX 4 60, 经验 40, 提示 拉出了三米 || You pulled three metres
+选项: 一直看到结束 | 经验 80, 提示 脖子好酸 || Your neck hurts
+英文名称: Tea Pulling Contest
+英文地图文字: Pulled tea
+英文问题: A cup of tea is being pulled two metres high. Your head goes up and down and up and down.
+英文选项: Stick a paw in the way
+英文选项: Join the contest
+英文选项: Watch until the end
+
+=== parking_cone
+关卡: 1
+名称: 占车位的路锥
+地图文字: 有人的
+颜色: #ff7a2e
+问题: 一个路锥坐在车位里。它说这个车位有人了。
+选项: 把路锥推倒 | 金币 20, 精英 shiba 车位的主人 || Owner of the Spot
+选项: 戴在头上 | 增益 DEF 4 60, 提示 你现在也是路锥 || You are a cone now
+选项: 坐进车位，自己占 | 回血 25, 经验 40, 提示 这个车位有猫了 || This spot has a cat now
+英文名称: The Cone Saving a Parking Spot
+英文地图文字: Taken
+英文问题: A traffic cone sits in the parking spot. It says somebody is coming back.
+英文选项: Push the cone over
+英文选项: Wear it as a hat
+英文选项: Sit in the spot and save it for yourself
+
+=== durian_drop
+关卡: 2
+名称: 榴莲要掉了
+地图文字: 小心头上
+颜色: #b5c23a
+问题: 头顶的榴莲晃了一下。又晃了一下。
+选项: 站在下面张嘴等 | 随机[回血 60 & 提示 精准入口 || Right in the mouth / 受伤 20 & 道具 cone_of_shame]
+选项: 用力摇树 | 怪群 monkey 6, 宝箱, 提示 树上的猴子也掉下来了 || Monkeys fell out too
+选项: 闻一下就走 | 增益 AGI 5 45, 提示 这个味道让你跑得飞快 || The smell makes you run very fast
+英文名称: Durian About to Fall
+英文地图文字: Look up
+英文问题: The durian above your head wobbles. Then it wobbles again.
+英文选项: Stand below with your mouth open
+英文选项: Shake the tree hard
+英文选项: Take one sniff and leave
+
+=== river_boat
+关卡: 2
+名称: 没有人的小船
+地图文字: 小船
+颜色: #e0a050
+问题: 小船上有一条鱼、一把桨，还有一张写着「马上回来」的纸条。
+选项: 吃鱼 | 回血 35, 提示 纸条上没说不能吃 || The note didn't say no
+选项: 划走 | 增益 AGI 3 60, 金币 15, 提示 划了三圈又回到原地 || Three circles later you are back
+选项: 等主人回来 | 经验 70, 精英 owner 马上回来的人 || Back In Five Minutes
+英文名称: Boat With Nobody In It
+英文地图文字: Boat
+英文问题: The boat has a fish and a paddle and a note that says back in five minutes.
+英文选项: Eat the fish
+英文选项: Row away
+英文选项: Wait for the owner
+
+=== orangutan_trade
+关卡: 2
+名称: 红毛猩猩的地摊
+地图文字: 以物换物
+颜色: #d9672b
+问题: 红毛猩猩摆了一个地摊：香蕉、石头、你昨天弄丢的玩具。
+选项: 用一根猫毛换 | 宝箱, 提示 它觉得赚了 || It thinks it won
+选项: 换那颗很普通的石头 | 随机[增益 STR 5 60 & 提示 真的是好石头 || It really is a good rock / 经验 30 & 提示 就是石头 || Just a rock]
+选项: 那是我的玩具！ | 道具 bell_collar, 受伤 8, 提示 它拍了拍你的头 || It patted your head quite hard
+英文名称: The Orangutan's Stall
+英文地图文字: Swap shop
+英文问题: An orangutan has set up a stall with bananas and rocks and the toy you lost yesterday.
+英文选项: Trade one cat hair
+英文选项: Trade for the very ordinary rock
+英文选项: Hey that's my toy!
+
+=== firefly_tree
+关卡: 2
+名称: 萤火虫树
+地图文字: 会发光的树
+颜色: #d8f25a
+问题: 整棵树一闪一闪。每一只你都想抓。
+选项: 全部都要！ | 增益 DEX 5 45, 怪群 laser_dot 14, 提示 有些不是萤火虫 || Some of those were not fireflies
+选项: 坐下来安静地看 | 回血 40, 经验 40
+选项: 学它们屁股发光 | 随机[增益 LUK 6 60 & 提示 好像真的亮了一下 || Did it just glow? / 经验 60 & 提示 没亮，但是很努力 || No glow but great effort]
+英文名称: Firefly Tree
+英文地图文字: Glowing tree
+英文问题: The whole tree is blinking. You want to catch every single one.
+英文选项: I want them all!
+英文选项: Sit down and watch quietly
+英文选项: Try to make your own butt glow
+
+=== endless_meeting
+关卡: 4
+名称: 开不完的会
+地图文字: 会议中
+颜色: #60a5fa
+问题: 这场会议是为了讨论下一场会议的时间。
+选项: 在桌上睡觉 | 回血 40, 提示 大家以为你在思考 || Everyone thinks you are thinking
+选项: 踩过投影机 | 经验 60, 增益 INT 4 60, 提示 猫的剪影拿到了掌声 || Your silhouette got applause
+选项: 提议取消会议 | 宝箱, 精英 ox 会议主持人 || Meeting Host
+英文名称: The Endless Meeting
+英文地图文字: In a meeting
+英文问题: This meeting is about when to have the next meeting.
+英文选项: Sleep on the table
+英文选项: Walk across the projector
+英文选项: Suggest cancelling the meeting
+
+=== payslip
+关卡: 4
+名称: 这个月的工资单
+地图文字: 工资单
+颜色: #22c55e
+问题: 你打开工资单。扣掉猫砂费、纸箱费、呼吸费，还剩三粒猫粮。
+选项: 吃掉三粒猫粮 | 回血 15, 金币 3
+选项: 要求加薪 | 随机[金币 60 & 提示 居然答应了 || They actually said yes / 怪群 clock 14 & 提示 他们给你加了班 || They gave you overtime instead]
+选项: 把工资单撕碎 | 增益 STR 4 60, 提示 爽 || So good
+英文名称: This Month's Payslip
+英文地图文字: Payslip
+英文问题: You open the payslip. After the litter fee and the box fee and the breathing fee there are three kibbles left.
+英文选项: Eat the three kibbles
+英文选项: Ask for a raise
+英文选项: Shred the payslip
+
+=== lift_buttons
+关卡: 4
+名称: 按钮很多的电梯
+地图文字: 电梯
+颜色: #d4a72c
+问题: 电梯里有四十个按钮。你有四只爪子。
+选项: 全部按一遍 | 经验 60, 怪群 ox 8, 提示 每一层都有人进来 || Someone got in on every floor
+选项: 按最高那层 | 随机[宝箱 & 提示 老板不在 || The boss is out / 精英 horse 老板的司机 || The Boss's Driver]
+选项: 在角落假装是地毯 | 增益 DEF 3 60, 回血 20
+英文名称: The Lift With Many Buttons
+英文地图文字: Lift
+英文问题: The lift has forty buttons. You have four paws.
+英文选项: Press all of them
+英文选项: Press the top floor
+英文选项: Lie in the corner and pretend to be a rug
+
+=== pantry_snacks
+关卡: 4
+名称: 写了名字的零食
+地图文字: 零食
+颜色: #ff9fd0
+问题: 冰箱里的蛋糕写着「阿伟的，不要动」。你不认识字。
+选项: 吃掉 | 回血 50, 精英 horse 阿伟 || Ah Wai
+选项: 只舔奶油 | 回血 25, 提示 没有人会发现的 || Nobody will ever notice
+选项: 把名字改成你的 | 增益 LUK 5 60, 经验 30, 提示 现在是你的了 || It is yours now
+英文名称: The Labelled Snack
+英文地图文字: Snack
+英文问题: The cake in the fridge says it belongs to Ah Wai and do not touch. You cannot read.
+英文选项: Eat it
+英文选项: Only lick the cream
+英文选项: Change the name to yours
+
+# ------------------------------------------------------------
 # 草稿 / idea 区
 # ------------------------------------------------------------
 
@@ -332,6 +513,8 @@
 # 猫咪版敌人 ID：
 #   cucumber(黄瓜) laser_dot(红点) vacuum(吸尘器) shiba(柴犬)
 #   spray_bottle(喷水瓶) yarn(转圈圈 Maxwell) mini_yarn(Huh? 猫) vet(兽医)
+#   森林：human(人类) leech(水蛭) monkey(长鼻猴) boar(野猪) hornbill(犀鸟)
+#   办公室：ox(牛) clock(闹钟) horse(马) email(邮件) laptop(蓝屏电脑) printer(打印机)
 #   big_dog(健身房狗哥) alley_boss(街头老大橘猫) owner(铲屎官)
 # 精英改名时可用的行为：
 #   cucumber=追击  laser_dot=快速  vacuum=肉盾  shiba=冲撞

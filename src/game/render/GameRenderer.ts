@@ -5,6 +5,7 @@ import { effectiveParams } from "../simulation/weapons";
 import type { Enemy, VisualEffect, World } from "../simulation/types";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
+import { lookOf } from "../content/biomes";
 import { buildCity, grassUniforms, type CityVisual } from "./city";
 import { CHEST } from "../simulation/entities";
 import { Ground, heightAt, kindAt, type Terrain } from "../simulation/terrain";
@@ -23,7 +24,8 @@ import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
 import { MEMES } from "../simulation/red";
 import { AnimSpritePool, mobStripUrl, redStripUrl } from "./weaponSprites";
-import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
+import { CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
+import { CAT_ENEMY_MODELS } from "./enemyModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
 import { EventStage } from "./eventStage";
@@ -118,6 +120,7 @@ export class GameRenderer {
   private labelScene = new THREE.Scene();
   private ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
   private lens = new THREE.PerspectiveCamera(FOV_3D, 1, NEAR, FAR);
+  private waterGlow = "#000000";
   private fog = new THREE.Fog("#a9c4dc", 70, 140);
   /** From the player towards the camera. */
   private get camDir(): THREE.Vector3 {
@@ -129,6 +132,7 @@ export class GameRenderer {
   private container: HTMLElement;
   private width = 1;
   private height = 1;
+  private hemi = new THREE.HemisphereLight("#d6e6ff", "#7a6a58", 1.35);
   private sun: THREE.DirectionalLight;
   private pipeline = new PixelPipeline();
 
@@ -191,8 +195,7 @@ export class GameRenderer {
     this.scene.background = new THREE.Color("#8fb8d8");
     this.scene.fog = this.fog;
 
-    const hemi = new THREE.HemisphereLight("#d6e6ff", "#7a6a58", 1.35);
-    this.scene.add(hemi);
+    this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight("#fff0d2", 3.1);
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0005;
@@ -391,6 +394,15 @@ export class GameRenderer {
     this.tracks.clear();
     this.particles.clear();
     this.city = buildCity(world, true);
+    const look = lookOf(world.terrain.biome);
+    (this.scene.background as THREE.Color).set(look.sky);
+    this.fog.color.set(look.fog);
+    this.waterGlow = look.water.glow;
+    this.hemi.color.set(look.hemi[0]);
+    this.hemi.groundColor.set(look.hemi[1]);
+    this.hemi.intensity = look.hemi[2];
+    this.sun.color.set(look.sun[0]);
+    this.sun.intensity = look.sun[1];
     this.staticGroup.add(this.city.group);
     this.camTarget.set(world.player.x, 0, world.player.z);
 
@@ -578,7 +590,7 @@ export class GameRenderer {
         const k = u <= 1 ? u : 2 - u;
         this.city.train.position.set(tp.ax, tp.y, tp.az + len * k - 5);
       }
-      if (this.city.water) this.city.water.material.emissive.setRGB(0.02, 0.18 + Math.sin(wall * 1.5) * 0.03, 0.22);
+      if (this.city.water) this.city.water.material.emissive.set(this.waterGlow).multiplyScalar(1 + Math.sin(wall * 1.5) * 0.15);
     }
 
     // Buildings between the camera and the player fade out.

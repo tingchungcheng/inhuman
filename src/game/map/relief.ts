@@ -1,5 +1,6 @@
 import type { Rect } from "../core/math";
 import { CAMERA_PITCH, CAMERA_YAW } from "../render/view";
+import { lookOf } from "../content/biomes";
 import { Ground, STEP_HEIGHT, cellIndex, heightAt, kindAt, type Terrain } from "../simulation/terrain";
 import type { Building } from "../simulation/types";
 
@@ -63,7 +64,7 @@ const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3
 const css = (c: RGB, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(",")})`;
 const INK = "#1d1530";
 
-export const GROUND_COLORS: Record<Ground, string> = {
+const GROUND_COLORS: Record<Ground, string> = {
   [Ground.Grass]: "#7cc35a",
   [Ground.Road]: "#5a5c6b",
   [Ground.Plaza]: "#eadfc4",
@@ -75,10 +76,12 @@ export const GROUND_COLORS: Record<Ground, string> = {
   [Ground.Bridge]: "#c08a55",
   [Ground.Paving]: "#e6dcc6",
 };
-const TOPS = Object.fromEntries(Object.entries(GROUND_COLORS).map(([k, v]) => [k, hex(v)])) as Record<Ground, RGB>;
-const CLIFF = hex("#8b7f96");
+/** Ground colours on the map of this terrain. */
+export const mapColors = (t: Terrain): Record<Ground, string> => ({ ...GROUND_COLORS, ...lookOf(t.biome).map });
 
 function drawRelief(t: Terrain, buildings: readonly Building[]): Relief {
+  const TOPS = Object.fromEntries(Object.entries(mapColors(t)).map(([k, v]) => [k, hex(v)])) as Record<Ground, RGB>;
+  const CLIFF = hex(lookOf(t.biome).mapCliff);
   const b = reliefBounds(t);
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(b.w * RELIEF_SCALE);

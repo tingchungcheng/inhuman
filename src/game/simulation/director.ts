@@ -1,7 +1,8 @@
 import { buildingName } from "../../i18n/mapText";
-import { BOSS_ID, ENEMIES } from "../content/enemies";
+import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
+import { BOSS_KITS, ELITE_AT, LEVEL_SECONDS, levelDef, type StageRef } from "../content/stages";
 import { TAU, pointInRect } from "../core/math";
-import { spawnEnemy, toast } from "./entities";
+import { spawnEnemy, threatTime, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
 import { updateTraining } from "./training";
@@ -32,7 +33,20 @@ export function spawnPool(minute: number): EnemyDef[] {
   return ENEMIES.filter((e) => e.weight > 0 && e.fromMinute <= minute && (!e.catOnly || getTheme() === "cat"));
 }
 
+/** Mobs of this campaign level that show up by now. */
+const levelMobs = (world: World, stage: StageRef) => levelDef(stage).mobs.filter((m) => m.from <= world.time).map((m) => ({ item: m.id, weight: m.weight }));
+
+/** Mobs that can reach someone camping on a roof. */
+function flyerIds(world: World): string[] {
+  if (world.stage) {
+    const own = levelDef(world.stage).mobs.map((m) => m.id).filter((id) => ENEMY_BY_ID[id]?.hover);
+    return own.length ? own : ["rocketcat", "helicat"];
+  }
+  return spawnPool(99).filter((e) => e.hover).map((e) => e.id);
+}
+
 function pickEnemyType(world: World): string {
+  if (world.stage) return world.rng.weighted(levelMobs(world, world.stage));
   const minute = world.time / 60;
   const pool = spawnPool(minute).map((e) => ({
     item: e.id,
@@ -48,6 +62,7 @@ export function spawnElite(world: World, defId?: string, label?: () => string, t
   const minute = world.time / 60;
   const id =
     defId ??
+    (world.stage ? world.rng.pick(levelDef(world.stage).elites) : undefined) ??
     world.rng.pick(spawnPool(Math.max(1, minute)).map((e) => e.id));
   const opts: { elite: boolean; label?: () => string; tag?: string } = { elite: true };
   if (label) opts.label = label;
@@ -81,6 +96,18 @@ function updateProtoDirector(world: World, dt: number): void {
   checkMapEvents(world);
 }
 
+/** Who the next elite is, and when the one after that arrives. */
+function nextElite(world: World): string | undefined {
+  if (!world.stage) {
+    world.nextEliteT = world.rng.range(70, 110);
+    return undefined;
+  }
+  const { elites } = levelDef(world.stage);
+  const n = ELITE_AT.findIndex((t) => t > world.time + 1);
+  world.nextEliteT = n < 0 ? Infinity : ELITE_AT[n]! - world.time;
+  return elites[(n < 0 ? ELITE_AT.length - 1 : n - 1) % elites.length];
+}
+
 export function updateDirector(world: World, dt: number): void {
   if (world.training) {
     updateTraining(world, dt);
@@ -91,12 +118,14 @@ export function updateDirector(world: World, dt: number): void {
     return;
   }
   const t = world.time;
+  const pace = t + world.headStart / 2;
+  const bossTime = world.stage ? LEVEL_SECONDS : BOSS_TIME;
   const alive = world.enemies.length;
-  const maxAlive = Math.min(340, MAX_ALIVE_BASE + t * 0.55);
+  const maxAlive = Math.min(340, MAX_ALIVE_BASE + pace * 0.55);
 
   // Regular trickle
-  if (!world.bossSpawned || t < BOSS_TIME + 60) {
-    const rate = Math.min(9, 0.8 + t / 38);
+  if (!world.bossSpawned || t < bossTime + 60) {
+    const rate = Math.min(9, 0.8 + pace / 38);
     world.spawnAcc += rate * dt;
     while (world.spawnAcc >= 1) {
       world.spawnAcc -= 1;
@@ -109,38 +138,50 @@ export function updateDirector(world: World, dt: number): void {
   // Nobody on the ground can reach a rooftop, so camping there calls in the air force
   const perch = world.player.perchT;
   if (perch > 4 && Math.floor(perch / 2.2) > Math.floor((perch - dt) / 2.2) && alive < maxAlive) {
-    const flyers = spawnPool(99).filter((e) => e.hover);
+    const flyers = flyerIds(world);
     const pt = flyers.length ? spawnPoint(world, 13, 16) : null;
-    if (pt) spawnEnemy(world, world.rng.pick(flyers).id, pt.x, pt.z);
+    if (pt) spawnEnemy(world, world.rng.pick(flyers), pt.x, pt.z);
   }
 
   // Minute-mark swarms
   const prev = t - dt;
-  if (Math.floor(t / 60) > Math.floor(prev / 60) && t < BOSS_TIME) {
+  if (Math.floor(t / 60) > Math.floor(prev / 60) && t < bossTime) {
     const minute = Math.floor(t / 60);
-    const kind = minute % 2 === 1 ? "mosquito" : "basic";
-    spawnSwarm(world, kind, 12 + minute * 3);
-    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("{reddot} 一大群红点来了！", "{reddot} A swarm of red dots!") : tr("{rat} Tikus 大军来袭！", "{rat} Tikus swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
+    const kind = world.stage ? levelDef(world.stage).swarm : minute % 2 === 1 ? "mosquito" : "basic";
+    spawnSwarm(world, kind, 12 + (minute + (world.stage ? world.stage.level - 1 : 0)) * 3);
+    const redDots = kind === "mosquito";
+    toast(
+      world,
+      world.stage && !redDots
+        ? tr(`一大群「${enemyName(ENEMY_BY_ID[kind]!)}」包围了你！`, `Surrounded by a crowd of ${enemyName(ENEMY_BY_ID[kind]!)}!`)
+        : redDots
+          ? getTheme() === "cat"
+            ? tr("{reddot} 一大群红点来了！", "{reddot} A swarm of red dots!")
+            : tr("{rat} Tikus 大军来袭！", "{rat} Tikus swarm incoming!")
+          : tr("敌人包围了你！", "You are surrounded!"),
+      "#ff6b6b",
+    );
   }
 
   // Random elites
   world.nextEliteT -= dt;
   if (world.nextEliteT <= 0) {
-    world.nextEliteT = world.rng.range(70, 110);
-    const e = spawnElite(world);
+    const e = spawnElite(world, nextElite(world));
     if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
   }
 
   // Boss
-  if (!world.bossSpawned && t >= BOSS_TIME) {
+  if (!world.bossSpawned && t >= bossTime) {
     world.bossSpawned = true;
+    const bossId = world.stage ? levelDef(world.stage).boss : BOSS_ID;
+    const arrive = BOSS_KITS[bossId]?.arrive;
     const pt = spawnPoint(world, 11, 13) ?? { x: world.player.x + 12, z: world.player.z };
-    const boss = spawnEnemy(world, BOSS_ID, pt.x, pt.z);
+    const boss = spawnEnemy(world, bossId, pt.x, pt.z);
     world.bossId = boss.id;
     toast(
       world,
-      getTheme() === "cat"
-        ? tr("{warn} 动物医院院长来了：“该打针了哦～”", "{warn} The Chief Vet arrives: “Time for your shots~”")
+      getTheme() === "cat" && arrive
+        ? tr(arrive.zh, arrive.en)
         : tr("{warn} 大老板来了：“这个周末加个班吧？”", "{warn} The Big Boss arrives: “Can you work this weekend?”"),
       "#ffd700",
     );
@@ -169,9 +210,10 @@ function startMission(world: World): void {
     eliteId: -1,
   };
   if (kind === "killQuota") {
-    base.goal = 30 + Math.floor(world.time / 8);
-    base.timeLeft = 30;
-    base.title = () => tr(`限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${base.timeLeft}s`);
+    base.goal = 30 + Math.floor(threatTime(world) / 8);
+    const limit = 30; // timeLeft counts down; the title names the full limit
+    base.timeLeft = limit;
+    base.title = () => tr(`限时 ${limit} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${limit}s`);
   } else if (kind === "glowZone") {
     const p = world.player;
     const near = world.buildings
@@ -239,7 +281,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
   if (e.boss && !world.training) {
-    world.phase = "victory";
+    world.phase = world.stage && world.stage.level < 3 ? "cleared" : "victory";
   }
 }
 

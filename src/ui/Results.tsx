@@ -24,6 +24,8 @@ function xpAt(levelBefore: number, xpBefore: number, gained: number): { level: n
 /** Cute end-of-run screen: rewards count up one after another. Click skips. */
 export function Results(props: {
   victory: boolean;
+  /** What was won, for the campaign. */
+  headline?: string;
   catTheme: boolean;
   time: number;
   kills: number;
@@ -124,7 +126,7 @@ export function Results(props: {
             <div className="kicker">{props.victory ? tr("胜利！", "VICTORY!") : tr("本局结束", "RUN OVER")}</div>
             <h2>
               {props.victory
-                ? props.catTheme
+                ? props.headline ? props.headline : props.catTheme
                   ? tr("你打倒了院长！今天不用打针！", "You beat the Chief Vet! No shots today!")
                   : tr("你打倒了大老板！准时下班！", "You beat the Big Boss! Home on time!")
                 : tr("你倒下了……但是猫猫们记住你了", "You fell... but the cats remember you")}

@@ -159,6 +159,33 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .howto .keys > div span { margin-left: 6px; }
 .howto ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.55; }
 .codex .seg { margin-bottom: 14px; }
+.cstages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+.cstages .btn { display: grid; justify-items: center; gap: 0; padding-left: 4px; padding-right: 4px; font-size: 12.5px; line-height: 1.25; }
+.cstages .btn b { font-size: 15px; }
+.csoon { display: grid; place-items: center; gap: 4px; padding: 56px 12px; font-size: 20px; color: var(--mute); }
+.csoon span { font-size: 64px; line-height: 1; font-weight: 900; }
+.ccard.isboss { background: #fff1c4; }
+.cbuild .cpic { width: 128px; height: 128px; }
+.cbuild b { text-align: center; }
+.mpanel.wide { width: min(1080px, 94vw); }
+.stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.stage { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.stage h3 { margin: 0; font-size: 16px; line-height: 1.25; text-align: center; }
+.stage-pic { position: relative; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; background: #cfc6dc; border: 2.5px solid var(--ink); border-radius: 10px; }
+.stage-pic img { width: 100%; height: 100%; object-fit: cover; }
+.stage-pic span { font-size: 54px; font-weight: 900; color: #fff; }
+.stage-pic i { position: absolute; left: 6px; top: 6px; width: 26px; height: 26px; display: grid; place-items: center; font-style: normal; font-weight: 900; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 50%; }
+.stage.soon .stage-pic i { background: #fff; }
+.stage-lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: auto; }
+.stage-lv .btn { position: relative; padding-left: 2px; padding-right: 2px; justify-content: center; }
+.stage-lv em { position: absolute; top: -9px; right: -6px; line-height: 0; } .stage-lv .gi { margin: 0; }
+.stage-soon { margin-top: auto; padding: 9px 0; text-align: center; font-weight: 800; color: var(--mute); }
+.h2-chips .chip.lvtag { color: var(--ink); background: var(--yellow); }
+.lvclear { width: min(400px, 92vw); display: grid; justify-items: center; gap: 8px; text-align: center; }
+.lvclear img { width: 132px; height: 132px; object-fit: contain; }
+.lvclear h2 { margin: 0 0 8px; }
+.lvclear-btns { display: grid; gap: 10px; width: 100%; }
+.lvclear-btns .btn { justify-content: center; }
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
 .ccard { display: grid; gap: 4px; align-content: start; padding: 10px; border-left-width: 6px; }
 .ccard b { font-size: 14px; }

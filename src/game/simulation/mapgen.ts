@@ -1,5 +1,7 @@
 import { BUILDING_THEMES } from "../content/buildings";
 import { generateDistrictMap, pickEvents } from "./district";
+import { generateStageMap } from "./stageMaps";
+import type { StageRef } from "../content/stages";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
@@ -10,7 +12,7 @@ import { Ground, flattenFor, generateProtoTerrain, generateTerrain, heightAt, ki
 export const MAP_HALF = 40;
 const CLEAR_CENTRE = 7;
 
-export type MapMode = "city" | "proto" | "random";
+export type MapMode = World["mode"];
 
 export interface GeneratedMap {
   terrain: Terrain;
@@ -30,7 +32,11 @@ export function generateMap(
   buildingCount = 18,
   eventCount = 7,
   mode: MapMode = "city",
+  stage: StageRef | null = null,
 ): GeneratedMap {
+  if (stage) return generateStageMap(rng, stage.stage, events, nextId);
+  // the campaign's own events make no sense anywhere else
+  events = events.filter((e) => e.stage === undefined);
   if (mode === "proto") return generateProtoMap(rng, events, nextId);
   if (mode === "city") return generateDistrictMap(rng, events, nextId, eventCount);
   const terrain = generateTerrain(rng, MAP_HALF);

@@ -2,18 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GameHost, saveSettings, type Settings } from "../game/GameHost";
 import { EVENT_ERRORS_BY_THEME } from "../game/content/events";
 import type { Theme } from "../game/content/theme";
-import { WEAPONS } from "../game/content/weapons";
-import { ITEMS } from "../game/content/items";
-import { ENEMIES } from "../game/content/enemies";
-import type { StatKey } from "../game/content/types";
 import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
-import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statsText, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { Codex } from "./Codex";
+import { StageSelect } from "./StageSelect";
+import type { StageRef } from "../game/content/stages";
 import { SettingsPanel } from "./Settings";
-import { enemyPortraits } from "./enemyPortrait";
 import { MAIN_CATS } from "./mainCats";
 import { waitingCats, type Meta } from "../game/meta";
-import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import { Btn, RedDot, Seg } from "./Button";
 import { headPhoto } from "./avatarPhoto";
@@ -22,7 +18,7 @@ import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
 
-type Panel = null | "settings" | "howto" | "codex" | "profiles";
+type Panel = null | "settings" | "howto" | "codex" | "profiles" | "stages";
 
 const TITLE = "INHUMAN";
 
@@ -81,7 +77,7 @@ export function MainMenu(props: {
   onSelectProfile: (id: string) => void;
   onDeleteProfile: (id: string) => void;
   onSettings: (s: Settings) => void;
-  onStart: (mode: MapMode, theme: Theme, training: boolean) => void;
+  onStart: (mode: MapMode, theme: Theme, training: boolean, stage?: StageRef) => void;
   meta: Meta;
   onBonds: () => void;
 }) {
@@ -92,9 +88,9 @@ export function MainMenu(props: {
     props.onSettings(s);
   };
 
-  const start = (mode: MapMode, theme: Theme, training = false) => {
+  const start = (mode: MapMode, theme: Theme, training = false, stage?: StageRef) => {
     sfx.start();
-    props.onStart(mode, theme, training);
+    props.onStart(mode, theme, training, stage);
   };
   const open = (p: Panel) => {
     sfx.open();
@@ -103,7 +99,7 @@ export function MainMenu(props: {
 
   const waiting = waitingCats(props.meta);
   const items = [
-    { icon: "play", label: tr("开始游戏", "Start game"), act: () => start("city", "cat"), big: true },
+    { icon: "play", label: tr("开始游戏", "Start game"), act: () => open("stages"), big: true },
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
     { icon: "paw", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
@@ -218,13 +214,14 @@ export function MainMenu(props: {
             }
           }}
         >
-          <div className="mpanel sheet">
+          <div className={`mpanel sheet ${panel === "stages" ? "wide" : ""}`}>
             <div className="mpanel-head">
-              <h2>{panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
+              <h2>{panel === "stages" ? tr("选择关卡", "Choose a level") : panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
               <Btn icon sound="back" onClick={() => setPanel(null)} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
                 ✕
               </Btn>
             </div>
+            {panel === "stages" && <StageSelect meta={props.meta} onPick={(r) => start("stage", "cat", false, r)} />}
             {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
             {panel === "howto" && <HowTo />}
             {panel === "codex" && <Codex />}
@@ -271,62 +268,10 @@ function HowTo() {
         <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>
         <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to trigger an event: choices bring rewards or trouble. The minimap points to them.")} /></li>
         <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>
-        <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。8 分钟时 Boss 登场。", "Timed missions, elites and stairs between levels change the fight. The boss arrives at 8:00.")}</li>
+        <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。每一小关 4 分钟后 Boss 登场，打倒它就带着武器和道具进入下一关。", "Timed missions, elites and stairs between levels change the fight. The boss arrives 4 minutes into each level; beat it to take your weapons and items on to the next.")}</li>
       </ul>
     </div>
   );
-}
-
-function Codex() {
-  const [tab, setTab] = useState<"weapons" | "items" | "enemies">("weapons");
-  const statLine = (stats: Partial<Record<StatKey, number>>) =>
-    statsText(stats);
-  return (
-    <div className="codex">
-      <Seg
-        value={tab}
-        options={[
-          { v: "weapons", label: tr("武器", "Weapons") },
-          { v: "items", label: tr("道具", "Items") },
-          { v: "enemies", label: tr("敌人", "Enemies") },
-        ]}
-        onChange={setTab}
-      />
-      <div className="cgrid" key={tab}>
-        {tab === "weapons" &&
-          WEAPONS.map((w, i) => (
-            <div key={w.id} className="ccard info" style={{ borderLeftColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>
-              {weaponGif(w.id) ? <img className="cgif" src={weaponGif(w.id)} alt="" /> : <span className="cglyph" style={{ color: weaponColor(w) }}>{weaponGlyph(w)}</span>}
-              <b>{weaponName(w)}</b>
-              <small>{weaponDesc(w)}</small>
-            </div>
-          ))}
-        {tab === "items" &&
-          ITEMS.map((it, i) => (
-            <div key={it.id} className={`ccard info ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
-              <b>{itemName(it)}</b>
-              <small>{itemDesc(it)}</small>
-              <small className="statline">{statLine(it.stats)}</small>
-            </div>
-          ))}
-        {tab === "enemies" && <EnemyCards />}
-      </div>
-    </div>
-  );
-}
-
-function EnemyCards() {
-  const pics = useMemo(() => enemyPortraits(ENEMIES.map((e) => e.id)), []);
-  return ENEMIES.map((e, i) => (
-    <div key={e.id} className="ccard info" style={{ borderLeftColor: enemyColor(e), animationDelay: `${i * 0.025}s` }}>
-      {pics[e.id] ? <img className="cpic" src={pics[e.id]} alt="" /> : <span className="cdot" style={{ background: enemyColor(e) }} />}
-      <b>{enemyName(e)}</b>
-      <small>
-        HP {e.hp} · {tr("速度", "Speed")} {e.speed}
-        {e.hover !== undefined && ` · ${tr("会飞", "flies")}`}
-      </small>
-    </div>
-  ));
 }
 
 function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; onEdit: (p: Profile | null) => void; onDelete: (id: string) => void }) {

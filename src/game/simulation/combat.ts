@@ -2,7 +2,7 @@ import { tryNineLives } from "./red";
 import { firstAid, healPlayer, snackChance } from "./heal";
 import { addStyle, styleHit } from "./style";
 import { critChance, damageMult, flagCount, stackRadius } from "./stats";
-import { addEffect, nextId, spawnEnemy, toast } from "./entities";
+import { addEffect, nextId, spawnEnemy, toast, threatTime } from "./entities";
 import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
 import { onEnemyKilled } from "./director";
@@ -59,7 +59,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
   const burn = Math.max(opts.burn ? 1 : 0, opts.raw ? 0 : flagCount(world, "burn"));
   if (burn > 0) {
     e.burnT = 3;
-    e.burnDps = Math.max(e.burnDps, (4 + world.time / 40) * burn);
+    e.burnDps = Math.max(e.burnDps, (4 + threatTime(world) / 40) * burn);
   }
 
   if (world.effects.length < 300 && (crit || dmg >= 1)) {
@@ -121,7 +121,7 @@ export function killEnemy(world: World, e: Enemy): void {
   if (steal > 0) healPlayer(world, 0.6 * steal);
   const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
   if (boom > 0) {
-    explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + world.time / 20) * boom, "#ff9f1c", e.y);
+    explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + threatTime(world) / 20) * boom, "#ff9f1c", e.y);
   }
   if (e.def.splitInto) {
     for (let i = 0; i < 2; i++) {

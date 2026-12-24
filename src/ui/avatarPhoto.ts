@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { buildAvatar, defaultProfile, type Profile } from "../game/render/avatar";
 import { type Model, type Role } from "../game/render/characters";
 import { iconUrl, type Look } from "../game/render/icons";
-import { photoStudio } from "./enemyPortrait";
+import { subject } from "./enemyPortrait";
+import { photograph } from "./photo";
 
 /** What the picture shows: only the head, only the clothes, or everything. */
 type Crop = "head" | "clothes" | "full";
@@ -55,12 +56,10 @@ function photo(wear: Wear, crop: Crop, look: Look, behind = false): string | und
   if (hit) return hit;
   const all = buildAvatar({ ...defaultProfile(), ...wear });
   const model: Model = { ...all, parts: all.parts.filter((p) => CROPS[crop](p.role)) };
-  try {
-    photoStudio(SIZE[look], look === "hd", VIEW, 0.1, (shoot) => shots.set(key, outlined(shoot(model, behind ? Math.PI : 0), look)));
-  } catch {
-    // no WebGL
-  }
-  return shots.get(key);
+  const style = { size: SIZE[look], smooth: look === "hd", view: VIEW, margin: 0.1, finish: (c: HTMLCanvasElement) => outlined(c, look) };
+  const url = photograph([subject(key, model, behind ? Math.PI : 0)], style).get(key);
+  if (url) shots.set(key, url);
+  return url;
 }
 
 const PLAIN: Wear = { species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" };

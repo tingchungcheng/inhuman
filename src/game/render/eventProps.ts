@@ -1,4 +1,5 @@
 import { propText } from "../../i18n/mapText";
+import { stageEventProps } from "./stageEventProps";
 import type * as THREE from "three";
 import { Kit, type V3 } from "./propKit";
 import type { RenderMode } from "./GameRenderer";
@@ -1020,7 +1021,7 @@ const kl: Record<string, EventProp> = {
   },
 };
 
-export const EVENT_PROPS: Readonly<Record<string, EventProp>> = { ...cat, ...kl };
+export const EVENT_PROPS: Readonly<Record<string, EventProp>> = { ...cat, ...kl, ...stageEventProps };
 
 /** New events without their own prop: a wrapped mystery box in the event's colour. */
 export function mysteryProp(color: string): EventProp {
