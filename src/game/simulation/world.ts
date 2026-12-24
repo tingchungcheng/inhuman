@@ -8,7 +8,7 @@ import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
 import { frenzy, timeStopped, updateRed } from "./red";
-import { newStyle, updateStyle } from "./style";
+import { newStyle, styleDashStart, updateStyle } from "./style";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
 import type { InputState, World } from "./types";
@@ -113,6 +113,7 @@ function updatePlayer(world: World, input: InputState, dt: number): void {
 
   if (input.dash && p.dashCdT <= 0 && p.dashT <= 0) {
     p.dashT = 0.2;
+    styleDashStart(world);
     p.dashCdT = dashCooldown(world.stats);
     p.dashDirX = m > 0.1 ? mx : Math.cos(p.facing);
     p.dashDirZ = m > 0.1 ? mz : Math.sin(p.facing);
