@@ -481,7 +481,7 @@ export class GameRenderer {
     } else if (shot.on === "player") view = Math.max(you * 2.6, 2.6 / aspect);
     else {
       const wide = Math.max(tall, reach * 1.8);
-      view = Math.max(tall * 1.75, shot.focus.upright ? Math.max(tall * 1.5, wide) / aspect : wide / ((shot.focus.x < 0.4 ? 0.46 : 0.7) * aspect));
+      view = Math.max(tall * 1.95, shot.focus.upright ? Math.max(tall * 1.5, wide) / aspect : wide / ((shot.focus.x < 0.4 ? 0.46 : 0.7) * aspect));
     }
     view *= shot.zoom;
     const id = `${s.id}${shot.on}`;
