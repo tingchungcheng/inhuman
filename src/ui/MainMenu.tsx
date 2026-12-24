@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GameHost, saveSettings, type Settings } from "../game/GameHost";
-import { EVENTS_BY_THEME, EVENT_ERRORS_BY_THEME } from "../game/content/events";
+import { EVENT_ERRORS_BY_THEME } from "../game/content/events";
 import type { Theme } from "../game/content/theme";
 import { WEAPONS } from "../game/content/weapons";
 import { ITEMS } from "../game/content/items";
@@ -10,6 +10,7 @@ import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statsText, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { SettingsPanel } from "./Settings";
+import { enemyPortraits } from "./enemyPortrait";
 import { MAIN_CATS } from "./mainCats";
 import type { Meta } from "../game/meta";
 import { weaponGif } from "../game/render/weaponSprites";
@@ -92,19 +93,18 @@ export function MainMenu(props: {
   };
 
   const items = [
-    { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡", "Cat meme stage"), act: () => start("city", "cat"), big: true },
+    { icon: "▶", label: tr("开始游戏", "Start game"), act: () => start("city", "cat"), big: true },
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), sub: tr("4 只主角猫的亲密度与奖励", "Your bond with the 4 main cats"), act: () => (sfx.open(), props.onBonds()) },
+    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()) },
     {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
       label: tr("我的角色", "My character"),
-      sub: props.profile?.name || tr("还没创建", "Not created yet"),
       act: () => open("profiles"),
     },
-    { icon: "🎯", label: tr("训练场", "Training"), sub: tr("自由搭配，马上试", "Try any loadout"), act: () => start("proto", "cat", true), small: true },
-    { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex"), small: true },
-    { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto"), small: true },
-    { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings"), small: true },
+    { icon: "🎯", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
+    { icon: "▤", label: tr("图鉴", "Codex"), act: () => open("codex"), small: true },
+    { icon: "?", label: tr("玩法", "How to play"), act: () => open("howto"), small: true },
+    { icon: "⚙", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
   ];
 
   useEffect(() => {
@@ -167,7 +167,6 @@ export function MainMenu(props: {
 
       <div className="menu-main">
         <Logo />
-        <p className="menu-tag">{tr("撑过 8 分钟，打倒「动物医院院长」。武器会自动攻击，你只要走位。", "Survive 8 minutes and defeat the Chief Vet. Weapons fire on their own: you just move.")}</p>
         <nav className="menu-nav">
           {items.map((it, i) => (
             <Btn
@@ -183,16 +182,11 @@ export function MainMenu(props: {
               <span className="mico">{it.icon}</span>
               <span className="mtxt">
                 <b>{it.label}</b>
-                <small>{it.sub}</small>
               </span>
               <span className="marrow">›</span>
             </Btn>
           ))}
         </nav>
-        <div className="menu-hint">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> {tr("选择", "select")} · <kbd>Enter</kbd> {tr("确认", "confirm")}
-        </div>
       </div>
 
       <div className="maincats" aria-label={tr("主角猫", "Main cats")}>
@@ -204,15 +198,9 @@ export function MainMenu(props: {
         ))}
       </div>
 
-      <div className="menu-foot">
-        {tr(
-          `${EVENTS_BY_THEME.cat.length} 个猫咪事件`,
-          `${EVENTS_BY_THEME.cat.length} cat events`,
-        )}
-        {EVENT_ERRORS_BY_THEME.cat.length > 0 && (
-          <span className="warn"> · {tr("事件文件有错误（看控制台）", "event files have errors (see console)")}</span>
-        )}
-      </div>
+      {EVENT_ERRORS_BY_THEME.cat.length > 0 && (
+        <div className="menu-foot warn">{tr("事件文件有错误（看控制台）", "event files have errors (see console)")}</div>
+      )}
 
       {panel && (
         <div
@@ -315,20 +303,24 @@ function Codex() {
               <small className="statline">{statLine(it.stats)}</small>
             </div>
           ))}
-        {tab === "enemies" &&
-          ENEMIES.map((e, i) => (
-            <div key={e.id} className="ccard info" style={{ borderLeftColor: enemyColor(e), animationDelay: `${i * 0.025}s` }}>
-              <span className="cdot" style={{ background: enemyColor(e) }} />
-              <b>{enemyName(e)}</b>
-              <small>
-                HP {e.hp} · {tr("速度", "Speed")} {e.speed}
-                {e.hover !== undefined && ` · ${tr("会飞", "flies")}`}
-              </small>
-            </div>
-          ))}
+        {tab === "enemies" && <EnemyCards />}
       </div>
     </div>
   );
+}
+
+function EnemyCards() {
+  const pics = useMemo(() => enemyPortraits(ENEMIES.map((e) => e.id)), []);
+  return ENEMIES.map((e, i) => (
+    <div key={e.id} className="ccard info" style={{ borderLeftColor: enemyColor(e), animationDelay: `${i * 0.025}s` }}>
+      {pics[e.id] ? <img className="cpic" src={pics[e.id]} alt="" /> : <span className="cdot" style={{ background: enemyColor(e) }} />}
+      <b>{enemyName(e)}</b>
+      <small>
+        HP {e.hp} · {tr("速度", "Speed")} {e.speed}
+        {e.hover !== undefined && ` · ${tr("会飞", "flies")}`}
+      </small>
+    </div>
+  ));
 }
 
 function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; onEdit: (p: Profile | null) => void; onDelete: (id: string) => void }) {

@@ -17,10 +17,12 @@ function index(files: Record<string, string>): Record<string, string> {
   }
   return out;
 }
-const mobs = import.meta.glob("../../assets/mobs/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const mobs = import.meta.glob("../../assets/mobs/*.{gif,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const MOBS = index(mobs);
 /** Cat stage enemies drawn as GIF stickers instead of voxel models (src/assets/mobs/<enemyId>.png). */
 export const mobStripUrl = (id: string): string | undefined => MOBS[`${id}.png`];
+/** The same sticker as a GIF, for the UI. */
+export const mobGif = (id: string): string | undefined => MOBS[`${id}.gif`];
 const RED = index(import.meta.glob("../../assets/red/sprites/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>);
 /** Stickers used inside the red powers (packed by scripts/red_sprites.py). */
 export const redStripUrl = (id: string): string | undefined => RED[`${id}.png`];

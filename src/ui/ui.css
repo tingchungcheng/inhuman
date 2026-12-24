@@ -127,7 +127,6 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .mico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-size: 18px; color: #fff; background: var(--ink); }
 .mtxt { flex: 1; display: grid; gap: 1px; }
 .mtxt b { font-size: 17px; font-weight: 900; }
-.mtxt small { font-size: 12px; font-weight: 500; color: #51435f; }
 .marrow { font-size: 26px; opacity: 0; transform: translateX(-10px); transition: all 0.2s; }
 .mbtn.focus .marrow { opacity: 1; transform: none; }
 .mbtn.btn.focus, .mbtn.btn.focus:hover { transform: translateX(10px); }
@@ -136,12 +135,10 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .mbtn.main .mico { width: 46px; height: 46px; font-size: 22px; }
 .mbtn.main .mtxt b { font-size: 22px; }
 .menu-nav .mbtn.small { grid-column: span 1; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px 12px; text-align: center; }
-.mbtn.small .mtxt small, .mbtn.small .marrow { display: none; }
+.mbtn.small .marrow { display: none; }
 .mbtn.small .mtxt b { font-size: 14px; }
 .mbtn.btn.small.focus, .mbtn.btn.small.focus:hover { transform: translateY(-4px); }
 .mbtn.btn:active { transform: translateY(2px) !important; }
-.menu-hint { display: flex; align-items: center; gap: 5px; margin-top: 14px; font-size: 13px; color: #ffffffb0; animation: fadeIn 0.5s 1.2s backwards; }
-.menu-hint kbd { color: var(--ink); background: var(--card); }
 .maincats { position: absolute; right: 24px; bottom: 44px; display: flex; gap: 12px; z-index: 4; }
 .btn.mcat { animation: dropIn 0.6s backwards var(--pop), mcatBob 2.6s ease-in-out infinite; }
 .mcat:nth-child(even) { --r: 4deg; } .mcat:nth-child(odd) { --r: -4deg; }
