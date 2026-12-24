@@ -191,14 +191,14 @@ export function generateDistrictMap(rng: Random, events: readonly EventDef[], ne
 
   // Map events: dashed "event" spots from the layout, a random subset each run.
   const spots: [number, number][] = [
-    [7.5, -2.5], [-7, 10], [31, 9], [-28, -27], [13, -21], [-30, 18], [26, 27], [11, 27], [-33, 0.5], [-11, 28], [28, -20],
+    [6.4, -0.2], [-6.2, 7.2], [31, 9], [-28, -27], [13, -21], [-30, 18], [26, 28.3], [11, 27], [-33, 0.5], [-11, 28], [28, -20],
   ];
   const mapEvents: MapEvent[] = [];
   const picks = rng.sample(spots, Math.min(eventCount, spots.length));
   const defs = rng.sample(events, Math.min(events.length, picks.length));
   picks.forEach(([x, z], i) => {
     const def = defs[i % defs.length];
-    if (def) mapEvents.push({ id: nextId(), def, x, z, radius: 1.3, used: false });
+    if (def) mapEvents.push({ id: nextId(), def, x, z, radius: 1.6, used: false });
   });
 
   return { terrain, buildings, mapEvents, spawn: { x: 0.5, z: 36 }, exit: { x: 0.5, z: -38 } };

@@ -258,6 +258,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       color: d.fields["颜色"] ?? "#ffe066",
       question,
       options,
+      ...(d.fields["素材"] ? { prop: d.fields["素材"] } : {}),
       ...(d.fields["英文名称"] ? { nameEn: d.fields["英文名称"] } : {}),
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
       ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),

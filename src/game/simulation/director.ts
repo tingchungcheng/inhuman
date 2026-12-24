@@ -165,7 +165,7 @@ function startMission(world: World): void {
     base.zoneRadius = 2.5;
     base.goal = 8;
     base.timeLeft = 35;
-    base.title = tr(`在发光的「${pick.sign}」旁边待满 ${base.goal} 秒`, `Stay by the glowing ${pick.sign} for ${base.goal}s`);
+    base.title = tr(`在亮起路灯的「${pick.sign}」旁边待满 ${base.goal} 秒`, `Stay inside the lamps around ${pick.sign} for ${base.goal}s`);
   } else {
     const e = spawnElite(world, undefined, undefined, "wanted");
     if (!e) return;

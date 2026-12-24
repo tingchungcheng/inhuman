@@ -164,6 +164,8 @@ export interface EventDef {
   color: string;
   question: string;
   options: EventOption[];
+  /** 素材: borrow the map prop of another event id (see render/eventProps.ts). */
+  prop?: string;
   /** Optional English text (英文名称 / 英文地图文字 / 英文问题 / 英文选项 in events.txt). */
   nameEn?: string;
   mapLabelEn?: string;

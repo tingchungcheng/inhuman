@@ -16,7 +16,7 @@ function surfaceAt(t: Terrain, x: number, z: number): number {
 import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
 import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
-import { enemyColor, eventMapLabel } from "../../i18n/content";
+import { enemyColor } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar, getPlayerProfile } from "./avatar";
 import { HdCat } from "./hdCat";
@@ -25,6 +25,7 @@ import { AnimSpritePool, mobStripUrl } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
+import { EventStage } from "./eventStage";
 
 export type RenderMode = "pixel" | "3d";
 
@@ -142,10 +143,9 @@ export class GameRenderer {
   private ringGeom = new THREE.RingGeometry(0.86, 1, 40);
   private planeGeom = new THREE.PlaneGeometry(1, 1);
   private boxGeom = new THREE.BoxGeometry(1, 1, 1);
-  private eventMarkers = new Map<number, THREE.Group>();
+  private events: EventStage;
   private city: CityVisual | null = null;
   private playerY = 0;
-  private glowBox: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
   private builtFor: World | null = null;
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
@@ -201,11 +201,7 @@ export class GameRenderer {
     this.debris = new GlowBatch(this.dynamicGroup, 3000, true);
     this.particles = new Particles((x, z) => this.groundY(x, z));
 
-    this.glowBox = new THREE.Mesh(this.boxGeom, new THREE.MeshBasicMaterial({ color: "#ffd54a", transparent: true, opacity: 0.3, depthWrite: false }));
-    this.glowBox.visible = false;
-    this.glowBox.renderOrder = 6;
-    this.dynamicGroup.add(this.glowBox);
-
+    this.events = new EventStage(this.dynamicGroup);
     this.flatPool = new MeshPool(this.dynamicGroup, this.circleGeom, 2);
     this.ringPool = new MeshPool(this.dynamicGroup, this.ringGeom, 3);
     this.boxPool = new MeshPool(this.dynamicGroup, this.boxGeom, 4);
@@ -343,6 +339,7 @@ export class GameRenderer {
   }
 
   dispose(): void {
+    this.events.dispose();
     this.weaponSprites.dispose();
     this.mobSprites.dispose();
     this.renderer.domElement.remove();
@@ -370,7 +367,6 @@ export class GameRenderer {
       this.city.dispose();
     }
     this.staticGroup.clear();
-    this.eventMarkers.clear();
     this.tracks.clear();
     this.particles.clear();
     this.city = buildCity(world, true);
@@ -384,30 +380,6 @@ export class GameRenderer {
       sign.position.set(p.rect.x, p.height + 2.9, p.rect.z);
       sign.renderOrder = 15;
       this.staticGroup.add(sign);
-    }
-
-    // Map event markers: a glowing pad and a light column, label secondary.
-    for (const ev of world.mapEvents) {
-      const g = new THREE.Group();
-      g.position.set(ev.x, heightAt(world.terrain, ev.x, ev.z), ev.z);
-      const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(ev.radius * 0.9, ev.radius, 4, 16, 1, true),
-        new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
-      );
-      pillar.position.y = 2;
-      pillar.renderOrder = 5;
-      const pad = new THREE.Mesh(this.circleGeom, new THREE.MeshBasicMaterial({ color: ev.def.color, transparent: true, opacity: 0.5, depthWrite: false }));
-      pad.rotation.x = FLAT;
-      pad.scale.setScalar(ev.radius);
-      pad.position.y = 0.04;
-      const tm = textMaterial(`！${eventMapLabel(ev.def)}`, { color: "#1a1a1a", bg: ev.def.color, border: "#ffffff", size: 48 });
-      const label = new THREE.Sprite(tm.material);
-      label.scale.set(0.62 * tm.aspect, 0.62, 1);
-      label.position.y = 2.4;
-      label.renderOrder = 16;
-      g.add(pillar, pad, label);
-      this.staticGroup.add(g);
-      this.eventMarkers.set(ev.id, g);
     }
   }
 
@@ -509,17 +481,7 @@ export class GameRenderer {
       if (this.city.water) this.city.water.material.emissive.setRGB(0.02, 0.18 + Math.sin(wall * 1.5) * 0.03, 0.22);
     }
 
-    // Event markers
-    for (const ev of world.mapEvents) {
-      const g = this.eventMarkers.get(ev.id);
-      if (!g) continue;
-      g.visible = !ev.used;
-      const label = g.children[2];
-      if (label) label.position.y = 2.4 + Math.sin(time * 3 + ev.id) * 0.12;
-    }
-
     // Buildings between the camera and the player fade out.
-    const glowId = world.mission?.kind === "glowZone" ? world.mission.buildingId : -1;
     if (this.city) {
       const o = new THREE.Vector3(px, this.playerY + 0.7, pz);
       const bmin = new THREE.Vector3();
@@ -535,14 +497,6 @@ export class GameRenderer {
         v.solid.material.depthWrite = op > 0.95;
         v.glow.material.opacity = op;
         for (const s of v.extras) (s.material as THREE.MeshBasicMaterial).opacity = op;
-      }
-      const gb = glowId >= 0 ? this.city.buildings.find((v) => v.building.id === glowId) : undefined;
-      this.glowBox.visible = !!gb;
-      if (gb) {
-        const b = gb.building;
-        this.glowBox.scale.set(b.rect.w + 0.3, b.height + 0.6, b.rect.d + 0.3);
-        this.glowBox.position.set(b.rect.x, b.base + (b.height + 0.6) / 2, b.rect.z);
-        this.glowBox.material.opacity = 0.18 + Math.sin(wall * 6) * 0.08;
       }
     }
 
@@ -631,17 +585,10 @@ export class GameRenderer {
       }
     }
 
-    // Mission glow area outline
-    if (world.mission?.kind === "glowZone") {
-      const b = world.buildings.find((x) => x.id === world.mission?.buildingId);
-      if (b) {
-        const pad = world.mission.zoneRadius;
-        const m = this.flatPool.draw("#ffd54a", 0.25 + Math.sin(wall * 6) * 0.08, this.planeGeom);
-        m.rotation.x = FLAT;
-        m.scale.set(b.rect.w + pad * 2, b.rect.d + pad * 2, 1);
-        m.position.set(b.rect.x, b.base + 0.05, b.rect.z);
-      }
-    }
+    // Map events and the "stay here" mission have their own props.
+    this.events.update(world, this.mode, wall, {
+      px, pz, groundY: gy, shadow: addShadow, glow: this.glow, particles: this.particles, labels: this.overlaySprites, cats: this.weaponSprites,
+    });
 
     // Aura weapons around the player
     for (const w of world.weapons) {
