@@ -17,6 +17,7 @@ import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type Profil
 import { Btn, Seg } from "./Button";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
+import { useTouch } from "./touch";
 
 type Panel = null | "settings" | "howto" | "codex" | "profiles";
 
@@ -249,8 +250,19 @@ export function MainMenu(props: {
 }
 
 function HowTo() {
+  const touch = useTouch();
   return (
     <div className="howto">
+      {touch ? (
+      <div className="keys">
+        <div className="info"><b>{tr("左手", "Left thumb")}</b> <span>{tr("按住屏幕左边拖动，摇杆会出现在手指下", "Hold and drag anywhere on the left: the joystick appears under your thumb")}</span></div>
+        <div className="info"><b>{tr("跳", "Jump")}</b> <span>{tr("跳上车、栏杆和屋顶", "Onto cars, fences and roofs")}</span></div>
+        <div className="info"><b>{tr("冲刺", "Dash")}</b> <span>{tr("短暂无敌，转满一圈就能再用", "Briefly invincible; ready again when the ring is full")}</span></div>
+        <div className="info"><b>{tr("大招", "Power")}</b> <span>{tr("拿到红色能力后出现，亮起来就能放", "Appears with a red power; tap it when it glows")}</span></div>
+        <div className="info"><b>{tr("小地图", "Minimap")}</b> <span>{tr("点一下打开大地图", "Tap it to open the big map")}</span></div>
+        <div className="info"><b>{tr("暂停键", "Pause")}</b> <span>{tr("看属性、道具和设置", "Stats, items and settings")}</span></div>
+      </div>
+      ) : (
       <div className="keys">
         <div className="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>{tr("移动（按屏幕方向）", "Move (screen directions)")}</span></div>
         <div className="info"><kbd>Space</kbd> <span>{tr("跳跃，可以跳上车、栏杆和屋顶", "Jump, onto cars, fences and roofs")}</span></div>
@@ -259,6 +271,7 @@ function HowTo() {
         <div className="info"><kbd>M</kbd> <span>{tr("打开大地图，看地形和事件", "Open the map: terrain and events")}</span></div>
         <div className="info"><kbd>Esc</kbd> <span>{tr("暂停、属性和道具", "Pause, stats and items")}</span></div>
       </div>
+      )}
       <ul>
         <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
         <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>

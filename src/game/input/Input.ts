@@ -1,11 +1,12 @@
 import type { InputState } from "../simulation/types";
 
-/** Turns browser keyboard events into game actions. The simulation never sees DOM events. */
+/** Turns key presses and the on-screen controls into game actions. The simulation never sees DOM events. */
 export class Input {
   private keys = new Set<string>();
   private dashQueued = false;
   private jumpQueued = false;
   private skillQueued = false;
+  private stick = { x: 0, y: 0 };
   onPause: (() => void) | null = null;
   onDebug: (() => void) | null = null;
   onMap: (() => void) | null = null;
@@ -42,6 +43,19 @@ export class Input {
 
   private blur = () => this.keys.clear();
 
+  /** On-screen joystick, screen directions, length 0..1. */
+  setStick(x: number, y: number): void {
+    this.stick.x = x;
+    this.stick.y = y;
+  }
+
+  /** On-screen button: acts like one press of its key. */
+  press(action: "jump" | "dash" | "skill"): void {
+    if (action === "jump") this.jumpQueued = true;
+    else if (action === "dash") this.dashQueued = true;
+    else this.skillQueued = true;
+  }
+
   attach(): void {
     window.addEventListener("keydown", this.down);
     window.addEventListener("keyup", this.up);
@@ -62,6 +76,10 @@ export class Input {
     if (k.has("KeyD") || k.has("ArrowRight")) x += 1;
     if (k.has("KeyW") || k.has("ArrowUp")) z -= 1;
     if (k.has("KeyS") || k.has("ArrowDown")) z += 1;
+    if (!x && !z) {
+      x = this.stick.x;
+      z = this.stick.y;
+    }
     const dash = this.dashQueued;
     this.dashQueued = false;
     const jump = this.jumpQueued;

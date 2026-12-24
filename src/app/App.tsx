@@ -189,7 +189,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
   };
 
   return (
-    <div className={`game-root ${props.training ? "training" : ""} ${panelOpen ? "open" : ""}`}>
+    <div onContextMenu={(e) => e.preventDefault()} className={`game-root ${props.training ? "training" : ""} ${panelOpen ? "open" : ""}`}>
       <div className="game-canvas" ref={ref} />
       {ui && hostRef.current && (
         <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} />

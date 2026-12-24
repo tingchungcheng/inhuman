@@ -13,6 +13,7 @@ import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
 import { RedSticker } from "./RedSticker";
 import { sfx } from "./sfx";
+import { forTouch, isTouch, useTouch } from "./touch";
 
 interface Gear {
   kind: GearKind;
@@ -26,6 +27,7 @@ interface Drag extends Gear {
   over: string;
 }
 
+const HOLD_MS = 220; // on a touch screen a press must rest this long to pick a card up; a quicker move scrolls
 const SLOP = 5; // px the pointer must travel before a press becomes a drag
 
 function info(g: Gear): { name: string; desc: string; color: string } {
@@ -37,7 +39,7 @@ function info(g: Gear): { name: string; desc: string; color: string } {
     const d = ITEM_BY_ID[g.id]!;
     return { name: itemName(d), desc: [itemDesc(d), statsText(d.stats)].filter(Boolean).join(tr("。", ". ")), color: RARITY_COLOR[itemRarity(g.id)] };
   }
-  return { name: redName(g.id), desc: redDesc(g.id), color: RARITY_COLOR.red };
+  return { name: redName(g.id), desc: forTouch(redDesc(g.id)), color: RARITY_COLOR.red };
 }
 
 function GearPic({ kind, id }: Gear) {
@@ -57,12 +59,13 @@ function dropAt(x: number, y: number): string {
 
 export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState; host: GameHost; open: boolean; onOpen: (v: boolean) => void; onQuit: () => void }) {
   const t = ui.training!;
+  const touch = useTouch();
   const { loadout, options } = t;
   const [tab, setTab] = useState<GearKind>("weapon");
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<Gear | null>(null);
   const [note, setNote] = useState("");
-  const press = useRef<(Gear & { from?: number; x: number; y: number; moved: boolean }) | null>(null);
+  const press = useRef<(Gear & { from?: number; x: number; y: number; moved: boolean; armed: boolean }) | null>(null);
   const live = useRef(loadout);
   live.current = loadout;
 
@@ -84,7 +87,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     }
     if (r.note === "mainSwapped") setNote(tr("主角猫一次只能带一只，已经换掉原来那只。", "Only one main cat at a time: the other one stepped out."));
     else if (g.kind === "red" && g.id === "ninelives" && options.invincible) setNote(tr("九条命要关掉「无敌」，被打倒才会触发。", "Nine Lives only triggers when you get knocked out: turn off Invincible."));
-    else if (g.kind === "red" && g.id !== "ninelives") setNote(tr("装好了：按 Q 释放。", "Equipped: press Q to release it."));
+    else if (g.kind === "red" && g.id !== "ninelives") setNote(isTouch() ? tr("装好了：点红色按钮释放。", "Equipped: tap the red button to release it.") : tr("装好了：按 Q 释放。", "Equipped: press Q to release it."));
     commit(r.loadout);
   };
   const unequip = (g: Gear, at?: number) => commit(remove(live.current, g.kind, g.id, at));
@@ -108,9 +111,13 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
 
   // the pointer can leave the panel, so a drag is followed on the whole window
   useEffect(() => {
+    // once a card is picked up, the finger moves the card and not the list
+    const holdScroll = (e: TouchEvent) => {
+      if (press.current?.armed && e.cancelable) e.preventDefault();
+    };
     const onMove = (e: PointerEvent) => {
       const p = press.current;
-      if (!p) return;
+      if (!p?.armed) return;
       if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < SLOP) return;
       p.moved = true;
       setDrag({ kind: p.kind, id: p.id, from: p.from, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
@@ -128,10 +135,12 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
       window.setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
       if (e.type === "pointerup") dropRef.current({ kind: p.kind, id: p.id, from: p.from, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
     };
+    window.addEventListener("touchmove", holdScroll, { passive: false });
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
     return () => {
+      window.removeEventListener("touchmove", holdScroll);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
@@ -140,9 +149,17 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
 
   const grab = (g: Gear, from?: number) => (e: ReactPointerEvent) => {
     if (e.button !== 0) return;
-    press.current = { ...g, from, x: e.clientX, y: e.clientY, moved: false };
+    const p = { ...g, from, x: e.clientX, y: e.clientY, moved: false, armed: e.pointerType === "mouse" };
+    press.current = p;
+    if (p.armed) return;
+    setHover(g);
+    window.setTimeout(() => {
+      if (press.current !== p) return;
+      p.armed = p.moved = true;
+      setDrag({ kind: g.kind, id: g.id, from, x: p.x, y: p.y, over: dropAt(p.x, p.y) });
+    }, HOLD_MS);
   };
-  const show = (g: Gear) => ({ onPointerEnter: () => setHover(g), onPointerLeave: () => setHover(null) });
+  const show = (g: Gear) => ({ onPointerEnter: () => setHover(g), onPointerLeave: () => !isTouch() && setHover(null) });
 
   const slot = (kind: GearKind, i: number, id: string | undefined, empty: string) => {
     const key = `${kind}:${i}`;
@@ -254,7 +271,9 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
         ) : (
           tab === "item"
             ? tr("同一个道具可以叠加：再点一次就多一个。点上面的格子拿掉一个。", "Items stack: click again to add another copy. Click a slot above to take one off.")
-            : tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
+            : touch
+              ? tr("点一下装上，再点一下拿掉。按住不放可以拖到想要的格子。", "Tap to equip, tap again to remove. Hold to drag it onto a slot.")
+              : tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
         )}
       </p>
 

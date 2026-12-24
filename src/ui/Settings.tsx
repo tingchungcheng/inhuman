@@ -1,7 +1,9 @@
 import type { Settings } from "../game/GameHost";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
+import { useEffect, useState } from "react";
 import { sfx } from "./sfx";
+import { useTouch } from "./touch";
 
 function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -18,8 +20,26 @@ function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: str
   );
 }
 
+/** Hides the browser bars. Not offered where the browser has no fullscreen (iPhone: add the game to the home screen instead). */
+function Fullscreen() {
+  const [on, setOn] = useState(!!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  const change = (v: boolean) => void (v ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
+  return (
+    <div className="srow info">
+      <span className="sl">⛶ {tr("全屏", "Full screen")}</span>
+      <Toggle on={on} label={tr("全屏", "Full screen")} onChange={change} />
+    </div>
+  );
+}
+
 export function SettingsPanel(props: { settings: Settings; onChange: (s: Settings) => void }) {
   const s = props.settings;
+  const touch = useTouch();
   const set = (patch: Partial<Settings>) => props.onChange({ ...s, ...patch });
   return (
     <div className="settings2">
@@ -77,6 +97,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         <span className="sl">📳 {tr("画面震动", "Screen shake")}</span>
         <Toggle on={s.screenShake} label={tr("画面震动", "Screen shake")} onChange={(screenShake) => set({ screenShake })} />
       </div>
+      {touch && document.fullscreenEnabled && <Fullscreen />}
     </div>
   );
 }

@@ -244,6 +244,12 @@ const LEGEND: [Ground, string, string][] = [
   [Ground.Water, "河，不能走", "Water, no entry"],
 ];
 
+/** Shifts a centred label sideways so a narrow map does not cut it off. */
+function keepIn(x: number, text: string, width: number): number {
+  const half = [...text].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 6 : 3.5), 13);
+  return Math.max(half, Math.min(width - half, x));
+}
+
 export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
   const w = host.world;
   const ref = useRef<HTMLCanvasElement>(null);
@@ -291,9 +297,10 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
     return { x: q.u * size.w, y: q.v * size.h };
   };
   // keep area names clear of the event pins (icon plus name tag) and the player
+  const phone = size.w < 480; // smaller pins there, without name tags
   const taken = w.mapEvents.map((e) => {
     const p = px(e);
-    return { x: p.x, y: p.y - 4, w: 58, h: 76 };
+    return phone ? { x: p.x, y: p.y - 7, w: 36, h: 38 } : { x: p.x, y: p.y - 4, w: 58, h: 76 };
   });
   const me = px(w.player);
   taken.push({ x: me.x, y: me.y + 12, w: 40, h: 64 });
@@ -315,7 +322,7 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
             <div className="bm-pic" style={{ "--ar": aspect } as React.CSSProperties}>
               <canvas ref={ref} />
               {places.map((p, i) => (
-                <span key={p.key} className="bm-place" style={{ left: labels[i]?.x, top: labels[i]?.y }}>
+                <span key={p.key} className="bm-place" style={{ left: phone ? keepIn(labels[i]?.x ?? 0, p.name, size.w) : labels[i]?.x, top: labels[i]?.y }}>
                   {p.name}
                   {p.level !== 0 && <i>{p.level > 0 ? `+${p.level}` : `−${-p.level}`}</i>}
                 </span>

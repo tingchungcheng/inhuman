@@ -139,7 +139,7 @@ npm run build      # 类型检查 + 打包到 dist/
 
 ## 目前的限制
 
-- 只支持键盘操作（鼠标用来点界面），还没有触屏和手柄。
+- 支持键盘和触屏，还没有手柄。触屏：`src/ui/touch.ts` 判断是否在用手指，`src/ui/TouchControls.tsx` 是摇杆和按钮，`src/game/input/stick.ts` 是摇杆算法，手机排版全部在 `src/ui/mobile.css`。
 - 测试覆盖规则、数据和部分画面数据，没有自动检查实际画面的浏览器测试。
 - 没有设置 CI，推送代码后不会自动跑测试，要自己运行 `npm test`。
 - 代码打包成一个约 1.25 MB 的 JS 文件（压缩后约 400 KB），没有分段加载。整个 `dist/` 约 13 MB，大部分是声音和 GIF。

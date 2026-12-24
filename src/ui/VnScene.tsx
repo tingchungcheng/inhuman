@@ -6,6 +6,7 @@ import { CAT_BY_ID } from "./mainCats";
 import type { CatId } from "../game/meta";
 import { OptionList } from "./Button";
 import { sfx } from "./sfx";
+import { useTouch } from "./touch";
 import { Newspaper } from "./Newspaper";
 
 /**
@@ -16,6 +17,7 @@ const BLIP_PITCH: Record<string, number> = { you: 0.9, happy: 1.35, banana: 1.5,
 
 export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i: number) => void }) {
   const { def } = props;
+  const touch = useTouch();
   const scene = def.scene!;
   const cat = CAT_BY_ID[scene.cat as CatId];
   const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: def.quizItem ? scene.cat : "narrator", text: eventQuestion(def) }], [def, scene.lines]);
@@ -146,7 +148,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
           ))}
         </div>
       )}
-      <div className="vn-hint">{atChoices ? tr("选一个（1-4）", "Choose (1-4)") : tr("点击 / 空格 继续", "Click / Space to continue")}</div>
+      <div className="vn-hint">{touch ? (atChoices ? tr("选一个", "Choose one") : tr("点屏幕继续", "Tap to continue")) : atChoices ? tr("选一个（1-4）", "Choose (1-4)") : tr("点击 / 空格 继续", "Click / Space to continue")}</div>
     </div>
   );
 }

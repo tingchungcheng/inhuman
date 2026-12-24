@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { sfx } from "./sfx";
+import { isTouch } from "./touch";
 
 /**
  * The game's only button. Every screen uses it, so shape, states and sounds
@@ -33,7 +34,7 @@ export function Btn({ variant = "plain", size = "md", icon, tile, on, sound = "c
       {...rest}
       className={cls}
       onMouseEnter={(e) => {
-        sfx.hover();
+        if (!isTouch()) sfx.hover(); // a tap also sends a fake hover
         onMouseEnter?.(e);
       }}
       onClick={(e) => {

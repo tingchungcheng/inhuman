@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
 import { Results } from "./Results";
@@ -25,6 +25,8 @@ import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 import { useWipeGate } from "./useWipeGate";
 import { wipeTo } from "./wipe";
+import { TouchControls } from "./TouchControls";
+import { forTouch, useTouch } from "./touch";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -46,6 +48,7 @@ function stacked(items: readonly ItemDef[]): { it: ItemDef; n: number }[] {
 
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
+  const touch = useTouch();
   useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo");
   useBodyClass("red-freeze", !!ui.red?.windup);
   // let the red cinematic finish before a level-up card covers it
@@ -67,6 +70,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className="hud">
+      {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
           <small>Lv</small>
@@ -170,7 +174,11 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
-      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && <ChoiceModal ui={ui} host={host} />}
+      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && (
+        <TapGuard subject={ui.pending}>
+          <ChoiceModal ui={ui} host={host} />
+        </TapGuard>
+      )}
 
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
@@ -365,7 +373,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
               <div className="p2-red">
                 <RedSticker id={ui.red.id} />
                 <b>{redName(ui.red.id)}</b>
-                <span>{redDesc(ui.red.id)}</span>
+                <span>{forTouch(redDesc(ui.red.id))}</span>
               </div>
             )}
             <h3>{tr("道具", "Items")} <small>{ui.items.length}/{MAX_ITEMS}</small></h3>
@@ -416,7 +424,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
     case "red": {
       const r = RED_BY_ID[o.id];
       const kind = r?.kind === "weapon" ? tr("红色武器", "Red weapon") : r?.kind === "item" ? tr("红色道具", "Red item") : tr("红色 buff", "Red buff");
-      return { title: redName(o.id), desc: redDesc(o.id), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
+      return { title: redName(o.id), desc: forTouch(redDesc(o.id)), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
     }
     default:
       return { ...mealCard(), tag: tr("回复", "Heal") };
@@ -431,6 +439,20 @@ function CardTop({ rarity, n }: { rarity: Rarity; n: number }) {
       <kbd>{n}</kbd>
     </div>
   );
+}
+
+/**
+ * Cards pop up under thumbs that are busy pressing jump: on a touch screen the
+ * first moment of a new window takes no taps, so nothing is picked by accident.
+ */
+function TapGuard({ subject, children }: { subject: UiState["pending"]; children: ReactNode }) {
+  const touch = useTouch();
+  const [ready, setReady] = useState<UiState["pending"]>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setReady(subject), 450);
+    return () => window.clearTimeout(t);
+  }, [subject]);
+  return <div className={touch && ready !== subject ? "tap-guard" : ""}>{children}</div>;
 }
 
 function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {

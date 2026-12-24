@@ -371,6 +371,16 @@ export class GameHost {
   };
 
   /** WASD is screen-relative: rotate it by the camera's yaw into world space. */
+  /** On-screen joystick (screen directions, length 0..1). */
+  setStick(x: number, y: number): void {
+    this.input.setStick(x, y);
+  }
+
+  /** On-screen buttons. */
+  press(action: "jump" | "dash" | "skill"): void {
+    if (this.world.phase === "playing" && !this.frozen) this.input.press(action);
+  }
+
   /** Click on the red slot = Q. */
   releaseRed(): void {
     if (this.world.phase === "playing") releaseRed(this.world);

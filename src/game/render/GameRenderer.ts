@@ -34,9 +34,14 @@ export type RenderMode = "pixel" | "3d";
 /** Full 3D looks through a real lens from a little lower, so near things are bigger and walls converge. */
 const PITCH_3D = (44 * Math.PI) / 180;
 const FOV_3D = 30;
+/** Below this many css pixels on the short side it is a phone. */
+const SMALL_SCREEN = 600;
 /** Camera: orthographic three-quarter view (angles in view.ts). Yaw turns the city so two facades show. */
 const CAM_DIST = 60;
 const VIEW_H = 13; // world units visible vertically
+/** A tall phone screen would only show a sliver of street: zoom out until this much width fits, within reason. */
+const MIN_VIEW_W = 9;
+const MAX_VIEW_H = 19;
 const NEAR = 1;
 const FAR = 160;
 const SHADOW_EXTENT = 24;
@@ -171,6 +176,8 @@ export class GameRenderer {
   private tracks = new Map<number, Track>();
   private player: Track = { facing: 0, phase: 0, lastX: 0, lastZ: 0, y: 0, flashT: 0, model: PLAYER_MODEL, scale: 1.05, seen: 0 };
   private stepDist = 0;
+  /** World units visible vertically at the current screen shape. */
+  private viewH = VIEW_H;
   private seenFx = new WeakSet<VisualEffect>();
   private lastWall = 0;
   private frameNo = 0;
@@ -276,9 +283,6 @@ export class GameRenderer {
     canvas.style.display = "block";
     canvas.style.imageRendering = this.mode === "pixel" ? "pixelated" : "auto";
     this.container.prepend(canvas);
-    // the lens stands closer than the pixel camera, so the haze starts closer too
-    this.fog.near = aa ? CAM_DIST_3D + 12 : 70;
-    this.fog.far = aa ? CAM_DIST_3D + 75 : 140;
     this.applySize();
   }
 
@@ -303,19 +307,32 @@ export class GameRenderer {
     this.applySize();
   }
 
+  private get lensDist(): number {
+    return (CAM_DIST_3D * this.viewH) / VIEW_H;
+  }
+
   private applySize(): void {
     const aspect = this.width / this.height;
-    this.ortho.left = (-VIEW_H * aspect) / 2;
-    this.ortho.right = (VIEW_H * aspect) / 2;
-    this.ortho.top = VIEW_H / 2;
-    this.ortho.bottom = -VIEW_H / 2;
+    this.viewH = Math.min(MAX_VIEW_H, Math.max(VIEW_H, MIN_VIEW_W / aspect));
+    const h = this.viewH;
+    this.ortho.left = (-h * aspect) / 2;
+    this.ortho.right = (h * aspect) / 2;
+    this.ortho.top = h / 2;
+    this.ortho.bottom = -h / 2;
     this.ortho.updateProjectionMatrix();
+    // the lens stands closer than the pixel camera, so the haze starts closer too
+    const lens = this.mode === "3d";
+    this.fog.near = lens ? this.lensDist + 12 : 70;
+    this.fog.far = lens ? this.lensDist + 75 : 140;
     this.lens.aspect = aspect;
     this.lens.updateProjectionMatrix();
     if (this.mode === "pixel") {
-      this.renderer.setPixelRatio(1);
+      // phones: count the blocks in real screen pixels, or a small screen turns to mush
+      const small = Math.min(this.width, this.height) < SMALL_SCREEN;
+      const dpr = small ? Math.max(1, window.devicePixelRatio || 1) : 1;
+      this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(this.width, this.height, false);
-      this.pipeline.setSize(this.width, this.height, this.pixelScale, FAR - NEAR);
+      this.pipeline.setSize(Math.floor(this.width * dpr), Math.floor(this.height * dpr), Math.max(1, Math.round((this.pixelScale * dpr) / (small ? 2 : 1))), FAR - NEAR);
     } else {
       this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       this.renderer.setSize(this.width, this.height, false);
@@ -526,13 +543,13 @@ export class GameRenderer {
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = this.camTarget;
     const CAM_DIR = this.camDir;
-    const camDist = this.mode === "3d" ? CAM_DIST_3D : CAM_DIST;
+    const camDist = this.mode === "3d" ? this.lensDist : CAM_DIST;
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
     if (this.mode === "pixel") {
       // Snap the camera to whole low-res pixels so static voxels never shimmer.
       this.camera.updateMatrixWorld();
-      const texel = VIEW_H / this.pipeline.size.y;
+      const texel = this.viewH / this.pipeline.size.y;
       const e = this.camera.matrixWorld.elements;
       const right = new THREE.Vector3(e[0], e[1], e[2]);
       const up = new THREE.Vector3(e[4], e[5], e[6]);
