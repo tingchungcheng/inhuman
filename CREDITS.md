@@ -106,6 +106,7 @@ Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped an
 
 | File | Source |
 |---|---|
+| nyan.webp | https://media.tenor.com/zBc1XhcbTSoAAAAC/nyan-cat-rainbow.gif |
 | myvi.webp | https://media.tenor.com/mE76-GvRDSoAAAAC/what-did-i-tell-you-about-getting-on-the-customers-car-viralhog.gif |
 | lizard.webp | https://media.tenor.com/fyz_AAohH-0AAAAC/im-here-ding-dong.gif |
 | capybara.webp | https://media.tenor.com/H7SGaqkh78UAAAAC/staring-cat.gif |
