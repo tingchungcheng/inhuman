@@ -4,6 +4,7 @@ import { getLang } from "../../i18n/lang";
 import { getTheme } from "../content/theme";
 import type { MapEvent, World } from "../simulation/types";
 import type { GlowBatch } from "./characters";
+import { flatSprite, playFlatArt } from "./flatArt";
 import { LAMP_H, lampBulb, lampPost, missionArrow, propFor, type EventProp, type PropCtx, type PropNode } from "./eventProps";
 import type { RenderMode } from "./GameRenderer";
 import type { Particles } from "./particles";
@@ -80,13 +81,16 @@ export class EventStage {
     const o = new THREE.Group();
     pivot.add(o);
     parent.add(pivot);
-    if (n.build) {
+    // living things are flat pictures among the blocks of Pixel 2.5D
+    const flat = mode === "pixel" ? n.flat : undefined;
+    if (flat) o.add(flatSprite(flat.id, flat.size));
+    else if (n.build) {
       const k = new Kit();
       n.build(k);
       o.add(buildKit(k, mode));
     }
     if (n.anim) moving.push({ o, anim: n.anim });
-    for (const kid of n.kids ?? []) this.node(kid, mode, o, moving);
+    if (!flat) for (const kid of n.kids ?? []) this.node(kid, mode, o, moving);
   }
 
   private build(world: World, mode: RenderMode, f: StageFrame): void {
@@ -128,6 +132,7 @@ export class EventStage {
 
   update(world: World, mode: RenderMode, wall: number, f: StageFrame): void {
     if (this.world !== world || this.mode !== mode || this.lang !== getLang()) this.build(world, mode, f);
+    playFlatArt(wall);
     for (const a of this.actors) this.actor(a, world, mode, wall, f);
     this.mission(world, mode, wall, f);
   }

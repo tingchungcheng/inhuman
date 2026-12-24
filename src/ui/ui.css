@@ -189,6 +189,9 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
 .ccard { display: grid; gap: 4px; align-content: start; padding: 10px; border-left-width: 6px; }
 .ccard b { font-size: 14px; }
+.chead { grid-column: 1 / -1; margin: 4px 0 0; font-size: 15px; }
+.ccard.isred { background: #ffe9e6; }
+.ccard .red-sticker { width: 100px; height: 56px; object-position: left; }
 .ccard small { font-size: 12px; line-height: 1.4; color: var(--mute); }
 .ccard small.statline { font-weight: 700; }
 .ccard.cursed { border-left-color: #a24be0; }

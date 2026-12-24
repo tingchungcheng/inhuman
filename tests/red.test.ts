@@ -24,7 +24,7 @@ describe("rarity and red powers", () => {
     }
     expect(sawRed).toBe(true);
     giveRed(w, "catgod");
-    giveRed(w, "nyan");
+    giveRed(w, "shiba");
     expect(w.red?.id).toBe("catgod");
     for (let i = 0; i < 200; i++) {
       const c = makeLevelUp(w);
@@ -100,7 +100,7 @@ describe("rarity and red powers", () => {
 
   it("every meme and red sprite has its picture", () => {
     const files = Object.keys(import.meta.glob("../src/assets/red/sprites/*.png"));
-    for (const id of ["stomp", "nyan", "scuba", ...Array.from({ length: MEMES }, (_, i) => `meme${i}`)]) {
+    for (const id of ["stomp", "shiba", "scuba", ...Array.from({ length: MEMES }, (_, i) => `meme${i}`)]) {
       expect(files.some((f) => f.endsWith(`/${id}.png`)), id).toBe(true);
     }
   });

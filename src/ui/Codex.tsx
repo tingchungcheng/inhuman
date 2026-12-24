@@ -1,17 +1,21 @@
 import { useMemo, useState } from "react";
 import { ENEMIES } from "../game/content/enemies";
 import { ITEMS } from "../game/content/items";
+import { RARITY_COLOR, REDS } from "../game/content/rarity";
 import { STAGES, STAGE_BY_ID, stageEnemies, type StageId } from "../game/content/stages";
 import type { EnemyDef } from "../game/content/types";
 import { WEAPONS } from "../game/content/weapons";
 import { weaponGif } from "../game/render/weaponSprites";
+import { redDesc, redName } from "../game/simulation/progression";
 import { enemyColor, enemyName, itemDesc, itemName, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { buildingName, type BuildingId } from "../i18n/mapText";
 import { Btn, Seg } from "./Button";
 import { buildingPortraits } from "./buildingPortrait";
 import { enemyPortraits } from "./enemyPortrait";
+import { RedSticker } from "./RedSticker";
 import { comingSoon } from "./stageArt";
+import { forTouch } from "./touch";
 
 type Tab = "weapons" | "items" | "enemies" | "buildings";
 
@@ -60,6 +64,16 @@ export function Codex() {
         </div>
       ) : (
         <div className="cgrid" key={`${tab}${staged ? stage : ""}`}>
+          {tab === "weapons" && <h4 className="chead">{tr("红色武器：一局只能拿一个", "Red powers: one per run")}</h4>}
+          {tab === "weapons" &&
+            REDS.map((r, i) => (
+              <div key={r.id} className="ccard info isred" style={{ borderLeftColor: RARITY_COLOR.red, animationDelay: `${i * 0.025}s` }}>
+                <RedSticker id={r.id} />
+                <b>{redName(r.id)}</b>
+                <small>{forTouch(redDesc(r.id))}</small>
+              </div>
+            ))}
+          {tab === "weapons" && <h4 className="chead">{tr("普通武器", "Weapons")}</h4>}
           {tab === "weapons" &&
             WEAPONS.map((w, i) => (
               <div key={w.id} className="ccard info" style={{ borderLeftColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>

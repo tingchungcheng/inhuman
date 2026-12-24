@@ -322,7 +322,7 @@ export interface RedState {
   stomp?: { fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
   /** Catnip: time until the next meme is thrown. */
   memeT?: number;
-  /** Nyan beam angle. */
+  /** Shiba beam angle. */
   angle: number;
   /** >0 during the cinematic freeze before the power lands. */
   windup: number;

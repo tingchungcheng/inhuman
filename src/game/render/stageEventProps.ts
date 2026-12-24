@@ -4,6 +4,8 @@ import type { Kit, V3 } from "./propKit";
 /** Props of the events that belong to one stage of the campaign. Fronts face +z. */
 
 const N = (at: V3, build: (k: Kit) => void, anim?: PropNode["anim"]): PropNode => (anim ? { at, build, anim } : { at, build });
+/** Marks a living thing, see PropNode.flat. */
+const alive = (id: string, size: number, n: PropNode): PropNode => ({ ...n, flat: { id, size } });
 const { sin, cos, PI, abs } = Math;
 const WOOD = "#a8713f";
 const WOOD_D = "#7d4f2a";
@@ -86,7 +88,7 @@ export const stageEventProps: Record<string, EventProp> = {
         // the note
         k.box([0.05, 0.6, 0.05], [0.85, 0.65, -0.15], WOOD_D).box([0.42, 0.32, 0.03], [0.85, 0.98, -0.12], "#fff7d6").box([0.28, 0.03, 0.02], [0.85, 1.04, -0.1], INK).box([0.22, 0.03, 0.02], [0.83, 0.95, -0.1], INK);
       }, (o, c) => void ((o.rotation.z = sin(c.t * 1.4) * 0.04), (o.position.y = 0.02 + sin(c.t * 1.9) * 0.04))),
-      N([0.05, 0.62, -0.05], (k) => k.ball([0.26, 0.12, 0.09], [0, 0, 0], "#7cc4e8").box([0.14, 0.2, 0.05], [-0.3, 0, 0], "#4f9ac4", { r: [0, 0, 0.78] }).ball(0.03, [0.16, 0.03, 0.08], INK), (o, c) => void (o.rotation.x = sin(c.t * 9) * 0.35 * c.near)),
+      alive("boat_fish", 0.95, N([0.05, 0.62, -0.05], (k) => k.ball([0.26, 0.12, 0.09], [0, 0, 0], "#7cc4e8").box([0.14, 0.2, 0.05], [-0.3, 0, 0], "#4f9ac4", { r: [0, 0, 0.78] }).ball(0.03, [0.16, 0.03, 0.08], INK), (o, c) => void (o.rotation.x = sin(c.t * 9) * 0.35 * c.near))),
     ],
   },
   orangutan_trade: {
@@ -97,17 +99,17 @@ export const stageEventProps: Record<string, EventProp> = {
         for (const [i, r] of [-0.35, 0, 0.35].entries()) k.cap(0.06, 0.26, [-0.72 + i * 0.09, 0.17, 0.5], "#ffd23f", { r: [0, 0, r] });
         k.ball([0.2, 0.15, 0.17], [0, 0.17, 0.62], "#9aa3a0").ball(0.2, [0.68, 0.25, 0.55], "#ff6fa8").torus(0.2, 0.03, [0.68, 0.25, 0.55], "#ffd23f");
       }),
-      N([0, 0, -0.35], (k) => {
+      alive("orangutan", 1.9, N([0, 0, -0.35], (k) => {
         const f = "#d9672b";
         k.ball([0.5, 0.52, 0.4], [0, 0.52, 0], f).ball([0.28, 0.32, 0.1], [0, 0.48, 0.34], "#b9763f");
         for (const s of [-1, 1]) k.cap(0.13, 0.55, [s * 0.52, 0.48, 0.12], f, { r: [-0.3, 0, s * 0.35] }).ball([0.14, 0.1, 0.16], [s * 0.66, 0.14, 0.28], "#6b4632").ball([0.17, 0.11, 0.26], [s * 0.27, 0.1, 0.32], "#6b4632");
-      }),
-      N([0, 1.22, -0.25], (k) => {
+      })),
+      { ...N([0, 1.22, -0.25], (k) => {
         const f = "#d9672b";
         k.ball([0.36, 0.36, 0.3], [0, 0, 0], f).ball([0.42, 0.28, 0.1], [0, -0.02, 0.2], "#8a5a42").ball([0.2, 0.14, 0.12], [0, -0.14, 0.28], "#a87456").ball([0.11, 0.16, 0.1], [0, 0.4, 0], f);
         for (const x of [-0.11, 0.11]) k.ball(0.05, [x, 0.06, 0.29], INK).ball(0.018, [x + 0.015, 0.08, 0.335], WHITE);
         k.box([0.16, 0.025, 0.02], [0, -0.17, 0.4], "#5b3628");
-      }, (o, c) => void ((o.rotation.y = c.toPlayer * c.near * 0.7), (o.rotation.z = sin(c.t * 1.3) * 0.07))),
+      }, (o, c) => void ((o.rotation.y = c.toPlayer * c.near * 0.7), (o.rotation.z = sin(c.t * 1.3) * 0.07))), only: "3d" },
     ],
   },
   firefly_tree: {

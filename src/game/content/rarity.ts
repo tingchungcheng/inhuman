@@ -104,10 +104,10 @@ export const REDS: RedDef[] = [
     cooldown: 18,
   },
   {
-    id: "nyan",
+    id: "shiba",
     kind: "weapon",
-    name: ["彩虹喵喵炮", "Rainbow Nyan Cannon"],
-    desc: ["按 Q：两只彩虹猫带着光炮绕你飞一整圈，贯穿所有敌人（冷却 20 秒）。", "Press Q: two Nyan Cats fly a full circle around you with rainbow beams, piercing everything (20 s cooldown)."],
+    name: ["火箭柴犬炮", "Rocket Shiba Cannon"],
+    desc: ["按 Q：两只火箭柴犬喷着红白条纹尾气绕你飞一整圈，贯穿所有敌人（冷却 20 秒）。", "Press Q: two rocket Shibas fly a full circle around you on red and white striped exhaust, piercing everything (20 s cooldown)."],
     cooldown: 20,
   },
   {

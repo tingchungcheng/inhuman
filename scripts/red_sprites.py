@@ -17,7 +17,6 @@ T = "https://media.tenor.com/"
 # name: (url, cell size, max frames)
 SPRITES = {
     "stomp": ("W5ppfXKF4msAAAAl/ore-tsushima.webp", 256, 12),
-    "nyan": ("z32Db6mvztoAAAAl/nyan-cat.webp", 192, 12),
     "scuba": ("GQAsycjoZG8AAAAl/scuba-scuba-cat.webp", 160, 24),
     "meme0": ("CtOA3KjpwowAAAAl/cat-vomit-cat-disgust.webp", 128, 1),
     "meme1": ("9MlInP80F58AAAAl/cat-tongue-shake-cat-meme.webp", 128, 1),
