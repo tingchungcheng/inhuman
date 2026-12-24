@@ -102,12 +102,13 @@ Flying cat mobs (`src/assets/mobs/`, backgrounds removed with rembg, flame and p
 
 All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).
 
-`myvi`, `lizard` and `capybara` in the meme quiz newspaper are our own drawings, made by `scripts/quiz_pictures.py`.
-
-The other pictures there (`src/assets/quiz/`) are from Tenor, cropped and re-encoded:
+Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped and re-encoded:
 
 | File | Source |
 |---|---|
+| myvi.webp | https://media.tenor.com/mE76-GvRDSoAAAAC/what-did-i-tell-you-about-getting-on-the-customers-car-viralhog.gif |
+| lizard.webp | https://media.tenor.com/fyz_AAohH-0AAAAC/im-here-ding-dong.gif |
+| capybara.webp | https://media.tenor.com/H7SGaqkh78UAAAAC/staring-cat.gif |
 | banana.webp | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
 | happy.webp | https://media.tenor.com/-gjcOyhsUacAAAAC/cat-kitty.gif |
 | zoom.webp | https://media.tenor.com/A0JkCYQ6ZgMAAAAC/attorney-zoom.gif |
