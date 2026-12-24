@@ -3,6 +3,7 @@ import { ENEMY_BY_ID } from "../src/game/content/enemies";
 import { setTheme } from "../src/game/content/theme";
 import { fireBullet } from "../src/game/simulation/enemies";
 import { makeShot, spawnEnemy } from "../src/game/simulation/entities";
+import { updateFlow } from "../src/game/simulation/flow";
 import { placePlayer } from "../src/game/simulation/player";
 import { spawnPool } from "../src/game/simulation/director";
 import { recomputeStats } from "../src/game/simulation/stats";
@@ -167,7 +168,16 @@ describe("solid objects", () => {
     expect(kindAt(w.terrain, w.player.x, w.player.z)).not.toBe(Ground.Water);
   });
 
-  it("nothing in the world blocks the start or an event", () => {
+  it("no prop blocks a staircase, whatever the seed", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const w = createWorld(seed, []);
+      updateFlow(w);
+      w.terrain.kind.forEach((k, i) => k === Ground.Stairs && expect(w.flow.dist[i], `seed ${seed} cell ${i}`).toBeLessThan(1e6));
+      for (const p of w.props.filter((q) => q.kind === "crates" || q.kind === "tree")) expect(kindAt(w.terrain, p.x, p.z)).not.toBe(Ground.Stairs);
+    }
+  });
+
+  it("nothing blocks the start", () => {
     for (let seed = 1; seed <= 25; seed++) {
       const w = createWorld(seed, []);
       const p = w.player;

@@ -572,7 +572,9 @@ export class GameRenderer {
         const r = v.building.rect;
         bmin.set(r.x - r.w / 2 - 0.3, v.building.base, r.z - r.d / 2 - 0.3);
         bmax.set(r.x + r.w / 2 + 0.3, v.building.base + v.building.height + 1.5, r.z + r.d / 2 + 0.3);
-        const occludes = rayHitsBox(o, CAM_DIR, bmin, bmax);
+        // not while standing on the roof or a ledge of it
+        const inside = o.x > bmin.x && o.x < bmax.x && o.z > bmin.z && o.z < bmax.z;
+        const occludes = !(inside && this.playerY > v.building.base + 1) && rayHitsBox(o, CAM_DIR, bmin, bmax);
         const target = occludes ? 0.25 : 1;
         const op = v.solid.material.opacity + (target - v.solid.material.opacity) * 0.2;
         v.solid.material.opacity = op;

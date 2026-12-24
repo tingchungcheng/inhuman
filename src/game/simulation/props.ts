@@ -84,14 +84,14 @@ export function layoutProps(w: PropInput): PropLayout {
       const x = rng.range(-38, -23);
       const z = rng.range(14, 28);
       if (H(x, z) > -0.5 || t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] !== Ground.Grass) continue;
-      if (hidesEvent(w.mapEvents, x, z, 2.6) || !free(x, z, 0.8)) continue;
+      if (hidesEvent(w.mapEvents, x, z, 2.6) || !free(x, z, 0.8) || nearStairs(t, x, z)) continue;
       put("tree", x, z, { size: rng.range(0.75, 1.05) });
     }
     // construction site
     for (let k = 0; k < 9; k++) {
       const x = rng.range(20, 37);
       const z = rng.range(20, 35);
-      if (hidesEvent(w.mapEvents, x, z, 2.1) || !free(x, z, 1.1)) continue;
+      if (hidesEvent(w.mapEvents, x, z, 2.1) || !free(x, z, 1.1) || nearStairs(t, x, z)) continue;
       put("crates", x, z, { size: rng.int(1, 3) });
     }
   }
@@ -288,6 +288,12 @@ function protoLandmarks(H: Height): Solid[] {
   for (let k = 0; k < 4; k++) out.push(on(c + 3.15, c + 6 + k * 1.2, 0.18, 0.18, 0.55));
   out.push(on(c - 3.3, c - 6.5, 0.3, 0.3, 0.67), on(c + 6.2, c - 5.6, 1.2, 0.35, 0.54));
   return out;
+}
+
+/** On a staircase, or right where people step off it. */
+function nearStairs(t: Terrain, x: number, z: number): boolean {
+  const kind = (dx: number, dz: number) => t.kind[Math.floor(z + dz + t.half) * t.size + Math.floor(x + dx + t.half)];
+  return [0, 1.2, -1.2].some((dx) => [0, 1.2, -1.2].some((dz) => kind(dx, dz) === Ground.Stairs));
 }
 
 function onRoad(r: RoadSeg, x: number, z: number): boolean {
