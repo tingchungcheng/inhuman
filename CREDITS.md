@@ -24,6 +24,7 @@ Weapon GIFs in `src/assets/gif/` come from [Tenor](https://tenor.com) and belong
 | homework | https://media.tenor.com/m3ExSafsg1kAAAAM/cat-cat-sleeping.gif |
 | walao | https://media.tenor.com/B7RvSvoE2JsAAAAM/cat-angry.gif |
 | chalk | https://media.tenor.com/aNKgtdT5ymEAAAAM/cat-dance-cat.gif |
+| nurse | https://media.tenor.com/SkzQeajYYrwAAAAl/balls-693.webp |
 
 Main cats in `src/assets/main/` (menu, loading screen, end screens), also from Tenor:
 

@@ -1,9 +1,10 @@
 import { hurtPlayer } from "./combat";
+import { updateHealing } from "./heal";
 import { addEffect, toast } from "./entities";
 import { MAP_HALF } from "./mapgen";
 import { frenzy } from "./red";
 import { BODY_HEIGHT, SOLID_STEP } from "./solids";
-import { GRAVITY, dashCooldown, dashTime, jumpSpeed, maxHpOf, moveSpeed, regenOf } from "./stats";
+import { GRAVITY, dashCooldown, dashTime, jumpSpeed, moveSpeed } from "./stats";
 import { styleDashStart } from "./style";
 import { Ground, STEP_HEIGHT, heightAt, kindAt } from "./terrain";
 import { dashNova, landNova } from "./weapons";
@@ -176,6 +177,5 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   moveUpDown(world, dt);
   p.perchT = p.floorY > heightAt(world.terrain, p.x, p.z) + PERCH ? p.perchT + dt : 0;
 
-  const regen = regenOf(world.stats);
-  if (regen > 0) p.hp = Math.min(maxHpOf(world.stats), p.hp + regen * dt);
+  updateHealing(world, dt);
 }

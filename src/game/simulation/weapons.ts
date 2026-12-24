@@ -1,8 +1,9 @@
 import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapons";
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
-import { areaMult, cooldownMult, flagCount, stackRadius } from "./stats";
+import { areaMult, cooldownMult, flagCount, maxHpOf, stackRadius } from "./stats";
 import { CHEST, addEffect, makeShot, nextId, toast } from "./entities";
+import { healPercent } from "./heal";
 import { glide } from "./solids";
 import { heightAt } from "./terrain";
 import { explode, hitEnemy, hurtPlayer } from "./combat";
@@ -107,6 +108,16 @@ export function updateWeapons(world: World, dt: number): void {
       if (w.extraT <= 0 && def.archetype === "nova") fireNova(world, def, p);
     }
     if (w.cooldownT > 0) continue;
+    if (def.archetype === "heal") {
+      const pl = world.player;
+      const share = pl.hp / maxHpOf(world.stats);
+      if (share >= 1) continue; // stays ready until it is needed
+      w.cooldownT = p.cooldown;
+      world.lastCast[w.id] = world.time;
+      healPercent(world, (p.heal / 100) * (p.awakened && share < 0.5 ? 2 : 1));
+      addEffect(world, "ring", pl.x, pl.z, 0.6, { y: pl.y, radius: 1.5, color: weaponColor(def) });
+      continue;
+    }
     w.cooldownT = p.cooldown;
     world.player.attackT = 0;
     world.lastCast[w.id] = world.time;
@@ -313,6 +324,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       break;
     }
     case "orbit":
+    case "heal":
       break;
   }
 }

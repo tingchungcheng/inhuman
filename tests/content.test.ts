@@ -61,13 +61,14 @@ describe("event parser errors", () => {
 });
 
 describe("weapons", () => {
-  it("has 20 unique weapons", () => {
-    expect(WEAPONS).toHaveLength(20);
-    expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(20);
+  it("has 21 unique weapons", () => {
+    expect(WEAPONS).toHaveLength(21);
+    expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(21);
   });
   it("scales with level", () => {
     for (const w of WEAPONS) {
-      expect(weaponParamsAt(w, 8).damage).toBeGreaterThan(weaponParamsAt(w, 1).damage);
+      const power = w.archetype === "heal" ? "heal" : "damage";
+      expect(weaponParamsAt(w, 8)[power]).toBeGreaterThan(weaponParamsAt(w, 1)[power]);
       expect(weaponParamsAt(w, 8).cooldown).toBeGreaterThan(0);
     }
   });

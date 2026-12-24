@@ -1,6 +1,7 @@
 import { tryNineLives } from "./red";
+import { firstAid, healPlayer, snackChance } from "./heal";
 import { addStyle, styleHit } from "./style";
-import { critChance, damageMult, flagCount, maxHpOf, stackRadius } from "./stats";
+import { critChance, damageMult, flagCount, stackRadius } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
@@ -106,7 +107,7 @@ export function killEnemy(world: World, e: Enemy): void {
   // Rare heal drop
   if (world.training) {
     // no loot
-  } else if (!e.elite && !e.boss && world.rng.chance(0.006)) {
+  } else if (!e.elite && !e.boss && world.rng.chance(snackChance(world))) {
     world.pickups.push({ id: nextId(world), kind: "heal", x: e.x, y, z: e.z, dead: false });
   } else if (!e.elite && !e.boss && world.rng.chance(0.0015)) {
     world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, y, z: e.z, dead: false });
@@ -117,7 +118,7 @@ export function killEnemy(world: World, e: Enemy): void {
   }
 
   const steal = flagCount(world, "lifesteal");
-  if (steal > 0) world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + 0.6 * steal);
+  if (steal > 0) healPlayer(world, 0.6 * steal);
   const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
   if (boom > 0) {
     explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + world.time / 20) * boom, "#ff9f1c", e.y);
@@ -137,6 +138,7 @@ export function hurtPlayer(world: World, amount: number): boolean {
   const dmg = Math.max(1, amount - world.stats.def);
   p.hp -= dmg;
   p.invulnT = 0.6;
+  p.calmT = 0;
   styleHit(world);
   p.hurtFlashT = 0.25;
   world.screenShake = Math.min(1, world.screenShake + 0.35);
@@ -147,6 +149,8 @@ export function hurtPlayer(world: World, amount: number): boolean {
     }
     p.hp = 0;
     world.phase = "gameover";
+    return true;
   }
+  firstAid(world);
   return true;
 }

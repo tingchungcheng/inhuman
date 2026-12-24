@@ -1,5 +1,5 @@
 import { BUILDING_THEMES } from "../content/buildings";
-import { generateDistrictMap } from "./district";
+import { generateDistrictMap, pickEvents } from "./district";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
@@ -68,7 +68,7 @@ export function generateMap(
   }
 
   const mapEvents: MapEvent[] = [];
-  const chosen = rng.sample(events, eventCount);
+  const chosen = pickEvents(rng, events, eventCount);
   for (const def of chosen) {
     for (let tries = 0; tries < 300; tries++) {
       const x = rng.range(-MAP_HALF + 4, MAP_HALF - 4);

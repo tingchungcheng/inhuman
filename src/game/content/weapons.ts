@@ -10,6 +10,7 @@ const P = (p: Partial<WeaponParams>): WeaponParams => ({
   pierce: 0,
   knockback: 0.5,
   slow: 0,
+  heal: 0,
   ...p,
 });
 
@@ -18,7 +19,7 @@ export const MAX_WEAPONS = 5;
 export const MAIN_WEAPONS: readonly string[] = ["boleh", "durian", "relatives", "tehtarik"];
 export const MAX_WEAPON_LEVEL = 8;
 
-/** 20 auto-firing weapons. Once picked, a weapon stays for the whole run. */
+/** Auto-firing weapons. Once picked, a weapon stays for the whole run. */
 export const WEAPONS: WeaponDef[] = [
   {
     id: "rotan",
@@ -255,7 +256,21 @@ export const WEAPONS: WeaponDef[] = [
     perLevel: { damage: 3.5, count: 0.25 },
     awakenDesc: "觉醒：粉笔穿透",
   },
+  {
+    id: "nurse",
+    name: "急救小队",
+    desc: "不会攻击。每隔几秒帮你回血，满血时会等你受伤。",
+    glyph: "急救",
+    color: "#7CFC9A",
+    archetype: "heal",
+    base: P({ damage: 0, cooldown: 7, heal: 5, knockback: 0 }),
+    perLevel: { heal: 0.8, cooldown: -0.2 },
+    awakenDesc: "觉醒：生命低于一半时，回血翻倍",
+  },
 ];
+
+/** Weapons that can be the first one of a run: it has to be able to kill something. */
+export const STARTER_WEAPONS = WEAPONS.filter((w) => w.archetype !== "heal");
 
 export const WEAPON_BY_ID: Record<string, WeaponDef> = Object.fromEntries(
   WEAPONS.map((w) => [w.id, w]),

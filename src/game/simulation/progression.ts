@@ -1,9 +1,10 @@
 import { CHEST_ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../content/items";
-import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
+import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
 
 const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
-import { maxHpOf, recomputeStats } from "./stats";
+import { recomputeStats } from "./stats";
+import { LEVEL_UP_HEAL, SNACK_HEAL, healPercent, healPlayer, mealCard, snackName } from "./heal";
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
@@ -45,10 +46,11 @@ export const STAT_PICKS: { stat: StatKey; v: number }[] = [
   { stat: "vit", v: 3 },
   { stat: "luk", v: 3 },
   { stat: "def", v: 1 },
+  { stat: "regen", v: 0.5 },
 ];
 
 export function makeStartChoice(world: World): PendingChoice {
-  const picks = world.rng.sample(WEAPONS, 3);
+  const picks = world.rng.sample(STARTER_WEAPONS, 3);
   return {
     kind: "levelup",
     title: tr("选择你的第一把武器", "Choose your first weapon"),
@@ -87,7 +89,7 @@ export function makeLevelUp(world: World): PendingChoice {
   }
   for (const s of STAT_PICKS) {
     const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: t.weight })))]!;
-    const v = Math.max(1, Math.round(s.v * tier.mult));
+    const v = s.stat === "regen" ? Math.round(s.v * tier.mult * 10) / 10 : Math.max(1, Math.round(s.v * tier.mult));
     pool.push({
       item: { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v },
       weight: 0.35,
@@ -106,7 +108,7 @@ export function makeLevelUp(world: World): PendingChoice {
     options[world.rng.int(0, options.length - 1)] = { kind: "red", id: red.id, title: redName(red.id), desc: redDesc(red.id), rarity: "red" };
   }
   if (options.length < 3) {
-    options.push({ kind: "heal", id: "heal", title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP") });
+    options.push({ kind: "heal", id: "heal", ...mealCard() });
   }
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
@@ -131,9 +133,10 @@ export function describeLevelUp(id: string): string {
     duration: tr("持续", "Duration"),
     speed: tr("速度", "Speed"),
     slow: tr("减速", "Slow"),
+    heal: tr("每次回血", "Healing"),
   };
   return Object.entries(def.perLevel)
-    .map(([k, v]) => `${names[k] ?? k} ${v !== undefined && v > 0 ? "+" : ""}${Number(v).toFixed(2).replace(/\.?0+$/, "")}`)
+    .map(([k, v]) => `${names[k] ?? k} ${v !== undefined && v > 0 ? "+" : ""}${Number(v).toFixed(2).replace(/\.?0+$/, "")}${k === "heal" ? "%" : ""}`)
     .join(tr("，", ", "));
 }
 
@@ -146,6 +149,7 @@ export function statDesc(stat: StatKey): string {
     vit: tr("最大生命和回血", "Max HP and regen"),
     luk: tr("暴击率提升", "Higher crit chance"),
     def: tr("每次受伤减少", "Less damage per hit"),
+    regen: tr("一直慢慢回血", "Slowly heals all the time"),
   };
   return d[stat] ?? "";
 }
@@ -175,7 +179,7 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       break;
     }
     case "heal":
-      world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + maxHpOf(world.stats) * 0.5);
+      healPercent(world, 0.5);
       break;
   }
 }
@@ -189,6 +193,7 @@ export function addXp(world: World, amount: number): void {
     p.xp -= xpToNext(p.level);
     p.level++;
     world.pendingLevelUps++;
+    healPercent(world, LEVEL_UP_HEAL);
   }
   if (world.pendingLevelUps > 0 && !world.pending && world.phase === "playing") {
     world.pendingLevelUps--;
@@ -230,8 +235,8 @@ export function updatePickups(world: World, dt: number): void {
     if (Math.hypot(p.x - k.x, p.z - k.z) > 0.9) continue;
     k.dead = true;
     if (k.kind === "heal") {
-      p.hp = Math.min(maxHpOf(world.stats), p.hp + 30);
-      toast(world, tr("鸡饭 +30 HP", "Chicken rice +30 HP"), "#7CFC00");
+      healPercent(world, SNACK_HEAL);
+      toast(world, tr(`${snackName()}：回复 ${SNACK_HEAL * 100}% 生命`, `${snackName()}: ${SNACK_HEAL * 100}% HP restored`), "#7CFC00");
     } else if (k.kind === "magnet") {
       for (const g of world.gems) g.magnetized = true;
       toast(world, tr("磁铁：吸走全部经验", "Magnet: all XP pulled in"), "#7fd1ff");
@@ -274,7 +279,8 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
   for (const ef of effects) {
     switch (ef.t) {
       case "heal":
-        p.hp = Math.min(maxHpOf(world.stats), p.hp + ef.v);
+        if (ef.pct) healPercent(world, ef.v / 100);
+        else healPlayer(world, ef.v);
         break;
       case "damage":
         p.hp = Math.max(1, p.hp - ef.v);

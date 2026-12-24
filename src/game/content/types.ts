@@ -15,7 +15,8 @@ export type StatKey =
   | "dashCd" // 冲刺冷却 (%)
   | "dashLen" // 冲刺距离 (%)
   | "jumps" // 空中额外跳跃次数
-  | "jumpH"; // 跳跃高度 (%)
+  | "jumpH" // 跳跃高度 (%)
+  | "regen"; // 每秒回血 (HP)
 
 export type Stats = Record<StatKey, number>;
 
@@ -34,6 +35,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
   dashLen: "冲刺距离%",
   jumps: "空中跳跃",
   jumpH: "跳跃高度%",
+  regen: "每秒回血",
 };
 
 /** Qualitative changes ("质变") granted by items. */
@@ -43,6 +45,9 @@ export type ItemFlag =
   | "explodeOnKill" // enemies explode on death
   | "thorns" // contact damage is reflected
   | "lifesteal" // heal on kill
+  | "calmHeal" // heals while not being hit
+  | "firstAid" // one big heal when HP runs low
+  | "snackDrops" // enemies drop healing snacks more often
   | "critExplode" // critical hits explode
   | "dashNova" // dashing releases a damaging shockwave
   | "landNova"; // landing from a height releases a damaging shockwave
@@ -70,7 +75,8 @@ export type WeaponArchetype =
   | "nova" // expanding ring from the player
   | "dashby" // huge piercing thing that crosses the screen
   | "cone" // cone in facing direction
-  | "zone"; // damaging puddles
+  | "zone" // damaging puddles
+  | "heal"; // no damage: restores the player's HP
 
 export type AimMode = "nearest" | "facing" | "random" | "radial";
 
@@ -84,6 +90,7 @@ export interface WeaponParams {
   pierce: number;
   knockback: number;
   slow: number; // 0..1
+  heal: number; // % of max HP per cast
 }
 
 export interface WeaponDef {
@@ -143,7 +150,8 @@ export interface EnemyDef {
 }
 
 export type Effect =
-  | { t: "heal"; v: number }
+  /** pct: v is a percentage of max HP. */
+  | { t: "heal"; v: number; pct?: true }
   | { t: "damage"; v: number }
   | { t: "xp"; v: number }
   | { t: "item"; id: string }
@@ -201,6 +209,8 @@ export interface EventDef {
   color: string;
   question: string;
   options: EventOption[];
+  /** 保底: every run has at least one event marked like this. */
+  guaranteed?: true;
   /** 素材: borrow the map prop of another event id (see render/eventProps.ts). */
   prop?: string;
   /** Optional English text (英文名称 / 英文地图文字 / 英文问题 / 英文选项 in events.txt). */

@@ -38,6 +38,7 @@ export const WEAPON_EN: Record<string, WeaponEn> = {
   homework: { name: "Tuition Homework Rain", desc: "Homework drops from the sky and flattens an area.", glyph: "Homework", awaken: "Awakened: double the homework" },
   walao: { name: "Walao Eh Rocket", desc: "Fires at the nearest enemy and explodes on hit.", glyph: "Walao", awaken: "Awakened: much bigger blast" },
   chalk: { name: "Teacher's Chalk", desc: "Fast and accurate. Always hits the nearest enemy.", glyph: "Chalk", awaken: "Awakened: chalk pierces" },
+  nurse: { name: "First-Aid Squad", desc: "Deals no damage. Heals you every few seconds, and waits while you are at full HP.", glyph: "Heal", awaken: "Awakened: heals twice as much below half HP" },
 };
 
 export const ITEM_EN: Record<string, { name: string; desc: string }> = {
@@ -67,6 +68,10 @@ export const ITEM_EN: Record<string, { name: string; desc: string }> = {
   box_wings: { name: "Cardboard Wings", desc: "Two more jumps in the air. Not very sturdy" },
   turbo_slide: { name: "Freshly Mopped Floor", desc: "Dashes slide much further, but it takes a while to get up" },
   nine_landing: { name: "Heavy Landing", desc: "Landing from a height releases a shockwave. The higher, the harder" },
+  sun_nap: { name: "Sunbathing", desc: "So warm. Slowly heals all the time" },
+  lick_wounds: { name: "Deep Breath", desc: "After 5 s without being hit, restore 2% of max HP every second" },
+  first_aid: { name: "First-Aid Kit", desc: "Dropping below 30% HP restores 40% at once (60 s cooldown)" },
+  auto_feeder: { name: "Cash-on-Delivery Snacks", desc: "Enemies drop healing snacks twice as often, but it's heavy to carry" },
 };
 
 export const ENEMY_EN: Record<string, string> = {
@@ -102,6 +107,7 @@ export const STAT_LABELS_EN: Record<StatKey, string> = {
   dashLen: "Dash distance %",
   jumps: "Air jumps",
   jumpH: "Jump height %",
+  regen: "Regen per second",
 };
 
 const en = () => getLang() === "en";
@@ -164,6 +170,8 @@ export function statEffectText(k: StatKey, v: number): string {
       return tr(`空中可以多跳 ${v} 次`, v === 1 ? "1 extra jump in the air" : `${v} extra jumps in the air`);
     case "jumpH":
       return tr(`跳跃高度 ${pct(v)}`, `Jump height ${pct(v)}`);
+    case "regen":
+      return tr(`每秒回血 ${num(v)}`, `Regen ${num(v)}/s`);
     default:
       return `${statLabel(k)} ${num(v)}`;
   }

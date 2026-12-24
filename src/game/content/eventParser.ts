@@ -37,6 +37,7 @@ const STAT_NAMES: Record<string, StatKey> = {
   VIT: "vit",
   LUK: "luk",
   DEF: "def",
+  REGEN: "regen",
 };
 
 /** Splits on separators that are not inside [...] brackets. */
@@ -83,7 +84,14 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
   };
 
   switch (head) {
-    case "回血":
+    case "回血": {
+      const v = num(rest[0]?.replace(/[%％]$/, ""));
+      if (v === null) {
+        err(`「回血」写法：回血 30 或者 回血 30%`);
+        return null;
+      }
+      return /[%％]$/.test(rest[0] ?? "") ? { t: "heal", v, pct: true } : { t: "heal", v };
+    }
     case "受伤":
     case "经验": {
       const v = num(rest[0]);
@@ -91,7 +99,7 @@ function parseEffect(raw: string, ctx: ParseContext, err: (m: string) => void): 
         err(`「${head}」后面需要一个数字`);
         return null;
       }
-      return { t: head === "回血" ? "heal" : head === "受伤" ? "damage" : "xp", v };
+      return { t: head === "受伤" ? "damage" : "xp", v };
     }
     case "道具": {
       const raw = rest[0] ?? "";
@@ -271,6 +279,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       color: d.fields["颜色"] ?? "#ffe066",
       question,
       options,
+      ...(d.fields["保底"] ? { guaranteed: true as const } : {}),
       ...(d.fields["素材"] ? { prop: d.fields["素材"] } : {}),
       ...(d.fields["英文名称"] ? { nameEn: d.fields["英文名称"] } : {}),
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),

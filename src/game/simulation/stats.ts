@@ -17,6 +17,7 @@ export const BASE_STATS: Stats = {
   dashLen: 0,
   jumps: 0,
   jumpH: 0,
+  regen: 0,
 };
 
 export const STAT_KEYS = Object.keys(BASE_STATS) as StatKey[];
@@ -52,7 +53,7 @@ export const moveSpeed = (s: Stats) => Math.max(1.5, 3.8 + s.agi * 0.17);
 export const cooldownMult = (s: Stats) => 100 / (100 + Math.max(-60, (s.dex - 10) * 4));
 export const areaMult = (s: Stats) => Math.max(0.5, 1 + (s.int - 10) * 0.04);
 export const maxHpOf = (s: Stats) => Math.max(20, 80 + s.vit * 2);
-export const regenOf = (s: Stats) => Math.max(0, 0.25 + (s.vit - 10) * 0.08);
+export const regenOf = (s: Stats) => Math.max(0, 0.6 + (s.vit - 10) * 0.08 + s.regen);
 export const critChance = (s: Stats) => Math.min(0.75, Math.max(0, s.luk * 0.01));
 /** Upward speed of a jump under `gravity`; a plain jump clears a car or a mob. */
 export const GRAVITY = 26;

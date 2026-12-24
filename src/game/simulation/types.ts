@@ -61,7 +61,12 @@ export interface Player {
   hurtFlashT: number;
   level: number;
   xp: number;
-  regenAcc: number;
+  /** HP restored since the last green number. */
+  healAcc: number;
+  /** Seconds since the last hit. */
+  calmT: number;
+  /** Cooldown of the first-aid item. */
+  aidCdT: number;
 }
 
 export interface OwnedWeapon {
@@ -220,7 +225,7 @@ export interface Pickup {
   dead: boolean;
 }
 
-export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme" | "puff";
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme" | "puff" | "heal";
 
 export interface VisualEffect {
   id: number;

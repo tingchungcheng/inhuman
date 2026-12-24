@@ -31,6 +31,11 @@ export const ITEMS: ItemDef[] = [
   { id: "box_wings", name: "纸箱翅膀", desc: "空中能再跳两次，但很不结实", stats: { jumps: 2, def: -2 } },
   { id: "turbo_slide", name: "刚拖好的地板", desc: "冲刺滑得更远，但要多花点时间站稳", stats: { dashLen: 60, dashCd: 15 } },
   { id: "nine_landing", name: "重重落地", desc: "从高处落地时放出冲击波，越高越痛", stats: { agi: -1 }, flags: ["landNova"] },
+  // healing
+  { id: "sun_nap", name: "晒太阳", desc: "暖洋洋的，一直慢慢回血", stats: { regen: 1.2, agi: -1 } },
+  { id: "lick_wounds", name: "深呼吸", desc: "5 秒没受伤，就开始每秒回复 2% 最大生命", stats: { str: -1 }, flags: ["calmHeal"] },
+  { id: "first_aid", name: "急救箱", desc: "生命低于 30% 时，马上回复 40%（冷却 60 秒）", stats: { dex: -1 }, flags: ["firstAid"] },
+  { id: "auto_feeder", name: "外卖到付", desc: "敌人掉回血点心的机会翻倍，但背着很重", stats: { agi: -1 }, flags: ["snackDrops"] },
 ];
 
 export const ITEM_BY_ID: Record<string, ItemDef> = Object.fromEntries(

@@ -9,6 +9,8 @@ Source GIFs are named:
   w_<weaponId>.gif -> src/assets/gif/<weaponId>.gif + <weaponId>.png (12-frame 64 px strip)
   m_<enemyId>.gif  -> src/assets/mobs/<enemyId>.gif + <enemyId>.png (cat stage GIF mobs)
 
+(.webp Tenor stickers are used as they are: their background is already gone.)
+
 Each frame goes through rembg (isnet-general-use by default; birefnet-general-lite
 is about 20x slower but keeps fur and moving cats much better, so use it when a
 cat gets cut away). Check the result frame by frame before committing. Close-up GIFs where the
@@ -37,6 +39,11 @@ def cut_frames(path, name):
     if os.path.exists(meta):
         m = json.load(open(meta))
         return [Image.open(os.path.join(od, f"{i:03d}.png")).convert("RGBA") for i in range(m["n"])], m["dur"]
+    if path.endswith(".webp"):  # Tenor sticker: already transparent
+        im = Image.open(path)
+        fr = [(f.convert("RGBA"), f.info.get("duration", 80) or 80) for f in ImageSequence.Iterator(im)]
+        step = max(1, -(-len(fr) // 24))
+        return [f for f, _ in fr[::step]], max(40, sum(d for _, d in fr) // len(fr[::step]))
     from rembg import new_session, remove
 
     sess = new_session(os.environ.get("REMBG_MODEL", "isnet-general-use"))
@@ -127,7 +134,7 @@ def sticker(f):
     return cell
 
 
-for path in sorted(glob.glob(os.path.join(SRC, "*.gif"))):
+for path in sorted(glob.glob(os.path.join(SRC, "*.gif")) + glob.glob(os.path.join(SRC, "*.webp"))):
     base = os.path.splitext(os.path.basename(path))[0]
     frames, dur = cut_frames(path, base)
     frames = clean(frames)

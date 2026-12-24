@@ -1,3 +1,4 @@
+import { healPercent } from "./heal";
 import { RED_BY_ID } from "../content/rarity";
 import { TAU, angleDiff } from "../core/math";
 import { hitEnemy } from "./combat";
@@ -209,7 +210,7 @@ function land(world: World, id: string): void {
     case "catnip":
       r.activeT = 6;
       r.memeT = 0;
-      pl.hp = Math.min(maxHpOf(world.stats), pl.hp + maxHpOf(world.stats) * 0.3);
+      healPercent(world, 0.3);
       addEffect(world, "ring", pl.x, pl.z, 1, { radius: 8, color: "#7CFC00" });
       toast(world, tr("猫薄荷狂欢！", "Catnip frenzy!"), "#7CFC00");
       break;

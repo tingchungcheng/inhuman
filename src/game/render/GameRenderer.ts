@@ -42,7 +42,7 @@ const FAR = 160;
 const SHADOW_EXTENT = 24;
 /** Cat stage: fast weapons fire a small emoji, and the weapon's GIF cat pops up next to the player instead. */
 const SMALL_SHOT: Record<string, string> = { chalk: "🐟", goodmorning: "📸", lottery: "🥛", slipper: "🐭", walao: "🥫" };
-const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao"];
+const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao", "nurse"];
 const POPUP_TIME = 0.8;
 /** Minimum seconds between pop-ups of the same weapon, so rapid fire doesn't spam the screen. */
 const POPUP_GAP: Record<string, number> = { chalk: 2.6, goodmorning: 2.2, lottery: 2.2, slipper: 2.2, rotan: 2.2, walao: 2 };
@@ -734,7 +734,7 @@ export class GameRenderer {
 
     // Pickups: small voxel props, spinning
     for (const k of world.pickups) {
-      const m = PICKUP_MODELS[k.kind];
+      const m = PICKUP_MODELS[k.kind === "heal" && catSprites ? "fish" : k.kind];
       if (!m) continue;
       const y = k.y + 0.12 + Math.abs(Math.sin(wall * 3 + k.id)) * 0.15;
       this.chars.draw(m, restPose(), k.x, y, k.z, wall * 1.5 + k.id, k.kind === "chest" ? 1.1 : 0.9);
@@ -1103,6 +1103,12 @@ export class GameRenderer {
           // a shot or bullet stopped by something solid
           if (fresh) this.particles.sparks(fx.x, base, fx.z, 0, 0, fx.color, 4, 2.5);
           break;
+        case "heal": {
+          const tm = textMaterial(fx.text, { color: fx.color, outline: "#0b3d1e", size: 56 });
+          this.overlaySprites.draw(tm, fx.x, base + 2.1 + t * 0.9, fx.z, (fx.big ? 0.75 : 0.58) * (t < 0.15 ? 0.6 + t * 2.6 : 1));
+          if (fresh && fx.big) this.particles.sparks(fx.x, base + 0.6, fx.z, 0, 0, fx.color, 8, 2.5);
+          break;
+        }
         case "text": {
           const tm = textMaterial(fx.text, { color: fx.color, outline: "#000000", size: fx.big ? 56 : 40 });
           const h = (fx.big ? 0.62 : 0.34) * (t < 0.15 ? 0.6 + t * 2.6 : 1);

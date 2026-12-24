@@ -148,6 +148,54 @@
 英文选项: Eat it anyway
 英文选项: Don't
 
+=== sunny_spot
+名称: 窗台上的阳光
+地图文字: 晒太阳
+颜色: #ffd23f
+保底: 回血
+问题: 一整块阳光正好照在窗台的垫子上。暖的。
+选项: 躺下来晒（回复 40% 生命，再慢慢回血） | 回血 40%, 增益 REGEN 2 45, 提示 呼噜呼噜呼噜 || Purrrrrr
+选项: 把已经睡在上面的猫挤走（回满血） | 回血 100%, 精英 alley_boss 被挤下去的橘猫 || Orange Cat You Pushed Off
+选项: 把垫子叼走 | 道具 sun_nap
+英文名称: Sunny Windowsill
+英文地图文字: Sunny Spot
+英文问题: A perfect square of sunlight on a cushion by the window. It's warm.
+英文选项: Lie down (40% HP now and more over time)
+英文选项: Push off the cat already sleeping there (full HP)
+英文选项: Steal the cushion
+
+=== fish_soup
+名称: 深夜鱼汤摊
+地图文字: 鱼汤
+颜色: #4aa8e0
+保底: 回血
+问题: 一锅冒着热气的鱼汤。老板转过身去接电话了。
+选项: 排队喝一大碗（回复 60% 生命，但会喝太饱） | 回血 60%, 增益 AGI -2 30, 提示 喝太饱了 || So full
+选项: 整个头伸进锅里（可能回满血，也可能烫到） | 随机[回血 100% & 提示 太好喝了！ || Delicious! / 受伤 15 & 经验 60 & 提示 烫烫烫！ || Hot hot hot!]
+选项: 问老板有没有外送 | 道具 auto_feeder
+英文名称: Late-Night Fish Soup
+英文地图文字: Fish Soup
+英文问题: A steaming pot of fish soup. The boss has turned away to take a call.
+英文选项: Queue for a big bowl (60% HP but too full to run)
+英文选项: Stick your whole head in the pot (full HP or a burnt tongue)
+英文选项: Ask if they deliver
+
+=== cat_spa
+名称: 猫咪 SPA
+地图文字: 猫咪 SPA
+颜色: #ff9fd0
+保底: 回血
+问题: 欢迎光临！今天的疗程可以选一个。
+选项: 全身踩奶按摩（回复 50% 生命，60 秒内生命上限提高） | 增益 VIT 10 60, 回血 50%, 提示 整只猫都化了 || Melted into a puddle
+选项: 剪指甲（扣 10 HP，爪子变利） | 受伤 10, 增益 STR 4 60, 提示 哪里剪短了？明明更利了 || Shorter? No. Sharper.
+选项: 只拿赠品就走 | 道具 first_aid
+英文名称: Cat Spa
+英文地图文字: Cat Spa
+英文问题: Welcome! Please pick one treatment today.
+英文选项: Full-body biscuit massage (50% HP and more max HP for 60 s)
+英文选项: Nail trim (costs 10 HP but sharper claws)
+英文选项: Just take the free gift and leave
+
 # ------------------------------------------------------------
 # 剧情事件（像 visual novel）：加「立绘: 猫」和几行「台词:」就会变成剧情对话。
 #   立绘: happy / banana / handshake / sigma   （左下角出现的主角猫）
@@ -280,6 +328,7 @@
 #   open_window spicy cold_shoulder static_fur cone_of_shame lucky_cat
 #   extra_kittens tuna cute_filter ate_grass bird_tv can_opener
 #   toe_beans bell_collar chonk
+#   sun_nap lick_wounds first_aid auto_feeder（回血类）
 # 猫咪版敌人 ID：
 #   cucumber(黄瓜) laser_dot(红点) vacuum(吸尘器) shiba(柴犬)
 #   spray_bottle(喷水瓶) yarn(转圈圈 Maxwell) mini_yarn(Huh? 猫) vet(兽医)

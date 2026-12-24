@@ -22,6 +22,7 @@ export const RARITY_NAME: Record<Rarity, [string, string]> = {
 /** Weapon rarity. The 4 main cats are gold. */
 export const WEAPON_RARITY: Record<string, Rarity> = {
   chalk: "blue",
+  nurse: "purple",
   slipper: "blue",
   goodmorning: "blue",
   rotan: "blue",
@@ -63,6 +64,9 @@ export const ITEM_RARITY: Record<string, Rarity> = {
   turbo_slide: "purple",
   box_wings: "gold",
   nine_landing: "gold",
+  lick_wounds: "purple",
+  auto_feeder: "purple",
+  first_aid: "gold",
 };
 
 export const weaponRarity = (id: string): Rarity => WEAPON_RARITY[id] ?? "blue";

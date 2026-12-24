@@ -10,6 +10,7 @@ import { VnScene } from "./VnScene";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
+import { LEVEL_UP_HEAL, mealCard } from "../game/simulation/heal";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
@@ -418,7 +419,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
       return { title: redName(o.id), desc: redDesc(o.id), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
     }
     default:
-      return { title: tr("吃一碗鸡饭", "Eat a plate of chicken rice"), desc: tr("回复 50% 生命", "Restore 50% HP"), tag: tr("回复", "Heal") };
+      return { ...mealCard(), tag: tr("回复", "Heal") };
   }
 }
 
@@ -458,6 +459,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               );
             })}
           </div>
+          {!first && <div className="small">{tr(`♥ 升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `♥ Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
               {tr(`武器槽 ${ui.weapons.length}/${MAX_WEAPONS}，选满后只能升级已有武器`, `Weapon slots ${ui.weapons.length}/${MAX_WEAPONS}. When full you can only upgrade`)}

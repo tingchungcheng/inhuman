@@ -48,6 +48,7 @@ export const CAT_WEAPONS: Record<string, CatWeapon> = {
   homework: { name: t("天降猫猫", "Raining Cats"), desc: t("猫从天而降，砸中一片。", "Cats fall from the sky and flatten an area."), glyph: t("喵落", "Cat drop"), awaken: t("觉醒：猫的数量加倍", "Awakened: twice the cats"), color: "#ffa94d" },
   walao: { name: t("鱼罐头火箭", "Tuna Can Rocket"), desc: t("射向最近的敌人，命中爆炸。", "Fires at the nearest enemy and explodes on hit."), glyph: t("罐头", "Tuna"), awaken: t("觉醒：爆炸范围大很多", "Awakened: much bigger blast"), color: "#ff6b3d" },
   chalk: { name: t("猫粮连射", "Kibble Shot"), desc: t("又快又准，专打最近的敌人。", "Fast and accurate. Always hits the nearest enemy."), glyph: t("猫粮", "Kibble"), awaken: t("觉醒：猫粮会穿透", "Awakened: kibble pierces"), color: "#d9a066" },
+  nurse: { name: t("猫猫急救队", "Paw-ramedics"), desc: t("护士猫和医生猫不会攻击。每隔几秒帮你回血，满血时会等你受伤。", "Nurse Cat and Doctor Cat deal no damage. They heal you every few seconds, and wait while you are at full HP."), glyph: t("急救", "Heal"), awaken: t("觉醒：生命低于一半时，回血翻倍", "Awakened: heals twice as much below half HP"), color: "#7CFC9A" },
 };
 
 export const CAT_ITEMS: Record<string, CatItem> = {
@@ -77,6 +78,10 @@ export const CAT_ITEMS: Record<string, CatItem> = {
   box_wings: { alias: "box_wings", name: t("纸箱翅膀", "Cardboard Wings"), desc: t("空中能再跳两次，但很不结实", "Two more jumps in the air. Not very sturdy") },
   turbo_slide: { alias: "turbo_slide", name: t("刚拖好的地板", "Freshly Mopped Floor"), desc: t("冲刺滑得更远，但要多花点时间站稳", "Dashes slide much further, but it takes a while to get up") },
   nine_landing: { alias: "nine_landing", name: t("永远四脚着地", "Always Lands on Its Feet"), desc: t("从高处落地时放出冲击波，越高越痛", "Landing from a height releases a shockwave. The higher, the harder") },
+  sun_nap: { alias: "sun_nap", name: t("窗边晒太阳", "Sunbeam Nap"), desc: t("暖洋洋的，一直慢慢回血", "So warm. Slowly heals all the time") },
+  lick_wounds: { alias: "lick_wounds", name: t("舔舔就好了", "Lick It Better"), desc: t("5 秒没受伤，就开始每秒回复 2% 最大生命", "After 5 s without being hit, restore 2% of max HP every second") },
+  first_aid: { alias: "first_aid", name: t("宠物急救箱", "Pet First-Aid Kit"), desc: t("生命低于 30% 时，马上回复 40%（冷却 60 秒）", "Dropping below 30% HP restores 40% at once (60 s cooldown)") },
+  auto_feeder: { alias: "auto_feeder", name: t("自动喂食器", "Auto Feeder"), desc: t("敌人掉小鱼干的机会翻倍，但背着很重", "Enemies drop healing fish twice as often, but it's heavy to carry") },
 };
 
 export const CAT_ENEMIES: Record<string, CatEnemy> = {
@@ -107,4 +112,5 @@ export const CAT_ITEM_ICON: Record<string, string> = {
   sambal_jar: "🔥", aircond: "🧊", firecracker: "⚡", durian_shell: "📣", ang_pao: "🪙", double_sugar: "🐈", chicken_rice: "🐟",
   ai_filter: "📷", food_poison: "🌱", tuition_book: "🐦", shopee_magnet: "🥫", "4d_ticket": "💥", grab_helmet: "🔔", teh_tarik: "🍊",
   spring_paws: "🦘", cat_tree: "🪜", box_wings: "📦", turbo_slide: "🧽", nine_landing: "🐾",
+  sun_nap: "☀️", lick_wounds: "👅", first_aid: "🩹", auto_feeder: "🍽️",
 };

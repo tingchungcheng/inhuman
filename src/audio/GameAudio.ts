@@ -22,6 +22,7 @@ const CAST: Record<string, { name: string; gain?: number; rate?: number }> = {
   homework: { name: "launch", gain: 0.6, rate: 1.2 },
   walao: { name: "launch" },
   chalk: { name: "shoot" },
+  nurse: { name: "heal", gain: 0.6 },
 };
 const PICKUP: Record<PickupKind, string> = { heal: "heal", chest: "pick", magnet: "magnet" };
 

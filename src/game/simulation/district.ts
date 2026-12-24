@@ -160,6 +160,14 @@ export function generateDistrictTerrain(): Terrain {
   return t;
 }
 
+/** A random set of events with at least one guaranteed (healing) one in it. */
+export function pickEvents(rng: Random, events: readonly EventDef[], n: number): EventDef[] {
+  const out = rng.sample(events, Math.min(events.length, n));
+  const sure = events.filter((e) => e.guaranteed);
+  if (sure.length > 0 && out.length > 0 && !out.some((e) => e.guaranteed)) out[0] = rng.pick(sure);
+  return out;
+}
+
 export function generateDistrictMap(rng: Random, events: readonly EventDef[], nextId: () => number, eventCount: number): GeneratedMap {
   const terrain = generateDistrictTerrain();
   const theme = (id: string) => {
@@ -195,7 +203,7 @@ export function generateDistrictMap(rng: Random, events: readonly EventDef[], ne
   ];
   const mapEvents: MapEvent[] = [];
   const picks = rng.sample(spots, Math.min(eventCount, spots.length));
-  const defs = rng.sample(events, Math.min(events.length, picks.length));
+  const defs = pickEvents(rng, events, picks.length);
   picks.forEach(([x, z], i) => {
     const def = defs[i % defs.length];
     if (def) mapEvents.push({ id: nextId(), def, x, z, radius: 1.6, used: false });
