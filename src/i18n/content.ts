@@ -56,7 +56,7 @@ export const ITEM_EN: Record<string, { name: string; desc: string }> = {
   firecracker: { name: "CNY Firecrackers", desc: "Enemies explode when they die" },
   durian_shell: { name: "Durian-Shell Armour", desc: "Enemies that touch you get spiked" },
   ang_pao: { name: "Big Ang Pao", desc: "One more card to choose from in level-ups and chests (up to 5)" },
-  double_sugar: { name: "Kurang Manis? No, Double Sugar", desc: "Weapons that shoot, throw or spin send out one more. From the second copy on, each does 8% less damage" },
+  double_sugar: { name: "Kurang Manis? No, Double Sugar", desc: "Weapons that shoot, throw or spin send out one more. From the second copy on, each does 3% less damage" },
   chicken_rice: { name: "Hainanese Chicken Rice", desc: "Healing at full HP is kept, up to 30% above the maximum" },
   ai_filter: { name: "AI Food Filter", desc: "Every 8 s, 5 enemies nearby stop and stare for 2 s" },
   food_poison: { name: "Food Poisoning", desc: "You leave a trail. Enemies that step in it get hurt, and so do you" },

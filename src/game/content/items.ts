@@ -20,7 +20,7 @@ export const ITEMS: ItemDef[] = [
   { id: "firecracker", name: "新年鞭炮", desc: "敌人死亡时爆炸", flags: ["explodeOnKill"] },
   { id: "durian_shell", name: "榴莲壳盔甲", desc: "敌人碰你会被刺", flags: ["thorns"] },
   { id: "ang_pao", name: "大红包", desc: "升级和宝箱多一张牌可以选（最多 5 张）", flags: ["moreChoice"] },
-  { id: "double_sugar", name: "Kurang Manis? 不，双倍糖", desc: "会射、会丢、会转的武器都多一发。从第二个起，每发伤害 -8%", gear: { amount: 1 } },
+  { id: "double_sugar", name: "Kurang Manis? 不，双倍糖", desc: "会射、会丢、会转的武器都多一发。从第二个起，每发伤害 -3%", gear: { amount: 1 } },
   { id: "chicken_rice", name: "海南鸡饭", desc: "满血时回血不会浪费，最多可以超出 30%", flags: ["overheal"] },
   { id: "ai_filter", name: "AI 美食滤镜", desc: "每 8 秒，附近 5 个敌人看呆 2 秒", flags: ["charm"] },
   { id: "food_poison", name: "食物中毒", desc: "边跑边拉。敌人踩到会受伤，你踩到也会", flags: ["puddle"], cursed: true },

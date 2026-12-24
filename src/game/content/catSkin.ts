@@ -64,7 +64,7 @@ export const CAT_ITEMS: Record<string, CatItem> = {
   firecracker: { alias: "static_fur", name: t("静电毛", "Static Fur"), desc: t("敌人死亡时爆炸", "Enemies explode when they die") },
   durian_shell: { alias: "cone_of_shame", name: t("伊丽莎白圈", "Cone of Shame"), desc: t("敌人碰你会被刮", "Enemies that touch you get scraped") },
   ang_pao: { alias: "lucky_cat", name: t("招财猫", "Lucky Beckoning Cat"), desc: t("升级和宝箱多一张牌可以选（最多 5 张）", "One more card to choose from in level-ups and chests (up to 5)") },
-  double_sugar: { alias: "extra_kittens", name: t("又生了一窝", "Extra Kittens"), desc: t("会射、会丢、会转的武器都多一发。从第二窝起，每发伤害 -8%", "Weapons that shoot, throw or spin send out one more. From the second copy on, each does 8% less damage") },
+  double_sugar: { alias: "extra_kittens", name: t("又生了一窝", "Extra Kittens"), desc: t("会射、会丢、会转的武器都多一发。从第二窝起，每发伤害 -3%", "Weapons that shoot, throw or spin send out one more. From the second copy on, each does 3% less damage") },
   chicken_rice: { alias: "tuna", name: t("金枪鱼罐头", "Canned Tuna"), desc: t("满血时回血不会浪费，最多可以超出 30%", "Healing at full HP is kept, up to 30% above the maximum") },
   ai_filter: { alias: "cute_filter", name: t("可爱滤镜", "Cute Filter"), desc: t("每 8 秒，附近 5 个敌人被你萌到，发呆 2 秒", "Every 8 s, 5 enemies nearby stop for 2 s to say aww") },
   food_poison: { alias: "ate_grass", name: t("吃了草", "Ate Grass"), desc: t("又吐了。敌人踩到会受伤，你踩到也会", "Threw up again. Enemies that step in it get hurt, and so do you") },

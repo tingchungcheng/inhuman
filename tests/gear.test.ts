@@ -215,7 +215,7 @@ describe("item effects", () => {
       return effectiveParams(w, { id: "chalk", level: 1, cooldownT: 0, extraT: 0 }, WEAPONS.find((d) => d.id === "chalk")!);
     };
     expect(dmg(1).damage).toBe(dmg(0).damage);
-    expect(dmg(10).damage).toBeLessThan(dmg(1).damage * 0.5);
+    expect(dmg(10).damage).toBeCloseTo(dmg(1).damage * 0.97 ** 9);
     expect(dmg(10).damage * dmg(10).count).toBeGreaterThan(dmg(3).damage * dmg(3).count);
   });
 

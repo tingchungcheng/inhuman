@@ -44,7 +44,7 @@ export const shieldUp = (world: World): boolean => flagCount(world, "shield") > 
 export function shieldBlocks(world: World, damage: number): boolean {
   if (damage <= 1 || !shieldUp(world)) return false; // not wasted on a scratch
   const p = world.player;
-  world.gear.shieldT = every(20, flagCount(world, "shield"), 8);
+  world.gear.shieldT = every(20, flagCount(world, "shield"), 5);
   p.invulnT = 0.6;
   addEffect(world, "ring", p.x, p.z, 0.45, { y: p.y, radius: 1.8, color: "#62e2f5" });
   addEffect(world, "text", p.x, p.z, 0.8, { y: p.y + 0.4, text: tr("挡住了！", "Blocked!"), color: "#62e2f5", big: true });
