@@ -112,6 +112,10 @@ export class GameRenderer {
   private ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
   private lens = new THREE.PerspectiveCamera(FOV_3D, 1, NEAR, FAR);
   private fog = new THREE.Fog("#a9c4dc", 70, 140);
+  /** From the player towards the camera. */
+  private get camDir(): THREE.Vector3 {
+    return this.mode === "3d" ? CAM_DIR_3D : CAM_DIR_PIXEL;
+  }
   get camera(): THREE.OrthographicCamera | THREE.PerspectiveCamera {
     return this.mode === "3d" ? this.lens : this.ortho;
   }
@@ -436,7 +440,7 @@ export class GameRenderer {
       const dx = px - x;
       const dz = pz - z;
       const side = dx * right.x + dz * right.z;
-      const depth = dx * CAM_DIR.x + dz * CAM_DIR.z;
+      const depth = dx * this.camDir.x + dz * this.camDir.z;
       const hides = Math.abs(side) < SIZE * 0.36 && depth < 0.5 && depth > -SIZE * 1.4;
       const fade = leaving ? 1 - t : 1;
       this.redSprites.drawFaded("stomp", x + up.x * h * 0.5, ground + lift + up.y * h * 0.5, z + up.z * h * 0.5, SIZE, fade * (hides ? 0.45 : 1), { sx: 2 - squash, sy: squash });
@@ -508,7 +512,7 @@ export class GameRenderer {
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = this.camTarget;
-    const CAM_DIR = this.mode === "3d" ? CAM_DIR_3D : CAM_DIR_PIXEL;
+    const CAM_DIR = this.camDir;
     const camDist = this.mode === "3d" ? CAM_DIST_3D : CAM_DIST;
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
