@@ -1,7 +1,8 @@
 import { buildingName, signText } from "../../i18n/mapText";
 import * as THREE from "three";
 import { Random } from "../core/Random";
-import { Ground, type RoadSeg, type Terrain } from "../simulation/terrain";
+import { CURB, Ground, WALL_HEIGHT, type RoadSeg, type Terrain } from "../simulation/terrain";
+import type { Rect } from "../core/math";
 import { CLIMB_SIZE, type Prop } from "../simulation/props";
 import type { Building, World } from "../simulation/types";
 import { lookOf, type GroundPalette } from "../content/biomes";
@@ -1033,6 +1034,23 @@ function climbBlock(vb: VoxelBuilder, x: number, y: number, z: number, h: number
   vb.box(x, y + h - 0.15, z, w + 0.06, 0.15, w + 0.06, "#ffd23f", 0, 0.02);
 }
 
+/** An office partition: panelling below, glass above, so the aisle behind it stays in view. */
+function wallPiece(r: Rect, vb: VoxelBuilder, glass: VoxelBuilder): void {
+  const SOLID = 0.95;
+  const y = CURB;
+  vb.box(r.x, y, r.z, r.w, SOLID, r.d, "#dcd6c8", 0, 0.01);
+  vb.box(r.x, y, r.z, r.w + 0.06, 0.2, r.d + 0.06, "#7a5c43", 0, 0);
+  vb.box(r.x, y + SOLID, r.z, r.w + 0.04, 0.07, r.d + 0.04, "#7a5c43", 0, 0);
+  glass.box(r.x, y + SOLID + 0.07, r.z, r.w - 0.02, WALL_HEIGHT - SOLID - 0.17, 0.08 + (r.d > r.w ? r.d - 0.1 : 0), "#bfe6f5", 0, 0);
+  vb.box(r.x, y + WALL_HEIGHT - 0.1, r.z, r.w > r.d ? r.w : 0.16, 0.1, r.d > r.w ? r.d : 0.16, "#475569", 0, 0);
+  const len = Math.max(r.w, r.d);
+  const n = Math.max(1, Math.round(len / 3));
+  for (let i = 0; i <= n; i++) {
+    const u = -len / 2 + 0.1 + ((len - 0.2) * i) / n;
+    vb.box(r.x + (r.w > r.d ? u : 0), y + SOLID, r.z + (r.d > r.w ? u : 0), 0.14, WALL_HEIGHT - SOLID, 0.14, "#475569", 0, 0);
+  }
+}
+
 // ------------------------------------------------------------ main
 
 export function buildCity(world: World, castShadows: boolean): CityVisual {
@@ -1066,7 +1084,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   // Outer ground (beyond the playable area)
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: look.outer }));
   outer.rotation.x = -Math.PI / 2;
-  outer.position.y = -2.2;
+  outer.position.y = -(look.outerDrop ?? 2.2);
   outer.receiveShadow = true;
   group.add(outer);
 
@@ -1105,6 +1123,15 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     glow.box(r.x, height + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
   }
 
+  if (t.walls) {
+    const glass = new VoxelBuilder(() => rng.next());
+    for (const r of t.walls) wallPiece(r, props, glass);
+    const geo = glass.build();
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false });
+    group.add(new THREE.Mesh(geo, mat));
+    disposables.push(geo, mat);
+  }
+
   const propGeo = props.build();
   const propMesh = new THREE.Mesh(propGeo, lambert);
   propMesh.castShadow = castShadows;
@@ -1115,7 +1142,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   group.add(new THREE.Mesh(glowGeo, basic));
   disposables.push(propGeo, glowGeo);
   const skyline = t.biome === "forest" ? hills : t.biome === "office" ? officeWalls : buildSkyline;
-  group.add(skyline(t.half, rng, castShadows, lambert, basic, disposables, new Set(world.buildings.map((b) => b.themeId))));
+  group.add(skyline(t.half, rng, castShadows, lambert, basic, disposables));
   if (proto || district) {
     return { group, buildings, water: waterMesh, train: null, trainPath: null, dispose: () => disposables.forEach((d) => d.dispose()) };
   }
@@ -1218,6 +1245,10 @@ function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): TH
   return mesh;
 }
 
+/**
+ * West Malaysia's landmarks around the map, taller than anything on it. The
+ * streets lie on a rise, so from the edge you look out over the roofs below.
+ */
 function buildSkyline(
   half: number,
   rng: Random,
@@ -1225,78 +1256,105 @@ function buildSkyline(
   lambert: THREE.Material,
   basic: THREE.Material,
   disposables: { dispose: () => void }[],
-  /** Buildings on the map: the backdrop leaves their twins out. */
-  onMap: ReadonlySet<string>,
 ): THREE.Group {
-  const g = new THREE.Group();
   const s = new VoxelBuilder(() => rng.next());
   const w = new VoxelBuilder(() => rng.next());
+  const FLOOR = -(lookOf("city").outerDrop ?? 2.2);
+  // the rise the streets stand on
+  s.box(0, FLOOR, 0, half * 2, -2.2 - FLOOR, half * 2, "#c4a593", 0, 0);
+  for (let y = FLOOR + 1; y < -2.6; y += 1.6) s.box(0, y, 0, half * 2 + 0.3, 0.3, half * 2 + 0.3, "#a98a80", 0, 0);
 
-  // Petronas-style twin towers: stacked, tapering octagon-ish tiers in voxels.
-  const tower = (x: number, z: number) => {
-    const tiers: [number, number][] = [
-      [4.2, 16],
-      [3.6, 9],
-      [3.0, 6],
-      [2.3, 4],
-      [1.6, 3],
-      [1.0, 2],
-    ];
-    let y = -1.5;
-    for (const [r, h] of tiers) {
-      s.box(x, y, z, r, h, r, "#c7ccd4", 0, 0.02);
-      s.box(x, y, z, r * 0.72, h, r * 1.12, "#b7bcc6", 0, 0.02);
-      s.box(x, y, z, r * 1.12, h, r * 0.72, "#b7bcc6", 0, 0.02);
-      for (let k = 0; k < h; k += 1.2) w.box(x, y + k + 0.4, z + r * 0.56 + 0.02, r * 0.6, 0.18, 0.04, "#ffe3a3", 0, 0);
+  // Petronas Twin Towers
+  const petronas = (x: number, z: number) => {
+    let y = FLOOR;
+    for (const [r, h] of [[6, 26], [5.2, 9], [4.4, 6.5], [3.4, 4.5], [2.4, 3], [1.5, 2.2]] as const) {
+      s.box(x, y, z, r, h, r, "#e3dfe0", 0, 0.02);
+      s.box(x, y, z, r * 0.72, h, r * 1.14, "#cfc8cd", 0, 0.02);
+      s.box(x, y, z, r * 1.14, h, r * 0.72, "#cfc8cd", 0, 0.02);
+      for (let k = 0.5; k < h - 0.3; k += 1.1) {
+        w.box(x, y + k, z + r * 0.57 + 0.03, r * 0.64, 0.3, 0.05, "#ffe0a0", 0, 0);
+        w.box(x + r * 0.57 + 0.03, y + k, z, 0.05, 0.3, r * 0.64, "#ffcf8a", 0, 0);
+      }
       y += h;
     }
-    s.box(x, y, z, 0.25, 9, 0.25, "#d1d5db", 0, 0);
-    w.box(x, y + 9, z, 0.35, 0.35, 0.35, "#ff4040", 0, 0);
+    s.box(x, y, z, 0.4, 8, 0.4, "#f1edec", 0, 0);
+    s.box(x, y + 2, z, 1, 1, 1, "#f1edec", 0, 0);
+    w.box(x, y + 8, z, 0.5, 0.5, 0.5, "#ff5a5a", 0, 0);
   };
-  if (!onMap.has("twintowers")) {
-    tower(-14, -half - 12);
-    tower(-6, -half - 12);
-    s.box(-10, 16, -half - 12, 6, 0.8, 1.2, "#9ca3af", 0, 0); // skybridge
-    w.box(-10, 16.2, -half - 11.38, 5.6, 0.3, 0.05, "#bae6fd", 0, 0);
-  }
+  const [tx, tz] = [-30, -half - 15];
+  petronas(tx - 5.5, tz);
+  petronas(tx + 5.5, tz);
+  s.box(tx, FLOOR + 19, tz, 6, 1.3, 1.6, "#b9b2ba", 0, 0); // skybridge and its legs
+  w.box(tx, FLOOR + 19.4, tz + 0.84, 5.6, 0.5, 0.05, "#ffe7b8", 0, 0);
+  for (const d of [-1, 1]) for (let i = 0; i < 5; i++) s.box(tx + d * (0.4 + i * 0.5), FLOOR + 18 - i * 1.5, tz, 0.4, 1.6, 0.4, "#b9b2ba", 0, 0);
+  s.box(tx, FLOOR, tz + 1, 24, 5, 10, "#d8cbc4", 0, 0.02);
+  for (let x = -11; x <= 11; x += 1.6) w.box(tx + x, FLOOR + 1, tz + 6.04, 1, 2.6, 0.05, "#ffdf9e", 0, 0);
 
-  if (!onMap.has("skytower")) {
-    // Menara KL: shaft, pod with glowing ring, antenna
-    const kx = 18;
-    const kz = -half - 10;
-    s.box(kx, -1.5, kz, 1.6, 30, 1.6, "#cbd2dc", 0, 0);
-    s.box(kx, 27, kz, 5.6, 1.2, 5.6, "#aeb7c4", 0, 0);
-    s.box(kx, 28.2, kz, 6.4, 2.2, 6.4, "#9fb0c6", 0, 0);
-    w.box(kx, 29, kz, 6.5, 0.4, 6.5, "#7dd3fc", 0, 0);
-    s.box(kx, 30.4, kz, 4.4, 1.0, 4.4, "#aeb7c4", 0, 0);
-    s.box(kx, 31.4, kz, 0.4, 9, 0.4, "#e5e7eb", 0, 0);
-    w.box(kx, 40.4, kz, 0.4, 0.4, 0.4, "#ff4040", 0, 0);
+  // Merdeka 118: a faceted shard with a very long spire
+  const [mx, mz] = [-half - 17, 11];
+  for (let i = 0; i < 26; i++) {
+    const k = i / 25;
+    const r = 9.5 - 5.2 * k;
+    const twist = i % 2 ? 0.16 : -0.1;
+    s.box(mx, FLOOR + i * 2, mz, r, 2.02, r, i % 3 ? "#b9c9da" : "#cfdbe6", twist, 0.03);
+    s.box(mx, FLOOR + i * 2, mz, r * 0.92, 2.02, r * 0.92, "#9fb3c8", Math.PI / 4 + twist, 0.03);
+    if (i % 2) w.box(mx, FLOOR + i * 2 + 0.7, mz + r / 2 + 0.08, r * 0.7, 0.4, 0.05, "#ffe2a6", 0, 0);
+    if (i % 2) w.box(mx + r / 2 + 0.08, FLOOR + i * 2 + 0.7, mz, 0.05, 0.4, r * 0.7, "#ffcb8a", 0, 0);
   }
+  for (const [h, r, y] of [[4, 3, 52], [4, 2, 56], [13, 0.8, 60]] as const) s.box(mx, FLOOR + y, mz, r, h, r, "#dfe7ee", 0.2, 0.02);
+  w.box(mx, FLOOR + 73, mz, 0.6, 0.6, 0.6, "#ff5a5a", 0, 0);
 
-  // Surrounding towers with lit windows
-  for (let i = 0; i < 90; i++) {
+  // Menara KL on its green hill
+  const [kx, kz] = [-half - 15, -17];
+  for (let i = 0; i < 5; i++) s.box(kx, FLOOR + i * 1.5, kz, 17 - i * 2.8, 1.6, 17 - i * 2.8, i % 2 ? "#5d9a4c" : "#6aa957", 0, 0.05);
+  s.box(kx, FLOOR + 7, kz, 2.6, 27, 2.6, "#ece4dc", 0, 0);
+  for (let y = 11; y < 33; y += 3) s.box(kx, FLOOR + y, kz, 2.8, 0.3, 2.8, "#cfc4bd", 0, 0);
+  for (const [r, h, y, c] of [[4.4, 1.4, 34, "#d8cdc8"], [6.6, 1.2, 35.4, "#c7bcc0"], [8, 2.6, 36.6, "#b5aeba"], [6, 1.4, 39.2, "#d8cdc8"], [3.4, 1.6, 40.6, "#ece4dc"]] as const) {
+    s.box(kx, FLOOR + y, kz, r, h, r * 0.7, c, 0, 0);
+    s.box(kx, FLOOR + y, kz, r * 0.7, h, r, c, 0, 0);
+  }
+  w.box(kx, FLOOR + 37.4, kz, 8.1, 0.7, 5.7, "#ffe09a", 0, 0);
+  w.box(kx, FLOOR + 37.4, kz, 5.7, 0.7, 8.1, "#ffe09a", 0, 0);
+  s.box(kx, FLOOR + 42, kz, 0.8, 6, 0.8, "#ef6a5a", 0, 0);
+  s.box(kx, FLOOR + 48, kz, 0.4, 7, 0.4, "#f8f4ef", 0, 0);
+  w.box(kx, FLOOR + 55, kz, 0.5, 0.5, 0.5, "#ff5a5a", 0, 0);
+
+  // The Exchange 106: a glass slab with a lit crown
+  const [ex, ez] = [2, -half - 15];
+  s.box(ex, FLOOR, ez, 8, 38, 8, "#a9bccf", 0, 0);
+  for (let y = 1.4; y < 37; y += 1.4) s.box(ex, FLOOR + y, ez, 8.1, 0.2, 8.1, "#c5d3e0", 0, 0);
+  for (const d of [-4, 4]) for (const e of [-4, 4]) s.box(ex + d, FLOOR, ez + e, 0.5, 44, 0.5, "#dfe7ee", 0, 0);
+  w.box(ex, FLOOR + 38, ez, 7.4, 5, 7.4, "#ffe9b8", 0, 0);
+  for (let i = 0; i < 14; i++) w.box(ex - 3 + rng.int(0, 6), FLOOR + 2 + rng.int(0, 24) * 1.4, ez + 4.08, 0.8, 0.8, 0.05, "#ffdf9e", 0, 0);
+
+  // KOMTAR, over from Penang for the photo
+  const [px, pz] = [22, -half - 16];
+  for (let i = 0; i < 12; i++) s.box(px, FLOOR + i * 2.2, pz, 6.6, 1.8, 6.6, "#efe4d6", i % 2 ? Math.PI / 4 : 0, 0.02);
+  for (let i = 0; i < 12; i++) w.box(px, FLOOR + i * 2.2 + 1.8, pz, 6, 0.42, 6, "#e8b48a", 0, 0);
+  s.box(px, FLOOR + 26.4, pz, 4, 2, 4, "#efe4d6", 0, 0);
+
+  // roofs below: shophouses in pastel rows, flats and palms, lower than the streets
+  const walls = ["#f0d2b4", "#e8b7a2", "#d9c3d0", "#f3e2c4", "#c9d3dc", "#e6c79a"];
+  const roofs = ["#c4664c", "#b5563f", "#d07e58", "#a8584a", "#8f7f8c"];
+  const marks = [[tx, tz, 14], [mx, mz, 8], [kx, kz, 10], [ex, ez, 6], [px, pz, 6]] as const;
+  for (let i = 0; i < 230; i++) {
     const side = i % 4;
-    const along = rng.range(-half - 14, half + 14);
-    const out = half + rng.range(4, 16);
+    const along = rng.range(-half - 34, half + 34);
+    const out = half + rng.range(4, 34);
     const x = side < 2 ? along : side === 2 ? -out : out;
     const z = side === 0 ? -out : side === 1 ? out : along;
-    if (side === 0 && ((x > -19 && x < -1) || (x > 13 && x < 23))) continue;
-    const h = side === 1 ? rng.range(1, 3) : rng.range(6, 22);
-    const bw = rng.range(3, 6);
-    const bd = rng.range(3, 6);
-    s.box(x, -1.5, z, bw, h, bd, rng.pick(["#4b5568", "#5b6478", "#3f4757", "#6b7487"]), 0, 0.05);
-    for (let y = 1; y < h - 1; y += 1.1) {
-      if (rng.chance(0.55)) w.box(x + rng.range(-bw / 3, bw / 3), y - 1.5, z + bd / 2 + 0.02, rng.range(0.4, 1.2), 0.35, 0.04, rng.chance(0.6) ? "#ffd27a" : "#7dd3fc", 0, 0);
+    if (marks.some(([ax, az, r]) => Math.abs(x - ax) < r + 1 && Math.abs(z - az) < r + 1)) continue;
+    const near = side === 1 || side === 3;
+    const h = near ? rng.range(2, 4.5) : rng.chance(0.2) ? rng.range(9, 15) : rng.range(3, 6.5);
+    const [bw, bd] = [rng.range(3.5, 7), rng.range(3, 5)];
+    s.box(x, FLOOR, z, bw, h, bd, rng.pick(walls), 0, 0.05);
+    if (h < 7) for (let q = 0; q < 3; q++) s.box(x, FLOOR + h + q * 0.4, z, bw + 0.4, 0.42, (bd + 0.5) * (1 - q * 0.3), rng.pick(roofs), 0, 0.05);
+    else s.box(x + 0.6, FLOOR + h, z, 1.4, 1, 1.2, "#cfc4bd", 0, 0.05);
+    for (let y = 0.8; y < h - 0.6; y += 1.2) for (let q = -1; q <= 1; q++) if (rng.chance(0.5)) {
+      w.box(x + (q * bw) / 3.4, FLOOR + y, z + bd / 2 + 0.03, 0.7, 0.55, 0.05, rng.chance(0.75) ? "#ffd88f" : "#ffb27a", 0, 0);
     }
   }
-  const sg = s.build();
-  const wg = w.build();
-  const sm = new THREE.Mesh(sg, lambert);
-  sm.castShadow = castShadows;
-  sm.receiveShadow = true;
-  g.add(sm, new THREE.Mesh(wg, basic));
-  disposables.push(sg, wg);
-  return g;
+  return skylineGroup(s, w, castShadows, lambert, basic, disposables);
 }
 
 type Skyline = typeof buildSkyline;

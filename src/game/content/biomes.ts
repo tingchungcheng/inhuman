@@ -23,7 +23,25 @@ export interface GroundPalette {
   soil: string;
 }
 
+/** The light at one moment of a level. */
+export interface LightKey {
+  /** Seconds into the level. */
+  at: number;
+  /** Where the sun stands: compass angle (0 = +x, 90 = +z) and height, in degrees. */
+  from: number;
+  height: number;
+  sun: [color: string, power: number];
+  hemi: [sky: string, ground: string, power: number];
+  fog: string;
+}
+
 export interface BiomeLook {
+  /** The sun wanders during the level; without it the light stands still. */
+  evening?: LightKey[];
+  /** Sky behind the skyline, from the top down; the last one is the horizon. */
+  skyBands: string[];
+  /** How far below the streets the land outside the map lies. */
+  outerDrop?: number;
   ground: GroundPalette;
   water: { color: string; glow: string; opacity: number };
   /** Ground beyond the playable area. */
@@ -39,12 +57,20 @@ export interface BiomeLook {
 }
 
 const city: BiomeLook = {
+  // golden hour, then a pink sky, then the first violet; never dark
+  evening: [
+    { at: 0, from: 160, height: 40, sun: ["#ffd79a", 3.5], hemi: ["#ffe9d6", "#c99a86", 1.75], fog: "#ffd0a0" },
+    { at: 110, from: 138, height: 32, sun: ["#ffb877", 3.6], hemi: ["#ffdccb", "#c78f88", 1.8], fog: "#ffb994" },
+    { at: 240, from: 114, height: 27, sun: ["#ff9d78", 3.5], hemi: ["#f7cfe0", "#b98a9c", 1.9], fog: "#f5a5a0" },
+  ],
+  skyBands: ["#6d6fb5", "#b07ab8", "#f08a8f", "#ffb06f", "#ffd992"],
+  outerDrop: 9,
   ground: {
     paving: ["#a8a49b", "#a8a49b"],
     grass: ["#4f8a3c", "#5e9946", "#6aa34d", "#447a34"],
     flower: ["#f472b6", "#facc15", "#f8fafc"],
-    road: "#373a42",
-    roadEdge: "#61646c",
+    road: "#6a6672",
+    roadEdge: "#918c96",
     lineYellow: "#e8c35a",
     lineWhite: "#d6d6d6",
     sidewalk: ["#c4c1b8", "#bdbab1"],
@@ -59,7 +85,7 @@ const city: BiomeLook = {
     soil: "#7d6a55",
   },
   water: { color: "#2a8c9c", glow: "#277681", opacity: 0.82 },
-  outer: "#3a3d46",
+  outer: "#d0a898",
   sky: "#8fb8d8",
   fog: "#a9c4dc",
   hemi: ["#d6e6ff", "#7a6a58", 1.35],
@@ -72,8 +98,11 @@ const city: BiomeLook = {
 export const BIOMES: Record<Biome, BiomeLook> = {
   city,
   forest: {
+    skyBands: ["#6fb4d8", "#93cbdc", "#bfe0d6", "#dcefd6"],
     ground: {
       ...city.ground,
+      paving: ["#8b8780", "#847f79"],
+      sidewalk: ["#d9b596", "#cfa888"],
       grass: ["#3a6f33", "#457d3a", "#4f8a40", "#33632d"],
       flower: ["#e0604c", "#f3e08a", "#c9a2e8"],
       road: "#96734c",
@@ -93,10 +122,11 @@ export const BIOMES: Record<Biome, BiomeLook> = {
     hemi: ["#dff5dc", "#5a6a48", 1.4],
     sun: ["#fff3c4", 2.9],
     grassBlades: { perCell: 3, colors: ["#4c8a3a", "#5a9a44", "#3f7a33", "#6eac4e", "#86b857"] },
-    map: { [Ground.Grass]: "#5da34a", [Ground.Road]: "#d8b27c", [Ground.Dirt]: "#a98457", [Ground.Water]: "#4fa58c", [Ground.Plateau]: "#c7cec4" },
+    map: { [Ground.Sidewalk]: "#e8c9a6", [Ground.Paving]: "#a09a92", [Ground.Grass]: "#5da34a", [Ground.Road]: "#d8b27c", [Ground.Dirt]: "#a98457", [Ground.Water]: "#4fa58c", [Ground.Plateau]: "#c7cec4" },
     mapCliff: "#8a7a60",
   },
   office: {
+    skyBands: ["#dfe6ee", "#eef2f6"],
     ground: {
       ...city.ground,
       paving: ["#8794a8", "#7b889c"],

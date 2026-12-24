@@ -259,6 +259,8 @@ export interface Building {
   height: number;
   color: string;
   roof: string;
+  /** Always on this map; not one of the stage's signature buildings. */
+  extra?: boolean;
 }
 
 export interface MapEvent {

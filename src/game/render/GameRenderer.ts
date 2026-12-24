@@ -30,6 +30,8 @@ const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL 
 import { PixelPipeline } from "./pixelPipeline";
 import { EventStage } from "./eventStage";
 import { CAMERA_PITCH, CAMERA_YAW } from "./view";
+import { buildAmbience, type Ambience } from "./ambience";
+import { SkyBackdrop } from "./skyBackdrop";
 
 export type RenderMode = "pixel" | "3d";
 
@@ -45,8 +47,12 @@ const VIEW_H = 13; // world units visible vertically
 const MIN_VIEW_W = 9;
 const MAX_VIEW_H = 19;
 const NEAR = 1;
-const FAR = 160;
+const FAR = 260;
 const SHADOW_EXTENT = 24;
+/** The sun stands this far away, beyond the tallest landmark, so their shadows reach the streets. */
+const SUN_DISTANCE = 130;
+/** The opening view of a stage: low, wide, slowly panning along the skyline. */
+const VISTA = { pitch: (9 * Math.PI) / 180, view: 58, y: 17, pan: 22 };
 /** Cat stage: fast weapons fire a small picture, and the weapon's GIF cat pops up next to the player instead. */
 const SMALL_SHOT: Record<string, string> = { chalk: "{fish}", goodmorning: "{camera}", lottery: "{milk}", slipper: "{mouse}", walao: "{can}" };
 const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao", "nurse"];
@@ -57,6 +63,8 @@ const POPUP_GAP: Record<string, number> = { chalk: 2.6, goodmorning: 2.2, lotter
 const BIG_SHOT: Record<string, number> = { karaoke: 2, hanger: 1.6 };
 const BURST_TIME = 0.85;
 const FLAT = -Math.PI / 2;
+/** Between playing and the vista, eased. */
+const easeTo = (play: THREE.Vector3, vista: THREE.Vector3, k: number) => (k <= 0 ? play : play.clone().lerp(vista, k * k * (3 - 2 * k)));
 const camDir = (pitch: number) =>
   new THREE.Vector3(Math.sin(CAMERA_YAW) * Math.cos(pitch), Math.sin(pitch), Math.cos(CAMERA_YAW) * Math.cos(pitch));
 const CAM_DIR_PIXEL = camDir(CAMERA_PITCH);
@@ -156,6 +164,10 @@ export class GameRenderer {
   private boxGeom = new THREE.BoxGeometry(1, 1, 1);
   private events: EventStage;
   private city: CityVisual | null = null;
+  private ambience: Ambience | null = null;
+  private sky: SkyBackdrop | null = null;
+  /** 1 = looking at the skyline (before a level starts, and once it is cleared), 0 = playing. */
+  private vista = 0;
   private playerY = 0;
   /** Height the camera follows: the floor under the player, so jumps don't shake the view. */
   private floorY = 0;
@@ -180,6 +192,8 @@ export class GameRenderer {
   private tracks = new Map<number, Track>();
   private player: Track = { facing: 0, phase: 0, lastX: 0, lastZ: 0, y: 0, flashT: 0, model: PLAYER_MODEL, scale: 1.05, seen: 0 };
   private stepDist = 0;
+  private sunDir = SUN_OFFSET.clone().normalize();
+  private wasVista = false;
   /** World units visible vertically at the current screen shape. */
   private viewH = VIEW_H;
   private seenFx = new WeakSet<VisualEffect>();
@@ -198,7 +212,7 @@ export class GameRenderer {
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight("#fff0d2", 3.1);
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.bias = -0.00025;
     this.sun.shadow.normalBias = 0.025;
     const sc = this.sun.shadow.camera;
     sc.left = -SHADOW_EXTENT;
@@ -206,7 +220,7 @@ export class GameRenderer {
     sc.top = SHADOW_EXTENT;
     sc.bottom = -SHADOW_EXTENT;
     sc.near = 1;
-    sc.far = 120;
+    sc.far = 260;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
@@ -314,15 +328,59 @@ export class GameRenderer {
     return (CAM_DIST_3D * this.viewH) / VIEW_H;
   }
 
-  private applySize(): void {
+  private setOrtho(h: number): void {
     const aspect = this.width / this.height;
-    this.viewH = Math.min(MAX_VIEW_H, Math.max(VIEW_H, MIN_VIEW_W / aspect));
-    const h = this.viewH;
     this.ortho.left = (-h * aspect) / 2;
     this.ortho.right = (h * aspect) / 2;
     this.ortho.top = h / 2;
     this.ortho.bottom = -h / 2;
     this.ortho.updateProjectionMatrix();
+  }
+
+  /** Slides along the two far edges of the map, where the landmarks stand. */
+  private vistaTarget(wall: number): THREE.Vector3 {
+    const side = Math.sin(wall * 0.16) * VISTA.pan;
+    return new THREE.Vector3(-18 + side * Math.cos(CAMERA_YAW), VISTA.y, -21 - side * Math.sin(CAMERA_YAW));
+  }
+
+  private setShadowExtent(r: number): void {
+    const sc = this.sun.shadow.camera;
+    if (sc.right === r) return;
+    sc.left = sc.bottom = -r;
+    sc.right = sc.top = r;
+    sc.updateProjectionMatrix();
+  }
+
+  /** The evening sun wanders with the time of the level; elsewhere it stands still. */
+  private lightAt(world: World): void {
+    const look = lookOf(world.terrain.biome);
+    const keys = world.mode === "stage" ? look.evening : undefined;
+    if (!keys) {
+      this.sunDir.copy(SUN_OFFSET).normalize();
+      return;
+    }
+    const t = world.time;
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1]!.at) i++;
+    const [a, b] = [keys[i]!, keys[i + 1]!];
+    const k = Math.max(0, Math.min(1, (t - a.at) / (b.at - a.at)));
+    const az = (lerp(a.from, b.from, k) * Math.PI) / 180;
+    const up = (lerp(a.height, b.height, k) * Math.PI) / 180;
+    this.sunDir.set(Math.cos(az) * Math.cos(up), Math.sin(up), Math.sin(az) * Math.cos(up));
+    const mix = (into: THREE.Color, x: string, y: string) => into.set(x).lerp(this.tmpColor.set(y), k);
+    mix(this.sun.color, a.sun[0], b.sun[0]);
+    this.sun.intensity = lerp(a.sun[1], b.sun[1], k);
+    mix(this.hemi.color, a.hemi[0], b.hemi[0]);
+    mix(this.hemi.groundColor, a.hemi[1], b.hemi[1]);
+    this.hemi.intensity = lerp(a.hemi[2], b.hemi[2], k);
+    mix(this.fog.color, a.fog, b.fog);
+    mix(this.scene.background as THREE.Color, a.fog, b.fog);
+  }
+
+  private applySize(): void {
+    const aspect = this.width / this.height;
+    this.viewH = Math.min(MAX_VIEW_H, Math.max(VIEW_H, MIN_VIEW_W / aspect));
+    this.setOrtho(this.viewH);
     // the lens stands closer than the pixel camera, so the haze starts closer too
     const lens = this.mode === "3d";
     this.fog.near = lens ? this.lensDist + 12 : 70;
@@ -363,6 +421,8 @@ export class GameRenderer {
   }
 
   dispose(): void {
+    this.ambience?.dispose();
+    this.sky?.dispose();
     this.events.dispose();
     this.weaponSprites.dispose();
     this.mobSprites.dispose();
@@ -404,6 +464,13 @@ export class GameRenderer {
     this.sun.color.set(look.sun[0]);
     this.sun.intensity = look.sun[1];
     this.staticGroup.add(this.city.group);
+    this.ambience?.dispose();
+    this.ambience = buildAmbience(world);
+    if (this.ambience) this.staticGroup.add(this.ambience.group);
+    this.sky?.dispose();
+    this.sky = world.mode === "stage" ? new SkyBackdrop(look.skyBands, world.terrain.biome === undefined) : null;
+    if (this.sky) this.staticGroup.add(this.sky.mesh);
+    this.vista = world.mode === "stage" ? 1 : 0;
     this.camTarget.set(world.player.x, 0, world.player.z);
 
     for (const p of world.terrain.plateaus) {
@@ -545,17 +612,32 @@ export class GameRenderer {
     this.floorY += ((p.grounded ? p.y : Math.min(p.floorY, p.y)) - this.floorY) * 0.2;
 
     // Camera follow with smoothing, clamped to the arena.
-    const tx = Math.max(-MAP_HALF + 8, Math.min(MAP_HALF - 8, px));
-    const tz = Math.max(-MAP_HALF + 6, Math.min(MAP_HALF - 6, pz));
+    // on a stage the view reaches over the two far edges, to the skyline
+    const reach = world.mode === "stage" ? 5 : 0;
+    const tx = Math.max(-MAP_HALF + 8 - reach, Math.min(MAP_HALF - 8, px));
+    const tz = Math.max(-MAP_HALF + 6 - reach * 0.6, Math.min(MAP_HALF - 6, pz));
     this.camTarget.x += (tx - this.camTarget.x) * 0.12;
     this.camTarget.z += (tz - this.camTarget.z) * 0.12;
     this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
     const shake = world.screenShake * 0.2;
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
-    const ct = this.camTarget;
-    const CAM_DIR = this.camDir;
-    const camDist = this.mode === "3d" ? this.lensDist : CAM_DIST;
+    const ct = easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
+    const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing") || world.phase === "cleared" || world.phase === "victory");
+    this.vista = showing ? Math.min(1, this.vista + dt / 1.6) : Math.max(0, this.vista - dt / 0.9);
+    const v = this.vista * this.vista * (3 - 2 * this.vista);
+    if (this.sky) this.sky.mesh.visible = v > 0;
+    const flat3d = this.mode === "3d";
+    const CAM_DIR = v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
+    let camDist = flat3d ? this.lensDist : CAM_DIST;
+    if (v > 0 || this.wasVista) {
+      const h = lerp(this.viewH, VISTA.view, v);
+      if (flat3d) camDist = (CAM_DIST_3D * h) / VIEW_H;
+      else this.setOrtho(h);
+      this.fog.near = lerp(flat3d ? this.lensDist + 12 : 70, camDist + 40, v);
+      this.fog.far = lerp(flat3d ? this.lensDist + 75 : 140, camDist + 170, v);
+      this.wasVista = v > 0;
+    }
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
     if (this.mode === "pixel") {
@@ -574,10 +656,15 @@ export class GameRenderer {
     }
 
     // Sun follows the view; snap to shadow texels to avoid shimmering.
+    this.lightAt(world);
+    this.setShadowExtent(v > 0.5 ? 70 : SHADOW_EXTENT);
     const texel = (SHADOW_EXTENT * 2) / 2048;
     const sxs = Math.round(ct.x / texel) * texel;
     const szs = Math.round(ct.z / texel) * texel;
-    this.sun.position.set(sxs + SUN_OFFSET.x, SUN_OFFSET.y, szs + SUN_OFFSET.z);
+    this.sun.position.set(sxs + this.sunDir.x * SUN_DISTANCE, this.sunDir.y * SUN_DISTANCE, szs + this.sunDir.z * SUN_DISTANCE);
+    this.ambience?.update(wall, ct);
+    this.sky?.place(CAM_DIR);
+    this.sky?.setPixel(!flat3d);
     this.sun.target.position.set(sxs, 0, szs);
 
     // Ambient motion

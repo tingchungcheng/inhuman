@@ -3,7 +3,7 @@ import type { Rect } from "../core/math";
 import { BLUEPRINTS } from "../content/blueprints";
 import { PROP_SKETCHES, SCATTER, isSketch, type PropSketchKind } from "../content/propSketches";
 import { box, type Solid } from "./solids";
-import { Ground, type RoadSeg, type Terrain } from "./terrain";
+import { CURB, Ground, WALL_HEIGHT, type RoadSeg, type Terrain } from "./terrain";
 import type { Building, MapEvent, World } from "./types";
 
 /**
@@ -52,6 +52,7 @@ export function layoutProps(w: PropInput): PropLayout {
   const rng = new Random(w.seed ^ 0xc17);
   const props: Prop[] = [];
   const solids: Solid[] = w.buildings.flatMap(buildingSolids);
+  for (const r of t.walls ?? []) solids.push({ ...box(r.x, r.z, r.w, r.d, CURB - 3, CURB + WALL_HEIGHT), wall: true });
   const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
   const put = (kind: PropKind, x: number, z: number, o: Partial<Prop> = {}) => {
     const p: Prop = { kind, x, y: H(x, z), z, rot: 0, size: 1, dirX: 0, dirZ: 0, seed: rng.int(1, 1e9), ...o };

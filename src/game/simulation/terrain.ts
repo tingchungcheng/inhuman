@@ -67,6 +67,8 @@ export interface Terrain {
   roadsZ: number[];
   /** Road centre-line segments (5 wide). "v" runs along z at x=c, "h" runs along x at z=c; a..b is the extent. */
   roads: RoadSeg[];
+  /** Partition walls: nobody jumps over them, whatever they pick up. */
+  walls?: Rect[];
   /** Water channel centre line samples (x → z) for the renderer. */
   riverZ: number | null;
 }
@@ -75,6 +77,8 @@ export interface Terrain {
 export const STEP_HEIGHT = 0.55;
 const PLATEAU_HEIGHT = 2.4;
 const WATER_HEIGHT = -0.7;
+/** How tall partition walls are drawn; low enough to see the aisle behind them. */
+export const WALL_HEIGHT = 1.9;
 /** Pavement height above the road surface. */
 export const CURB = 0.15;
 

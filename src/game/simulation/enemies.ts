@@ -151,7 +151,7 @@ export function updateEnemies(world: World, dt: number): void {
     const dist = Math.hypot(dx, dz) || 0.0001;
     const flying = isFlying(e);
     // Mobs on the ground walk round cars and buildings, and take the stairs.
-    const wp = flying || e.boss ? p : nextStep(world, e.x, e.z);
+    const wp = flying || (e.boss && !world.terrain.walls) ? p : nextStep(world, e.x, e.z);
     const wdx = wp.x - e.x;
     const wdz = wp.z - e.z;
     const wd = Math.hypot(wdx, wdz) || 0.0001;
@@ -381,7 +381,7 @@ function separateAndCollide(world: World): void {
   for (const e of enemies) {
     if (e.dead) continue;
     // Big mobs squeeze between parked cars; the boss wades through anything lower than a wall.
-    if (isFlying(e)) world.solids.pushOut(e, e.radius, e.y - 0.3, 1);
+    if (isFlying(e)) world.solids.pushOut(e, e.radius, e.y - 0.3, 1, true);
     else if (e.boss) world.solids.pushOut(e, e.radius, heightAt(world.terrain, e.x, e.z) + 2.4, 1);
     else world.solids.pushOut(e, Math.min(0.45, e.radius), heightAt(world.terrain, e.x, e.z));
     // Separation must not shove ground units up or down cliffs.
