@@ -413,7 +413,7 @@ export class GameHost {
         crit: critChance(st),
       },
       mission: w.mission ? { ...w.mission } : null,
-      boss: boss ? { label: boss.label, hp: boss.hp, maxHp: boss.maxHp } : null,
+      boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp } : null,
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,
       seed: w.seed,

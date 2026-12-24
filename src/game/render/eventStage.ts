@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { eventMapLabel } from "../../i18n/content";
+import { getLang } from "../../i18n/lang";
 import { getTheme } from "../content/theme";
 import type { MapEvent, World } from "../simulation/types";
 import type { GlowBatch } from "./characters";
@@ -54,6 +55,7 @@ export class EventStage {
   private lamps: Lamps | null = null;
   private world: World | null = null;
   private mode: RenderMode | null = null;
+  private lang = getLang();
 
   constructor(parent: THREE.Object3D) {
     parent.add(this.group);
@@ -88,11 +90,12 @@ export class EventStage {
   }
 
   private build(world: World, mode: RenderMode, f: StageFrame): void {
-    // switching the graphics mode keeps the event's state; a new run starts clean
+    // switching the graphics mode or language keeps the event's state; a new run starts clean
     const old = this.world === world ? new Map(this.actors.map((a) => [a.ev.id, a])) : new Map<number, Actor>();
     this.clear();
     this.world = world;
     this.mode = mode;
+    this.lang = getLang();
     for (const ev of world.mapEvents) {
       const prop = propFor(ev.def);
       const root = new THREE.Group();
@@ -124,7 +127,7 @@ export class EventStage {
   }
 
   update(world: World, mode: RenderMode, wall: number, f: StageFrame): void {
-    if (this.world !== world || this.mode !== mode) this.build(world, mode, f);
+    if (this.world !== world || this.mode !== mode || this.lang !== getLang()) this.build(world, mode, f);
     for (const a of this.actors) this.actor(a, world, mode, wall, f);
     this.mission(world, mode, wall, f);
   }

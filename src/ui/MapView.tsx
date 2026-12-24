@@ -6,7 +6,7 @@ import { renderEventIcons, type EventIcons } from "../game/render/eventIcons";
 import { Ground, heightAt } from "../game/simulation/terrain";
 import type { MapEvent, World } from "../game/simulation/types";
 import { eventMapLabel, eventName } from "../i18n/content";
-import { tr } from "../i18n/lang";
+import { getLang, tr, type Lang } from "../i18n/lang";
 import { Btn } from "./Button";
 
 const INK = "#1d1530";
@@ -15,12 +15,13 @@ const CYAN = "#62e2f5";
 const RED = "#ff4d5e";
 const FONT = `900 1px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif`;
 
-/** Icons are rendered once per run and shared by both maps. */
-const iconCache = new WeakMap<World, EventIcons>();
+/** Icons are rendered once per run and language (some props have writing), and shared by both maps. */
+const iconCache = new WeakMap<World, { lang: Lang; icons: EventIcons }>();
 function iconsOf(world: World): EventIcons {
-  let icons = iconCache.get(world);
-  if (!icons) iconCache.set(world, (icons = renderEventIcons(world.mapEvents.map((e) => e.def))));
-  return icons;
+  const lang = getLang();
+  let hit = iconCache.get(world);
+  if (!hit || hit.lang !== lang) iconCache.set(world, (hit = { lang, icons: renderEventIcons(world.mapEvents.map((e) => e.def)) }));
+  return hit.icons;
 }
 
 /** Map labels without the ❗ / 🐾 decoration used on the signs in the world. */
@@ -248,7 +249,8 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const bounds = useMemo(() => reliefBounds(w.terrain), [w]);
   const places = useMemo(() => placesOf(w), [w, ui]); // names follow the language
-  const icons = useMemo(() => new Map([...iconsOf(w)].map(([id, c]) => [id, c.toDataURL()])), [w]);
+  const lang = getLang();
+  const icons = useMemo(() => new Map([...iconsOf(w)].map(([id, c]) => [id, c.toDataURL()])), [w, lang]);
   const aspect = bounds.w / bounds.h;
   const [size, setSize] = useState({ w: 800, h: 800 / aspect });
 

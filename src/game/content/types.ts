@@ -1,3 +1,4 @@
+import type { BuildingId } from "../../i18n/mapText";
 // Content definitions. Pure data: no rendering or simulation logic lives here.
 
 export type StatKey =
@@ -191,8 +192,7 @@ export interface EventDef {
 export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";
 
 export interface BuildingTheme {
-  id: string;
-  sign: string;
+  id: BuildingId;
   style: BuildingStyle;
   color: string;
   roof: string;

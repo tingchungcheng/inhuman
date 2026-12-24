@@ -1,3 +1,4 @@
+import { buildingName } from "../../i18n/mapText";
 import { BOSS_ID, ENEMIES } from "../content/enemies";
 import { TAU, pointInRect } from "../core/math";
 import { spawnEnemy, toast } from "./entities";
@@ -40,14 +41,14 @@ function pickEnemyType(world: World): string {
   return world.rng.weighted(pool);
 }
 
-export function spawnElite(world: World, defId?: string, label?: string, tag?: string): Enemy | null {
+export function spawnElite(world: World, defId?: string, label?: () => string, tag?: string): Enemy | null {
   const pt = spawnPoint(world, 12, 15);
   if (!pt) return null;
   const minute = world.time / 60;
   const id =
     defId ??
     world.rng.pick(spawnPool(Math.max(1, minute)).map((e) => e.id));
-  const opts: { elite: boolean; label?: string; tag?: string } = { elite: true };
+  const opts: { elite: boolean; label?: () => string; tag?: string } = { elite: true };
   if (label) opts.label = label;
   if (tag) opts.tag = tag;
   return spawnEnemy(world, id, pt.x, pt.z, opts);
@@ -126,7 +127,7 @@ export function updateDirector(world: World, dt: number): void {
   if (world.nextEliteT <= 0) {
     world.nextEliteT = world.rng.range(70, 110);
     const e = spawnElite(world);
-    if (e) toast(world, tr(`精英怪「${e.label}」出现了！`, `Elite ${e.label} appeared!`), "#ffd700");
+    if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
   }
 
   // Boss
@@ -156,7 +157,7 @@ function startMission(world: World): void {
   const kind = world.rng.pick(kinds);
   const base: Mission = {
     kind,
-    title: "",
+    title: () => "",
     timeLeft: 30,
     progress: 0,
     goal: 1,
@@ -169,7 +170,7 @@ function startMission(world: World): void {
   if (kind === "killQuota") {
     base.goal = 30 + Math.floor(world.time / 8);
     base.timeLeft = 30;
-    base.title = tr(`限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${base.timeLeft}s`);
+    base.title = () => tr(`限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${base.timeLeft}s`);
   } else if (kind === "glowZone") {
     const p = world.player;
     const near = world.buildings
@@ -184,17 +185,17 @@ function startMission(world: World): void {
     base.zoneRadius = 2.5;
     base.goal = 8;
     base.timeLeft = 35;
-    base.title = tr(`在亮起路灯的「${pick.sign}」旁边待满 ${base.goal} 秒`, `Stay inside the lamps around ${pick.sign} for ${base.goal}s`);
+    base.title = () => tr(`在亮起路灯的「${buildingName(pick.themeId)}」旁边待满 ${base.goal} 秒`, `Stay inside the lamps around ${buildingName(pick.themeId)} for ${base.goal}s`);
   } else {
     const e = spawnElite(world, undefined, undefined, "wanted");
     if (!e) return;
-    e.label = tr(`通缉·${enemyName(e.def)}`, `Wanted: ${enemyName(e.def)}`);
+    e.label = () => tr(`通缉·${enemyName(e.def)}`, `Wanted: ${enemyName(e.def)}`);
     base.eliteId = e.id;
     base.timeLeft = 40;
-    base.title = tr(`限时击败「${e.label}」`, `Defeat ${e.label} in time`);
+    base.title = () => tr(`限时击败「${e.label()}」`, `Defeat ${e.label()} in time`);
   }
   world.mission = base;
-  toast(world, tr(`任务：${base.title}`, `Mission: ${base.title}`), "#7fd1ff");
+  toast(world, tr(`任务：${base.title()}`, `Mission: ${base.title()}`), "#7fd1ff");
 }
 
 function finishMission(world: World, success: boolean): void {

@@ -17,6 +17,7 @@ function surfaceAt(t: Terrain, x: number, z: number): number {
 import { CharacterBatch, ELITE_CROWN, ENEMY_MODELS, GlowBatch, PICKUP_MODELS, PLAYER_MODEL, restPose, type Model, type Pose } from "./characters";
 import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
+import { areaName } from "../../i18n/mapText";
 import { enemyColor } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
@@ -377,7 +378,7 @@ export class GameRenderer {
     this.camTarget.set(world.player.x, 0, world.player.z);
 
     for (const p of world.terrain.plateaus) {
-      const tm = textMaterial(p.label, { color: "#e0f2fe", bg: "rgba(12,14,28,0.75)", border: "#0ea5e9", size: 48 });
+      const tm = textMaterial(areaName(p.area), { color: "#e0f2fe", bg: "rgba(12,14,28,0.75)", border: "#0ea5e9", size: 48 });
       const sign = new THREE.Sprite(tm.material);
       sign.scale.set(0.6 * tm.aspect, 0.6, 1);
       sign.position.set(p.rect.x, p.height + 2.9, p.rect.z);
@@ -832,12 +833,12 @@ export class GameRenderer {
           const ratio = Math.max(0, e.hp / e.maxHp);
           const bar = this.overlaySprites.draw(hpBar(ratio, false), x, top, z, 0.12);
           bar.scale.set(1.1, 0.12, 1);
-          const tm = textMaterial(e.label, { color: "#ffe680", outline: "#3a2200", size: 40 });
+          const tm = textMaterial(e.label(), { color: "#ffe680", outline: "#3a2200", size: 40 });
           this.overlaySprites.draw(tm, x, top + 0.3, z, 0.36);
         }
       } else {
         // Small name tag so every enemy type is easy to tell apart.
-        const tm = textMaterial(e.label, { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
+        const tm = textMaterial(e.label(), { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
         this.overlaySprites.draw(tm, x, isGif ? tr.y + gifSize + 0.2 : tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
       }
     }

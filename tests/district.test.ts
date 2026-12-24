@@ -11,8 +11,8 @@ describe("KL City District map", () => {
   const t = w.terrain;
 
   it("follows the layout: four height levels and the key locations", () => {
-    const labels = t.plateaus.map((p) => p.label).join(" ");
-    for (const k of ["Parking", "Universiti", "Riverside", "Construction"]) expect(labels).toContain(k);
+    const areas = t.plateaus.map((p) => p.area);
+    for (const k of ["parking", "campus", "riverside", "site"]) expect(areas).toContain(k);
     expect(heightAt(t, -27, -27)).toBeCloseTo(LEVEL.top);
     expect(heightAt(t, 10, -30)).toBeCloseTo(LEVEL.high);
     expect(heightAt(t, -28, 20)).toBeCloseTo(LEVEL.low);

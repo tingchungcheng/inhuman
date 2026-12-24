@@ -114,7 +114,7 @@ function placeDummies(world: World): void {
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
     if (isBlocked(world, x, z, 0.8)) continue;
-    const e = spawnEnemy(world, "basic", x, z, { label: tr("站桩黄瓜", "Dummy Cucumber"), tag: DUMMY_TAG });
+    const e = spawnEnemy(world, "basic", x, z, { label: () => tr("站桩黄瓜", "Dummy Cucumber"), tag: DUMMY_TAG });
     e.hp = e.maxHp = 1e9;
     // dummies never aim, so the aim point holds the spot they stand on
     e.aimX = x;
