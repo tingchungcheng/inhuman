@@ -394,6 +394,8 @@ export interface World {
   bossId: number;
   /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
   quizSeen: string[];
+  /** Game time each crocodile and boat was last bounced on (see floats.ts). */
+  floatHits: Record<number, number>;
   pendingLevelUps: number;
   pending: PendingChoice | null;
   /** Choices waiting behind the current one (e.g. chest after level-up). */

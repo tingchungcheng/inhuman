@@ -3,6 +3,7 @@ import { WEAPON_BY_ID } from "../content/weapons";
 import { MAP_HALF } from "../simulation/mapgen";
 import { effectiveParams } from "../simulation/weapons";
 import type { Enemy, VisualEffect, World } from "../simulation/types";
+import { FIXED_DT } from "../simulation/world";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
 import { lookOf } from "../content/biomes";
@@ -664,7 +665,7 @@ export class GameRenderer {
     const sxs = Math.round(ct.x / texel) * texel;
     const szs = Math.round(ct.z / texel) * texel;
     this.sun.position.set(sxs + this.sunDir.x * SUN_DISTANCE, this.sunDir.y * SUN_DISTANCE, szs + this.sunDir.z * SUN_DISTANCE);
-    this.ambience?.update(wall, ct);
+    this.ambience?.update(wall, ct, world.time - (1 - alpha) * FIXED_DT);
     this.sky?.place(CAM_DIR);
     this.sky?.setPixel(!flat3d);
     this.sun.target.position.set(sxs, 0, szs);
