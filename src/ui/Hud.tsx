@@ -10,22 +10,22 @@ import { VnScene } from "./VnScene";
 import { MiniGameModal } from "./MiniGame";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
-import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
+import { ITEM_BY_ID } from "../game/content/items";
 import { LEVEL_UP_HEAL } from "../game/simulation/heal";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
 import { ENEMY_BY_ID } from "../game/content/enemies";
-import { STAGE_BY_ID, levelDef, levelTag, type StageRef } from "../game/content/stages";
+import { CAMPAIGN, levelDef, levelTag } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
 import { BossIntro } from "./BossIntro";
 import { textEms } from "./textEms";
-import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statNow, statStep, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
-import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
+import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statNow, statStep, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { describeLevel, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
-import { Btn, OptionList } from "./Button";
+import { Btn, ConfirmBtn, OptionList } from "./Button";
 import { Ico, Rich } from "./Ico";
 import gaze from "../assets/red-gaze.webp";
 import { RarityTag, rarityName } from "./RarityTag";
@@ -102,7 +102,12 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             </span>
           )}
           {ui.stage && <span className="chip lvtag">{levelTag(ui.stage)}</span>}
-          {ui.stage && !ui.boss && bossIn > 0 && <span className="chip boss">{enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {fmtTime(bossIn)}</span>}
+          {ui.stage && ui.hunt && (
+            <span className="chip boss hunt" style={{ "--p": `${(ui.hunt.kills / ui.hunt.of) * 100}%` } as React.CSSProperties}>
+              {enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {ui.hunt.kills}/{ui.hunt.of}
+            </span>
+          )}
+          {ui.portalIn !== null && <span className="chip portal">{tr("传送门", "Portal")} {fmtTime(ui.portalIn)}</span>}
           {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
@@ -121,7 +126,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           return (
             <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : tr("空", "Empty")}>
               {def && getTheme() === "cat" && weaponGif(def.id) ? <img className="wgif" src={weaponGif(def.id)} alt="" /> : def ? weaponGlyph(def).slice(0, 1) : ""}
-              {w && <i>{w.maxed ? "★" : w.level}</i>}
+              {w && <i>{w.level === MAX_WEAPON_LEVEL ? "★" : w.level}</i>}
             </div>
           );
         })}
@@ -193,7 +198,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       {ui.phase === "cleared" && ui.stage && (
         <TapGuard subject={ui.stage}>
-          <LevelClear stage={ui.stage} onNext={() => wipeTo(() => host.nextLevel())} onFinish={() => host.finishRun()} />
+          <LevelClear stage={ui.stage} onNext={() => wipeTo(() => host.nextLevel())} onMenu={props.onQuit} />
         </TapGuard>
       )}
 
@@ -201,7 +206,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         <Results
           victory={ui.phase === "victory"}
           catTheme={getTheme() === "cat"}
-          {...(ui.stage && ui.phase === "victory" ? { headline: winLine(ui.stage) } : {})}
+          {...(ui.stage && ui.phase === "victory" ? { headline: tr(`${CAMPAIGN.length} 关，一套打到底！`, `${CAMPAIGN.length} levels, one build!`) } : {})}
+          {...(ui.stage && ui.phase === "gameover" && ui.savedAt ? { retryFrom: ui.savedAt, onRetry: () => wipeTo(() => host.retry()) } : {})}
           time={ui.totalTime}
           kills={ui.kills}
           runLevel={ui.level}
@@ -215,13 +221,6 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
     </div>
   );
-}
-
-function winLine(r: StageRef): string {
-  const { name } = STAGE_BY_ID[r.stage];
-  if (r.level === 3) return tr(`${name.zh}，全部通关！`, `${name.en}: all clear!`);
-  const boss = enemyName(ENEMY_BY_ID[levelDef(r).boss]!);
-  return tr(`${levelTag(r)} 过关，打倒了${boss}！`, `${levelTag(r)} cleared. ${boss} is down!`);
 }
 
 /** Names a pending event that opens behind a wipe (story scene or mini-game); null for ordinary events. */
@@ -386,7 +385,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
                         {Array.from({ length: MAX_WEAPON_LEVEL }, (_, i) => (
                           <i key={i} className={i < w.level ? "on" : ""} />
                         ))}
-                        {w.maxed && <em>{tr("觉醒", "MAX")}</em>}
+                        {w.maxed && <em>{tr("觉醒", "MAX")}{w.level > MAX_WEAPON_LEVEL && ` Lv${w.level}`}</em>}
                       </span>
                     </div>
                   </div>
@@ -400,7 +399,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
                 <span>{forTouch(redDesc(ui.red.id))}</span>
               </div>
             )}
-            <h3>{tr("道具", "Items")} <small>{ui.items.length}/{MAX_ITEMS}</small></h3>
+            <h3>{tr("道具", "Items")} <small>{ui.items.length}/{ui.bag}</small></h3>
             <div className="p2-items">
               {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
               {stacked(ui.items).map(({ it, n }) => (
@@ -415,7 +414,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
         <div className="p2-foot">
           <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}><Ico n="gear" /> {tr("设置", "Settings")}</Btn>
-          <Btn sound="start" onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("重新开始", "Restart")}</Btn>
+          <ConfirmBtn sound="start" ask={tr("放弃这局，从头来？", "Give up this run?")} onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("重新开始", "Restart")}</ConfirmBtn>
           <Btn sound="back" onClick={props.onQuit}><Ico n="home" /> {tr("回主菜单", "Main menu")}</Btn>
           <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>
         </div>
@@ -435,7 +434,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
       const lv = o.level ?? 1;
       return {
         title: def ? `${weaponName(def)} Lv${lv}` : o.title,
-        desc: def ? (lv >= MAX_WEAPON_LEVEL ? weaponAwaken(def) : describeLevelUp(def.id)) : o.desc,
+        desc: def ? describeLevel(def.id, lv) : o.desc,
         tag: tr("武器升级", "Weapon upgrade"),
       };
     }
@@ -560,8 +559,8 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
             )}
           </div>
           <div className="small">
-            {tr("道具", "Items")} {ui.items.length}/{MAX_ITEMS}
-            {ui.items.length >= MAX_ITEMS ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full: a new item means dropping one, or take the growth") : ""}
+            {tr("道具", "Items")} {ui.items.length}/{ui.bag}
+            {ui.items.length >= ui.bag ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full: a new item means dropping one, or take the growth") : ""}
           </div>
           <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</Btn>
         </div>

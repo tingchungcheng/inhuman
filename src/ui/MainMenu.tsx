@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GameHost, saveSettings, type Settings } from "../game/GameHost";
+import { GameHost, saveSettings, type RunStart, type Settings } from "../game/GameHost";
 import { EVENT_ERRORS_BY_THEME } from "../game/content/events";
 import type { Theme } from "../game/content/theme";
 import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { Codex } from "./Codex";
-import { StageSelect } from "./StageSelect";
-import type { StageRef } from "../game/content/stages";
+import { Journey } from "./Journey";
+import { loadRun } from "../game/runSave";
+import { parseStageRef } from "../game/content/stages";
 import { SettingsPanel } from "./Settings";
 import { MAIN_CATS } from "./mainCats";
 import { waitingCats, type Meta } from "../game/meta";
@@ -18,7 +19,7 @@ import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
 
-type Panel = null | "settings" | "howto" | "codex" | "profiles" | "stages";
+type Panel = null | "settings" | "howto" | "codex" | "profiles" | "restart";
 
 const TITLE = "INHUMAN";
 
@@ -77,7 +78,7 @@ export function MainMenu(props: {
   onSelectProfile: (id: string) => void;
   onDeleteProfile: (id: string) => void;
   onSettings: (s: Settings) => void;
-  onStart: (mode: MapMode, theme: Theme, training: boolean, stage?: StageRef) => void;
+  onStart: (mode: MapMode, theme: Theme, training: boolean, run?: RunStart) => void;
   meta: Meta;
   onBonds: () => void;
 }) {
@@ -88,18 +89,26 @@ export function MainMenu(props: {
     props.onSettings(s);
   };
 
-  const start = (mode: MapMode, theme: Theme, training = false, stage?: StageRef) => {
+  const start = (mode: MapMode, theme: Theme, training = false, run?: RunStart) => {
     sfx.start();
-    props.onStart(mode, theme, training, stage);
+    props.onStart(mode, theme, training, run);
   };
   const open = (p: Panel) => {
     sfx.open();
     setPanel(p);
   };
 
+  /** The level a saved run goes on from. */
+  const [at] = useState(() => loadRun()?.carry.to ?? null);
+  const saved = parseStageRef(at);
   const waiting = waitingCats(props.meta);
-  const items = [
-    { icon: "play", label: tr("开始游戏", "Start game"), act: () => open("stages"), big: true },
+  const items: { icon: string; label: string; act: () => void; tag?: string; big?: boolean; small?: boolean; dot?: boolean }[] = [
+    ...(at
+      ? [
+          { icon: "play", label: tr("继续游戏", "Continue"), tag: at, act: () => start("stage", "cat", false, "resume"), big: true },
+          { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") },
+        ]
+      : [{ icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new"), big: true }]),
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
     { icon: "paw", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
@@ -183,7 +192,7 @@ export function MainMenu(props: {
             >
               <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : <Ico n={it.icon} s={it.small ? 20 : 30} />}{it.dot && <RedDot />}</span>
               <span className="mtxt">
-                <b>{it.label}</b>
+                <b>{it.label}{it.tag && <i className="mtag">{it.tag}</i>}</b>
               </span>
               <span className="marrow">›</span>
             </Btn>
@@ -214,14 +223,23 @@ export function MainMenu(props: {
             }
           }}
         >
-          <div className={`mpanel sheet ${panel === "stages" ? "wide" : ""}`}>
+          <div className={`mpanel sheet ${panel === "restart" ? "ask" : ""}`}>
             <div className="mpanel-head">
-              <h2>{panel === "stages" ? tr("选择关卡", "Choose a level") : panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
+              <h2>{panel === "restart" ? tr("从 1-1 重新开始？", "Start again from 1-1?") : panel === "settings" ? tr("设置", "Settings") : panel === "howto" ? tr("玩法", "How to play") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
               <Btn icon sound="back" onClick={() => setPanel(null)} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
                 ✕
               </Btn>
             </div>
-            {panel === "stages" && <StageSelect meta={props.meta} onPick={(r) => start("stage", "cat", false, r)} />}
+            {panel === "restart" && saved && (
+              <div className="askrun">
+                <Journey at={saved} />
+                <p>{tr(`现在这局打到 ${at}，重新开始就没有了。`, `This run has reached ${at}. Starting again deletes it.`)}</p>
+                <div>
+                  <Btn variant="danger" onClick={() => start("stage", "cat", false, "new")}>{tr("重新开始", "New run")}</Btn>
+                  <Btn sound="back" onClick={() => setPanel(null)}>{tr("留着", "Keep it")}</Btn>
+                </div>
+              </div>
+            )}
             {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
             {panel === "howto" && <HowTo />}
             {panel === "codex" && <Codex />}

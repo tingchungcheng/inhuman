@@ -121,4 +121,18 @@ describe("main-cat weapons", () => {
       for (const o of c.options) if (o.kind === "newWeapon") expect(MAIN_WEAPONS.includes(o.id), o.id).toBe(false);
     }
   });
+
+  it("pays a run in parts without paying anything twice", () => {
+    const parts = [run(203, { affection: { banana: 4 }, eventCoins: 10 }), run(417, { time: 700, affection: { banana: 9 }, eventCoins: 25 }), run(650, { time: 1100, victory: true, affection: { banana: 9 }, eventCoins: 25 })];
+    const whole = applyRun(newMeta(), parts[2]!);
+    let meta = newMeta();
+    let banked: Parameters<typeof applyRun>[2] = null;
+    parts.forEach((sum, i) => {
+      const r = applyRun(meta, sum, banked, i === 2);
+      meta = r.meta;
+      banked = { sum, result: r.result };
+    });
+    expect(meta).toEqual(whole.meta);
+    expect(banked!.result).toEqual(whole.result);
+  });
 });

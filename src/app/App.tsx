@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { GameHost, loadSettings, outputVolumes, type Settings, type UiState } from "../game/GameHost";
+import { GameHost, loadSettings, outputVolumes, type RunStart, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
 import { TrainingPanel } from "../ui/TrainingPanel";
 import { MainMenu } from "../ui/MainMenu";
@@ -8,7 +8,7 @@ import { CharacterCreator } from "../ui/CharacterCreator";
 import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, setPlayerAvatar, upsertProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import { lookFor, setLook } from "../game/render/icons";
 import type { MapMode } from "../game/simulation/mapgen";
-import { parseStageRef, type StageRef } from "../game/content/stages";
+import { CAMPAIGN, parseStageRef, type StageRef } from "../game/content/stages";
 import type { Theme } from "../game/content/theme";
 import { BondScreen } from "../ui/BondScreen";
 import { audio, styleFor } from "../audio/engine";
@@ -78,6 +78,7 @@ export function App() {
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
   const [training, setTraining] = useState(trainingFromUrl);
   const [stage, setStage] = useState<StageRef | null>(stageFromUrl);
+  const [run, setRun] = useState<RunStart>("test");
   const [bootReady, setBootReady] = useState(false);
   const [meta, setMetaState] = useState<Meta>(loadMeta);
   const setMeta = (m: Meta) => {
@@ -144,9 +145,10 @@ export function App() {
       onSelectProfile={(id) => commit({ ...store, active: id })}
       onDeleteProfile={(id) => commit(removeProfile(store, id))}
       onSettings={setSettings}
-      onStart={(m, t, tg, at) => {
+      onStart={(m, t, tg, how = "test") => {
         go("game", () => {
-          setStage(at ?? null);
+          setStage(m === "stage" ? CAMPAIGN[0]! : null);
+          setRun(how);
           setTraining(tg);
           setMapMode(m);
           setThemeState(t);
@@ -154,11 +156,11 @@ export function App() {
       }}
     />
   ) : (
-    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} onSettings={setSettings} onQuit={() => go("menu")} />
+    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; stage: StageRef | null; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; stage: StageRef | null; run: RunStart; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
@@ -172,7 +174,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     let stop: (() => void) | undefined;
     let raf = 0;
     const build = () => {
-      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, stage: props.stage });
+      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, stage: props.stage, run: props.run });
       if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
       hostRef.current = host;
       window.__game = host;

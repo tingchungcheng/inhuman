@@ -4,12 +4,14 @@ import { BLUEPRINTS } from "../src/game/content/blueprints";
 import { BOSS_INTROS } from "../src/game/content/bossIntros";
 import { ENEMY_BY_ID } from "../src/game/content/enemies";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
-import { BOSS_KITS, BUILDINGS_PER_LEVEL, EVENTS_PER_LEVEL, LEVELS, LEVEL_SECONDS, STAGES, STAGE_EVENTS_PER_LEVEL, buildOf, levelDef, parseStageRef, type StageRef } from "../src/game/content/stages";
+import { BOSS_KITS, BUILDINGS_PER_LEVEL, CAMPAIGN, EVENTS_PER_LEVEL, LEVELS, LEVEL_MAX_SECONDS, bossHp, bossKills, STAGES, STAGE_EVENTS_PER_LEVEL, buildOf, levelDef, parseStageRef, type StageRef } from "../src/game/content/stages";
 import { rectsOverlap } from "../src/game/core/math";
-import { clearLevel, levelOpen, newMeta } from "../src/game/meta";
 import { CAT_ENEMY_MODELS } from "../src/game/render/enemyModels";
 import { EVENT_PROPS } from "../src/game/render/eventProps";
-import { continueStage, startStage } from "../src/game/simulation/campaign";
+import { packUp, startStage, unpack } from "../src/game/simulation/campaign";
+import { PORTAL_OPENS } from "../src/game/simulation/director";
+import { bagSize, weaponCap } from "../src/game/simulation/limits";
+import { placePlayer } from "../src/game/simulation/player";
 import { hitEnemy } from "../src/game/simulation/combat";
 import { resolveChoice } from "../src/game/simulation/progression";
 import { signatureBuilding } from "../src/game/simulation/stageMaps";
@@ -28,7 +30,7 @@ const NONE = { moveX: 0, moveZ: 0, dash: false };
 function reach(w: World): Set<number> {
   const t = w.terrain;
   const id = (x: number, z: number) => (Math.floor(z) + t.half) * t.size + Math.floor(x) + t.half;
-  const start: [number, number] = [w.player.x, w.player.z];
+  const start: [number, number] = [Math.floor(w.player.x) + 0.5, Math.floor(w.player.z) + 0.5];
   const seen = new Set([id(...start)]);
   const queue = [start];
   while (queue.length) {
@@ -173,34 +175,53 @@ describe("playing the campaign", () => {
   const settle = (w: World) => {
     for (let i = 0; i < 60 && w.pending; i++) resolveChoice(w, w.pending.kind === "swap" ? -1 : 0);
   };
-  /** Runs until the boss of the level is there, with an immortal player. */
-  const toBoss = (w: World) => {
-    w.time = LEVEL_SECONDS - 0.5;
-    for (let i = 0; i < 60 && !w.bossSpawned; i++) {
+  const run = (w: World, seconds: number, until = () => false) => {
+    for (let i = 0; i < seconds * 60 && !until(); i++) {
       settle(w);
       w.player.hp = 1e6;
       step(w, NONE);
     }
+  };
+  /** Makes the kills that bring the boss, with an immortal player. */
+  const toBoss = (w: World) => {
+    w.kills = w.pastKills + bossKills(w.stage!);
+    run(w, 2, () => w.bossSpawned);
     return w.enemies.find((e) => e.id === w.bossId)!;
   };
 
-  it("goes 1-1, 1-2, 1-3 with the same build, then wins", () => {
+  it("is one run from 1-1 to the last level, with the same build", () => {
     let w = startStage(5, EVENTS, { stage: 1, level: 1 });
     settle(w);
     w.items.push("milo_ice");
     w.levelStats.str = 4;
-    for (const level of LEVELS) {
+    let bag = 0;
+    let cap = 0;
+    for (const [i, ref] of CAMPAIGN.entries()) {
+      expect(w.stage).toEqual(ref);
+      expect(bagSize(w)).toBeGreaterThanOrEqual(bag);
+      expect(weaponCap(w)).toBeGreaterThanOrEqual(cap);
+      [bag, cap] = [bagSize(w), weaponCap(w)];
       const boss = toBoss(w);
-      expect(boss.def.id).toBe(levelDef({ stage: 1, level }).boss);
-      expect(boss.maxHp).toBe(levelDef({ stage: 1, level }).bossHp);
+      expect(boss.def.id).toBe(levelDef(ref).boss);
+      expect(boss.maxHp).toBe(bossHp(ref));
       settle(w);
       hitEnemy(w, boss, 1e9, { raw: true });
-      expect(w.phase).toBe(level < 3 ? "cleared" : "victory");
-      if (level === 3) break;
+      if (i === CAMPAIGN.length - 1) {
+        expect(w.phase).toBe("victory");
+        break;
+      }
+      // nothing happens until the player walks into the portal
+      const gate = w.portal!;
+      expect(w.phase).toBe("playing");
+      run(w, PORTAL_OPENS + 1);
+      expect(w.phase).not.toBe("cleared");
+      settle(w);
+      placePlayer(w, gate.x, gate.z);
+      run(w, 1, () => w.phase === "cleared");
+      expect(w.phase).toBe("cleared");
       const before = w;
       w.player.hp = 1;
-      w = continueStage(before, 9 + level, EVENTS);
-      expect(w.stage).toEqual({ stage: 1, level: level + 1 });
+      w = unpack(JSON.parse(JSON.stringify(packUp(before, 9 + i))), EVENTS); // as a save does
       expect(w.weapons.map((x) => [x.id, x.level])).toEqual(before.weapons.map((x) => [x.id, x.level]));
       expect(w.items).toEqual(before.items);
       expect(w.levelStats).toEqual(before.levelStats);
@@ -211,7 +232,40 @@ describe("playing the campaign", () => {
       settle(w);
       expect(w.phase).toBe("playing");
     }
+    expect([bag, cap]).toEqual([14, 16]);
+  }, 30000);
+
+  it("the clock brings the boss at the latest, and a beaten level pulls the player on", () => {
+    const w = startStage(8, EVENTS, { stage: 2, level: 1 });
+    run(w, 3);
+    expect(w.bossSpawned).toBe(false);
+    w.time = LEVEL_MAX_SECONDS;
+    run(w, 1, () => w.bossSpawned);
+    expect(w.bossSpawned).toBe(true);
+    // no pulling while the boss lives, and a moment to pick things up after it
+    run(w, 3);
+    expect(w.phase).not.toBe("cleared");
+    settle(w);
+    hitEnemy(w, w.enemies.find((e) => e.id === w.bossId)!, 1e9, { raw: true });
+    const { pullAt } = w.portal!;
+    expect(pullAt - w.time).toBeGreaterThan(15);
+    placePlayer(w, w.portal!.x + 4, w.portal!.z);
+    w.time = pullAt;
+    run(w, 1, () => w.phase === "cleared");
+    expect(w.phase).toBe("cleared");
   });
+
+  it("the portal always opens where the player can walk to", () => {
+    for (const ref of CAMPAIGN.slice(0, -1)) for (const seed of SEEDS.slice(0, 4)) {
+      const w = startStage(seed, EVENTS, ref);
+      const boss = toBoss(w);
+      settle(w);
+      const seen = reach(w);
+      hitEnemy(w, boss, 1e9, { raw: true });
+      const t = w.terrain;
+      expect(seen.has((Math.floor(w.portal!.z) + t.half) * t.size + Math.floor(w.portal!.x) + t.half), `${ref.stage}-${ref.level} seed ${seed}`).toBe(true);
+    }
+  }, 30000);
 
   it("only sends this level's mobs", () => {
     for (const ref of REFS) {
@@ -229,22 +283,11 @@ describe("playing the campaign", () => {
     }
   }, 30000);
 
-  it("starting at a later level gives level-ups to catch up", () => {
+  it("a test start at a later level gets a build to match", () => {
     const w = startStage(3, EVENTS, { stage: 2, level: 3 });
-    expect(w.player.level).toBe(17);
-    settle(w);
-    expect(w.weapons.reduce((n, x) => n + x.level, 0)).toBeGreaterThan(4);
-  });
-
-  it("opens levels one by one, and every stage from the start", () => {
-    let m = newMeta();
-    for (const s of [1, 2, 4] as const) {
-      expect(levelOpen(m, { stage: s, level: 1 })).toBe(true);
-      expect(levelOpen(m, { stage: s, level: 2 })).toBe(false);
-    }
-    m = clearLevel(m, { stage: 2, level: 1 });
-    expect(levelOpen(m, { stage: 2, level: 2 })).toBe(true);
-    expect(levelOpen(m, { stage: 1, level: 2 })).toBe(false);
-    expect(clearLevel(m, { stage: 2, level: 1 }).cleared).toEqual(["2-1"]);
+    expect(w.pending).toBeNull();
+    expect(w.player.level).toBeGreaterThan(40);
+    expect(w.items).toHaveLength(bagSize(w));
+    expect(w.weapons.reduce((n, x) => n + x.level, 0)).toBeGreaterThan(10);
   });
 });

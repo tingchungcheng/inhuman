@@ -339,7 +339,7 @@ export type PendingChoice =
   | { kind: "chest"; title: string; items: string[]; stat?: UpgradeOption }
   | { kind: "swap"; title: string; newItem: string };
 
-/** "cleared": the boss of level 1 or 2 is down and the next level is waiting. */
+/** "cleared": the player went through the portal and the next level is waiting. */
 export type Phase = "playing" | "choice" | "gameover" | "cleared" | "victory";
 
 export interface Toast {
@@ -391,9 +391,14 @@ export interface World {
   mission: Mission | null;
   nextMissionT: number;
   spawnAcc: number;
+  /** Outside of the campaign: seconds until the next elite. */
   nextEliteT: number;
+  /** Campaign: how many elites of the level have come. */
+  elitesSent: number;
   bossSpawned: boolean;
   bossId: number;
+  /** The way to the next level, open once the boss is down. `pullAt`: level time when it pulls the player in. */
+  portal: { x: number; z: number; at: number; pullAt: number } | null;
   /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
   quizSeen: string[];
   /** Game time each crocodile and boat was last bounced on (see floats.ts). */
@@ -403,6 +408,8 @@ export interface World {
   /** Choices waiting behind the current one (e.g. chest after level-up). */
   queue: PendingChoice[];
   kills: number;
+  /** Kills made in the earlier levels of this run. */
+  pastKills: number;
   /** Earned this run, banked into the save file when the run ends. */
   rewards: { coins: number; affection: Record<string, number> };
   toasts: Toast[];

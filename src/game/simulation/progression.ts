@@ -1,9 +1,10 @@
-import { CHEST_ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../content/items";
-import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
+import { CHEST_ITEMS, ITEM_BY_ID } from "../content/items";
+import { EXTRA_LEVEL_POWER, MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
 
 const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
 import { gearOnGem } from "./gear";
+import { bagSize, weaponCap } from "./limits";
 import { flagCount, recomputeStats } from "./stats";
 import { HEALS_PER_SECOND, LEVEL_UP_HEAL, SNACK_HEAL, healOnce, healPercent, snackName } from "./heal";
 import { toast } from "./entities";
@@ -91,14 +92,14 @@ export function makeLevelUp(world: World): PendingChoice {
   const pool: { item: UpgradeOption; weight: number }[] = [];
   for (const w of world.weapons) {
     const def = WEAPON_BY_ID[w.id];
-    if (!def || w.level >= MAX_WEAPON_LEVEL) continue;
+    if (!def || w.level >= weaponCap(world)) continue;
     const next = w.level + 1;
     pool.push({
       item: {
         kind: "upgradeWeapon",
         id: w.id,
         title: `${weaponName(def)} Lv${next}`,
-        desc: next >= MAX_WEAPON_LEVEL ? weaponAwaken(def) : describeLevelUp(w.id),
+        desc: describeLevel(def.id, next),
         level: next,
         rarity: weaponRarity(w.id),
       },
@@ -144,6 +145,15 @@ export const redDesc = (id: string) => {
   const r = RED_BY_ID[id];
   return r ? tr(r.desc[0], r.desc[1]) : "";
 };
+
+/** What reaching this level gives: better numbers, awakening, or plain power past it. */
+export function describeLevel(id: string, level: number): string {
+  const def = WEAPON_BY_ID[id];
+  if (!def || level < MAX_WEAPON_LEVEL) return describeLevelUp(id);
+  if (level === MAX_WEAPON_LEVEL) return weaponAwaken(def);
+  const pct = Math.round(EXTRA_LEVEL_POWER * 100);
+  return def.archetype === "heal" ? tr(`每次回血 +${pct}%`, `Healing +${pct}%`) : tr(`伤害 +${pct}%`, `Damage +${pct}%`);
+}
 
 export function describeLevelUp(id: string): string {
   const def = WEAPON_BY_ID[id];
@@ -192,7 +202,7 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       break;
     case "upgradeWeapon": {
       const w = world.weapons.find((x) => x.id === opt.id);
-      if (w && w.level < MAX_WEAPON_LEVEL) w.level++;
+      if (w && w.level < weaponCap(world)) w.level++;
       break;
     }
     case "red":
@@ -290,7 +300,7 @@ export function openChest(world: World, title: string): void {
   const pool = [...CHEST_ITEMS]; // items stack, so ones already held can come up again
   const items: string[] = [];
   // a full bag has little use for items: one card becomes growth
-  const full = world.items.length >= MAX_ITEMS;
+  const full = world.items.length >= bagSize(world);
   const count = choices(world) - (full ? 1 : 0);
   while (items.length < count && pool.length > 0) {
     const i = world.rng.weighted(pool.map((id, k) => ({ item: k, weight: RARITY_WEIGHT[itemRarity(id)] })));
@@ -305,7 +315,7 @@ export function openChest(world: World, title: string): void {
 
 export function addItem(world: World, id: string): void {
   if (!ITEM_BY_ID[id]) return;
-  if (world.items.length >= MAX_ITEMS) {
+  if (world.items.length >= bagSize(world)) {
     openChoice(world, { kind: "swap", title: tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?"), newItem: id });
     return;
   }

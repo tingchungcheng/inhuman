@@ -115,6 +115,10 @@ function drawLive(g: Ctx, w: World, at: (x: number, z: number) => { x: number; y
     const p = at(k.x, k.z);
     if (!k.dead && visible(p.x, p.y)) drawIcon(g, PICKUP_ICON[k.kind], p.x, p.y, 20);
   }
+  if (w.portal) {
+    const p = at(w.portal.x, w.portal.z);
+    if (visible(p.x, p.y)) for (const [r, c] of [[11, "#a974ff"], [6, CYAN]] as const) dot(g, p.x, p.y, r, c, "#fff", 2);
+  }
   for (const e of w.enemies) {
     if (e.dead || !(e.elite || e.boss)) continue;
     const p = at(e.x, e.z);
@@ -198,7 +202,7 @@ function drawMini(canvas: HTMLCanvasElement, w: World, tracked: number, now: num
   }
   const m = w.mission;
   const goal =
-    m?.kind === "glowZone" ? { x: m.zoneX, z: m.zoneZ, color: CYAN } : m?.kind === "elite" ? { ...w.enemies.find((e) => e.id === m.eliteId), color: "#ff9f1a" } : w.bossSpawned ? { ...w.enemies.find((e) => e.id === w.bossId), color: "#dd3340" } : null;
+    w.portal ? { ...w.portal, color: "#a974ff" } : m?.kind === "glowZone" ? { x: m.zoneX, z: m.zoneZ, color: CYAN } : m?.kind === "elite" ? { ...w.enemies.find((e) => e.id === m.eliteId), color: "#ff9f1a" } : w.bossSpawned ? { ...w.enemies.find((e) => e.id === w.bossId), color: "#dd3340" } : null;
   if (goal?.x !== undefined && goal.z !== undefined) {
     const p = rim(goal.x, goal.z);
     if (p.out) arrow(g, c + Math.cos(p.a) * (R - 6), c + Math.sin(p.a) * (R - 6), p.a, 10 * pulse, goal.color);

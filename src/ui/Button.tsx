@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
 import { sfx } from "./sfx";
 import { isTouch } from "./touch";
 import { tr } from "../i18n/lang";
@@ -87,5 +87,15 @@ export function OptionList(props: { options: ReactNode[]; onChoose: (i: number) 
         </Btn>
       ))}
     </div>
+  );
+}
+
+/** For things that cannot be undone: the first press asks, the second does it. */
+export function ConfirmBtn({ ask, children, onClick, ...rest }: ComponentProps<typeof Btn> & { ask: ReactNode }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <Btn {...rest} variant={asking ? "danger" : rest.variant ?? "plain"} onBlur={() => setAsking(false)} onClick={(e) => (asking ? onClick?.(e) : setAsking(true))}>
+      {asking ? ask : children}
+    </Btn>
   );
 }

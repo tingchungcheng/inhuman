@@ -10,7 +10,7 @@ import { step } from "../src/game/simulation/world";
 const still = { moveX: 0, moveZ: 0, dash: false };
 function river(): World {
   const w = startStage(3, EVENTS_BY_THEME.cat, { stage: 2, level: 1 });
-  Object.assign(w, { pending: null, pendingLevelUps: 0, phase: "playing" });
+  Object.assign(w, { pending: null, pendingLevelUps: 0, phase: "playing", items: [], weapons: [], levelStats: {} });
   w.mapEvents.length = 0;
   return w;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SHOT_LAND, SHOT_OUT, SHOT_TOTAL, shotCloseness, shotDrop } from "../src/game/bossShot";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
-import { LEVEL_SECONDS } from "../src/game/content/stages";
+import { LEVEL_MAX_SECONDS } from "../src/game/content/stages";
 import { startStage } from "../src/game/simulation/campaign";
 import { giveRed } from "../src/game/simulation/red";
 import { step } from "../src/game/simulation/world";
@@ -22,7 +22,7 @@ describe("boss entrance", () => {
     w.phase = "playing";
     giveRed(w, "zawarudo");
     w.red!.activeT = 0.5;
-    w.time = LEVEL_SECONDS;
+    w.time = LEVEL_MAX_SECONDS;
     w.player.invulnT = 9;
     const idle = { moveX: 0, moveZ: 0, dash: false };
     step(w, idle);

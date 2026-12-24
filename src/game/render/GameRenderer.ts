@@ -3,6 +3,7 @@ import { WEAPON_BY_ID } from "../content/weapons";
 import { MAP_HALF } from "../simulation/mapgen";
 import { effectiveParams } from "../simulation/weapons";
 import type { Enemy, VisualEffect, World } from "../simulation/types";
+import { PORTAL_OPENS } from "../simulation/director";
 import { FIXED_DT } from "../simulation/world";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
@@ -295,6 +296,27 @@ export class GameRenderer {
     if (!this.world) return 0;
     const g = surfaceAt(this.world.terrain, x, z);
     return y === undefined ? g : Math.max(g, this.world.solids.topUnder(x, z, 0.02, y + 0.15));
+  }
+
+  /** The way to the next level: a ring of blocks facing the camera, with a swirl inside. */
+  private drawPortal(gate: NonNullable<World["portal"]>, time: number, wall: number): void {
+    const open = Math.min(1, (time - gate.at) / PORTAL_OPENS);
+    const size = open * open * (3 - 2 * open);
+    const y = this.groundY(gate.x, gate.z);
+    // the ring stands across the line of sight
+    const sx = Math.cos(CAMERA_YAW);
+    const sz = -Math.sin(CAMERA_YAW);
+    const R = 1.35 * size;
+    const mid = y + 0.25 + R;
+    const block = (r: number, a: number, s: number, color: string, glow: number) =>
+      this.glow.box(gate.x + sx * Math.cos(a) * r, mid + Math.sin(a) * r, gate.z + sz * Math.cos(a) * r, s, s, s, color, CAMERA_YAW, 0, a, glow);
+    for (let i = 0; i < 22; i++) block(R, (i / 22) * Math.PI * 2 + wall * 0.5, 0.3, i % 2 ? "#a974ff" : "#7a45d6", 1.1);
+    for (let arm = 0; arm < 4; arm++)
+      for (let i = 1; i < 9; i++) block((R * i) / 9.5, (arm / 4) * Math.PI * 2 - wall * 2.4 + i * 0.32, 0.12 + i * 0.022, i % 2 ? "#62e2f5" : "#e6d4ff", 1.2);
+    const pad = this.ringPool.draw("#a974ff", 0.7 * size);
+    pad.scale.setScalar(1.3 + Math.sin(wall * 3) * 0.08);
+    pad.position.set(gate.x, y + 0.07, gate.z);
+    pad.rotation.set(-Math.PI / 2, 0, 0);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -960,6 +982,8 @@ export class GameRenderer {
     this.gems.count = gi;
     this.gems.instanceMatrix.needsUpdate = true;
     if (this.gems.instanceColor) this.gems.instanceColor.needsUpdate = true;
+
+    if (world.portal) this.drawPortal(world.portal, world.time, wall);
 
     // Pickups: small voxel props, spinning
     for (const k of world.pickups) {

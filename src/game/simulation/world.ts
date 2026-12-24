@@ -1,6 +1,6 @@
 import { Random } from "../core/Random";
 import type { EventDef } from "../content/types";
-import { ELITE_AT, HEAD_START, type StageRef } from "../content/stages";
+import { HEAD_START, orderOf, type StageRef } from "../content/stages";
 import { newGear, updateGear, weaponHaste } from "./gear";
 import { BASE_STATS, PLAYER_RADIUS, maxHpOf, recomputeStats } from "./stats";
 import { SpatialGrid } from "./grid";
@@ -25,7 +25,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     seed,
     mode: stage ? "stage" : mode,
     stage,
-    headStart: stage ? (stage.level - 1) * HEAD_START : 0,
+    headStart: stage ? orderOf(stage) * HEAD_START : 0,
     pastTime: 0,
     rng,
     tick: 0,
@@ -91,15 +91,18 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     mission: null,
     nextMissionT: 40,
     spawnAcc: 0,
-    nextEliteT: stage ? ELITE_AT[0]! : 75,
+    nextEliteT: 75,
+    elitesSent: 0,
     bossSpawned: false,
     bossId: -1,
+    portal: null,
     quizSeen: [],
     floatHits: {},
     pendingLevelUps: 0,
     pending: null,
     queue: [],
     kills: 0,
+    pastKills: 0,
     rewards: { coins: 0, affection: {} },
     screenFx: [],
     lastCast: {},

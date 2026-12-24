@@ -66,7 +66,7 @@ export class GameAudio {
     this.pending = w.pending;
     this.mission = null;
     this.phase = w.phase;
-    this.boss = w.bossSpawned;
+    this.boss = w.bossSpawned && !w.portal;
     this.rank = w.style.rank;
     this.styleChanges = w.style.changes;
     audio.playMusic(this.battleSong(), { restart: true });
@@ -85,7 +85,11 @@ export class GameAudio {
     const pd = w.pending;
     const story = pd?.kind === "event" && !!w.mapEvents.find((e) => e.id === pd.eventId)?.def.scene;
     if (w.phase !== this.phase && over && this.phase !== "cleared") audio.jingle(w.phase === "gameover" ? "gameover" : "victory", "cozy");
-    if (w.bossSpawned && !this.boss) {
+    if (w.portal && this.boss) {
+      this.boss = false;
+      audio.play("success");
+    }
+    if (w.bossSpawned && !w.portal && !this.boss) {
       this.boss = true;
       this.mission = null; // the boss cancels the mission: not a failure
       audio.play("warning");

@@ -69,6 +69,21 @@ export function updateFlow(world: World): void {
   }
 }
 
+/** A random open spot that takes about this many steps to walk to, or null if there is none. */
+export function walkableSpot(world: World, minSteps: number, maxSteps: number): { x: number; z: number } | null {
+  updateFlow(world);
+  const { dist, blocked } = world.flow;
+  const { size, half } = world.terrain;
+  const spots: number[] = [];
+  for (let i = 0; i < dist.length; i++) {
+    if (dist[i]! < minSteps || dist[i]! > maxSteps || blocked[i]) continue;
+    if (AROUND.every(([dx, dz]) => dist[i + dz * size + dx]! <= maxSteps + 2 && !blocked[i + dz * size + dx])) spots.push(i);
+  }
+  if (!spots.length) return null;
+  const i = world.rng.pick(spots);
+  return { x: (i % size) - half + 0.5, z: Math.floor(i / size) - half + 0.5 };
+}
+
 /** Can a ground mob walk in a straight line between two points? */
 export function straightWay(world: World, ax: number, az: number, bx: number, bz: number): boolean {
   const { blocked } = world.flow;

@@ -3,7 +3,6 @@
  * cats' affection, and unlocked decorations. Pure functions plus a tiny
  * localStorage wrapper, so the rules are easy to test.
  */
-import { levelTag, type LevelNo, type StageRef } from "./content/stages";
 import type { StatKey } from "./content/types";
 
 export type CatId = "happy" | "banana" | "handshake" | "sigma";
@@ -25,21 +24,13 @@ export interface Meta {
   bought: string[];
   /** Highest stage ever reached per cat: its rewards can be claimed, even if affection drops later. */
   bestStage: Record<CatId, number>;
-  /** Campaign levels beaten, like "1-2". */
-  cleared: string[];
   /** Stages (1..5) whose reward the player has collected, per cat. */
   claimed: Record<CatId, number[]>;
   runs: number;
   totalKills: number;
 }
 
-export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, cleared: [], runs: 0, totalKills: 0 });
-
-// ------------------------------------------------------------ campaign
-
-/** Level 1 of a stage is always open, the others after beating the one before. */
-export const levelOpen = (m: Meta, r: StageRef): boolean => r.level === 1 || m.cleared.includes(levelTag({ stage: r.stage, level: (r.level - 1) as LevelNo }));
-export const clearLevel = (m: Meta, r: StageRef): Meta => (m.cleared.includes(levelTag(r)) ? m : { ...m, cleared: [...m.cleared, levelTag(r)] });
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, runs: 0, totalKills: 0 });
 
 // ------------------------------------------------------------ affection
 
@@ -184,17 +175,60 @@ export interface RunResult {
 export const runCoins = (s: RunSummary): number => Math.floor(s.kills / 5) + Math.floor(s.time / 20) + (s.victory ? 150 : 0);
 export const runXp = (s: RunSummary): number => s.kills + (s.victory ? 100 : 0);
 
-export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResult } {
+/** What was already paid out earlier in the same run, and what that gave. */
+export interface Banked {
+  sum: RunSummary;
+  result: RunResult;
+}
+
+/** One result for the whole run, out of the parts paid after each level. */
+function joinResults(a: RunResult, b: RunResult): RunResult {
+  const cats = [...new Set([...a.affection, ...b.affection].map((x) => x.cat))];
+  return {
+    ...b,
+    coinsFromRun: a.coinsFromRun + b.coinsFromRun,
+    coinsFromEvents: a.coinsFromEvents + b.coinsFromEvents,
+    coinsFromStyle: a.coinsFromStyle + b.coinsFromStyle,
+    xpGained: a.xpGained + b.xpGained,
+    levelBefore: a.levelBefore,
+    xpBefore: a.xpBefore,
+    levelUps: [...a.levelUps, ...b.levelUps],
+    affection: cats.map((cat) => {
+      const x = a.affection.find((y) => y.cat === cat);
+      const y = b.affection.find((z) => z.cat === cat);
+      return x && y ? { ...y, gained: x.gained + y.gained, before: x.before, stageBefore: x.stageBefore } : (x ?? y)!;
+    }),
+    stageRewards: [...a.stageRewards, ...b.stageRewards],
+    unlocked: [...a.unlocked, ...b.unlocked],
+  };
+}
+
+/** What a run earned since the last payout. */
+const since = (s: RunSummary, was: RunSummary | undefined): { coins: number; xp: number; events: number; style: number; kills: number; affection: Record<string, number> } => ({
+  coins: runCoins(s) - (was ? runCoins(was) : 0),
+  xp: runXp(s) - (was ? runXp(was) : 0),
+  events: Math.round(s.eventCoins) - Math.round(was?.eventCoins ?? 0),
+  style: Math.round(s.styleCoins ?? 0) - Math.round(was?.styleCoins ?? 0),
+  kills: s.kills - (was?.kills ?? 0),
+  affection: Object.fromEntries(Object.entries(s.affection).map(([c, v]) => [c, v - (was?.affection[c] ?? 0)])),
+});
+
+/**
+ * Pays out a run. `s` is always the total so far; what `banked` holds is not
+ * paid twice. `over` = false after a level, when the run goes on.
+ */
+export function applyRun(m0: Meta, s: RunSummary, banked: Banked | null = null, over = true): { meta: Meta; result: RunResult } {
+  const part = since(s, banked?.sum);
   const m: Meta = { ...m0, affection: { ...m0.affection }, bestStage: { ...m0.bestStage }, bought: [...m0.bought] };
   const before = { ...m0 };
-  const coinsFromRun = runCoins(s);
-  const coinsFromEvents = Math.round(s.eventCoins);
-  const coinsFromStyle = Math.round(s.styleCoins ?? 0);
+  const coinsFromRun = part.coins;
+  const coinsFromEvents = part.events;
+  const coinsFromStyle = part.style;
   m.coins = Math.max(0, m.coins + coinsFromRun + coinsFromEvents + coinsFromStyle);
-  m.runs += 1;
-  m.totalKills += s.kills;
+  if (over) m.runs += 1;
+  m.totalKills += part.kills;
 
-  const xpGained = runXp(s);
+  const xpGained = part.xp;
   const levelUps: RunResult["levelUps"] = [];
   let xp = m.xp + xpGained;
   while (m.level < MAX_LEVEL && xp >= xpToNextLevel(m.level)) {
@@ -209,7 +243,7 @@ export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResu
   const affection: RunResult["affection"] = [];
   const stageRewards: RunResult["stageRewards"] = [];
   for (const c of CAT_IDS) {
-    const g = Math.round(s.affection[c] ?? 0);
+    const g = Math.round(part.affection[c] ?? 0);
     if (!g) continue;
     const b = m.affection[c];
     m.affection[c] = Math.max(0, b + g);
@@ -225,23 +259,21 @@ export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResu
 
   const unlocked = LEVEL_REWARDS.filter((r) => r.level > before.level && r.level <= m.level).map((r) => r.id);
 
-  return {
-    meta: m,
-    result: {
-      coinsFromRun,
-      coinsFromEvents,
-      coinsFromStyle,
-      xpGained,
-      levelBefore: before.level,
-      xpBefore: before.xp,
-      levelAfter: m.level,
-      levelUps,
-      affection,
-      stageRewards,
-      unlocked,
-      totalCoins: m.coins,
-    },
+  const paid: RunResult = {
+    coinsFromRun,
+    coinsFromEvents,
+    coinsFromStyle,
+    xpGained,
+    levelBefore: before.level,
+    xpBefore: before.xp,
+    levelAfter: m.level,
+    levelUps,
+    affection,
+    stageRewards,
+    unlocked,
+    totalCoins: m.coins,
   };
+  return { meta: m, result: banked ? joinResults(banked.result, paid) : paid };
 }
 
 // ------------------------------------------------------------ storage
@@ -254,7 +286,7 @@ export function loadMeta(): Meta {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Meta>;
       const d = newMeta();
-      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], cleared: p.cleared ?? [] };
+      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [] };
       // saves from before claiming existed were paid automatically
       if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
       return m;

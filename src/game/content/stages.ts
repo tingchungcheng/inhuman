@@ -2,15 +2,23 @@ import type { BuildingId } from "../../i18n/mapText";
 import type { Bilingual } from "./types";
 
 /**
- * The campaign: 5 big stages with 3 levels each. Everything a designer may want
- * to change is in this file: how long a level lasts, how many buildings and
- * events it has, which enemies come, and who the boss is.
+ * The campaign: 5 big stages with 3 levels each, played as one run with one
+ * build. Everything a designer may want to change is in this file: what brings
+ * the boss, how many buildings and events a level has, which enemies come, and
+ * how hard it gets.
  */
 
-/** The boss of a level arrives after this many seconds. */
-export const LEVEL_SECONDS = 4 * 60;
-/** Elites arrive at these moments of a level, in the order of the level's `elites` list. */
-export const ELITE_AT = [60, 120, 180];
+/**
+ * The boss comes after enough kills, or at this many seconds at the latest.
+ * When it is down a portal opens; at this time it pulls in a player who stayed.
+ */
+export const LEVEL_MAX_SECONDS = 7 * 60;
+/** ...but whoever beats the boss late still gets this many seconds to pick things up. */
+export const PORTAL_MIN_SECONDS = 20;
+/** Kills that bring the boss: in the first level of a run, how many more in every later one, and the most. */
+export const BOSS_KILLS = { first: 500, more: 200, most: 2000 };
+/** Elites arrive after this share of those kills, in the order of the level's `elites` list. */
+export const ELITE_AT = [0.25, 0.5, 0.75];
 /** Signature buildings per level: a random number in this range out of the stage's ten. */
 export const BUILDINGS_PER_LEVEL = [6, 8] as const;
 /** Ordinary events per level; always this many. One of them always heals. */
@@ -19,12 +27,16 @@ export const EVENTS_PER_LEVEL = 5;
 export const STAGE_EVENTS_PER_LEVEL = 3;
 /** Affection events per level: a random number in this range, never more than two. */
 export const CAT_EVENTS_PER_LEVEL = [1, 2] as const;
-/** Every level after the first starts this many seconds further along the difficulty curve. */
-export const HEAD_START = 120;
-/** Going on to the next level of a stage keeps weapons, items and level, and restores this share of max HP. */
+/** Every level of a run starts this many seconds further along the difficulty curve than the one before. */
+export const HEAD_START = 140;
+/** Boss HP by place in the run, not by level: building stage 3 moves stage 4 further down the list. */
+export const BOSS_HP = [3500, 9000, 16000, 26000, 40000, 58000, 80000, 108000, 142000, 184000, 236000, 300000, 380000, 480000, 600000];
+/** Going through the portal keeps the whole build and restores this share of max HP. */
 export const NEXT_LEVEL_HEAL = 0.5;
-/** Starting straight at x-2 or x-3 gives this many level-ups per level skipped, to catch up. */
-export const CATCH_UP_LEVELS = 8;
+/** Every big stage reached makes the bag this much bigger... */
+export const BAG_PER_STAGE = 2;
+/** ...and raises the level limit of weapons by this much. */
+export const WEAPON_LEVELS_PER_STAGE = 4;
 
 export type StageId = 1 | 2 | 3 | 4 | 5;
 export type LevelNo = 1 | 2 | 3;
@@ -43,7 +55,6 @@ export interface LevelDef {
   swarm: string;
   elites: string[];
   boss: string;
-  bossHp: number;
 }
 
 export interface StageDef {
@@ -55,8 +66,6 @@ export interface StageDef {
     /** The ten signature buildings. */
     buildings: BuildingId[];
     levels: [LevelDef, LevelDef, LevelDef];
-    /** Enemy HP multiplier of the whole stage. */
-    toughness: number;
   };
 }
 
@@ -68,17 +77,15 @@ export const STAGES: StageDef[] = [
     name: { zh: "西马都市", en: "West Malaysia City" },
     build: {
       biome: "city",
-      toughness: 1,
       buildings: ["twintowers", "skytower", "mall", "university", "kopitiam", "mamak", "shoplot", "condo", "lrt", "construction"],
       levels: [
-        { mobs: [m("basic", 10), m("mosquito", 6, 25)], swarm: "mosquito", elites: ["mosquito"], boss: "b_cucumber", bossHp: 3500 },
-        { mobs: [m("basic", 9), m("mosquito", 6), m("rempit", 4, 30)], swarm: "mosquito", elites: ["mosquito", "basic"], boss: "b_shiba", bossHp: 9000 },
+        { mobs: [m("basic", 10), m("mosquito", 6, 25)], swarm: "mosquito", elites: ["mosquito"], boss: "b_cucumber" },
+        { mobs: [m("basic", 9), m("mosquito", 6), m("rempit", 4, 30)], swarm: "mosquito", elites: ["mosquito", "basic"], boss: "b_shiba" },
         {
           mobs: [m("basic", 6), m("mosquito", 5), m("rempit", 4), m("aunty", 3), m("matchmaker", 3, 30), m("tutor", 2.5, 60), m("helicat", 1.6, 90), m("groupchat", 2, 120), m("pilotcat", 1.2, 120), m("ahlong", 1, 150)],
           swarm: "basic",
           elites: ["aunty", "rempit", "tutor"],
           boss: "boss",
-          bossHp: 15000,
         },
       ],
     },
@@ -88,12 +95,11 @@ export const STAGES: StageDef[] = [
     name: { zh: "东马森林", en: "East Malaysia Rainforest" },
     build: {
       biome: "forest",
-      toughness: 1.1,
       buildings: ["ranger", "watchtower", "stilthouse", "canopy", "batcave", "pinnacles", "rafflesia", "gianttree", "boathouse", "treehouse"],
       levels: [
-        { mobs: [m("human", 10), m("headteacher", 1.6, 45)], swarm: "human", elites: ["headteacher", "human"], boss: "b_owner", bossHp: 4000 },
-        { mobs: [m("human", 8), m("headteacher", 1.2), m("leech", 6), m("monkey", 3, 40)], swarm: "leech", elites: ["human", "monkey"], boss: "b_boar", bossHp: 10000 },
-        { mobs: [m("human", 6), m("leech", 6), m("monkey", 3.5), m("boar", 3, 20), m("hornbill", 2, 60)], swarm: "leech", elites: ["monkey", "boar"], boss: "b_croc", bossHp: 17000 },
+        { mobs: [m("human", 10), m("headteacher", 1.6, 45)], swarm: "human", elites: ["headteacher", "human"], boss: "b_owner" },
+        { mobs: [m("human", 8), m("headteacher", 1.2), m("leech", 6), m("monkey", 3, 40)], swarm: "leech", elites: ["human", "monkey"], boss: "b_boar" },
+        { mobs: [m("human", 6), m("leech", 6), m("monkey", 3.5), m("boar", 3, 20), m("hornbill", 2, 60)], swarm: "leech", elites: ["monkey", "boar"], boss: "b_croc" },
       ],
     },
   },
@@ -103,12 +109,11 @@ export const STAGES: StageDef[] = [
     name: { zh: "牛马办公室", en: "Workhorse Office" },
     build: {
       biome: "office",
-      toughness: 1.2,
       buildings: ["cubicles", "meetingroom", "pantry", "copier", "servers", "ceo", "punchclock", "vending", "lift", "kpiboard"],
       levels: [
-        { mobs: [m("ox", 10), m("clock", 6, 25)], swarm: "clock", elites: ["clock", "ox"], boss: "b_printer", bossHp: 4500 },
-        { mobs: [m("ox", 8), m("clock", 5), m("horse", 4, 20), m("email", 2, 60)], swarm: "clock", elites: ["ox", "horse"], boss: "b_manager", bossHp: 11500 },
-        { mobs: [m("ox", 6), m("clock", 5), m("horse", 4), m("email", 2), m("laptop", 2.5, 30), m("printer", 2.5, 60)], swarm: "ox", elites: ["horse", "laptop", "printer"], boss: "b_ceo", bossHp: 19500 },
+        { mobs: [m("ox", 10), m("clock", 6, 25)], swarm: "clock", elites: ["clock", "ox"], boss: "b_printer" },
+        { mobs: [m("ox", 8), m("clock", 5), m("horse", 4, 20), m("email", 2, 60)], swarm: "clock", elites: ["ox", "horse"], boss: "b_manager" },
+        { mobs: [m("ox", 6), m("clock", 5), m("horse", 4), m("email", 2), m("laptop", 2.5, 30), m("printer", 2.5, 60)], swarm: "ox", elites: ["horse", "laptop", "printer"], boss: "b_ceo" },
       ],
     },
   },
@@ -132,6 +137,16 @@ export function buildOf(id: StageId): NonNullable<StageDef["build"]> {
   return b;
 }
 export const levelDef = (r: StageRef): LevelDef => buildOf(r.stage).levels[r.level - 1]!;
+
+/** Every level that can be played, in the order of a run. */
+export const CAMPAIGN: StageRef[] = STAGES.filter((s) => s.build).flatMap((s) => LEVELS.map((level) => ({ stage: s.id, level })));
+
+/** Place of a level in the run, from 0. */
+export const orderOf = (r: StageRef): number => CAMPAIGN.findIndex((x) => levelTag(x) === levelTag(r));
+/** The level behind the portal, also across stages: after 1-3 comes 2-1. Null after the last. */
+export const nextLevel = (r: StageRef): StageRef | null => CAMPAIGN[orderOf(r) + 1] ?? null;
+export const bossKills = (r: StageRef): number => Math.min(BOSS_KILLS.most, BOSS_KILLS.first + BOSS_KILLS.more * orderOf(r));
+export const bossHp = (r: StageRef): number => BOSS_HP[orderOf(r)]!;
 
 /** Reads "2-1"; null when there is no such level (yet). */
 export function parseStageRef(text: string | null): StageRef | null {

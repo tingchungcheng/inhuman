@@ -1,23 +1,30 @@
-import { STAGE_BY_ID, levelTag, type StageRef } from "../game/content/stages";
-import { nextLevel } from "../game/simulation/campaign";
+import { BAG_PER_STAGE, STAGE_BY_ID, WEAPON_LEVELS_PER_STAGE, levelTag, nextLevel, type StageRef } from "../game/content/stages";
 import { tr } from "../i18n/lang";
 import { Ico } from "./Ico";
 import { Btn } from "./Button";
+import { Journey } from "./Journey";
 import { CAT_GIF } from "./mainCats";
 
-/** Shown after beating level 1 or 2: go on with the same build, or stop and collect. */
-export function LevelClear({ stage, onNext, onFinish }: { stage: StageRef; onNext: () => void; onFinish: () => void }) {
+/** Behind the portal: the run is saved, go on with the same build or take a break. */
+export function LevelClear({ stage, onNext, onMenu }: { stage: StageRef; onNext: () => void; onMenu: () => void }) {
   const next = nextLevel(stage);
-  const { name } = STAGE_BY_ID[stage.stage];
+  if (!next) return null;
+  const { name } = STAGE_BY_ID[next.stage];
   return (
     <div className="overlay">
       <div className="modal sheet lvclear" role="dialog">
         <img src={CAT_GIF.happy} alt="" />
-        <div className="kicker">{tr(name.zh, name.en)}</div>
         <h2>{tr(`${levelTag(stage)} 过关！`, `${levelTag(stage)} cleared!`)}</h2>
+        <Journey at={next} />
+        {next.stage !== stage.stage && (
+          <div className="lvclear-gain">
+            <span className="chip"><Ico n="gift" /> {tr(`道具格 +${BAG_PER_STAGE}`, `Item slots +${BAG_PER_STAGE}`)}</span>
+            <span className="chip"><Ico n="star" /> {tr(`武器上限 +${WEAPON_LEVELS_PER_STAGE} 级`, `Weapon limit +${WEAPON_LEVELS_PER_STAGE}`)}</span>
+          </div>
+        )}
         <div className="lvclear-btns">
-          {next && <Btn variant="main" size="lg" sound="start" onClick={onNext}><Ico n="play" /> {tr(`继续 ${levelTag(next)}`, `On to ${levelTag(next)}`)}</Btn>}
-          <Btn onClick={onFinish}>{tr("结束并领奖", "Stop and collect")}</Btn>
+          <Btn variant="main" size="lg" sound="start" onClick={onNext}><Ico n="play" /> {levelTag(next)} {tr(name.zh, name.en)}</Btn>
+          <Btn sound="back" onClick={onMenu}><Ico n="home" /> {tr("已存档，回主菜单", "Saved. Main menu")}</Btn>
         </div>
       </div>
     </div>

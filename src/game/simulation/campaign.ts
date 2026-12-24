@@ -1,49 +1,106 @@
+import { CHEST_ITEMS } from "../content/items";
 import type { EventDef } from "../content/types";
-import { CATCH_UP_LEVELS, NEXT_LEVEL_HEAL, type LevelNo, type StageRef } from "../content/stages";
+import { NEXT_LEVEL_HEAL, levelTag, nextLevel, orderOf, parseStageRef, type StageRef } from "../content/stages";
 import { healPercent } from "./heal";
-import { skipStartChoice } from "./progression";
-import { maxDashes, recomputeStats } from "./stats";
-import type { World } from "./types";
+import { bagSize } from "./limits";
+import { resolveChoice, skipStartChoice } from "./progression";
+import { maxDashes, maxHpOf, recomputeStats } from "./stats";
+import { newStyle } from "./style";
+import type { PendingChoice, World } from "./types";
 import { createWorld } from "./world";
 
-/** A new run on a campaign level. Starting past level 1 gives level-ups to catch up. */
+/** What a run has usually picked up per level, for a test start further on. */
+const TYPICAL = { levels: 9, items: 4 };
+
+/** A new run. Real ones start at 1-1; a test start further on gets a random build to match. */
 export function startStage(seed: number, events: readonly EventDef[], ref: StageRef): World {
   const w = createWorld(seed, events, "stage", ref);
-  const ups = (ref.level - 1) * CATCH_UP_LEVELS;
-  w.player.level += ups;
-  w.pendingLevelUps += ups;
+  const done = orderOf(ref);
+  if (done === 0) return w;
+  w.player.level += done * TYPICAL.levels;
+  w.pendingLevelUps += done * TYPICAL.levels;
+  while (w.pending) resolveChoice(w, w.pending.kind === "levelup" ? w.rng.int(0, w.pending.options.length - 1) : -1);
+  while (w.items.length < Math.min(bagSize(w), done * TYPICAL.items)) w.items.push(w.rng.pick(CHEST_ITEMS));
+  recomputeStats(w);
+  w.player.hp = maxHpOf(w.stats);
   return w;
 }
 
-/** The level after this one, or null after the last. */
-export const nextLevel = (ref: StageRef): StageRef | null => (ref.level < 3 ? { stage: ref.stage, level: (ref.level + 1) as LevelNo } : null);
+/** Everything a player takes through a portal. Plain data: this is also what a save holds. */
+export interface Carry {
+  /** The level it leads to, like "2-1", and the seed of its map. */
+  to: string;
+  seed: number;
+  pastTime: number;
+  kills: number;
+  baseStats: World["baseStats"];
+  levelStats: World["levelStats"];
+  weapons: { id: string; level: number }[];
+  items: string[];
+  red: string | null;
+  buffs: World["buffs"];
+  rewards: World["rewards"];
+  quizSeen: string[];
+  style: { rank: number; gauge: number; best: number };
+  level: number;
+  xp: number;
+  hp: number;
+  /** Choices the player had not made yet. */
+  pendingLevelUps: number;
+  queue: PendingChoice[];
+}
 
-/** Goes on to the next level with everything the player has collected. */
-export function continueStage(prev: World, seed: number, events: readonly EventDef[]): World {
-  const next = prev.stage && nextLevel(prev.stage);
+export function packUp(w: World, seed: number): Carry {
+  const next = w.stage && nextLevel(w.stage);
   if (!next) throw new Error("There is no next level");
-  const w = createWorld(seed, events, "stage", next);
-  w.pastTime = prev.pastTime + prev.time;
-  w.baseStats = { ...prev.baseStats };
-  w.weapons = prev.weapons.map((x) => ({ ...x, cooldownT: 0.3, extraT: 0 }));
-  w.items = [...prev.items];
-  w.levelStats = { ...prev.levelStats };
-  w.buffs = prev.buffs.map((b) => ({ ...b }));
-  if (prev.red) w.red = { id: prev.red.id, cd: 0, activeT: 0, angle: 0, windup: 0 };
-  w.kills = prev.kills;
-  w.rewards = { coins: prev.rewards.coins, affection: { ...prev.rewards.affection } };
-  w.quizSeen = [...prev.quizSeen];
-  w.style = { ...prev.style, lastHit: -99, dashSeen: [] };
-  w.player.level = prev.player.level;
-  w.player.xp = prev.player.xp;
+  const p = w.player;
+  return {
+    to: levelTag(next),
+    seed,
+    pastTime: w.pastTime + w.time,
+    kills: w.kills,
+    baseStats: { ...w.baseStats },
+    levelStats: { ...w.levelStats },
+    weapons: w.weapons.map(({ id, level }) => ({ id, level })),
+    items: [...w.items],
+    red: w.red?.id ?? null,
+    buffs: w.buffs.map((b) => ({ ...b })),
+    rewards: { coins: w.rewards.coins, affection: { ...w.rewards.affection } },
+    quizSeen: [...w.quizSeen],
+    style: { rank: w.style.rank, gauge: w.style.gauge, best: w.style.best },
+    level: p.level,
+    xp: p.xp,
+    hp: p.hp,
+    pendingLevelUps: w.pendingLevelUps + (w.pending?.kind === "levelup" ? 1 : 0),
+    queue: [...(w.pending ? [w.pending] : []), ...w.queue].filter((c) => c.kind === "chest" || c.kind === "swap"),
+  };
+}
+
+/** The level behind the portal, with everything that was carried through it. */
+export function unpack(c: Carry, events: readonly EventDef[]): World {
+  const ref = parseStageRef(c.to);
+  if (!ref) throw new Error(`Unknown level ${c.to}`);
+  const w = createWorld(c.seed, events, "stage", ref);
+  w.pastTime = c.pastTime;
+  w.kills = w.pastKills = c.kills;
+  w.baseStats = { ...w.baseStats, ...c.baseStats };
+  w.levelStats = { ...c.levelStats };
+  w.weapons = c.weapons.map((x) => ({ ...x, cooldownT: 0.3, extraT: 0 }));
+  w.items = [...c.items];
+  if (c.red) w.red = { id: c.red, cd: 0, activeT: 0, angle: 0, windup: 0 };
+  w.buffs = c.buffs.map((b) => ({ ...b }));
+  w.rewards = { coins: c.rewards.coins, affection: { ...c.rewards.affection } };
+  w.quizSeen = [...c.quizSeen];
+  w.style = { ...newStyle(), ...c.style };
+  w.player.level = c.level;
+  w.player.xp = c.xp;
   w.player.invulnT = 2;
   recomputeStats(w);
-  w.player.hp = Math.max(1, prev.player.hp);
+  w.player.hp = Math.max(1, c.hp);
   w.player.dashes = maxDashes(w.stats);
   healPercent(w, NEXT_LEVEL_HEAL);
-  // choices the last boss kill still owed
-  w.pendingLevelUps = prev.pendingLevelUps + (prev.pending?.kind === "levelup" ? 1 : 0);
-  w.queue = [...(prev.pending ? [prev.pending] : []), ...prev.queue].filter((c) => c.kind === "chest" || c.kind === "swap");
+  w.pendingLevelUps = c.pendingLevelUps;
+  w.queue = [...c.queue];
   skipStartChoice(w);
   return w;
 }

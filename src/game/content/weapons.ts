@@ -17,7 +17,10 @@ const P = (p: Partial<WeaponParams>): WeaponParams => ({
 export const MAX_WEAPONS = 5;
 /** The four main-cat weapons (Happy, Banana, Handshake, Sigma): only one per run. */
 export const MAIN_WEAPONS: readonly string[] = ["boleh", "durian", "relatives", "tehtarik"];
+/** A weapon awakens here. Later stages of a run let it go on (simulation/limits.ts). */
 export const MAX_WEAPON_LEVEL = 8;
+/** What every level past that adds to its damage (healing for a weapon that heals). */
+export const EXTRA_LEVEL_POWER = 0.2;
 
 /** Auto-firing weapons. Once picked, a weapon stays for the whole run. */
 export const WEAPONS: WeaponDef[] = [
@@ -279,11 +282,14 @@ export const WEAPON_BY_ID: Record<string, WeaponDef> = Object.fromEntries(
 /** Raw params at a given level, before player stats are applied. */
 export function weaponParamsAt(def: WeaponDef, level: number): WeaponParams {
   const out: WeaponParams = { ...def.base };
-  const steps = Math.max(0, level - 1);
+  const steps = Math.max(0, Math.min(level, MAX_WEAPON_LEVEL) - 1);
   for (const key of Object.keys(def.perLevel) as (keyof WeaponParams)[]) {
     out[key] += (def.perLevel[key] ?? 0) * steps;
   }
   out.cooldown = Math.max(0.15, out.cooldown);
   if (level >= MAX_WEAPON_LEVEL) out.damage *= 1.3;
+  const extra = 1 + EXTRA_LEVEL_POWER * Math.max(0, level - MAX_WEAPON_LEVEL);
+  out.damage *= extra;
+  out.heal *= extra;
   return out;
 }

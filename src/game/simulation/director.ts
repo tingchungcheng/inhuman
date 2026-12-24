@@ -1,7 +1,8 @@
 import { buildingName } from "../../i18n/mapText";
 import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
-import { BOSS_KITS, ELITE_AT, LEVEL_SECONDS, levelDef, type StageRef } from "../content/stages";
+import { BOSS_KITS, ELITE_AT, LEVEL_MAX_SECONDS, PORTAL_MIN_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
 import { TAU, pointInRect } from "../core/math";
+import { walkableSpot } from "./flow";
 import { spawnEnemy, threatTime, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
@@ -96,16 +97,47 @@ function updateProtoDirector(world: World, dt: number): void {
   checkMapEvents(world);
 }
 
-/** Who the next elite is, and when the one after that arrives. */
-function nextElite(world: World): string | undefined {
-  if (!world.stage) {
+/** How close the boss of this level is, 0..1: by kills, or by the clock for slow hunters. */
+export function bossProgress(world: World): number {
+  if (!world.stage) return Math.min(1, world.time / BOSS_TIME);
+  const kills = (world.kills - world.pastKills) / bossKills(world.stage);
+  return Math.min(1, Math.max(kills, world.time >= LEVEL_MAX_SECONDS ? 1 : 0));
+}
+
+/** Sends the next elite when it is due. */
+function updateElites(world: World, dt: number): void {
+  let id: string | undefined;
+  if (world.stage) {
+    const at = ELITE_AT[world.elitesSent];
+    if (at === undefined || bossProgress(world) < at) return;
+    const { elites } = levelDef(world.stage);
+    id = elites[world.elitesSent++ % elites.length];
+  } else {
+    world.nextEliteT -= dt;
+    if (world.nextEliteT > 0) return;
     world.nextEliteT = world.rng.range(70, 110);
-    return undefined;
   }
-  const { elites } = levelDef(world.stage);
-  const n = ELITE_AT.findIndex((t) => t > world.time + 1);
-  world.nextEliteT = n < 0 ? Infinity : ELITE_AT[n]! - world.time;
-  return elites[(n < 0 ? ELITE_AT.length - 1 : n - 1) % elites.length];
+  const e = spawnElite(world, id);
+  if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
+}
+
+const PORTAL_RADIUS = 1.1;
+/** The portal takes this long to open, so nobody falls into it by accident. */
+export const PORTAL_OPENS = 1.2;
+
+/** The way on: the player walks in when ready, or is pulled in when the time is up. */
+function openPortal(world: World, near: { x: number; z: number }): void {
+  const spot = walkableSpot(world, 5, 9) ?? near;
+  world.portal = { ...spot, at: world.time, pullAt: Math.max(LEVEL_MAX_SECONDS, world.time + PORTAL_MIN_SECONDS) };
+  toast(world, tr("传送门开了！准备好就走进去", "The portal is open! Walk in when you are ready"), "#7fd1ff");
+}
+
+function updatePortal(world: World): void {
+  const gate = world.portal;
+  if (!gate || world.pending) return;
+  const p = world.player;
+  const inside = world.time - gate.at > PORTAL_OPENS && Math.hypot(p.x - gate.x, p.z - gate.z) < PORTAL_RADIUS;
+  if (inside || world.time >= gate.pullAt) world.phase = "cleared";
 }
 
 export function updateDirector(world: World, dt: number): void {
@@ -119,12 +151,11 @@ export function updateDirector(world: World, dt: number): void {
   }
   const t = world.time;
   const pace = t + world.headStart / 2;
-  const bossTime = world.stage ? LEVEL_SECONDS : BOSS_TIME;
   const alive = world.enemies.length;
   const maxAlive = Math.min(340, MAX_ALIVE_BASE + pace * 0.55);
 
   // Regular trickle
-  if (!world.bossSpawned || t < bossTime + 60) {
+  if (world.stage || !world.bossSpawned || t < BOSS_TIME + 60) {
     const rate = Math.min(9, 0.8 + pace / 38);
     world.spawnAcc += rate * dt;
     while (world.spawnAcc >= 1) {
@@ -145,10 +176,10 @@ export function updateDirector(world: World, dt: number): void {
 
   // Minute-mark swarms
   const prev = t - dt;
-  if (Math.floor(t / 60) > Math.floor(prev / 60) && t < bossTime) {
+  if (Math.floor(t / 60) > Math.floor(prev / 60) && !world.bossSpawned) {
     const minute = Math.floor(t / 60);
     const kind = world.stage ? levelDef(world.stage).swarm : minute % 2 === 1 ? "mosquito" : "basic";
-    spawnSwarm(world, kind, 12 + (minute + (world.stage ? world.stage.level - 1 : 0)) * 3);
+    spawnSwarm(world, kind, 12 + (minute + (world.stage ? orderOf(world.stage) : 0)) * 3);
     const redDots = kind === "mosquito";
     toast(
       world,
@@ -163,19 +194,15 @@ export function updateDirector(world: World, dt: number): void {
     );
   }
 
-  // Random elites
-  world.nextEliteT -= dt;
-  if (world.nextEliteT <= 0) {
-    const e = spawnElite(world, nextElite(world));
-    if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
-  }
+  updateElites(world, dt);
+  updatePortal(world);
 
   // Boss. It waits for a red power to finish: two cinematics at once would be a mess
-  if (!world.bossSpawned && t >= bossTime && (world.red?.activeT ?? 0) <= 0) {
+  if (!world.bossSpawned && bossProgress(world) >= 1 && (world.red?.activeT ?? 0) <= 0) {
     world.bossSpawned = true;
     const bossId = world.stage ? levelDef(world.stage).boss : BOSS_ID;
     const arrive = BOSS_KITS[bossId]?.arrive;
-    const pt = spawnPoint(world, 11, 13) ?? { x: world.player.x + 12, z: world.player.z };
+    const pt = (world.stage && walkableSpot(world, 11, 16)) || spawnPoint(world, 11, 13) || { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, bossId, pt.x, pt.z);
     world.bossId = boss.id;
     toast(
@@ -281,7 +308,8 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
   if (e.boss && !world.training) {
-    world.phase = world.stage && world.stage.level < 3 ? "cleared" : "victory";
+    if (world.stage && nextLevel(world.stage)) openPortal(world, e);
+    else world.phase = "victory";
   }
 }
 
