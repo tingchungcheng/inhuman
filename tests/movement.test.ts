@@ -61,8 +61,50 @@ describe("jumping", () => {
   it("items add air jumps and height", () => {
     const base = hop(city(), 3);
     expect(hop(city(5, ["spring_paws"]), 3)).toBeGreaterThan(base + 1);
-    expect(hop(city(5, ["box_wings"]), 3)).toBeGreaterThan(base + 2.4);
     expect(hop(city(5, ["cat_tree"]))).toBeGreaterThan(base * 1.35);
+  });
+
+  it("Cardboard Wings fly while jump is held, for a second per pair", () => {
+    const air = (items: string[], held: boolean) => {
+      const w = city(5, items);
+      placePlayer(w, 0.5, 30);
+      step(w, { ...still, jump: true, jumpHeld: held });
+      let t = 0;
+      while (!w.player.grounded && t < 900) (step(w, { ...still, jumpHeld: held }), t++);
+      return t / 60;
+    };
+    const plain = air([], true);
+    expect(air(["box_wings"], false)).toBeCloseTo(plain);
+    expect(air(["box_wings"], true) - plain).toBeGreaterThan(0.95);
+    expect(air(["box_wings", "box_wings"], true) - plain).toBeGreaterThan(1.95);
+  });
+
+  it("3 AM Energy allows a second dash right away, and dashes come back one by one", () => {
+    const w = city(5, ["kopi_o"]);
+    placePlayer(w, 0.5, 30);
+    run(w, 0.1);
+    const dash = () => {
+      step(w, { moveX: 0, moveZ: -1, dash: true });
+      const went = w.player.dashT > 0;
+      run(w, 0.3);
+      return went;
+    };
+    expect([dash(), dash(), dash()]).toEqual([true, true, false]);
+    run(w, 1.8);
+    expect(w.player.dashes).toBe(1);
+    run(w, 2.4);
+    expect(w.player.dashes).toBe(2);
+  });
+
+  it("no speed carries the player through a wall", () => {
+    const w = city(5, ["turbo_slide"]);
+    w.levelStats.agi = 500;
+    recomputeStats(w);
+    const mall = w.buildings.find((b) => b.style === "mall")!.rect;
+    placePlayer(w, mall.x + mall.w / 2 + 2, mall.z + 3.5);
+    step(w, { moveX: -1, moveZ: 0, dash: true });
+    run(w, 1, { ...still, moveX: -1 });
+    expect(w.player.x).toBeGreaterThan(mall.x + mall.w / 2 - 1);
   });
 
   it("dash distance items make the dash longer, and the dash keeps its cooldown", () => {

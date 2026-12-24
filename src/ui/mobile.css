@@ -46,7 +46,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 .hud .tc-red.btn { --size: 78px; right: 24px; bottom: 130px; --ring: #ff4d4d; --face: #ffe3e0; --lip: #f0a9a4; }
 .tc-dash:not(.ready) svg, .tc-red:not(.ready) .red-sticker { opacity: 0.45; }
 .tc-red .red-sticker { width: 50px; height: 42px; }
-.tc-red b { position: absolute; top: 14px; font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+.tc-red b, .tc-dash b { position: absolute; top: 14px; font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 .tc-red span { padding: 2px 7px; color: #fff; background: var(--red); border-radius: 7px; }
 .tc-red.ready:not(.passive)::before { animation: tcReady 0.7s ease-in-out infinite alternate; }
 @keyframes tcReady { to { transform: scale(1.12); box-shadow: 0 0 22px #ff3b3b; } }

@@ -200,7 +200,7 @@
 #   nasi_lemak milo_ice milo_hot milo_dino kopi_o roti_canai sister_key
 #   sambal_jar aircond firecracker durian_shell ang_pao double_sugar
 #   chicken_rice ai_filter food_poison tuition_book shopee_magnet
-#   4d_ticket grab_helmet teh_tarik
+#   4d_ticket grab_helmet teh_tarik liquid_cat
 # 可用的敌人 ID：
 #   basic(咖啡店阿伯) mosquito(Tikus 老鼠) aunty(菜市场安娣) rempit(飙车仔) matchmaker(催婚三姑)
 #   groupchat(家族群) seen(已读不回) tutor(补习狂魔) ahlong(追债的)

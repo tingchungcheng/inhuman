@@ -8,7 +8,7 @@ import { weaponGif } from "../game/render/weaponSprites";
 import { EMPTY_LOADOUT, countGear, place, randomLoadout, remove, setLevel, type GearKind, type Loadout } from "../game/simulation/loadout";
 import { redDesc, redName } from "../game/simulation/progression";
 import type { Foe, TrainingOptions } from "../game/simulation/training";
-import { itemDesc, itemName, statsText, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { itemDesc, itemName, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
 import { Ico } from "./Ico";
@@ -38,7 +38,7 @@ function info(g: Gear): { name: string; desc: string; color: string } {
   }
   if (g.kind === "item") {
     const d = ITEM_BY_ID[g.id]!;
-    return { name: itemName(d), desc: [itemDesc(d), statsText(d.stats)].filter(Boolean).join(tr("。", ". ")), color: RARITY_COLOR[itemRarity(g.id)] };
+    return { name: itemName(d), desc: itemDesc(d), color: RARITY_COLOR[itemRarity(g.id)] };
   }
   return { name: redName(g.id), desc: forTouch(redDesc(g.id)), color: RARITY_COLOR.red };
 }

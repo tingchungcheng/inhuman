@@ -4,7 +4,8 @@ import { addEffect, toast } from "./entities";
 import { MAP_HALF } from "./mapgen";
 import { frenzy } from "./red";
 import { BODY_HEIGHT, SOLID_STEP } from "./solids";
-import { GRAVITY, dashCooldown, dashTime, jumpSpeed, moveSpeed } from "./stats";
+import { runHaste } from "./gear";
+import { GRAVITY, dashCooldown, dashTime, flagCount, jumpSpeed, maxDashes, moveSpeed } from "./stats";
 import { styleDashStart } from "./style";
 import { Ground, STEP_HEIGHT, heightAt, kindAt } from "./terrain";
 import { dashNova, landNova } from "./weapons";
@@ -16,6 +17,10 @@ const FOOT = 0.9;
 const COYOTE = 0.1;
 const JUMP_BUFFER = 0.13;
 const DASH_SPEED = 3.2;
+/** Longest move in one go; faster ones are split, so speed never carries anyone through a wall. */
+const MAX_STEP = 0.3;
+/** Climbing speed while flying: a little, so holding the key feels like lift. */
+const FLY_LIFT = 0.7;
 /** Falling this far makes a landing count for "Always Lands on Its Feet". */
 const HEAVY_FALL = 1.4;
 /** This far above the terrain, ground mobs cannot reach you. */
@@ -33,6 +38,11 @@ function canEnter(world: World, x: number, z: number): boolean {
 }
 
 function moveAcross(world: World, dx: number, dz: number): void {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / MAX_STEP));
+  for (let i = 0; i < n; i++) moveBit(world, dx / n, dz / n);
+}
+
+function moveBit(world: World, dx: number, dz: number): void {
   const p = world.player;
   if (canEnter(world, p.x + dx, p.z + dz)) {
     p.x += dx;
@@ -88,7 +98,7 @@ function land(world: World): void {
   if (fall >= HEAVY_FALL) landNova(world, fall);
 }
 
-function moveUpDown(world: World, dt: number): void {
+function moveUpDown(world: World, held: boolean, dt: number): void {
   const p = world.player;
   const r = p.radius * FOOT;
   p.floorY = world.solids.floorAt(p.x, p.z, r, p.y);
@@ -104,6 +114,13 @@ function moveUpDown(world: World, dt: number): void {
     p.vy = 0; // dashing in the air goes straight
   } else {
     p.vy -= GRAVITY * dt;
+    if (held && p.vy < 0 && p.flyT > 0) {
+      const before = p.flyT;
+      p.flyT -= dt;
+      p.vy = FLY_LIFT;
+      p.peakY = p.y;
+      if (Math.floor(before * 8) !== Math.floor(p.flyT * 8)) addEffect(world, "puff", p.x, p.z, 0.25, { y: p.y, color: "#ffffff" });
+    }
     let y = p.y + p.vy * dt;
     if (p.vy > 0) {
       const roof = world.solids.ceilingAt(p.x, p.z, r, p.y + BODY_HEIGHT * 0.8) - BODY_HEIGHT;
@@ -144,7 +161,15 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   p.invulnT = Math.max(0, p.invulnT - dt);
   p.attackT += dt;
   p.hurtFlashT = Math.max(0, p.hurtFlashT - dt);
-  p.dashCdT = Math.max(0, p.dashCdT - dt);
+  const slots = maxDashes(world.stats);
+  p.dashes = Math.min(p.dashes, slots);
+  if (p.dashes < slots) {
+    p.dashCdT -= dt;
+    if (p.dashCdT <= 0) {
+      p.dashes++;
+      p.dashCdT = p.dashes < slots ? dashCooldown(world.stats) : 0;
+    }
+  }
   p.coyoteT = Math.max(0, p.coyoteT - dt);
   p.jumpBufT = Math.max(0, p.jumpBufT - dt);
 
@@ -157,24 +182,31 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   }
   if (m > 0.1) p.facing = Math.atan2(mz, mx);
 
-  if (input.dash && p.dashCdT <= 0 && p.dashT <= 0) {
+  if (input.dash && p.dashes > 0 && p.dashT <= 0) {
+    p.dashes--;
+    world.gear.rammed.clear();
     p.dashT = dashTime(world.stats);
     styleDashStart(world);
-    p.dashCdT = dashCooldown(world.stats);
+    if (p.dashCdT <= 0) p.dashCdT = dashCooldown(world.stats);
     p.dashDirX = m > 0.1 ? mx / Math.min(1, m) : Math.cos(p.facing);
     p.dashDirZ = m > 0.1 ? mz / Math.min(1, m) : Math.sin(p.facing);
     dashNova(world);
   }
-  if (p.grounded) p.airJumps = Math.max(0, Math.floor(world.stats.jumps));
+  if (p.grounded) {
+    p.airJumps = Math.max(0, Math.floor(world.stats.jumps));
+    p.flyT = Math.max(0, world.stats.fly);
+  }
   if (input.jump) p.jumpBufT = JUMP_BUFFER;
   if (p.jumpBufT > 0) jump(world);
 
-  const speed = moveSpeed(world.stats) * (frenzy(world) ? 1.4 : 1);
+  const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1);
   if (p.dashT > 0) {
     p.dashT -= dt;
+    const slip = p.dashT <= 0 ? flagCount(world, "slip") : 0;
+    if (slip > 0) p.invulnT = Math.max(p.invulnT, Math.min(1.5, 0.6 * slip));
     moveAcross(world, p.dashDirX * speed * DASH_SPEED * dt, p.dashDirZ * speed * DASH_SPEED * dt);
   } else moveAcross(world, mx * speed * dt, mz * speed * dt);
-  moveUpDown(world, dt);
+  moveUpDown(world, !!input.jumpHeld, dt);
   p.perchT = p.floorY > heightAt(world.terrain, p.x, p.z) + PERCH ? p.perchT + dt : 0;
 
   updateHealing(world, dt);

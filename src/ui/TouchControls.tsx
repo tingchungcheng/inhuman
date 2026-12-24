@@ -82,6 +82,18 @@ export function TouchControls({ ui, host, active }: { ui: UiState; host: GameHos
   const press = (action: "jump" | "dash" | "skill") => (e: ReactPointerEvent) => {
     e.preventDefault();
     host.press(action);
+    if (action !== "jump") return;
+    // held down, it keeps an item that can fly in the air; the finger may slide off the button
+    const finger = e.pointerId;
+    host.holdJump(true);
+    const end = (u: PointerEvent) => {
+      if (u.pointerId !== finger) return;
+      host.holdJump(false);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   };
   const red = ui.red;
   const redReady = !!red && red.cd <= 0;
@@ -103,6 +115,7 @@ export function TouchControls({ ui, host, active }: { ui: UiState; host: GameHos
       )}
       <Btn sound="none" className={`tc-btn tc-dash ${ui.dashReady >= 1 ? "ready" : ""}`} style={turn(ui.dashReady)} aria-label={tr("冲刺", "Dash")} onPointerDown={press("dash")}>
         <svg viewBox="0 0 32 32" aria-hidden><path d="M5 6l10 10L5 26M16 6l10 10-10 10" /></svg>
+        {ui.dashMax > 1 && <b>{ui.dashes}</b>}
         <span>{tr("冲刺", "Dash")}</span>
       </Btn>
       <Btn sound="none" variant="main" className="tc-btn tc-jump" aria-label={tr("跳跃", "Jump")} onPointerDown={press("jump")}>

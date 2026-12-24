@@ -2,7 +2,7 @@ import type { EventDef } from "../content/types";
 import { CATCH_UP_LEVELS, NEXT_LEVEL_HEAL, type LevelNo, type StageRef } from "../content/stages";
 import { healPercent } from "./heal";
 import { skipStartChoice } from "./progression";
-import { recomputeStats } from "./stats";
+import { maxDashes, recomputeStats } from "./stats";
 import type { World } from "./types";
 import { createWorld } from "./world";
 
@@ -39,6 +39,7 @@ export function continueStage(prev: World, seed: number, events: readonly EventD
   w.player.invulnT = 2;
   recomputeStats(w);
   w.player.hp = Math.max(1, prev.player.hp);
+  w.player.dashes = maxDashes(w.stats);
   healPercent(w, NEXT_LEVEL_HEAL);
   // choices the last boss kill still owed
   w.pendingLevelUps = prev.pendingLevelUps + (prev.pending?.kind === "levelup" ? 1 : 0);

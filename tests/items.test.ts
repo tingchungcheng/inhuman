@@ -28,15 +28,11 @@ const hit = (...items: string[]) => {
 };
 
 describe("items stack in a run", () => {
-  it("the same item can be taken again and its stats add up", () => {
+  it("the same item can be taken again and its effects add up", () => {
     const w = world();
-    const str = w.stats.str;
-    addItem(w, "teh_tarik");
-    const one = w.stats.str - str;
-    addItem(w, "teh_tarik");
-    addItem(w, "teh_tarik");
+    for (let i = 0; i < 3; i++) addItem(w, "spring_paws");
     expect(w.items).toHaveLength(3);
-    expect(w.stats.str - str).toBe(one * 3);
+    expect(w.stats.jumps).toBe(3);
   });
 
   it("chests can offer an item already held, and a full bag still asks what to drop", () => {
@@ -46,7 +42,7 @@ describe("items stack in a run", () => {
       openChest(w, "");
       const c = w.pending;
       again = c?.kind === "chest" && c.items.includes("teh_tarik");
-      if (c?.kind === "chest") expect(new Set(c.items).size).toBe(3);
+      if (c?.kind === "chest") expect(new Set(c.items).size).toBe(2); // the third card is growth
       resolveChoice(w, -1);
     }
     expect(again).toBe(true);
