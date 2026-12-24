@@ -24,12 +24,11 @@ import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
 import { PixelPipeline } from "./pixelPipeline";
 import { EventStage } from "./eventStage";
+import { CAMERA_PITCH, CAMERA_YAW } from "./view";
 
 export type RenderMode = "pixel" | "3d";
 
-/** Camera: orthographic three-quarter view. Yaw turns the city so two facades show. */
-export const CAMERA_YAW = (40 * Math.PI) / 180;
-const CAMERA_PITCH = (52 * Math.PI) / 180;
+/** Camera: orthographic three-quarter view (angles in view.ts). Yaw turns the city so two facades show. */
 const CAM_DIST = 60;
 const VIEW_H = 13; // world units visible vertically
 const NEAR = 1;

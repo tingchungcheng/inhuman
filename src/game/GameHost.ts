@@ -9,7 +9,9 @@ import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, Stats } from "./content/types";
 import { Input } from "./input/Input";
-import { CAMERA_YAW, GameRenderer, type RenderMode } from "./render/GameRenderer";
+import { GameRenderer, type RenderMode } from "./render/GameRenderer";
+import { CAMERA_YAW } from "./render/view";
+import { audio } from "../audio/engine";
 import type { MapMode } from "./simulation/mapgen";
 import { BOSS_TIME } from "./simulation/director";
 import { resolveChoice, xpToNext } from "./simulation/progression";
@@ -43,6 +45,10 @@ export interface Settings {
 export interface UiState {
   phase: Phase;
   paused: boolean;
+  /** The big map is open (the game waits behind it). */
+  mapOpen: boolean;
+  /** Map event the player is heading for, 0 = none. */
+  tracked: number;
   time: number;
   bossTime: number;
   hp: number;
@@ -113,6 +119,8 @@ export class GameHost {
   private last = 0;
   private acc = 0;
   private paused = false;
+  private mapOpen = false;
+  private trackedId = 0;
   private listeners = new Set<(s: UiState) => void>();
   private lastUiPush = 0;
   private lastPendingRef: PendingChoice | null = null;
@@ -151,7 +159,8 @@ export class GameHost {
     this.debugEl.style.display = "none";
     container.appendChild(this.debugEl);
 
-    this.input.onPause = () => this.togglePause();
+    this.input.onPause = () => (this.mapOpen ? this.toggleMap() : this.togglePause());
+    this.input.onMap = () => this.toggleMap();
     this.input.onDebug = () => {
       this.debug = !this.debug;
       this.debugEl.style.display = this.debug ? "block" : "none";
@@ -251,7 +260,7 @@ export class GameHost {
     const t0 = performance.now();
 
     if (this.demo) this.demoTick(delta);
-    if (!this.paused && this.world.phase === "playing") {
+    if (!this.frozen && this.world.phase === "playing") {
       this.acc += delta;
       let steps = 0;
       while (this.acc >= FIXED_DT && steps < 6) {
@@ -268,9 +277,9 @@ export class GameHost {
     }
 
     if (!this.settings.screenShake) this.world.screenShake = 0;
-    const alpha = this.world.phase === "playing" && !this.paused ? this.acc / FIXED_DT : 1;
+    const alpha = this.world.phase === "playing" && !this.frozen ? this.acc / FIXED_DT : 1;
     this.renderer.render(this.world, alpha);
-    this.sound?.update(this.world, this.paused);
+    this.sound?.update(this.world, this.frozen);
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
@@ -320,6 +329,8 @@ export class GameHost {
     return {
       phase: w.phase,
       paused: this.paused,
+      mapOpen: this.mapOpen,
+      tracked: this.tracked,
       time: w.time,
       bossTime: BOSS_TIME,
       hp: w.player.hp,
@@ -367,6 +378,29 @@ export class GameHost {
     this.publish();
   }
 
+  private get frozen(): boolean {
+    return this.paused || this.mapOpen;
+  }
+
+  /** Open or close the big map. Only during play: not over a choice, the pause window or the results. */
+  toggleMap(): void {
+    if (!this.mapOpen && (this.paused || this.world.phase !== "playing")) return;
+    this.mapOpen = !this.mapOpen;
+    audio.play(this.mapOpen ? "open" : "back");
+    this.publish();
+  }
+
+  /** The event being tracked; it clears itself once the event is done. */
+  get tracked(): number {
+    return this.world.mapEvents.some((e) => e.id === this.trackedId && !e.used) ? this.trackedId : 0;
+  }
+
+  /** Track an event on the minimap, or stop when it is tracked already. */
+  track(eventId: number): void {
+    this.trackedId = this.tracked === eventId ? 0 : eventId;
+    this.publish();
+  }
+
   togglePause(): void {
     if (this.world.phase === "gameover" || this.world.phase === "victory") return;
     this.setPaused(!this.paused);
@@ -374,6 +408,7 @@ export class GameHost {
 
   setPaused(p: boolean): void {
     this.paused = p;
+    this.mapOpen = false;
     this.publish();
   }
 
@@ -389,6 +424,8 @@ export class GameHost {
     this.bankRun();
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
     this.result = null;
+    this.mapOpen = false;
+    this.trackedId = 0;
     this.applyPerks();
     if (this.demo) this.setupDemo();
     this.paused = false;
