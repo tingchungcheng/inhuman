@@ -44,7 +44,7 @@ npm run build      # 类型检查 + 生产构建（dist/）
 游戏有两个关卡主题，地图相同，武器/道具/敌人的玩法相同，只换名字、模型和事件：
 
 - **猫咪梗**（主菜单「开始游戏」，默认）：事件在 [`content/events_cat.txt`](content/events_cat.txt)，名字和文字在 `src/game/content/catSkin.ts`。
-- **KL 梗**（主菜单「KL 梗关卡」，或网址加 `?kl`）：事件在 [`content/events.txt`](content/events.txt)。
+- **KL 梗**（暂停开发，主菜单入口已隐藏；开发时网址加 `?city&kl` 还能打开）：事件在 [`content/events.txt`](content/events.txt)。
 
 地图事件全部写在这两个 txt 文件里，不用改代码。文件开头有写法说明，例如：
 

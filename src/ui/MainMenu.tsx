@@ -93,8 +93,8 @@ export function MainMenu(props: {
   };
 
   const items = [
-    { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡 · KL City District", "Cat meme stage · KL City District"), act: () => start("city", "cat"), big: true },
-    { icon: "★", label: tr("KL 梗关卡", "KL meme stage"), sub: tr("原来的马来西亚梗", "The original Malaysian memes"), act: () => start("city", "kl") },
+    { icon: "▶", label: tr("开始游戏", "Start game"), sub: tr("猫咪梗关卡", "Cat meme stage"), act: () => start("city", "cat"), big: true },
+    // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
     { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), sub: tr("4 只主角猫的亲密度与奖励", "Your bond with the 4 main cats"), act: () => (sfx.open(), props.onBonds()) },
     {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
@@ -207,10 +207,10 @@ export function MainMenu(props: {
 
       <div className="menu-foot">
         {tr(
-          `${EVENTS_BY_THEME.cat.length} 个猫咪事件 · ${EVENTS_BY_THEME.kl.length} 个 KL 事件`,
-          `${EVENTS_BY_THEME.cat.length} cat events · ${EVENTS_BY_THEME.kl.length} KL events`,
+          `${EVENTS_BY_THEME.cat.length} 个猫咪事件`,
+          `${EVENTS_BY_THEME.cat.length} cat events`,
         )}
-        {[...EVENT_ERRORS_BY_THEME.cat, ...EVENT_ERRORS_BY_THEME.kl].length > 0 && (
+        {EVENT_ERRORS_BY_THEME.cat.length > 0 && (
           <span className="warn"> · {tr("事件文件有错误（看控制台）", "event files have errors (see console)")}</span>
         )}
       </div>
