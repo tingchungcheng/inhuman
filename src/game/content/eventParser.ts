@@ -1,3 +1,4 @@
+import { MINI_GAMES } from "../minigames";
 import type { Effect, EventDef, EventOption, SceneLine, StatKey } from "./types";
 
 /** Who can speak in a story scene (台词). */
@@ -205,6 +206,9 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     /** 答对 / 答错: effects of a quiz event. */
     right: { text: string; line: number } | null;
     wrong: { text: string; line: number } | null;
+    /** 过关 / 失败: effects of an event with a mini-game. */
+    win: { text: string; line: number } | null;
+    lose: { text: string; line: number } | null;
   }
   let cur: Draft | null = null;
 
@@ -231,12 +235,18 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     if (isQuiz && (d.fields["问题"] !== undefined || d.options.length > 0)) {
       errors.push(`${where}: 问答事件的题目来自 quiz_cat.txt，不用写「问题」和「选项」`);
     }
+    const gameName = d.fields["小游戏"];
+    const miniGame = gameName === undefined ? undefined : MINI_GAMES[gameName];
+    if (gameName !== undefined && (!miniGame || !d.win || !d.lose || d.options.length > 0 || d.fields["立绘"] !== undefined)) {
+      errors.push(`${where}: 小游戏事件写「小游戏: ${Object.keys(MINI_GAMES).join(" / ")}」「过关:」「失败:」，不写「选项」和「立绘」`);
+      return;
+    }
     const question = isQuiz ? "" : d.fields["问题"];
     if (question === undefined || (!isQuiz && !question)) {
       errors.push(`${where}: 缺少「问题:」`);
       return;
     }
-    if (!isQuiz && d.options.length === 0) {
+    if (!isQuiz && !miniGame && d.options.length === 0) {
       errors.push(`${where}: 至少需要一个「选项:」（只有 idea 的话请加「状态: 草稿」）`);
       return;
     }
@@ -248,6 +258,9 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       const effects = effectsOf(effectText, opt.line);
       const labelEn = d.optionsEn[options.length];
       options.push(labelEn ? { label, labelEn, effects } : { label, effects });
+    }
+    if (miniGame && d.win && d.lose) {
+      options.push({ label: "过关", labelEn: "Passed", effects: effectsOf(d.win.text, d.win.line) }, { label: "失败", labelEn: "Failed", effects: effectsOf(d.lose.text, d.lose.line) });
     }
     if (d.options.length > 4) errors.push(`${where}: 最多 4 个选项，多出的被忽略`);
     seen.add(d.id);
@@ -287,6 +300,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
       ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),
       ...(scene ? { scene } : {}),
+      ...(miniGame ? { miniGame } : {}),
       ...(d.right && d.wrong ? { quiz: { right: effectsOf(d.right.text, d.right.line), wrong: effectsOf(d.wrong.text, d.wrong.line) } } : {}),
     });
   };
@@ -298,7 +312,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const header = line.match(/^={3,}\s*(\S+)/);
     if (header) {
       finish(cur);
-      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [], lines: [], right: null, wrong: null };
+      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [], lines: [], right: null, wrong: null, win: null, lose: null };
       return;
     }
     const kv = line.match(/^([^:：]+)[:：]\s*(.*)$/);
@@ -313,6 +327,8 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     else if (key === "台词") cur.lines.push({ text: value, line: lineNo });
     else if (key === "答对") cur.right = { text: value, line: lineNo };
     else if (key === "答错") cur.wrong = { text: value, line: lineNo };
+    else if (key === "过关") cur.win = { text: value, line: lineNo };
+    else if (key === "失败") cur.lose = { text: value, line: lineNo };
     else cur.fields[key] = value;
   });
   finish(cur);

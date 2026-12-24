@@ -9,7 +9,7 @@ export interface PhotoStyle {
   /** Empty edge, as a share of the picture. */
   margin: number;
   /** Last touches before the picture becomes a file. */
-  finish: (photo: HTMLCanvasElement) => string;
+  finish: (photo: HTMLCanvasElement, id: string) => string;
 }
 
 /** Camera direction: from the front, a little to the side and above, so flat things show too. */
@@ -54,7 +54,7 @@ export function photograph(subjects: Subject[], style: Partial<PhotoStyle> = {})
     for (const s of subjects) {
       const { points, remove } = s.pose(scene);
       renderer.render(scene, fit(points, view, margin));
-      out.set(s.id, finish(renderer.domElement));
+      out.set(s.id, finish(renderer.domElement, s.id));
       remove();
     }
     renderer.dispose();

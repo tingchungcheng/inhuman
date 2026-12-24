@@ -315,55 +315,49 @@
 # ------------------------------------------------------------
 # 大关专属事件。「关卡: 1」= 只在第 1 大关出现（1 西马都市 / 2 东马森林 / 4 牛马办公室）
 # 每个小关卡最多抽 3 个专属事件，其余从上面的普通事件里抽。
+#
+# 「小游戏: 闸门 / 拉茶 / 路锥」= 走到事件时打开小游戏，不出选项。
+# 用「过关:」和「失败:」写奖励和惩罚，写法和选项「|」后面一样。
 # ------------------------------------------------------------
 
 === lrt_gate
 关卡: 1
+小游戏: 闸门
 名称: 不认猫的闸门
 地图文字: 闸门
 颜色: #4aa8ff
-问题: 轻快铁的闸门亮着红灯。它不认识你的爪子。
-选项: 从底下钻过去 | 增益 AGI 4 60, 提示 闸门：我什么都没看到 || Gate: I saw nothing
-选项: 把爪子按上去 | 随机[宝箱 & 提示 居然是会员 || You are a member? / 受伤 10 & 提示 被夹了一下 || It pinched you]
-选项: 一屁股坐在闸门上 | 金币 25, 怪群 shiba 6, 提示 后面排队的柴犬生气了 || The Shibas in the queue are angry
+问题: 是人就开门，不是人就别开。
+过关: 宝箱, 增益 AGI 4 60, 提示 闸门：你被录用了 || Gate: you are hired
+失败: 受伤 10, 经验 30, 提示 闸门：你是来捣乱的吧 || Gate: you are here to make trouble
 英文名称: The Gate That Doesn't Know Cats
 英文地图文字: Gate
-英文问题: The LRT gate shows a red light. It does not recognise your paw.
-英文选项: Crawl under it
-英文选项: Press your paw on it
-英文选项: Sit down right on the gate
+英文问题: Open for people. Not for anybody else.
 
 === teh_tarik_show
 关卡: 1
+小游戏: 拉茶
 名称: 拉茶大赛
 地图文字: 拉茶
 颜色: #d08a4a
-问题: 一杯茶被拉到两米高。你的头跟着上下上下上下。
-选项: 伸爪子去拦 | 随机[回血 40 & 提示 甜的！ || Sweet! / 受伤 8 & 提示 烫的！ || Hot!]
-选项: 报名参赛 | 增益 DEX 4 60, 经验 40, 提示 拉出了三米 || You pulled three metres
-选项: 一直看到结束 | 经验 80, 提示 脖子好酸 || Your neck hurts
+问题: 茶壶飞走了，茶还在倒。用杯子接住八成。
+过关: 回血 60%, 增益 DEX 4 90, 经验 60, 提示 一滴都没浪费（差不多） || Not a drop wasted (almost)
+失败: 回血 10%, 提示 地板喝得比你多 || The floor drank more than you
 英文名称: Tea Pulling Contest
 英文地图文字: Pulled tea
-英文问题: A cup of tea is being pulled two metres high. Your head goes up and down and up and down.
-英文选项: Stick a paw in the way
-英文选项: Join the contest
-英文选项: Watch until the end
+英文问题: The teapot flew away and it is still pouring. Catch 80% in your cup.
 
 === parking_cone
 关卡: 1
+小游戏: 路锥
 名称: 占车位的路锥
 地图文字: 有人的
 颜色: #ff7a2e
-问题: 一个路锥坐在车位里。它说这个车位有人了。
-选项: 把路锥推倒 | 金币 20, 精英 shiba 车位的主人 || Owner of the Spot
-选项: 戴在头上 | 增益 DEF 4 60, 提示 你现在也是路锥 || You are a cone now
-选项: 坐进车位，自己占 | 回血 25, 经验 40, 提示 这个车位有猫了 || This spot has a cat now
+问题: 趁车位的主人回来之前，把路锥推出去！
+过关: 金币 40, 经验 80, 增益 STR 3 60, 提示 这个车位有猫了 || This spot has a cat now
+失败: 精英 shiba 车位的主人 || Owner of the Spot
 英文名称: The Cone Saving a Parking Spot
 英文地图文字: Taken
-英文问题: A traffic cone sits in the parking spot. It says somebody is coming back.
-英文选项: Push the cone over
-英文选项: Wear it as a hat
-英文选项: Sit in the spot and save it for yourself
+英文问题: Push the cone out before the owner of the spot comes back!
 
 === durian_drop
 关卡: 2

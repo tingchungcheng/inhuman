@@ -384,7 +384,8 @@ function separateAndCollide(world: World): void {
     if (e.dead) continue;
     // Big mobs squeeze between parked cars; the boss wades through anything lower than a wall.
     if (isFlying(e)) world.solids.pushOut(e, e.radius, e.y - 0.3, 1, true);
-    else if (e.boss) world.solids.pushOut(e, e.radius, heightAt(world.terrain, e.x, e.z) + 2.4, 1);
+    // a wide boss squeezes a little into the corners of an aisle instead of getting stuck there
+    else if (e.boss) world.solids.pushOut(e, world.terrain.walls ? Math.min(0.7, e.radius) : e.radius, heightAt(world.terrain, e.x, e.z) + 2.4, 1);
     else world.solids.pushOut(e, Math.min(0.45, e.radius), heightAt(world.terrain, e.x, e.z));
     // Separation must not shove ground units up or down cliffs.
     if (!isFlying(e) && !e.boss && !canStep(world.terrain, e.px, e.pz, e.x, e.z)) {
