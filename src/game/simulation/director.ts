@@ -170,8 +170,9 @@ function startMission(world: World): void {
   };
   if (kind === "killQuota") {
     base.goal = 30 + Math.floor(world.time / 8);
-    base.timeLeft = 30;
-    base.title = () => tr(`限时 ${base.timeLeft} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${base.timeLeft}s`);
+    const limit = 30; // timeLeft counts down; the title names the full limit
+    base.timeLeft = limit;
+    base.title = () => tr(`限时 ${limit} 秒内击败 ${base.goal} 个敌人`, `Defeat ${base.goal} enemies in ${limit}s`);
   } else if (kind === "glowZone") {
     const p = world.player;
     const near = world.buildings
