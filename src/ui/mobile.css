@@ -117,7 +117,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .swap-grid { grid-template-columns: 1fr 1fr; }
 
   .p2-head .btn { padding-left: 14px; padding-right: 14px; font-size: 16px; }
-  .p2-stats { grid-template-columns: 1fr 1fr; } .p2-stats > div { gap: 5px; padding: 4px 7px; font-size: 13px; }
+  .p2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p2-stats > div { gap: 5px; padding: 4px 7px; font-size: 13px; }
   .p2-stats b { font-size: 14px; }
   .p2-foot .btn { flex: 1; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
   .srow { padding: 7px 10px; gap: 8px; } .slider input { width: 130px; }
