@@ -1,7 +1,7 @@
 /**
  * Rarity tiers (common → rarest): blue, purple, gold, red.
- * Red ("传说") is special: 5 unique powers, only one per run, each with a long
- * cooldown and a cinematic when it triggers (see simulation/red.ts).
+ * Red ("传说") is special: 5 unique powers, only one per run, released with Q (Nine
+ * Lives is passive), each with a long cooldown and a cinematic when it triggers (see simulation/red.ts).
  */
 export type Rarity = "blue" | "purple" | "gold" | "red";
 
@@ -91,7 +91,7 @@ export const REDS: RedDef[] = [
     id: "catgod",
     kind: "weapon",
     name: ["猫神降临", "Cat God Descends"],
-    desc: ["每 18 秒，一只巨大的猫爪从天而降，拍扁附近所有敌人。", "Every 18 s a giant paw falls from the sky and flattens every enemy nearby."],
+    desc: ["按 Q：一只巨大的猫爪从天而降，拍扁附近所有敌人（冷却 18 秒）。", "Press Q: a giant paw falls from the sky and flattens every enemy nearby (18 s cooldown)."],
     cooldown: 18,
     icon: "🐾",
   },
@@ -99,7 +99,7 @@ export const REDS: RedDef[] = [
     id: "nyan",
     kind: "weapon",
     name: ["彩虹喵喵炮", "Rainbow Nyan Cannon"],
-    desc: ["每 20 秒，彩虹光炮绕你扫一整圈，贯穿所有敌人。", "Every 20 s a rainbow beam sweeps a full circle around you, piercing everything."],
+    desc: ["按 Q：彩虹光炮绕你扫一整圈，贯穿所有敌人（冷却 20 秒）。", "Press Q: a rainbow beam sweeps a full circle around you, piercing everything (20 s cooldown)."],
     cooldown: 20,
     icon: "🌈",
   },
@@ -107,7 +107,7 @@ export const REDS: RedDef[] = [
     id: "ninelives",
     kind: "buff",
     name: ["九条命", "Nine Lives"],
-    desc: ["快死的时候满血复活并震飞周围敌人（冷却 90 秒）。", "When you would die, revive at full HP and blast enemies away (90 s cooldown)."],
+    desc: ["被动：快死的时候满血复活并震飞周围敌人（冷却 90 秒）。", "Passive: when you would die, revive at full HP and blast enemies away (90 s cooldown)."],
     cooldown: 90,
     icon: "😼",
   },
@@ -115,7 +115,7 @@ export const REDS: RedDef[] = [
     id: "zawarudo",
     kind: "buff",
     name: ["盯——时间停止", "The Stare: Time Stop"],
-    desc: ["每 30 秒，猫猫一盯，所有敌人和子弹停住 4 秒，期间受到伤害 +50%。", "Every 30 s one stare freezes all enemies and bullets for 4 s; they take +50% damage meanwhile."],
+    desc: ["按 Q：猫猫一盯，所有敌人和子弹停住 4 秒，期间受到伤害 +50%（冷却 30 秒）。", "Press Q: one stare freezes all enemies and bullets for 4 s; they take +50% damage meanwhile (30 s cooldown)."],
     cooldown: 30,
     icon: "👁️",
   },
@@ -123,7 +123,7 @@ export const REDS: RedDef[] = [
     id: "catnip",
     kind: "item",
     name: ["猫薄荷狂欢", "Catnip Frenzy"],
-    desc: ["每 25 秒进入 6 秒狂欢：武器冷却快一倍、移动更快，并回复 30% 生命。", "Every 25 s: 6 s frenzy with weapons cooling twice as fast, faster movement and 30% HP restored."],
+    desc: ["按 Q：6 秒狂欢，武器冷却快一倍、移动更快，并回复 30% 生命（冷却 25 秒）。", "Press Q: 6 s frenzy with weapons cooling twice as fast, faster movement and 30% HP restored (25 s cooldown)."],
     cooldown: 25,
     icon: "🌿",
   },

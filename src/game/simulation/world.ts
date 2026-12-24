@@ -7,7 +7,7 @@ import { MAP_HALF, generateMap } from "./mapgen";
 import { moveGround } from "./movement";
 import { updateDirector } from "./director";
 import { updateEnemies, updateEnemyBullets } from "./enemies";
-import { frenzy, timeStopped, updateRed } from "./red";
+import { frenzy, redFreeze, releaseRed, timeStopped, updateRed } from "./red";
 import { newStyle, styleDashStart, updateStyle } from "./style";
 import { dashNova, updateShots, updateWeapons, updateZones } from "./weapons";
 import { makeStartChoice, openChoice, updateBuffs, updatePickups } from "./progression";
@@ -153,6 +153,11 @@ function rebuildGrid(world: World): void {
 /** Advances the simulation by one fixed step. Pure TypeScript: no DOM, no Three.js. */
 export function step(world: World, input: InputState, dt: number = FIXED_DT): void {
   if (world.phase !== "playing") return;
+  if (input.skill) releaseRed(world);
+  if (redFreeze(world, dt)) {
+    world.tick++;
+    return;
+  }
   world.tick++;
   world.time += dt;
 

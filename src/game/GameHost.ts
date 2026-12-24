@@ -1,5 +1,6 @@
 import { RED_BY_ID } from "./content/rarity";
 import { styleCoins } from "./simulation/style";
+import { releaseRed } from "./simulation/red";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
 import { setTheme, type Theme } from "./content/theme";
@@ -74,7 +75,7 @@ export interface UiState {
   /** Latest red cinematic (id 0 = none). */
   redFx: { id: number; redId: string };
   /** The run's red power and its cooldown. */
-  red: { id: string; cd: number; max: number; active: boolean } | null;
+  red: { id: string; cd: number; max: number; active: boolean; windup: boolean; passive: boolean } | null;
   /** Rewards banked when the run ended (null while playing). */
   result: RunResult | null;
 }
@@ -294,6 +295,11 @@ export class GameHost {
   };
 
   /** WASD is screen-relative: rotate it by the camera's yaw into world space. */
+  /** Click on the red slot = Q. */
+  releaseRed(): void {
+    if (this.world.phase === "playing") releaseRed(this.world);
+  }
+
   private cameraRelative(i: InputState): InputState {
     const c = Math.cos(CAMERA_YAW);
     const s = Math.sin(CAMERA_YAW);
@@ -369,7 +375,7 @@ export class GameHost {
         const f = w.screenFx.filter((x) => x.kind === "red").at(-1);
         return { id: f?.id ?? 0, redId: f?.redId ?? "" };
       })(),
-      red: w.red ? { id: w.red.id, cd: w.red.cd, max: RED_BY_ID[w.red.id]?.cooldown ?? 1, active: w.red.activeT > 0 } : null,
+      red: w.red ? { id: w.red.id, cd: w.red.cd, max: RED_BY_ID[w.red.id]?.cooldown ?? 1, active: w.red.activeT > 0, windup: w.red.windup > 0, passive: w.red.id === "ninelives" } : null,
     };
   }
 

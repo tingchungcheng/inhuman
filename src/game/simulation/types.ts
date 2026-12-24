@@ -10,6 +10,8 @@ export interface InputState {
   moveX: number; // -1..1
   moveZ: number; // -1..1
   dash: boolean;
+  /** Q: release the red (mythic) power when it is ready. */
+  skill?: boolean;
 }
 
 export interface Player {
@@ -256,6 +258,8 @@ export interface RedState {
   activeT: number;
   /** Nyan beam angle. */
   angle: number;
+  /** >0 during the cinematic freeze before the power lands. */
+  windup: number;
 }
 
 export type PendingChoice =
