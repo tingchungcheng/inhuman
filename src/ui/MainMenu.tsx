@@ -12,10 +12,10 @@ import { enemyColor, weaponColor, enemyName, itemDesc, itemName, statsText, weap
 import { SettingsPanel } from "./Settings";
 import { enemyPortraits } from "./enemyPortrait";
 import { MAIN_CATS } from "./mainCats";
-import type { Meta } from "../game/meta";
+import { waitingCats, type Meta } from "../game/meta";
 import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
-import { Btn, Seg } from "./Button";
+import { Btn, RedDot, Seg } from "./Button";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
@@ -92,10 +92,11 @@ export function MainMenu(props: {
     setPanel(p);
   };
 
+  const waiting = waitingCats(props.meta);
   const items = [
     { icon: "▶", label: tr("开始游戏", "Start game"), act: () => start("city", "cat"), big: true },
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()) },
+    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     {
       icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
       label: tr("我的角色", "My character"),
@@ -179,7 +180,7 @@ export function MainMenu(props: {
               sound="none"
               onClick={it.act}
             >
-              <span className="mico">{it.icon}</span>
+              <span className="mico">{it.icon}{it.dot && <RedDot />}</span>
               <span className="mtxt">
                 <b>{it.label}</b>
               </span>
@@ -193,7 +194,7 @@ export function MainMenu(props: {
         {MAIN_CATS.map((c, i) => (
           <Btn key={c.id} variant="bare" sound="open" className="mcat" style={{ animationDelay: `${0.9 + i * 0.12}s, ${i * 0.4}s` }} onClick={props.onBonds}>
             <img src={c.src} alt="" />
-            <span className="cap">{s.lang === "en" ? c.name : c.zh}</span>
+            <span className="cap">{s.lang === "en" ? c.name : c.zh}{waiting.includes(c.id) && <RedDot />}</span>
           </Btn>
         ))}
       </div>

@@ -22,13 +22,15 @@ export interface Meta {
   affection: Record<CatId, number>;
   /** Decoration ids bought with coins. */
   bought: string[];
-  /** Highest stage ever reached per cat, so a stage reward is paid only once. */
+  /** Highest stage ever reached per cat: its rewards can be claimed, even if affection drops later. */
   bestStage: Record<CatId, number>;
+  /** Stages (1..5) whose reward the player has collected, per cat. */
+  claimed: Record<CatId, number[]>;
   runs: number;
   totalKills: number;
 }
 
-export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, runs: 0, totalKills: 0 });
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, runs: 0, totalKills: 0 });
 
 // ------------------------------------------------------------ affection
 
@@ -64,13 +66,25 @@ export const STAGE_REWARDS: Record<CatId, Reward[]> = {
 /** Stage 5 also pays out coins on top of its perk. */
 export const SOULMATE_COINS = 500;
 
-/** Stat bonuses every run starts with, from the cats' affection stages. */
+/** Stages whose reward is waiting to be claimed. */
+export const waitingStages = (m: Meta, c: CatId): number[] => STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c] && !m.claimed[c].includes(st));
+export const waitingCats = (m: Meta): CatId[] => CAT_IDS.filter((c) => waitingStages(m, c).length > 0);
+
+/** Collect one stage's reward. Null if it is not waiting. */
+export function claim(m: Meta, c: CatId, stage: number): Meta | null {
+  if (!waitingStages(m, c).includes(stage)) return null;
+  const r = STAGE_REWARDS[c][stage - 1]!;
+  const coins = (r.kind === "coins" ? r.v : 0) + (stage === 5 ? SOULMATE_COINS : 0);
+  return { ...m, coins: m.coins + coins, claimed: { ...m.claimed, [c]: [...m.claimed[c], stage] } };
+}
+
+/** Stat bonuses every run starts with: claimed perks of the stages each cat is at now. */
 export function runPerks(m: Meta): Partial<Record<StatKey, number>> {
   const out: Partial<Record<StatKey, number>> = {};
   for (const c of CAT_IDS) {
     const st = stageOf(m.affection[c]);
-    STAGE_REWARDS[c].slice(0, st).forEach((r) => {
-      if (r.kind === "perk") out[r.stat] = (out[r.stat] ?? 0) + r.v;
+    STAGE_REWARDS[c].slice(0, st).forEach((r, i) => {
+      if (r.kind === "perk" && m.claimed[c].includes(i + 1)) out[r.stat] = (out[r.stat] ?? 0) + r.v;
     });
   }
   return out;
@@ -117,7 +131,7 @@ export function isUnlocked(m: Meta, id: string): boolean {
   const l = lockOf(id);
   if (!l) return true;
   if (l.kind === "level") return m.level >= l.level;
-  if (l.kind === "cat") return Math.max(m.bestStage[l.cat], stageOf(m.affection[l.cat])) >= l.stage;
+  if (l.kind === "cat") return m.claimed[l.cat].includes(l.stage);
   return m.bought.includes(id);
 }
 
@@ -151,9 +165,9 @@ export interface RunResult {
   /** Each level reached, with its coin bonus. */
   levelUps: { level: number; coins: number }[];
   affection: { cat: CatId; gained: number; before: number; after: number; stageBefore: number; stageAfter: number }[];
-  /** Rewards paid out for affection stages reached this run. */
+  /** Rewards for affection stages first reached this run, to be claimed in the cat corner. */
   stageRewards: { cat: CatId; stage: number; reward: Reward }[];
-  /** Decorations unlocked this run (level or affection). */
+  /** Decorations unlocked this run by player level. */
   unlocked: string[];
   totalCoins: number;
 }
@@ -196,17 +210,11 @@ export function applyRun(m0: Meta, s: RunSummary): { meta: Meta; result: RunResu
     const best = m.bestStage[c];
     if (sa > best) m.bestStage[c] = sa;
     for (let st = best + 1; st <= sa; st++) {
-      const r = STAGE_REWARDS[c][st - 1]!;
-      stageRewards.push({ cat: c, stage: st, reward: r });
-      if (r.kind === "coins") m.coins += r.v;
-      if (st === 5) m.coins += SOULMATE_COINS;
+      stageRewards.push({ cat: c, stage: st, reward: STAGE_REWARDS[c][st - 1]! });
     }
   }
 
-  const unlocked = [
-    ...LEVEL_REWARDS.filter((r) => r.level > before.level && r.level <= m.level).map((r) => r.id),
-    ...stageRewards.flatMap((r) => (r.reward.kind === "deco" ? [r.reward.id] : [])),
-  ];
+  const unlocked = LEVEL_REWARDS.filter((r) => r.level > before.level && r.level <= m.level).map((r) => r.id);
 
   return {
     meta: m,
@@ -237,7 +245,10 @@ export function loadMeta(): Meta {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Meta>;
       const d = newMeta();
-      return { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, bought: p.bought ?? [] };
+      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [] };
+      // saves from before claiming existed were paid automatically
+      if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
+      return m;
     }
   } catch {
     /* corrupted save: start over */

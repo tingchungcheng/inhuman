@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENTS_BY_THEME, EVENT_ERRORS_BY_THEME } from "../src/game/content/events";
-import { applyRun, buy, isUnlocked, lockOf, MAX_LEVEL, newMeta, runPerks, stageOf, xpToNextLevel } from "../src/game/meta";
+import { applyRun, buy, claim, loadMeta, waitingCats, waitingStages, isUnlocked, lockOf, MAX_LEVEL, newMeta, runPerks, stageOf, xpToNextLevel } from "../src/game/meta";
 import { createWorld } from "../src/game/simulation/world";
 import { applyEffects, makeLevelUp } from "../src/game/simulation/progression";
 import { MAIN_WEAPONS } from "../src/game/content/weapons";
@@ -25,23 +25,55 @@ describe("meta progression", () => {
     expect(xpToNextLevel(1)).toBeGreaterThan(0);
   });
 
-  it("affection stages pay rewards once and unlock decorations", () => {
+  it("affection stage rewards wait until the player claims them, once", () => {
     const a = applyRun(newMeta(), run(0, { affection: { banana: 9 } }));
     expect(stageOf(a.meta.affection.banana)).toBe(2);
     expect(a.result.stageRewards.map((r) => r.stage)).toEqual([1, 2]);
-    expect(a.result.unlocked).toContain("hat:banana");
-    expect(isUnlocked(a.meta, "hat:banana")).toBe(true);
+    expect(a.meta.coins).toBe(a.result.coinsFromRun);
+    expect(isUnlocked(a.meta, "hat:banana")).toBe(false);
+    expect(waitingCats(a.meta)).toEqual(["banana"]);
+    const c1 = claim(a.meta, "banana", 1)!;
+    expect(c1.coins).toBe(a.meta.coins + 100);
+    expect(claim(c1, "banana", 1)).toBeNull();
+    expect(claim(c1, "banana", 3)).toBeNull();
+    const c2 = claim(c1, "banana", 2)!;
+    expect(isUnlocked(c2, "hat:banana")).toBe(true);
+    expect(waitingCats(c2)).toEqual([]);
     // losing affection then regaining it does not pay again
-    const b = applyRun(a.meta, run(0, { affection: { banana: -9 } }));
+    const b = applyRun(c2, run(0, { affection: { banana: -9 } }));
     expect(b.meta.affection.banana).toBe(0);
     expect(isUnlocked(b.meta, "hat:banana")).toBe(true);
     const c = applyRun(b.meta, run(0, { affection: { banana: 9 } }));
     expect(c.result.stageRewards).toEqual([]);
+    expect(waitingCats(c.meta)).toEqual([]);
   });
 
-  it("stage 3 gives a run perk", () => {
+  it("a stage lost before claiming can still be claimed", () => {
+    const up = applyRun(newMeta(), run(0, { affection: { happy: 4 } })).meta;
+    const down = applyRun(up, run(0, { affection: { happy: -4 } })).meta;
+    expect(waitingStages(down, "happy")).toEqual([1]);
+  });
+
+  it("stage 5 pays its coins on claiming", () => {
+    const { meta } = applyRun(newMeta(), run(0, { affection: { happy: 40 } }));
+    expect(claim(meta, "happy", 5)!.coins).toBe(meta.coins + 500);
+  });
+
+  it("old saves count their rewards as received; new ones keep what is waiting", () => {
+    const store = (m: object) => vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(m) });
+    const { claimed: _, ...old } = { ...newMeta(), affection: { ...newMeta().affection, sigma: 15 }, bestStage: { ...newMeta().bestStage, sigma: 3 } };
+    store(old);
+    expect(loadMeta().claimed.sigma).toEqual([1, 2, 3]);
+    expect(waitingCats(loadMeta())).toEqual([]);
+    store({ ...old, claimed: { ...newMeta().claimed, sigma: [1] } });
+    expect(waitingStages(loadMeta(), "sigma")).toEqual([2, 3]);
+    vi.unstubAllGlobals();
+  });
+
+  it("stage 3 gives a run perk once claimed", () => {
     const { meta } = applyRun(newMeta(), run(0, { affection: { sigma: 15 } }));
-    expect(runPerks(meta).str).toBe(2);
+    expect(runPerks(meta).str).toBeUndefined();
+    expect(runPerks(claim(meta, "sigma", 3)!).str).toBe(2);
   });
 
   it("coins buy shop decorations", () => {

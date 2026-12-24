@@ -85,6 +85,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
     const l = lockOf(id);
     if (!l) return "";
     if (l.kind === "level") return tr(`🔒 玩家 Lv${l.level}`, `🔒 Player Lv${l.level}`);
+    if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("🎁 去猫猫小屋领取", "🎁 Claim it in the Cat corner");
     if (l.kind === "cat") return tr(`🔒 ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `🔒 ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
     return `🪙 ${l.price}`;
   };

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { CAT_IDS, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type Meta, type Reward } from "../game/meta";
+import { CAT_IDS, claim, waitingCats, waitingStages, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type Meta, type Reward } from "../game/meta";
 import { getLang, tr } from "../i18n/lang";
 import { CAT_BY_ID } from "./mainCats";
 import { BOND_LINES } from "./bondLines";
 import { decoLabel } from "./decoLabel";
-import { Btn } from "./Button";
+import { Btn, RedDot } from "./Button";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { statEffectText } from "../i18n/content";
@@ -17,15 +17,15 @@ function rewardText(r: Reward, stage: number): string {
 }
 
 /** Out-of-run pet room for the four main cats. */
-export function BondScreen(props: { meta: Meta; onBack: () => void }) {
+export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBack: () => void }) {
   const m = props.meta;
-  const [sel, setSel] = useState<CatId>("happy");
+  const [sel, setSel] = useState<CatId>(() => waitingCats(m)[0] ?? "happy");
   const [line, setLine] = useState(0);
   const [shown, setShown] = useState(0);
   const cat = CAT_BY_ID[sel];
   const aff = m.affection[sel];
   const stage = stageOf(aff);
-  const best = Math.max(stage, m.bestStage[sel]);
+  const waiting = waitingStages(m, sel);
   const next = STAGE_AT[stage + 1];
   const pct = next === undefined ? 100 : ((aff - STAGE_AT[stage]!) / (next - STAGE_AT[stage]!)) * 100;
   const pool = BOND_LINES[sel].slice(0, stage + 1).flat();
@@ -45,6 +45,14 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
   const pick = (c: CatId) => {
     setSel(c);
     setLine(BOND_LINES[c].slice(0, stageOf(m.affection[c]) + 1).flat().length - 1);
+  };
+
+  const take = (st: number) => {
+    const after = claim(m, sel, st);
+    if (!after) return;
+    if (after.coins > m.coins) sfx.coins();
+    else sfx.levelup();
+    props.onMeta(after);
   };
 
   return (
@@ -67,6 +75,7 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
           return (
             <Btn key={c} tile on={c === sel} sound="open" onClick={() => pick(c)}>
               <img src={k.portrait} alt="" />
+              {waitingStages(m, c).length > 0 && <RedDot />}
               <span className="nm">
                 {en ? k.name : k.zh}
                 <small className="paws">{Array.from({ length: 5 }, (_, j) => <i key={j} className={j < st ? "on" : ""}>🐾</i>)}</small>
@@ -91,11 +100,18 @@ export function BondScreen(props: { meta: Meta; onBack: () => void }) {
           <ol className="bond-ladder">
             {STAGE_REWARDS[sel].map((r, i) => {
               const st = i + 1;
-              const got = best >= st;
+              const got = m.claimed[sel].includes(st);
+              const ready = waiting.includes(st);
               return (
-                <li key={st} className={got ? "info got" : "info"}>
-                  <span className="lv">{got ? "🐾" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
+                <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
+                  <span className="lv">{got ? "🐾" : ready ? "🎁" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
                   <span className="rw">{rewardText(r, st)}</span>
+                  {ready && (
+                    <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>
+                      {tr("领取", "Claim")}
+                      <RedDot />
+                    </Btn>
+                  )}
                 </li>
               );
             })}

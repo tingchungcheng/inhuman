@@ -5,8 +5,7 @@ import { tr, getLang } from "../i18n/lang";
 import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
 import { sfx } from "./sfx";
-import { Btn } from "./Button";
-import { statEffectText } from "../i18n/content";
+import { Btn, RedDot } from "./Button";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -106,7 +105,6 @@ export function Results(props: {
   const bar = r ? xpAt(r.levelBefore, r.xpBefore, xpShown) : null;
   const pct = bar ? (bar.level >= MAX_LEVEL ? 100 : (bar.xp / xpToNextLevel(bar.level)) * 100) : 0;
   const levelCoins = r ? r.levelUps.filter((l) => bursts.includes(l.level)).reduce((a, l) => a + l.coins, 0) : 0;
-  const stageCoins = r ? r.stageRewards.reduce((a, s) => a + (s.reward.kind === "coins" ? s.reward.v : 0) + (s.stage === 5 ? 500 : 0), 0) : 0;
   const en = getLang() === "en";
 
   return (
@@ -155,7 +153,6 @@ export function Results(props: {
                 {r.coinsFromEvents ? tr(`　剧情 ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`, `  Story ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`) : ""}
                 {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Style +${r.coinsFromStyle}`) : ""}
                 {levelCoins ? tr(`　升级奖励 +${levelCoins}`, `  Level bonus +${levelCoins}`) : ""}
-                {stageCoins && step >= 4 ? tr(`　亲密度奖励 +${stageCoins}`, `  Bond bonus +${stageCoins}`) : ""}
               </small>
             </div>
             <div className="res-total">{tr("持有", "Total")} <b>{step >= lastStep ? r.totalCoins : "…"}</b></div>
@@ -207,19 +204,19 @@ export function Results(props: {
           <p className="res-tip">{tr("💡 答对地图上 🐾 主角猫的梗知识问答，可以提升亲密度", "💡 Answer the main cats' meme quiz (🐾 on the map) to raise your bond")}</p>
         )}
 
-        {r && step >= 5 && (r.unlocked.length > 0 || r.stageRewards.some((s) => s.reward.kind === "perk")) && (
+        {r && step >= 5 && r.unlocked.length > 0 && (
           <div className="res-row info unlocks">
             <div className="kick">{tr("🎁 新解锁", "🎁 Unlocked")}</div>
             {r.unlocked.map((id) => (
               <span key={id} className="chip">{decoLabel(id)}</span>
             ))}
-            {r.stageRewards
-              .filter((s) => s.reward.kind === "perk")
-              .map((s, i) => (
-                <span key={`p${i}`} className="chip perk">
-                  {CAT_BY_ID[s.cat].name}: {s.reward.kind === "perk" ? tr(`每局开局：${statEffectText(s.reward.stat, s.reward.v)}`, `Every run: ${statEffectText(s.reward.stat, s.reward.v)}`) : ""}
-                </span>
-              ))}
+          </div>
+        )}
+        {r && step >= 5 && r.stageRewards.length > 0 && (
+          <div className="res-row info waiting">
+            <b>{tr(`🎁 ${r.stageRewards.length} 份亲密度奖励等你领`, `🎁 Bond rewards to claim: ${r.stageRewards.length}`)}</b>
+            <small>{tr("在主菜单的猫猫小屋", "In the Cat corner, from the main menu")}</small>
+            <RedDot />
           </div>
         )}
 

@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { sfx } from "./sfx";
 import { isTouch } from "./touch";
+import { tr } from "../i18n/lang";
 
 /**
  * The game's only button. Every screen uses it, so shape, states and sounds
@@ -46,6 +47,11 @@ export function Btn({ variant = "plain", size = "md", icon, tile, on, sound = "c
       {children}
     </button>
   );
+}
+
+/** Red dot: a reward is waiting to be claimed. Its parent must be positioned. */
+export function RedDot() {
+  return <i className="reddot" role="img" aria-label={tr("有奖励可领", "Reward waiting")} />;
 }
 
 /** One-of-many switch: language, render mode, codex tabs. */

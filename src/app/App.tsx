@@ -118,7 +118,7 @@ export function App() {
       />
     );
   }
-  if (screen === "bonds") return <BondScreen meta={meta} onBack={() => go("menu")} />;
+  if (screen === "bonds") return <BondScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} />;
   return screen === "menu" ? (
     <MainMenu
       meta={meta}
