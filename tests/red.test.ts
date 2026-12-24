@@ -77,8 +77,17 @@ describe("combo rank", () => {
     expect(w.style.rank).toBe(-1);
     for (let i = 0; i < 200; i++) addStyle(w, 7);
     expect(w.style.rank).toBe(6);
+    w.style.gauge = 30;
     styleHit(w);
     expect(w.style.rank).toBe(5);
+    const g = w.style.gauge;
+    styleHit(w); // within the grace window: ignored
+    expect(w.style.gauge).toBe(g);
+    w.time += 2;
+    w.style.gauge = 90;
+    styleHit(w);
+    expect(w.style.rank).toBe(5);
+    expect(w.style.gauge).toBe(50);
     for (let i = 0; i < 600; i++) updateStyle(w, 1 / 30);
     expect(w.style.rank).toBeLessThan(5);
     expect(w.style.best).toBe(6);
