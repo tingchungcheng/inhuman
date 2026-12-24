@@ -223,6 +223,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .vn-choices { position: absolute; right: 4%; bottom: calc(5% + 160px); width: min(46vw, 560px); }
 .vn-stamps { position: absolute; top: 24%; right: 8%; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
 .vn-stamp { padding: 6px 20px; font-size: clamp(18px, 2vw, 28px); font-weight: 900; color: var(--ink); background: #ffb057; border: 3px solid var(--ink); border-radius: var(--r); box-shadow: 0 0 0 5px #fff; transform: rotate(-6deg); animation: vnStamp 0.45s backwards cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+.vn-stamp.right { background: var(--yellow); }
 .vn-stamp.down { background: #b9bfca; }
 
 .bond-top { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 22px; z-index: 2; }

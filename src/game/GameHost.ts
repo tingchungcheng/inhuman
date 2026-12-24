@@ -90,6 +90,17 @@ export interface UiState {
   result: RunResult | null;
 }
 
+/** Riddles already asked, so the next runs bring new ones. */
+const RIDDLES_KEY = "inhuman.riddles.v1";
+function loadRiddlesSeen(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(RIDDLES_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((q): q is string => typeof q === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 const TRAINING_KEY = "inhuman.training.v1";
 
 function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
@@ -154,6 +165,7 @@ export class GameHost {
   private listeners = new Set<(s: UiState) => void>();
   private lastUiPush = 0;
   private lastPendingRef: PendingChoice | null = null;
+  private savedRiddles: string[] | null = null;
   private lastPhase: Phase = "playing";
   private debugEl: HTMLDivElement;
   private debug = false;
@@ -185,6 +197,7 @@ export class GameHost {
     this.sound = this.demo ? null : new GameAudio(this.theme);
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
+    this.world.riddlesSeen = loadRiddlesSeen();
     this.applyPerks();
     this.setupTraining();
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
@@ -234,6 +247,16 @@ export class GameHost {
     const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: w.rewards.affection });
     saveMeta(meta);
     this.result = result;
+  }
+
+  private saveRiddlesSeen(): void {
+    if (this.demo || this.world.riddlesSeen === this.savedRiddles) return;
+    this.savedRiddles = this.world.riddlesSeen;
+    try {
+      localStorage.setItem(RIDDLES_KEY, JSON.stringify(this.savedRiddles));
+    } catch {
+      /* storage unavailable: riddles may repeat next run */
+    }
   }
 
   private onVisibility = () => {
@@ -334,7 +357,10 @@ export class GameHost {
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
-    if (changed) this.bankRun();
+    if (changed) {
+      this.bankRun();
+      this.saveRiddlesSeen();
+    }
     if (changed || now - this.lastUiPush > 100) {
       this.lastPendingRef = this.world.pending;
       this.lastPhase = this.world.phase;
@@ -481,6 +507,7 @@ export class GameHost {
     setTheme(this.theme);
     this.bankRun();
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
+    this.world.riddlesSeen = loadRiddlesSeen();
     this.result = null;
     this.mapOpen = false;
     this.trackedId = 0;

@@ -194,6 +194,9 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     options: { text: string; line: number }[];
     optionsEn: string[];
     lines: { text: string; line: number }[];
+    /** 答对 / 答错: effects of a riddle event. */
+    right: { text: string; line: number } | null;
+    wrong: { text: string; line: number } | null;
   }
   let cur: Draft | null = null;
 
@@ -208,23 +211,33 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       errors.push(`${where}: ID 重复`);
       return;
     }
-    const question = d.fields["问题"];
-    if (!question) {
+    const effectsOf = (text: string, line: number): Effect[] =>
+      splitTopLevel(text, [",", "，"])
+        .map((e) => parseEffect(e, ctx, (m) => errors.push(`${where} 第 ${line} 行: ${m}`)))
+        .filter((e): e is Effect => e !== null);
+    const isRiddle = d.right !== null || d.wrong !== null;
+    if (isRiddle && (!d.right || !d.wrong || d.fields["立绘"] === undefined)) {
+      errors.push(`${where}: 脑筋急转弯事件要同时写「答对:」「答错:」和「立绘:」`);
+      return;
+    }
+    if (isRiddle && (d.fields["问题"] !== undefined || d.options.length > 0)) {
+      errors.push(`${where}: 脑筋急转弯事件的题目来自 riddles_cat.txt，不用写「问题」和「选项」`);
+    }
+    const question = isRiddle ? "" : d.fields["问题"];
+    if (question === undefined || (!isRiddle && !question)) {
       errors.push(`${where}: 缺少「问题:」`);
       return;
     }
-    if (d.options.length === 0) {
+    if (!isRiddle && d.options.length === 0) {
       errors.push(`${where}: 至少需要一个「选项:」（只有 idea 的话请加「状态: 草稿」）`);
       return;
     }
     const options: EventOption[] = [];
-    for (const opt of d.options.slice(0, 4)) {
+    for (const opt of isRiddle ? [] : d.options.slice(0, 4)) {
       const bar = opt.text.search(/[|｜]/);
       const label = (bar >= 0 ? opt.text.slice(0, bar) : opt.text).trim();
       const effectText = bar >= 0 ? opt.text.slice(bar + 1) : "";
-      const effects = splitTopLevel(effectText, [",", "，"])
-        .map((e) => parseEffect(e, ctx, (m) => errors.push(`${where} 第 ${opt.line} 行: ${m}`)))
-        .filter((e): e is Effect => e !== null);
+      const effects = effectsOf(effectText, opt.line);
       const labelEn = d.optionsEn[options.length];
       options.push(labelEn ? { label, labelEn, effects } : { label, effects });
     }
@@ -263,6 +276,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),
       ...(d.fields["英文问题"] ? { questionEn: d.fields["英文问题"] } : {}),
       ...(scene ? { scene } : {}),
+      ...(d.right && d.wrong ? { riddle: { right: effectsOf(d.right.text, d.right.line), wrong: effectsOf(d.wrong.text, d.wrong.line) } } : {}),
     });
   };
 
@@ -273,7 +287,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     const header = line.match(/^={3,}\s*(\S+)/);
     if (header) {
       finish(cur);
-      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [], lines: [] };
+      cur = { id: header[1] ?? "", line: lineNo, fields: {}, options: [], optionsEn: [], lines: [], right: null, wrong: null };
       return;
     }
     const kv = line.match(/^([^:：]+)[:：]\s*(.*)$/);
@@ -286,6 +300,8 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     if (key === "选项") cur.options.push({ text: value, line: lineNo });
     else if (key === "英文选项") cur.optionsEn.push(value);
     else if (key === "台词") cur.lines.push({ text: value, line: lineNo });
+    else if (key === "答对") cur.right = { text: value, line: lineNo };
+    else if (key === "答错") cur.wrong = { text: value, line: lineNo };
     else cur.fields[key] = value;
   });
   finish(cur);

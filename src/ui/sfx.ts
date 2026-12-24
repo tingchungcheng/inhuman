@@ -8,6 +8,8 @@ export const sfx = {
   back: () => audio.play("back"),
   start: () => audio.play("start"),
   coins: () => audio.play("coins"),
+  right: () => audio.play("success"),
+  wrong: () => audio.play("fail"),
   levelup: () => audio.play("levelup"),
   /** Talking sound under story text; each cat has its own pitch. */
   blip: (rate = 1) => audio.play("blip", { rate, vary: true }),

@@ -17,7 +17,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
   const { def } = props;
   const scene = def.scene!;
   const cat = CAT_BY_ID[scene.cat as CatId];
-  const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: "narrator", text: eventQuestion(def) }], [def, scene.lines]);
+  const lines: SceneLine[] = useMemo(() => [...scene.lines, { speaker: def.riddle ? scene.cat : "narrator", text: eventQuestion(def) }], [def, scene.lines]);
   const [idx, setIdx] = useState(0);
   const [shown, setShown] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -75,7 +75,10 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
   };
   const choose = (i: number) => {
     if (picked !== null || !def.options[i]) return;
-    sfx.start();
+    const right = def.options[i].right;
+    if (right === undefined) sfx.start();
+    else if (right) sfx.right();
+    else sfx.wrong();
     setPicked(i);
   };
 
@@ -92,6 +95,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const verdict = picked !== null ? def.options[picked]?.right : undefined;
   const speaker = line?.speaker ?? "narrator";
   const catSpeaking = speaker === scene.cat;
   const who = speaker === "you" ? props.playerName : speaker === "narrator" ? "" : (CAT_BY_ID[speaker as CatId]?.name ?? speaker);
@@ -104,7 +108,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         <i className="s3" />
       </div>
       <div className="vn-title">
-        <span className="kicker">{tr("剧情", "STORY")}</span>
+        <span className="kicker">{def.riddle ? tr("脑筋急转弯", "RIDDLE") : tr("剧情", "STORY")}</span>
         <b>{eventName(def)}</b>
       </div>
       {cat && <img className={`vn-portrait ${catSpeaking ? "talk" : ""} ${picked !== null ? "react" : ""}`} src={cat.portrait} alt={cat.name} />}
@@ -126,10 +130,11 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
         </div>
       )}
 
-      {reply && reply.aff.length > 0 && (
+      {reply && (reply.aff.length > 0 || verdict !== undefined) && (
         <div className="vn-stamps">
+          {verdict !== undefined && <div className={`vn-stamp ${verdict ? "right" : "down"}`}>{verdict ? tr("⭕ 答对了！", "⭕ Correct!") : tr("❌ 答错啦！", "❌ Wrong!")}</div>}
           {reply.aff.map((a, i) => (
-            <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${i * 0.15}s` }}>
+            <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${(i + (verdict === undefined ? 0 : 1)) * 0.15}s` }}>
               {a.v > 0 ? "🐾" : "💢"} {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("亲密度 UP!", "Bond UP!") : tr("亲密度 DOWN", "Bond DOWN")}
             </div>
           ))}

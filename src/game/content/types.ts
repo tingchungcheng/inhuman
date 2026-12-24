@@ -169,6 +169,8 @@ export interface EventOption {
   label: string;
   labelEn?: string;
   effects: Effect[];
+  /** Riddles only: whether this is the correct answer. */
+  right?: boolean;
 }
 
 export interface EventDef {
@@ -186,6 +188,11 @@ export interface EventDef {
   questionEn?: string;
   /** Present when the event is a visual-novel story scene (立绘 / 台词 in events txt). */
   scene?: { cat: string; lines: SceneLine[] };
+  /**
+   * The cat asks a brain teaser (答对 / 答错 in events txt). Question and options
+   * stay empty until the event opens and a riddle is drawn (see riddles.ts).
+   */
+  riddle?: { right: Effect[]; wrong: Effect[] };
 }
 
 export type BuildingStyle = "tower" | "condo" | "mall" | "shoplot" | "stall" | "construction" | "temple" | "university" | "kopitiam" | "fountain";
