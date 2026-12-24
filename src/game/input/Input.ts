@@ -6,6 +6,7 @@ export class Input {
   private dashQueued = false;
   onPause: (() => void) | null = null;
   onDebug: (() => void) | null = null;
+  onMap: (() => void) | null = null;
   onNumber: ((n: number) => void) | null = null;
 
   private down = (e: KeyboardEvent) => {
@@ -19,6 +20,7 @@ export class Input {
       e.preventDefault();
     }
     if (e.code === "Escape" || e.code === "KeyP") this.onPause?.();
+    if (e.code === "KeyM") this.onMap?.();
     if (e.code === "F3" || e.code === "Backquote") {
       e.preventDefault();
       this.onDebug?.();

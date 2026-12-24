@@ -19,6 +19,7 @@ import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
+import { BigMap, MiniMap } from "./MapView";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -61,6 +62,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       </div>
 
+      <MiniMap host={host} tracked={ui.tracked} />
       <div className="hud-icons">
         <Btn icon sound="open" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} aria-label={tr("暂停", "Pause")} onClick={() => host.togglePause()}>
           <PauseIcon />
@@ -127,6 +129,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       {ui.pending && !ui.paused && ui.phase === "choice" && <ChoiceModal ui={ui} host={host} />}
 
+      {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
 
       {(ui.phase === "gameover" || ui.phase === "victory") && (
