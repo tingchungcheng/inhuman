@@ -271,6 +271,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
     } else if (d.lines.length > 0) {
       errors.push(`${where}: 有「台词」就要写「立绘: 猫」`);
     }
+    if (d.fields["关卡"] !== undefined && !/^[1-5]$/.test(d.fields["关卡"])) errors.push(`${where}: 「关卡」要写 1 到 5`);
     const name = d.fields["名称"] ?? d.id;
     events.push({
       id: d.id,
@@ -280,6 +281,7 @@ export function parseEvents(source: string, ctx: ParseContext): ParseResult {
       question,
       options,
       ...(d.fields["保底"] ? { guaranteed: true as const } : {}),
+      ...(d.fields["关卡"] ? { stage: Number(d.fields["关卡"]) } : {}),
       ...(d.fields["素材"] ? { prop: d.fields["素材"] } : {}),
       ...(d.fields["英文名称"] ? { nameEn: d.fields["英文名称"] } : {}),
       ...(d.fields["英文地图文字"] ? { mapLabelEn: d.fields["英文地图文字"] } : {}),

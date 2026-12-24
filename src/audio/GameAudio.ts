@@ -81,10 +81,10 @@ export class GameAudio {
     const pl = w.player;
 
     // ---- music
-    const over = w.phase === "gameover" || w.phase === "victory";
+    const over = w.phase === "gameover" || w.phase === "victory" || w.phase === "cleared";
     const pd = w.pending;
     const story = pd?.kind === "event" && !!w.mapEvents.find((e) => e.id === pd.eventId)?.def.scene;
-    if (w.phase !== this.phase && over) audio.jingle(w.phase === "victory" ? "victory" : "gameover", "cozy");
+    if (w.phase !== this.phase && over && this.phase !== "cleared") audio.jingle(w.phase === "gameover" ? "gameover" : "victory", "cozy");
     if (w.bossSpawned && !this.boss) {
       this.boss = true;
       this.mission = null; // the boss cancels the mission: not a failure

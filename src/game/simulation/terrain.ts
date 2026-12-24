@@ -1,4 +1,5 @@
 import type { AreaId } from "../../i18n/mapText";
+import type { Biome } from "../content/stages";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
 
@@ -53,6 +54,8 @@ export interface Plateau {
 }
 
 export interface Terrain {
+  /** Decides colours, scenery and what the ground kinds look like; "city" when missing. */
+  biome?: Biome;
   half: number;
   size: number;
   height: Float32Array;

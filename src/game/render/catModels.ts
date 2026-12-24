@@ -1,9 +1,9 @@
 import { HUMAN_JOINTS, humanoid, type HumanOpts, type Model, type Part, type Role } from "./characters";
 
-type V3 = [number, number, number];
-const P = (role: Role, s: V3, p: V3, c: string): Part => ({ role, s, p, c });
+export type V3 = [number, number, number];
+export const P = (role: Role, s: V3, p: V3, c: string): Part => ({ role, s, p, c });
 
-interface CatOpts {
+export interface CatOpts {
   fur: string;
   belly: string;
   stripe?: string;
@@ -106,7 +106,7 @@ export function dog(o: { size: number; fur: string; belly: string; ear: string; 
 }
 
 /** Small walking object with stubby legs (cucumber, spray bottle, yarn). */
-function walker(body: Part[], legColor: string, hipY: number, height: number, armColor?: string): Model {
+export function walker(body: Part[], legColor: string, hipY: number, height: number, armColor?: string): Model {
   const parts = [...body, P("legL", [0.09, hipY, 0.09], [0, -hipY / 2, 0], legColor), P("legR", [0.09, hipY, 0.09], [0, -hipY / 2, 0], legColor)];
   if (armColor) parts.push(P("armL", [0.07, 0.24, 0.07], [0, -0.12, 0], armColor), P("armR", [0.07, 0.24, 0.07], [0, -0.12, 0], armColor));
   return {
@@ -116,7 +116,7 @@ function walker(body: Part[], legColor: string, hipY: number, height: number, ar
   };
 }
 
-const angryEyes = (y: number, z: number): Part[] => [
+export const angryEyes = (y: number, z: number): Part[] => [
   P("head", [0.08, 0.08, 0.02], [0.09, y, z], "#ffffff"),
   P("head", [0.08, 0.08, 0.02], [-0.09, y, z], "#ffffff"),
   P("head", [0.04, 0.05, 0.02], [0.08, y - 0.01, z + 0.01], "#111111"),
@@ -195,7 +195,7 @@ function yarn(size: number, color: string, light: string): Model {
   return walker(body, color, 0.16, 0.85 * s);
 }
 
-const coat = (o: Partial<HumanOpts> & Pick<HumanOpts, "skin" | "hair" | "hairStyle">): Model =>
+export const coat = (o: Partial<HumanOpts> & Pick<HumanOpts, "skin" | "hair" | "hairStyle">): Model =>
   humanoid({ top: "#f8fafc", bottom: "#334155", shoes: "#111827", topAccent: "#80d0ff", ...o });
 
 export const CAT_PLAYER_MODEL = catFolk({
@@ -210,7 +210,7 @@ export const CAT_PLAYER_MODEL = catFolk({
   ],
 });
 
-export const CAT_ENEMY_MODELS: Record<string, Model> = {
+export const CAT_MOB_MODELS: Record<string, Model> = {
   basic: cucumber(),
   mosquito: laserDot(),
   aunty: vacuum(),

@@ -14,7 +14,10 @@ import { LEVEL_UP_HEAL, mealCard } from "../game/simulation/heal";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
-import { eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statsText, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { ENEMY_BY_ID } from "../game/content/enemies";
+import { STAGE_BY_ID, levelDef, levelTag, type StageRef } from "../game/content/stages";
+import { LevelClear } from "./LevelClear";
+import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statsText, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
@@ -98,6 +101,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
               {tr("每秒伤害", "Damage/s")} {Math.round(ui.training.dps).toLocaleString()} · {tr("最高", "best")} {Math.round(ui.training.best).toLocaleString()}
             </span>
           )}
+          {ui.stage && <span className="chip lvtag">{levelTag(ui.stage)}</span>}
+          {ui.stage && !ui.boss && bossIn > 0 && <span className="chip boss">{enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {fmtTime(bossIn)}</span>}
           {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
@@ -183,11 +188,18 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
 
+      {ui.phase === "cleared" && ui.stage && (
+        <TapGuard subject={ui.stage}>
+          <LevelClear stage={ui.stage} onNext={() => wipeTo(() => host.nextLevel())} onFinish={() => host.finishRun()} />
+        </TapGuard>
+      )}
+
       {over && resultsOpen && (
         <Results
           victory={ui.phase === "victory"}
           catTheme={getTheme() === "cat"}
-          time={ui.time}
+          {...(ui.stage && ui.phase === "victory" ? { headline: winLine(ui.stage) } : {})}
+          time={ui.totalTime}
           kills={ui.kills}
           runLevel={ui.level}
           bestStyle={ui.style.best}
@@ -200,6 +212,13 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
     </div>
   );
+}
+
+function winLine(r: StageRef): string {
+  const { name } = STAGE_BY_ID[r.stage];
+  if (r.level === 3) return tr(`${name.zh}，全部通关！`, `${name.en}: all clear!`);
+  const boss = enemyName(ENEMY_BY_ID[levelDef(r).boss]!);
+  return tr(`${levelTag(r)} 过关，打倒了${boss}！`, `${levelTag(r)} cleared. ${boss} is down!`);
 }
 
 /** Names a pending event that plays as a story scene; null for ordinary events. */
@@ -329,7 +348,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         <div className="p2-head">
           <div>
             <div className="kicker">{tr("暂停中", "PAUSED")}</div>
-            <h2>{fmtTime(ui.time)} · ☠ {ui.kills} · Lv {ui.level}</h2>
+            <h2>{ui.stage ? `${levelTag(ui.stage)} · ` : ""}{fmtTime(ui.time)} · ☠ {ui.kills} · Lv {ui.level}</h2>
           </div>
           <Btn variant="main" size="lg" sound="back" onClick={() => host.setPaused(false)}>▶ {tr("继续", "Resume")}</Btn>
         </div>
@@ -445,9 +464,9 @@ function CardTop({ rarity, n }: { rarity: Rarity; n: number }) {
  * Cards pop up under thumbs that are busy pressing jump: on a touch screen the
  * first moment of a new window takes no taps, so nothing is picked by accident.
  */
-function TapGuard({ subject, children }: { subject: UiState["pending"]; children: ReactNode }) {
+function TapGuard({ subject, children }: { subject: object | null; children: ReactNode }) {
   const touch = useTouch();
-  const [ready, setReady] = useState<UiState["pending"]>(null);
+  const [ready, setReady] = useState<object | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => setReady(subject), 450);
     return () => window.clearTimeout(t);

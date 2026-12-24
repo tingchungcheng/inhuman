@@ -2,6 +2,7 @@ import type { BuildingId } from "../../i18n/mapText";
 import type { StyleState } from "./style";
 import type { TrainingState } from "./training";
 import type { Rarity } from "../content/rarity";
+import type { StageRef } from "../content/stages";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
 import type { BuildingStyle, EnemyDef, Stats, StatKey, EventDef } from "../content/types";
@@ -326,7 +327,8 @@ export type PendingChoice =
   | { kind: "chest"; title: string; items: string[] }
   | { kind: "swap"; title: string; newItem: string };
 
-export type Phase = "playing" | "choice" | "gameover" | "victory";
+/** "cleared": the boss of level 1 or 2 is down and the next level is waiting. */
+export type Phase = "playing" | "choice" | "gameover" | "cleared" | "victory";
 
 export interface Toast {
   id: number;
@@ -340,7 +342,13 @@ export interface Toast {
 export interface World {
   seed: number;
   /** "proto" is the visual test area: fixed layout, two enemies, no waves. */
-  mode: "city" | "proto" | "random";
+  mode: "city" | "proto" | "random" | "stage";
+  /** Which level of the campaign this is; null outside of it. */
+  stage: StageRef | null;
+  /** Seconds of difficulty this level starts with (see threatTime). */
+  headStart: number;
+  /** Seconds played in the earlier levels of this run. */
+  pastTime: number;
   rng: Random;
   tick: number;
   time: number;

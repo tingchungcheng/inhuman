@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameHost, UiState } from "../game/GameHost";
-import { GROUND_COLORS, mapAngle, project, reliefBounds, reliefOf, toPicture } from "../game/map/relief";
+import { mapAngle, mapColors, project, reliefBounds, reliefOf, toPicture } from "../game/map/relief";
 import { placeLabels, placesOf } from "../game/map/places";
 import { renderEventIcons, type EventIcons } from "../game/render/eventIcons";
 import { Ground, heightAt } from "../game/simulation/terrain";
 import type { MapEvent, World } from "../game/simulation/types";
 import { eventMapLabel, eventName } from "../i18n/content";
 import { getLang, tr, type Lang } from "../i18n/lang";
+import { STAGE_BY_ID, levelTag, type Biome, type StageRef } from "../game/content/stages";
 import { Btn } from "./Button";
 
 const INK = "#1d1530";
@@ -237,12 +238,15 @@ export function MiniMap({ host, tracked }: { host: GameHost; tracked: number }) 
 
 // ---------------------------------------------------------------- big map
 
-const LEGEND: [Ground, string, string][] = [
-  [Ground.Road, "马路", "Road"],
-  [Ground.Stairs, "楼梯", "Stairs"],
-  [Ground.Grass, "草地", "Grass"],
-  [Ground.Water, "河，不能走", "Water, no entry"],
-];
+const stageTitle = (r: StageRef) => `${levelTag(r)} ${tr(STAGE_BY_ID[r.stage].name.zh, STAGE_BY_ID[r.stage].name.en)}`;
+
+type LegendRow = [Ground, string, string];
+const STAIRS: LegendRow = [Ground.Stairs, "楼梯", "Stairs"];
+const LEGEND: Record<Biome, LegendRow[]> = {
+  city: [[Ground.Road, "马路", "Road"], STAIRS, [Ground.Grass, "草地", "Grass"], [Ground.Water, "河，不能走", "Water, no entry"]],
+  forest: [[Ground.Road, "小路", "Trail"], STAIRS, [Ground.Grass, "丛林", "Jungle"], [Ground.Water, "河，不能走", "River, no entry"]],
+  office: [[Ground.Road, "走道", "Walkway"], STAIRS, [Ground.Grass, "人造草皮", "Fake lawn"], [Ground.Water, "打翻的咖啡，不能走", "Spilled coffee, no entry"]],
+};
 
 /** Shifts a centred label sideways so a narrow map does not cut it off. */
 function keepIn(x: number, text: string, width: number): number {
@@ -257,6 +261,7 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
   const places = useMemo(() => placesOf(w), [w, ui]); // names follow the language
   const lang = getLang();
   const icons = useMemo(() => new Map([...iconsOf(w)].map(([id, c]) => [id, c.toDataURL()])), [w, lang]);
+  const colors = useMemo(() => mapColors(w.terrain), [w]);
   const aspect = bounds.w / bounds.h;
   const [size, setSize] = useState({ w: 800, h: 800 / aspect });
 
@@ -314,7 +319,7 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
       <div className="bigmap sheet" role="dialog" aria-label={tr("地图", "Map")}>
         <div className="bm-head">
           <span className="kicker">{tr("地图", "MAP")}</span>
-          <h2>{ui.mapMode === "city" ? tr("城市区", "City District") : tr("测试区", "Test area")}</h2>
+          <h2>{ui.stage ? stageTitle(ui.stage) : ui.mapMode === "city" ? tr("城市区", "City District") : tr("测试区", "Test area")}</h2>
           <Btn sound="none" hint="M" onClick={() => host.toggleMap()}>{tr("关闭", "Close")}</Btn>
         </div>
         <div className="bm-grid">
@@ -365,8 +370,8 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
             </div>
             <p className="bm-tip">{tr("点一个事件，小地图会一直指着它。", "Pick an event and the minimap keeps pointing to it.")}</p>
             <div className="bm-legend">
-              {LEGEND.map(([k, zh, en]) => (
-                <span key={k}><i style={{ background: GROUND_COLORS[k] }} />{tr(zh, en)}</span>
+              {LEGEND[w.terrain.biome ?? "city"].map(([k, zh, en]) => (
+                <span key={k}><i style={{ background: colors[k] }} />{tr(zh, en)}</span>
               ))}
               <span><i className="lv">+1</i>{tr("高低层，走楼梯", "Level, use stairs")}</span>
               <span><i className="foe" />{tr("敌人", "Enemy")}</span>

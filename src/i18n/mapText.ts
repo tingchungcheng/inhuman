@@ -19,6 +19,32 @@ const BUILDINGS = {
   construction: ["工地", "Construction"],
   temple: ["庙", "Temple"],
   fountain: ["中央广场", "Central Plaza"],
+  // stage 1
+  twintowers: ["双子塔", "Twin Towers"],
+  skytower: ["高塔", "Sky Tower"],
+  lrt: ["轻快铁站", "LRT Station"],
+  // stage 2
+  ranger: ["护林站", "Ranger Station"],
+  watchtower: ["瞭望塔", "Lookout Tower"],
+  stilthouse: ["高脚木屋", "Stilt House"],
+  canopy: ["树冠吊桥", "Canopy Walk"],
+  batcave: ["蝙蝠洞", "Bat Cave"],
+  pinnacles: ["石林尖峰", "The Pinnacles"],
+  rafflesia: ["大王花", "Rafflesia"],
+  gianttree: ["千年巨树", "Ancient Giant Tree"],
+  boathouse: ["河边船屋", "River Boathouse"],
+  treehouse: ["猩猩树屋", "Orangutan Treehouse"],
+  // stage 4
+  cubicles: ["格子间", "Cubicles"],
+  meetingroom: ["会议室", "Meeting Room"],
+  pantry: ["茶水间", "Pantry"],
+  copier: ["复印机山", "Mount Photocopier"],
+  servers: ["服务器机房", "Server Room"],
+  ceo: ["老板办公室", "Boss's Office"],
+  punchclock: ["打卡机", "Punch Clock"],
+  vending: ["自动贩卖机", "Vending Machines"],
+  lift: ["电梯间", "Lift Lobby"],
+  kpiboard: ["KPI 看板", "KPI Board"],
 } satisfies Record<string, [string, string]>;
 
 /** Names of raised and sunken areas. */
@@ -30,6 +56,14 @@ const AREAS = {
   station: ["轻快铁站台", "LRT Platform"],
   skybridge: ["天桥平台", "Skybridge"],
   rooftop: ["商场裙楼顶", "Mall Rooftop"],
+  karst: ["石灰岩山", "Limestone Hill"],
+  ridge: ["密林山脊", "Jungle Ridge"],
+  swamp: ["红树林沼泽", "Mangrove Swamp"],
+  hillock: ["小山丘", "Hillock"],
+  execdeck: ["高层楼层", "Executive Deck"],
+  mezzanine: ["会议夹层", "Meeting Mezzanine"],
+  serverpit: ["地下机房", "Server Pit"],
+  lounge: ["休闲区", "Break Lounge"],
 } satisfies Record<string, [string, string]>;
 
 /** Sign boards that are not on a building. */

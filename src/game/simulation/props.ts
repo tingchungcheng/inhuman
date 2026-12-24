@@ -1,8 +1,10 @@
 import { Random } from "../core/Random";
 import type { Rect } from "../core/math";
+import { BLUEPRINTS } from "../content/blueprints";
+import { PROP_SKETCHES, SCATTER, isSketch, type PropSketchKind } from "../content/propSketches";
 import { box, type Solid } from "./solids";
 import { Ground, type RoadSeg, type Terrain } from "./terrain";
-import type { Building, MapEvent } from "./types";
+import type { Building, MapEvent, World } from "./types";
 
 /**
  * Street furniture. The simulation decides where it stands, because it blocks
@@ -10,7 +12,7 @@ import type { Building, MapEvent } from "./types";
  * skybridge, excavator...) are drawn by city.ts at the spots listed in
  * `districtLandmarks` / `protoLandmarks`: keep the two in step.
  */
-export type PropKind = "car" | "tree" | "rainTree" | "palm" | "bush" | "lamp" | "cone" | "crates" | "climb" | "rail";
+export type PropKind = "car" | "tree" | "rainTree" | "palm" | "bush" | "lamp" | "cone" | "crates" | "climb" | "rail" | PropSketchKind;
 
 export interface Prop {
   kind: PropKind;
@@ -35,7 +37,7 @@ export interface PropLayout {
 
 export interface PropInput {
   seed: number;
-  mode: "city" | "proto" | "random";
+  mode: World["mode"];
   terrain: Terrain;
   buildings: readonly Building[];
   mapEvents: readonly MapEvent[];
@@ -58,17 +60,25 @@ export function layoutProps(w: PropInput): PropLayout {
   };
   const free = (x: number, z: number, r: number) => !solids.some((s) => Math.abs(x - s.x) < s.hw + r && Math.abs(z - s.z) < s.hd + r);
 
-  if (w.mode === "city") {
-    solids.push(...districtLandmarks(H));
+  const cityStage = w.mode === "stage" && (t.biome ?? "city") === "city";
+  if (w.mode === "stage") {
+    for (const b of w.buildings) for (const c of climbSpots(b, H)) if (free(c.x, c.z, 0)) put("climb", c.x, c.z, { size: c.size });
+    if (t.biome) scatter(w, rng, put, free);
+  }
+  if (w.mode === "city" || cityStage) {
+    // the kopitiam's umbrellas belong to the fixed map only
+    solids.push(...districtLandmarks(H, !cityStage));
+    // a signature building may stand where something fixed would be
+    const clear = (x: number, z: number, r = 0.8) => !cityStage || (!hidesEvent(w.mapEvents, x, z, r) && free(x, z, r));
     // blocks to climb onto each roof, one jump apart, on a side the camera sees
-    for (const [x, z, size] of [
+    if (!cityStage) for (const [x, z, size] of [
       [37.4, 5.9, 1.4], [37.4, 4.6, 2.8],
       [-26.2, -4.2, 1.3], [-26.2, -5.5, 2.6], [-26.2, -6.8, 3.9],
       [32.6, -26, 1.4], [32.6, -27.3, 2.8], [32.6, -28.6, 4.2],
       [38.3, 31.6, 1.4], [38.3, 30.3, 2.9],
     ] as const) put("climb", x, z, { size });
-    for (const [x, z] of [[-8.5, -2.5], [9.5, -2.5], [-8.5, 10.5], [9.5, 10.5]] as const) put("tree", x, z, { size: 0.85 });
-    for (const [x, z] of [[-5, -3], [6, -3], [-5, 10], [6, 10]] as const) put("lamp", x, z);
+    for (const [x, z] of [[-8.5, -2.5], [9.5, -2.5], [-8.5, 10.5], [9.5, 10.5]] as const) if (clear(x, z, 0.4)) put("tree", x, z, { size: 0.85 });
+    for (const [x, z] of [[-5, -3], [6, -3], [-5, 10], [6, 10]] as const) if (clear(x, z, 0.2)) put("lamp", x, z);
     for (let k = 0; k < 6; k++) {
       const x = rng.range(-9, 10);
       const z = rng.range(-4, 11);
@@ -103,7 +113,7 @@ export function layoutProps(w: PropInput): PropLayout {
     put("crates", 13.5, 4.5, { size: 2 });
     put("climb", 16, -7.9, { size: 1.4 });
     put("climb", 16, -9.2, { size: 2.7 });
-  } else {
+  } else if (!t.biome) {
     for (let i = 0; i < 260; i++) {
       const x = rng.range(-t.half + 1, t.half - 1);
       const z = rng.range(-t.half + 1, t.half - 1);
@@ -124,7 +134,7 @@ export function layoutProps(w: PropInput): PropLayout {
       put("lamp", x, z, { dirX: r.dir === "v" ? -side : 0, dirZ: r.dir === "v" ? 0 : -side });
     }
   }
-  for (let i = 0; i < (w.mode === "proto" ? 0 : 24); i++) {
+  for (let i = 0; i < (w.mode === "proto" || t.roads.length === 0 ? 0 : 24); i++) {
     const r = rng.pick(t.roads);
     const along = rng.range(r.a + 3, r.b - 3);
     const lane = rng.pick([-1.2, 1.2]);
@@ -143,6 +153,7 @@ export function layoutProps(w: PropInput): PropLayout {
 
 function propSolids(p: Prop): Solid[] {
   const { x, y, z, size } = p;
+  if (isSketch(p.kind)) return PROP_SKETCHES[p.kind].solids.map(([dx, dz, bw, bd, h]) => box(x + dx * size, z + dz * size, bw * size, bd * size, y, y + h * size));
   switch (p.kind) {
     case "car": {
       const side = Math.abs(Math.sin(p.rot)) > 0.5;
@@ -178,6 +189,8 @@ function buildingSolids(b: Building): Solid[] {
   const H = b.height;
   const fz = z + d / 2;
   switch (b.style) {
+    case "blueprint":
+      return (BLUEPRINTS[b.themeId]?.blocks ?? []).filter((k) => !k.soft).map((k) => box(x + k.x, z + k.z, k.w, k.d, y + k.y, y + k.y + k.h));
     case "tower":
       return [box(x, z, w, d, y, y + 1.2), box(x, z, w - 0.8, d - 0.8, y, y + H - 1.2), box(x, z, w - 1.7, d - 1.7, y, y + H - 0.33)];
     case "condo":
@@ -244,10 +257,45 @@ function buildingSolids(b: Building): Solid[] {
   }
 }
 
+/** Blocks to climb onto a building's roof, one jump apart, along its right side. */
+function climbSpots(b: Building, H: Height): { x: number; z: number; size: number }[] {
+  const roof = b.style === "blueprint" ? (BLUEPRINTS[b.themeId]?.roof ?? 0) : (ROOFS[b.style]?.(b.height) ?? 0);
+  if (roof <= 1.4) return [];
+  const n = Math.ceil(roof / 1.4) - 1;
+  const x = b.rect.x + b.rect.w / 2 + CLIMB_SIZE / 2 + 0.1;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const z = b.rect.z + b.rect.d / 2 - CLIMB_SIZE / 2 - i * CLIMB_SIZE;
+    if (Math.abs(H(x, z) - b.base) > 0.1) return []; // no room on this side
+    out.push({ x, z, size: (roof * (i + 1)) / (n + 1) });
+  }
+  return out;
+}
+const ROOFS: Partial<Record<Building["style"], (h: number) => number>> = { mall: (h) => h, kopitiam: (h) => h, shoplot: (h) => h, stall: (h) => h, university: (h) => h };
+
+/** Trees, rocks, desks...: what grows (or piles up) on each kind of map. */
+function scatter(w: PropInput, rng: Random, put: (kind: PropKind, x: number, z: number, o?: Partial<Prop>) => void, free: (x: number, z: number, r: number) => boolean): void {
+  const t = w.terrain;
+  for (const s of SCATTER[t.biome ?? "city"] ?? []) {
+    for (let i = 0, left = s.count; i < s.count * 6 && left > 0; i++) {
+      const x = rng.range(-t.half + 1.5, t.half - 1.5);
+      const z = rng.range(-t.half + 1.5, t.half - 1.5);
+      if (!canPlace(t, w.buildings, x, z, s.on)) continue;
+      // whole footprint on level ground, and nothing in front of building doors, stairs or events
+      const h = t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
+      const flat = [-s.r, s.r].every((dx) => [-s.r, s.r].every((dz) => (t.height[Math.floor(z + dz + t.half) * t.size + Math.floor(x + dx + t.half)] ?? -9) === h));
+      if (!flat || Math.hypot(x - w.spawn.x, z - w.spawn.z) < 5 || hidesEvent(w.mapEvents, x, z, 1.7 + s.r) || !free(x, z, s.r + 0.35) || nearStairs(t, x, z)) continue;
+      if (s.tall && hidesBuilding(w.buildings, x, z)) continue;
+      put(s.kind, x, z, { size: rng.range(...s.size) });
+      left--;
+    }
+  }
+}
+
 type Height = (x: number, z: number) => number;
 
 /** Fixed things of the main map; drawn by districtProps in render/city.ts. */
-function districtLandmarks(H: Height): Solid[] {
+function districtLandmarks(H: Height, umbrellas: boolean): Solid[] {
   const on = (x: number, z: number, w: number, d: number, h: number) => box(x, z, w, d, H(x, z), H(x, z) + h);
   const deck = H(-27, -27);
   const by = 4.2;
@@ -272,7 +320,7 @@ function districtLandmarks(H: Height): Solid[] {
     box(-2.7, -38.5, 0.5, 0.5, 0, 3.6), box(3.7, -38.5, 0.5, 0.5, 0, 3.6), box(0.5, -38.5, 7, 0.6, 3.6, 4.1),
   ];
   for (let x = 18.5; x < 40; x += 1) if (Math.abs(x - 27.5) >= 2) out.push(on(x, 17.5, 1, 0.18, 0.5));
-  for (const x of [26.5, 35.5]) out.push(on(x, 8.6, 0.12, 0.12, 1.9), box(x, 8.6, 1.8, 1.8, H(x, 8.6) + 1.9, H(x, 8.6) + 2.14));
+  if (umbrellas) for (const x of [26.5, 35.5]) out.push(on(x, 8.6, 0.12, 0.12, 1.9), box(x, 8.6, 1.8, 1.8, H(x, 8.6) + 1.9, H(x, 8.6) + 2.14));
   return out;
 }
 
@@ -288,6 +336,11 @@ function protoLandmarks(H: Height): Solid[] {
   for (let k = 0; k < 4; k++) out.push(on(c + 3.15, c + 6 + k * 1.2, 0.18, 0.18, 0.55));
   out.push(on(c - 3.3, c - 6.5, 0.3, 0.3, 0.67), on(c + 6.2, c - 5.6, 1.2, 0.35, 0.54));
   return out;
+}
+
+/** The camera looks from +x+z: a tall tree there would stand in front of the building. */
+function hidesBuilding(buildings: readonly Building[], x: number, z: number): boolean {
+  return [1, 2.5, 4].some((k) => buildings.some((b) => Math.abs(x - 0.64 * k - b.rect.x) < b.rect.w / 2 + 0.6 && Math.abs(z - 0.77 * k - b.rect.z) < b.rect.d / 2 + 0.6));
 }
 
 /** On a staircase, or right where people step off it. */

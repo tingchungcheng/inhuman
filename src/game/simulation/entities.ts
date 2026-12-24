@@ -1,4 +1,5 @@
 import { ENEMY_BY_ID } from "../content/enemies";
+import { buildOf, levelDef } from "../content/stages";
 import { surfaceBelow } from "./movement";
 import type { EffectKind, Enemy, Shot, VisualEffect, World } from "./types";
 import { tr } from "../../i18n/lang";
@@ -45,10 +46,18 @@ export function toast(world: World, text: string, color = "#ffe066"): void {
   if (world.toasts.length > 5) world.toasts.shift();
 }
 
+/**
+ * How far along the difficulty is, in seconds. Later levels of a stage start
+ * further along the curve, because the player keeps their build.
+ */
+export const threatTime = (world: World): number => world.time + world.headStart;
+
 /** Time-based HP multiplier so enemies keep up with the player's growth. */
 export function hpScale(world: World): number {
-  const m = world.training ? 5 : world.time / 60; // training: always minute 5
-  return 1 + m * 0.35 + m * m * 0.04;
+  const m = world.training ? 5 : threatTime(world) / 60; // training: always minute 5
+  // the first level of every stage is open from the start, so it is no harder than 1-1
+  const tough = world.stage && world.stage.level > 1 ? buildOf(world.stage.stage).toughness : 1;
+  return (1 + m * 0.35 + m * m * 0.04) * tough;
 }
 
 export function spawnEnemy(
@@ -63,7 +72,8 @@ export function spawnEnemy(
   const boss = def.behavior === "boss";
   const elite = !!opts.elite;
   const scale = boss ? 1 : hpScale(world);
-  const hp = def.hp * scale * (elite ? 10 : 1);
+  const baseHp = boss && world.stage ? levelDef(world.stage).bossHp : def.hp;
+  const hp = baseHp * scale * (elite ? 10 : 1);
   const e: Enemy = {
     id: nextId(world),
     def,
@@ -77,7 +87,7 @@ export function spawnEnemy(
     hp,
     maxHp: hp,
     speed: def.speed * (elite ? 1.1 : 1),
-    damage: def.damage * (elite ? 1.6 : 1) * (1 + world.time / 600),
+    damage: def.damage * (elite ? 1.6 : 1) * (1 + threatTime(world) / 600),
     radius: def.radius * (elite ? 1.6 : 1),
     xp: def.xp * (elite ? 15 : 1),
     elite,

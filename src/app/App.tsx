@@ -7,6 +7,7 @@ import { LoadingScreen } from "../ui/LoadingScreen";
 import { CharacterCreator } from "../ui/CharacterCreator";
 import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, setPlayerAvatar, upsertProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import type { MapMode } from "../game/simulation/mapgen";
+import { parseStageRef, type StageRef } from "../game/content/stages";
 import type { Theme } from "../game/content/theme";
 import { BondScreen } from "../ui/BondScreen";
 import { audio, styleFor } from "../audio/engine";
@@ -30,8 +31,12 @@ function seedFromUrl(): number | undefined {
 
 const trainingFromUrl = () => new URLSearchParams(window.location.search).has("training");
 
+/** ?stage=2-1 opens that level directly. */
+const stageFromUrl = () => parseStageRef(new URLSearchParams(window.location.search).get("stage"));
+
 function modeFromUrl(): MapMode | null {
   const q = new URLSearchParams(window.location.search);
+  if (stageFromUrl()) return "stage";
   if (q.has("city")) return "city";
   if (q.has("proto") || trainingFromUrl()) return "proto";
   return null;
@@ -68,6 +73,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
   const [training, setTraining] = useState(trainingFromUrl);
+  const [stage, setStage] = useState<StageRef | null>(stageFromUrl);
   const [bootReady, setBootReady] = useState(false);
   const [meta, setMetaState] = useState<Meta>(loadMeta);
   const setMeta = (m: Meta) => {
@@ -132,8 +138,9 @@ export function App() {
       onSelectProfile={(id) => commit({ ...store, active: id })}
       onDeleteProfile={(id) => commit(removeProfile(store, id))}
       onSettings={setSettings}
-      onStart={(m, t, tg) => {
+      onStart={(m, t, tg, at) => {
         go("game", () => {
+          setStage(at ?? null);
           setTraining(tg);
           setMapMode(m);
           setThemeState(t);
@@ -141,11 +148,11 @@ export function App() {
       }}
     />
   ) : (
-    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} onSettings={setSettings} onQuit={() => go("menu")} />
+    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; stage: StageRef | null; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
@@ -159,7 +166,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     let stop: (() => void) | undefined;
     let raf = 0;
     const build = () => {
-      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training });
+      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, stage: props.stage });
       hostRef.current = host;
       window.__game = host;
       const unsub = host.subscribe(setUi);

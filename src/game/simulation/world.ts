@@ -1,5 +1,6 @@
 import { Random } from "../core/Random";
 import type { EventDef } from "../content/types";
+import { ELITE_AT, HEAD_START, type StageRef } from "../content/stages";
 import { BASE_STATS, maxHpOf, recomputeStats } from "./stats";
 import { SpatialGrid } from "./grid";
 import { MAP_HALF, generateMap } from "./mapgen";
@@ -17,11 +18,14 @@ import type { InputState, World } from "./types";
 
 export const FIXED_DT = 1 / 60;
 
-export function createWorld(seed: number, events: readonly EventDef[], mode: World["mode"] = "city"): World {
+export function createWorld(seed: number, events: readonly EventDef[], mode: World["mode"] = "city", stage: StageRef | null = null): World {
   const rng = new Random(seed);
   const world: World = {
     seed,
-    mode,
+    mode: stage ? "stage" : mode,
+    stage,
+    headStart: stage ? (stage.level - 1) * HEAD_START : 0,
+    pastTime: 0,
     rng,
     tick: 0,
     time: 0,
@@ -83,7 +87,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     mission: null,
     nextMissionT: 40,
     spawnAcc: 0,
-    nextEliteT: 75,
+    nextEliteT: stage ? ELITE_AT[0]! : 75,
     bossSpawned: false,
     bossId: -1,
     quizSeen: [],
@@ -102,12 +106,12 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     nextId: 1,
     screenShake: 0,
   };
-  const map = generateMap(rng, events, () => world.nextId++, 18, 7, mode);
+  const map = generateMap(rng, events, () => world.nextId++, 18, 7, mode, stage);
   const spawn = map.spawn ?? (mode === "proto" ? { x: 3.6, z: 3.6 } : { x: 0, z: 0 });
   world.terrain = map.terrain;
   world.buildings = map.buildings;
   world.mapEvents = map.mapEvents;
-  const layout = layoutProps({ seed, mode, terrain: map.terrain, buildings: map.buildings, mapEvents: map.mapEvents, spawn });
+  const layout = layoutProps({ seed, mode: world.mode, terrain: map.terrain, buildings: map.buildings, mapEvents: map.mapEvents, spawn });
   world.props = layout.props;
   world.solids = new SolidMap(layout.solids, map.terrain);
   world.flow = createFlow(world.solids);

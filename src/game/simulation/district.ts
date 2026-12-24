@@ -1,10 +1,9 @@
-import type { AreaId } from "../../i18n/mapText";
 import { BUILDING_THEMES } from "../content/buildings";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
-import type { Rect } from "../core/math";
 import type { GeneratedMap } from "./mapgen";
-import { CURB, Ground, type Plateau, type Ramp, type RoadSeg, type Terrain } from "./terrain";
+import { CURB, Ground, type RoadSeg, type Terrain } from "./terrain";
+import { terrainPainter } from "./terrainPainter";
 import type { Building, MapEvent } from "./types";
 
 /**
@@ -40,32 +39,7 @@ export const DISTRICT_ROADS: RoadSeg[] = [
 ];
 
 export function generateDistrictTerrain(): Terrain {
-  const size = HALF * 2;
-  const N = size * size;
-  const t: Terrain = {
-    half: HALF,
-    size,
-    height: new Float32Array(N).fill(LEVEL.ground),
-    kind: new Uint8Array(N).fill(Ground.Paving),
-    region: new Int16Array(N).fill(-1),
-    plateaus: [],
-    roadsX: [],
-    roadsZ: [],
-    roads: DISTRICT_ROADS,
-    riverZ: null,
-  };
-  const idx = (x: number, z: number) => (z + HALF) * size + (x + HALF);
-  const inside = (x: number, z: number) => x >= -HALF && z >= -HALF && x < HALF && z < HALF;
-  /** Fill world cells x0..x1, z0..z1 (inclusive). */
-  const fill = (x0: number, x1: number, z0: number, z1: number, kind: Ground, h: number, region = -1) => {
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-      if (!inside(x, z)) continue;
-      const i = idx(x, z);
-      t.kind[i] = kind;
-      t.height[i] = h;
-      t.region[i] = region;
-    }
-  };
+  const { t, idx, inside, fill, addPlateau, stairs } = terrainPainter({ kind: Ground.Paving, height: LEVEL.ground, roads: DISTRICT_ROADS });
 
   // Roads
   for (const r of DISTRICT_ROADS) {
@@ -89,40 +63,6 @@ export function generateDistrictTerrain(): Terrain {
   // Lawns south of the plaza, either side of the spawn road
   fill(6, 16, 20, 36, Ground.Grass, LEVEL.ground + 0.15);
   fill(-17, -6, 21, 34, Ground.Grass, LEVEL.ground + 0.15);
-
-  const plateaus: Plateau[] = [];
-  const addPlateau = (rect: Rect, height: number, area: AreaId, kind: Ground, cells: [number, number, number, number]) => {
-    const id = plateaus.length;
-    fill(cells[0], cells[1], cells[2], cells[3], kind, height, id);
-    const p: Plateau = { id, rect, height, ramps: [], area };
-    plateaus.push(p);
-    return p;
-  };
-  /**
-   * Stairs of `n` steps, 3 wide, starting next to the foot cell (fx,fz) and
-   * climbing along (dx,dz) to the plateau.
-   */
-  const stairs = (p: Plateau, fx: number, fz: number, dx: number, dz: number, n: number, from: number) => {
-    for (let s = 1; s <= n; s++) {
-      for (let k = -1; k <= 1; k++) {
-        const x = fx + dx * s + (dz !== 0 ? k : 0);
-        const z = fz + dz * s + (dx !== 0 ? k : 0);
-        if (!inside(x, z)) continue;
-        const i = idx(x, z);
-        t.kind[i] = Ground.Stairs;
-        t.height[i] = from + ((p.height - from) * s) / (n + 1);
-        t.region[i] = -2;
-      }
-    }
-    const ramp: Ramp = { bx: fx + 0.5, bz: fz + 0.5, tx: fx + dx * (n + 2) + 0.5, tz: fz + dz * (n + 2) + 0.5 };
-    // the foot and landing cells must be plain walkable ground
-    for (let k = -1; k <= 1; k++) {
-      const x = fx + (dz !== 0 ? k : 0);
-      const z = fz + (dx !== 0 ? k : 0);
-      if (inside(x, z) && t.kind[idx(x, z)] !== Ground.Road) t.height[idx(x, z)] = from;
-    }
-    p.ramps.push(ramp);
-  };
 
   // Parking deck (Lv +2), top-left
   const parking = addPlateau({ x: -27.5, z: -26.5, w: 19, d: 17 }, LEVEL.top, "parking", Ground.Plateau, [-37, -19, -35, -19]);
@@ -156,7 +96,6 @@ export function generateDistrictTerrain(): Terrain {
   stairs(site, 27, 17, 0, 1, 4, LEVEL.ground);
   stairs(site, 17, 30, 1, 0, 4, LEVEL.ground);
 
-  t.plateaus = plateaus;
   return t;
 }
 

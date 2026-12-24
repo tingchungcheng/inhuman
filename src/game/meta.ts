@@ -3,6 +3,7 @@
  * cats' affection, and unlocked decorations. Pure functions plus a tiny
  * localStorage wrapper, so the rules are easy to test.
  */
+import { levelTag, type LevelNo, type StageRef } from "./content/stages";
 import type { StatKey } from "./content/types";
 
 export type CatId = "happy" | "banana" | "handshake" | "sigma";
@@ -24,13 +25,21 @@ export interface Meta {
   bought: string[];
   /** Highest stage ever reached per cat: its rewards can be claimed, even if affection drops later. */
   bestStage: Record<CatId, number>;
+  /** Campaign levels beaten, like "1-2". */
+  cleared: string[];
   /** Stages (1..5) whose reward the player has collected, per cat. */
   claimed: Record<CatId, number[]>;
   runs: number;
   totalKills: number;
 }
 
-export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, runs: 0, totalKills: 0 });
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, cleared: [], runs: 0, totalKills: 0 });
+
+// ------------------------------------------------------------ campaign
+
+/** Level 1 of a stage is always open, the others after beating the one before. */
+export const levelOpen = (m: Meta, r: StageRef): boolean => r.level === 1 || m.cleared.includes(levelTag({ stage: r.stage, level: (r.level - 1) as LevelNo }));
+export const clearLevel = (m: Meta, r: StageRef): Meta => (m.cleared.includes(levelTag(r)) ? m : { ...m, cleared: [...m.cleared, levelTag(r)] });
 
 // ------------------------------------------------------------ affection
 
@@ -245,7 +254,7 @@ export function loadMeta(): Meta {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Meta>;
       const d = newMeta();
-      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [] };
+      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], cleared: p.cleared ?? [] };
       // saves from before claiming existed were paid automatically
       if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
       return m;

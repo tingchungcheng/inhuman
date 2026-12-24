@@ -7,6 +7,7 @@ import { EVENTS_BY_THEME } from "./content/events";
 import { setTheme, type Theme } from "./content/theme";
 import { detectLang, setLang, type Lang } from "../i18n/lang";
 import { weaponName } from "../i18n/content";
+import { LEVEL_SECONDS, type StageRef } from "./content/stages";
 import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, Stats } from "./content/types";
@@ -28,12 +29,13 @@ import {
   regenOf,
 } from "./simulation/stats";
 import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
+import { continueStage, startStage } from "./simulation/campaign";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
 import { GameAudio } from "../audio/GameAudio";
 import { DEFAULT_LOADOUT, cleanLoadout, type Loadout } from "./simulation/loadout";
 import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type TrainingOptions } from "./simulation/training";
-import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
+import { applyRun, clearLevel, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
   renderMode: RenderMode;
@@ -60,6 +62,10 @@ export interface UiState {
   tracked: number;
   time: number;
   bossTime: number;
+  /** Campaign level being played. */
+  stage: StageRef | null;
+  /** Length of the whole run, earlier levels included. */
+  totalTime: number;
   hp: number;
   maxHp: number;
   level: number;
@@ -177,6 +183,8 @@ export class GameHost {
   scriptedInput: InputState | null = null;
 
   readonly mapMode: MapMode;
+  /** The campaign level to start on; null outside of the campaign. */
+  private startRef: StageRef | null;
 
   /** Attract mode for the main menu: the game plays itself behind the UI. */
   readonly demo: boolean;
@@ -188,15 +196,16 @@ export class GameHost {
   /** Null in the menu demo, which is silent. */
   private sound: GameAudio | null;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean } = {}) {
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean; stage?: StageRef | null } = {}) {
     this.settings = settings;
     this.demo = !!opts.demo;
     this.training = opts.training ? loadTraining() : null;
     this.theme = opts.theme ?? "cat";
     setTheme(this.theme);
     this.sound = this.demo ? null : new GameAudio(this.theme);
-    this.mapMode = mapMode;
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
+    this.startRef = opts.stage ?? null;
+    this.mapMode = this.startRef ? "stage" : mapMode;
+    this.world = this.newWorld(seed);
     this.world.quizSeen = loadQuizSeen();
     this.applyPerks();
     this.setupTraining();
@@ -231,6 +240,34 @@ export class GameHost {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
+  private newWorld(seed = Math.floor(Math.random() * 1e9)): World {
+    const events = EVENTS_BY_THEME[this.theme];
+    return this.startRef ? startStage(seed, events, this.startRef) : createWorld(seed, events, this.mapMode);
+  }
+
+  /** After beating level 1 or 2: on to the next one with the same build. */
+  nextLevel(): void {
+    if (this.world.phase !== "cleared") return;
+    this.world = continueStage(this.world, Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme]);
+    this.trackedId = 0;
+    this.acc = 0;
+    this.publish();
+  }
+
+  /** After beating level 1 or 2: stop here and collect the rewards. */
+  finishRun(): void {
+    if (this.world.phase !== "cleared") return;
+    this.world.phase = "victory";
+    this.publish();
+  }
+
+  /** Remembers a beaten level at once, so closing the tab does not lose it. */
+  private saveCleared(): void {
+    const w = this.world;
+    if (this.demo || !w.stage || (w.phase !== "cleared" && w.phase !== "victory")) return;
+    saveMeta(clearLevel(loadMeta(), w.stage));
+  }
+
   /** Affection-stage perks from the save file: bonus stats at run start. */
   private applyPerks(): void {
     if (this.demo || this.theme !== "cat") return;
@@ -244,7 +281,7 @@ export class GameHost {
   private bankRun(): void {
     const w = this.world;
     if (this.demo || this.result || (w.phase !== "gameover" && w.phase !== "victory")) return;
-    const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: w.rewards.affection });
+    const { meta, result } = applyRun(loadMeta(), { kills: w.kills, time: w.pastTime + w.time, victory: w.phase === "victory", eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: w.rewards.affection });
     saveMeta(meta);
     this.result = result;
   }
@@ -358,6 +395,7 @@ export class GameHost {
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
     if (changed) {
+      this.saveCleared();
       this.bankRun();
       this.saveQuizSeen();
     }
@@ -424,7 +462,9 @@ export class GameHost {
       mapOpen: this.mapOpen,
       tracked: this.tracked,
       time: w.time,
-      bossTime: BOSS_TIME,
+      bossTime: w.stage ? LEVEL_SECONDS : BOSS_TIME,
+      stage: w.stage,
+      totalTime: w.pastTime + w.time,
       hp: w.player.hp,
       maxHp: maxHpOf(st),
       level: w.player.level,
@@ -496,7 +536,7 @@ export class GameHost {
   }
 
   togglePause(): void {
-    if (this.world.phase === "gameover" || this.world.phase === "victory") return;
+    if (this.world.phase === "gameover" || this.world.phase === "victory" || this.world.phase === "cleared") return;
     this.setPaused(!this.paused);
   }
 
@@ -516,7 +556,10 @@ export class GameHost {
   restart(seed?: number): void {
     setTheme(this.theme);
     this.bankRun();
-    this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], this.mapMode);
+    // a lost level is tried again; after winning, the stage starts over
+    const at = this.world.stage;
+    if (at) this.startRef = this.world.phase === "victory" ? { stage: at.stage, level: 1 } : at;
+    this.world = this.newWorld(seed);
     this.world.quizSeen = loadQuizSeen();
     this.result = null;
     this.mapOpen = false;

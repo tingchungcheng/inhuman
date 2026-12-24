@@ -4,6 +4,10 @@ import { Random } from "../core/Random";
 import { Ground, type RoadSeg, type Terrain } from "../simulation/terrain";
 import { CLIMB_SIZE, type Prop } from "../simulation/props";
 import type { Building, World } from "../simulation/types";
+import { lookOf, type GroundPalette } from "../content/biomes";
+import { BLUEPRINTS } from "../content/blueprints";
+import { PROP_SKETCHES, isSketch } from "../content/propSketches";
+import type { Biome } from "../content/stages";
 import { VoxelBuilder } from "./voxelBuilder";
 import { FONT_STACK } from "./textSprites";
 
@@ -35,27 +39,21 @@ function shade(c: THREE.Color, k: number): THREE.Color {
   return c.clone().multiplyScalar(k);
 }
 
-const PAL = {
-  paving: [C("#a8a49b"), C("#9f9b92"), C("#b0aca3")],
-  brick: C("#8f6a5a"),
-  grass: [C("#4f8a3c"), C("#5e9946"), C("#6aa34d"), C("#447a34")],
-  flower: [C("#f472b6"), C("#facc15"), C("#f8fafc")],
-  road: C("#373a42"),
-  roadEdge: C("#61646c"),
-  lineYellow: C("#e8c35a"),
-  lineWhite: C("#d6d6d6"),
-  sidewalk: [C("#c4c1b8"), C("#bdbab1")],
-  plaza: [C("#cfc8ba"), C("#bdb6a7"), C("#a33b32")],
-  bank: C("#8d7356"),
-  riverBed: C("#1c3440"),
-  bridge: C("#8a8d94"),
-  stairs: [C("#d2cec5"), C("#bcb7ab")],
-  deck: [C("#b9bdc3"), C("#aeb2b8")],
-  deckEdge: C("#e0b62e"),
-  cliff: [C("#8a8f98"), C("#7a7f88")],
-};
+type Colors<T> = { [K in keyof T]: T[K] extends string ? THREE.Color : THREE.Color[] };
+const palettes = new Map<Biome, Colors<GroundPalette>>();
+/** Ground colours of the map's biome. */
+function palOf(t: Terrain): Colors<GroundPalette> {
+  const biome = t.biome ?? "city";
+  let p = palettes.get(biome);
+  if (!p) {
+    p = Object.fromEntries(Object.entries(lookOf(biome).ground).map(([k, v]) => [k, typeof v === "string" ? C(v) : v.map(C)])) as unknown as Colors<GroundPalette>;
+    palettes.set(biome, p);
+  }
+  return p;
+}
 
 function topColor(t: Terrain, cx: number, cz: number, sx: number, sz: number, rng: Random): THREE.Color {
+  const PAL = palOf(t);
   const i = cz * t.size + cx;
   const kind = t.kind[i] as Ground;
   const x = cx - t.half;
@@ -67,7 +65,7 @@ function topColor(t: Terrain, cx: number, cz: number, sx: number, sz: number, rn
       return rng.pick(PAL.grass).clone().multiplyScalar(j);
     }
     case Ground.Paving: {
-      return PAL.paving[0]!.clone().multiplyScalar(j);
+      return PAL.paving[((cx >> 1) + (cz >> 1)) % 2]!.clone().multiplyScalar(j);
     }
     case Ground.Road:
     case Ground.Bridge: {
@@ -121,10 +119,11 @@ function isPlateauEdge(t: Terrain, cx: number, cz: number): boolean {
   return false;
 }
 
-function sideColor(kind: Ground, y: number, top: THREE.Color, cx = 0, cz = 0): THREE.Color {
+function sideColor(t: Terrain, kind: Ground, y: number, top: THREE.Color, cx = 0, cz = 0): THREE.Color {
+  const PAL = palOf(t);
   if (kind === Ground.Sidewalk && y < 0.16) return ((cx + cz) % 2 === 0 ? CURB_A : CURB_B).clone().multiplyScalar(0.85);
   if (kind === Ground.Plateau) return (Math.floor(y / 0.4) % 2 === 0 ? PAL.cliff[0] : PAL.cliff[1])!.clone();
-  if (kind === Ground.Grass) return y > -0.01 && y < 0.2 ? shade(top, 0.7) : C("#7d6a55");
+  if (kind === Ground.Grass) return y > -0.01 && y < 0.2 ? shade(top, 0.7) : PAL.soil.clone();
   return shade(top, 0.72);
 }
 
@@ -199,6 +198,7 @@ function buildingAO(buildings: readonly Building[], x: number, z: number): numbe
 
 /** Paints the terrain tops into a pixel texture: tiles, asphalt grain, lawn speckle. */
 function paintGround(t: Terrain, rng: Random, buildings: readonly Building[]): THREE.CanvasTexture {
+  const PAL = palOf(t);
   const canvas = document.createElement("canvas");
   canvas.width = t.size * TEX;
   canvas.height = t.size * TEX;
@@ -235,8 +235,9 @@ function paintGround(t: Terrain, rng: Random, buildings: readonly Building[]): T
               break;
             case Ground.Road:
             case Ground.Bridge:
-              k = 1 + (rng.next() - 0.5) * 0.16;
-              if (rng.chance(0.01)) k *= 0.6; // cracks / oil
+              k = 1 + (rng.next() - 0.5) * (t.biome === "office" ? 0.06 : 0.16);
+              if (!t.biome && rng.chance(0.01)) k *= 0.6; // cracks / oil
+              if (t.biome && kind === Ground.Bridge && v % 4 === 0) k *= t.biome === "office" ? (u < 3 ? 0.35 : 1) : 0.7; // planks, or the marks of the ruler
               break;
             case Ground.Grass:
               k = 0.85 + rng.next() * 0.3;
@@ -327,11 +328,11 @@ function buildTerrain(t: Terrain, rng: Random): { ground: THREE.BufferGeometry; 
         const step = 0.4;
         for (let y = nh; y < h - 1e-4; y += step) {
           const y1 = Math.min(h, y + step);
-          vb.wall(ax, az, bx, bz, y, y1, nx, nz, sideColor(kind, y, top, cx, cz));
+          vb.wall(ax, az, bx, bz, y, y1, nx, nz, sideColor(t, kind, y, top, cx, cz));
         }
       }
       if (kind === Ground.Water) {
-        wb.quad(x0, z0, x0 + 1, z0 + 1, h + 0.42, C("#2a8c9c"));
+        wb.quad(x0, z0, x0 + 1, z0 + 1, h + 0.42, C(lookOf(t.biome).water.color));
       }
     }
   }
@@ -375,7 +376,7 @@ function facade(solid: VoxelBuilder, glow: VoxelBuilder, b: Building, y0: number
   }
 }
 
-function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry; glow: THREE.BufferGeometry } {
+export function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry; glow: THREE.BufferGeometry } {
   const s = new VoxelBuilder(() => rng.next());
   const g = new VoxelBuilder(() => rng.next());
   const r = b.rect;
@@ -384,6 +385,9 @@ function buildBuilding(b: Building, rng: Random): { solid: THREE.BufferGeometry;
   const neon = C(b.roof);
 
   switch (b.style) {
+    case "blueprint":
+      for (const k of BLUEPRINTS[b.themeId]?.blocks ?? []) (k.glow ? g : s).box(r.x + k.x, y + k.y, r.z + k.z, k.w, k.h, k.d, k.c, k.rot, k.glow ? 0 : 0.03);
+      break;
     case "tower": {
       // Podium + setback glass shaft + crown
       s.box(r.x, y, r.z, r.w, 1.2, r.d, "#3a4250");
@@ -692,6 +696,12 @@ function buildingSign(b: Building): THREE.Mesh | null {
   const r = b.rect;
   const fz = r.z + r.d / 2;
   switch (b.style) {
+    case "blueprint": {
+      const [sy, sz, sw] = BLUEPRINTS[b.themeId]!.sign;
+      const m = makeSign(name, sw, 0.6, "#0c0e1c", "#ffffff", b.roof);
+      m.position.set(r.x, b.base + sy, r.z + sz + 0.03);
+      return m;
+    }
     case "university": {
       const m = makeSign(name, 2.6, 0.55, "#7a2424", "#ffe9b0", "#d9b26a");
       m.position.set(r.x, b.base + b.height + 0.55, fz + 0.5 + 0.52);
@@ -883,8 +893,8 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
     props.box(x, H(x, 17.5), 17.5, 0.9, 0.5, 0.18, Math.floor(x) % 2 ? "#f8fafc" : "#ef4444", 0, 0);
   }
 
-  // Kopitiam umbrellas
-  for (const x of [26.5, 35.5]) {
+  // Umbrellas of the kopitiam that is always there on the fixed map
+  if (world.mode === "city") for (const x of [26.5, 35.5]) {
     const z = 8.6;
     props.box(x, H(x, z), z, 0.08, 1.9, 0.08, "#e5e7eb", 0, 0);
     props.box(x, H(x, z) + 1.9, z, 1.8, 0.12, 1.8, "#facc15", 0, 0);
@@ -968,9 +978,13 @@ function protoProps(t: Terrain, props: VoxelBuilder, glow: VoxelBuilder, group: 
 }
 
 /** Draws one piece of street furniture laid out by simulation/props.ts. */
-function drawProp(p: Prop, vb: VoxelBuilder, glow: VoxelBuilder): void {
+function drawProp(p: Prop, vb: VoxelBuilder, glow: VoxelBuilder, railColors: readonly [string, string]): void {
   const { x, y, z, size } = p;
   const rng = new Random(p.seed);
+  if (isSketch(p.kind)) {
+    for (const [dx, dy, dz, w, h, d, c] of PROP_SKETCHES[p.kind].parts) vb.box(x + dx * size, y + dy * size, z + dz * size, w * size, h * size, d * size, c, 0, 0.06);
+    return;
+  }
   switch (p.kind) {
     case "car":
       return car(vb, glow, x, y, z, p.rot, rng);
@@ -993,8 +1007,8 @@ function drawProp(p: Prop, vb: VoxelBuilder, glow: VoxelBuilder): void {
     case "climb":
       return climbBlock(vb, x, y, z, size);
     case "rail":
-      vb.box(x, y, z, p.dirX ? 1 : 0.08, 0.45, p.dirX ? 0.08 : 1, "#cbd5e1", 0, 0);
-      return vb.box(x, y, z, 0.1, 0.5, 0.1, "#94a3b8", 0, 0);
+      vb.box(x, y, z, p.dirX ? 1 : 0.08, 0.45, p.dirX ? 0.08 : 1, railColors[0], 0, 0);
+      return vb.box(x, y, z, 0.1, 0.5, 0.1, railColors[1], 0, 0);
   }
 }
 
@@ -1042,14 +1056,15 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   group.add(buildGrass(t, new Random(world.seed ^ 0x9a55), world.buildings));
   disposables.push(ground, groundTex, topsGeo, topsMat);
 
-  const waterMat = new THREE.MeshPhongMaterial({ color: "#2a8c9c", transparent: true, opacity: 0.82, shininess: 90, specular: new THREE.Color("#ffd9a0"), emissive: new THREE.Color("#06303a") });
+  const look = lookOf(t.biome);
+  const waterMat = new THREE.MeshPhongMaterial({ color: look.water.color, transparent: true, opacity: look.water.opacity, shininess: 90, specular: new THREE.Color("#ffd9a0"), emissive: new THREE.Color(look.water.glow) });
   const waterMesh = new THREE.Mesh(water, waterMat);
   waterMesh.receiveShadow = true;
   group.add(waterMesh);
   disposables.push(water, waterMat);
 
   // Outer ground (beyond the playable area)
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: "#3a3d46" }));
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: look.outer }));
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -2.2;
   outer.receiveShadow = true;
@@ -1080,9 +1095,9 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const glow = new VoxelBuilder(() => rng.next());
   const proto = world.mode === "proto";
   if (proto) protoProps(t, props, glow, group, disposables, rng);
-  const district = world.mode === "city";
-  if (district) districtProps(world, props, glow, group, disposables);
-  for (const p of world.props) drawProp(p, props, glow);
+  const district = world.mode === "city" || world.mode === "stage";
+  if (district && !t.biome) districtProps(world, props, glow, group, disposables);
+  for (const p of world.props) drawProp(p, props, glow, t.biome === "forest" ? ["#9a6b3f", "#7d4f2a"] : ["#cbd5e1", "#94a3b8"]);
   if (world.mode === "random") for (const { rect: r, height } of t.plateaus) {
     // a kiosk / shelter roof on the deck
     props.box(r.x, height, r.z, 0.2, 2.2, 0.2, "#64748b");
@@ -1099,7 +1114,8 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const glowGeo = glow.build();
   group.add(new THREE.Mesh(glowGeo, basic));
   disposables.push(propGeo, glowGeo);
-  group.add(buildSkyline(t.half, rng, castShadows, lambert, basic, disposables));
+  const skyline = t.biome === "forest" ? hills : t.biome === "office" ? officeWalls : buildSkyline;
+  group.add(skyline(t.half, rng, castShadows, lambert, basic, disposables, new Set(world.buildings.map((b) => b.themeId))));
   if (proto || district) {
     return { group, buildings, water: waterMesh, train: null, trainPath: null, dispose: () => disposables.forEach((d) => d.dispose()) };
   }
@@ -1153,6 +1169,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
 export const grassUniforms = { uTime: { value: 0 } };
 
 function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): THREE.InstancedMesh {
+  const blades = lookOf(t.biome).grassBlades;
   const blade = new THREE.BoxGeometry(0.07, 0.32, 0.07);
   blade.translate(0, 0.16, 0);
   const colors: number[] = [];
@@ -1176,7 +1193,7 @@ function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): TH
   for (let cz = 0; cz < t.size; cz++) for (let cx = 0; cx < t.size; cx++) {
     if (t.kind[cz * t.size + cx] !== Ground.Grass) continue;
     const h = t.height[cz * t.size + cx] ?? 0;
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < blades.perCell; k++) {
       const x = cx - t.half + rng.next();
       const z = cz - t.half + rng.next();
       if (buildings.some((b) => Math.abs(x - b.rect.x) < b.rect.w / 2 && Math.abs(z - b.rect.z) < b.rect.d / 2)) continue;
@@ -1194,7 +1211,7 @@ function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): TH
     sc.set(1, hgt, 1);
     m.compose(new THREE.Vector3(x, y, z), q, sc);
     mesh.setMatrixAt(i, m);
-    c.set(rng.pick(["#5e9a44", "#6aa84c", "#4f8a3c", "#79b553", "#8cbf5a"]));
+    c.set(rng.pick(blades.colors));
     mesh.setColorAt(i, c);
   });
   mesh.receiveShadow = true;
@@ -1208,6 +1225,8 @@ function buildSkyline(
   lambert: THREE.Material,
   basic: THREE.Material,
   disposables: { dispose: () => void }[],
+  /** Buildings on the map: the backdrop leaves their twins out. */
+  onMap: ReadonlySet<string>,
 ): THREE.Group {
   const g = new THREE.Group();
   const s = new VoxelBuilder(() => rng.next());
@@ -1234,21 +1253,25 @@ function buildSkyline(
     s.box(x, y, z, 0.25, 9, 0.25, "#d1d5db", 0, 0);
     w.box(x, y + 9, z, 0.35, 0.35, 0.35, "#ff4040", 0, 0);
   };
-  tower(-14, -half - 12);
-  tower(-6, -half - 12);
-  s.box(-10, 16, -half - 12, 6, 0.8, 1.2, "#9ca3af", 0, 0); // skybridge
-  w.box(-10, 16.2, -half - 11.38, 5.6, 0.3, 0.05, "#bae6fd", 0, 0);
+  if (!onMap.has("twintowers")) {
+    tower(-14, -half - 12);
+    tower(-6, -half - 12);
+    s.box(-10, 16, -half - 12, 6, 0.8, 1.2, "#9ca3af", 0, 0); // skybridge
+    w.box(-10, 16.2, -half - 11.38, 5.6, 0.3, 0.05, "#bae6fd", 0, 0);
+  }
 
-  // Menara KL: shaft, pod with glowing ring, antenna
-  const kx = 18;
-  const kz = -half - 10;
-  s.box(kx, -1.5, kz, 1.6, 30, 1.6, "#cbd2dc", 0, 0);
-  s.box(kx, 27, kz, 5.6, 1.2, 5.6, "#aeb7c4", 0, 0);
-  s.box(kx, 28.2, kz, 6.4, 2.2, 6.4, "#9fb0c6", 0, 0);
-  w.box(kx, 29, kz, 6.5, 0.4, 6.5, "#7dd3fc", 0, 0);
-  s.box(kx, 30.4, kz, 4.4, 1.0, 4.4, "#aeb7c4", 0, 0);
-  s.box(kx, 31.4, kz, 0.4, 9, 0.4, "#e5e7eb", 0, 0);
-  w.box(kx, 40.4, kz, 0.4, 0.4, 0.4, "#ff4040", 0, 0);
+  if (!onMap.has("skytower")) {
+    // Menara KL: shaft, pod with glowing ring, antenna
+    const kx = 18;
+    const kz = -half - 10;
+    s.box(kx, -1.5, kz, 1.6, 30, 1.6, "#cbd2dc", 0, 0);
+    s.box(kx, 27, kz, 5.6, 1.2, 5.6, "#aeb7c4", 0, 0);
+    s.box(kx, 28.2, kz, 6.4, 2.2, 6.4, "#9fb0c6", 0, 0);
+    w.box(kx, 29, kz, 6.5, 0.4, 6.5, "#7dd3fc", 0, 0);
+    s.box(kx, 30.4, kz, 4.4, 1.0, 4.4, "#aeb7c4", 0, 0);
+    s.box(kx, 31.4, kz, 0.4, 9, 0.4, "#e5e7eb", 0, 0);
+    w.box(kx, 40.4, kz, 0.4, 0.4, 0.4, "#ff4040", 0, 0);
+  }
 
   // Surrounding towers with lit windows
   for (let i = 0; i < 90; i++) {
@@ -1275,3 +1298,92 @@ function buildSkyline(
   disposables.push(sg, wg);
   return g;
 }
+
+type Skyline = typeof buildSkyline;
+
+function skylineGroup(s: VoxelBuilder, w: VoxelBuilder, castShadows: boolean, lambert: THREE.Material, basic: THREE.Material, disposables: { dispose: () => void }[]): THREE.Group {
+  const g = new THREE.Group();
+  const sg = s.build();
+  const wg = w.build();
+  const sm = new THREE.Mesh(sg, lambert);
+  sm.castShadow = castShadows;
+  sm.receiveShadow = true;
+  g.add(sm, new THREE.Mesh(wg, basic));
+  disposables.push(sg, wg);
+  return g;
+}
+
+/** Rainforest: wooded hills all around, a tall mountain behind and a waterfall. */
+const hills: Skyline = (half, rng, castShadows, lambert, basic, disposables) => {
+  const s = new VoxelBuilder(() => rng.next());
+  const w = new VoxelBuilder(() => rng.next());
+  const green = ["#2c5a30", "#336637", "#3d7440", "#28522c", "#4a8447"];
+  const mound = (x: number, z: number, r: number, h: number) => {
+    const n = Math.max(3, Math.round(h / 1.6));
+    for (let i = 0; i < n; i++) {
+      const k = 1 - i / n;
+      s.box(x + rng.range(-0.5, 0.5), -2.2 + (h * i) / n, z + rng.range(-0.5, 0.5), r * 2 * k + 1, h / n + 0.1, r * 2 * k + 1, rng.pick(green), 0, 0.06);
+    }
+    for (let i = 0; i < r * 2.4; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const q = rng.range(0.1, 0.95);
+      const y = -2.2 + h * (1 - q);
+      const size = rng.range(1.2, 2.3);
+      s.box(x + Math.cos(a) * r * q, y, z + Math.sin(a) * r * q, size, size * 0.9, size, rng.pick(["#3b7a3a", "#4d8f3f", "#5f9f48", "#2f6b34"]), 0, 0.08);
+    }
+  };
+  for (let i = 0; i < 46; i++) {
+    const side = i % 4;
+    const along = rng.range(-half - 12, half + 12);
+    const front = side === 1 || side === 3;
+    const out = half + rng.range(front ? 6 : 7, front ? 13 : 20);
+    const x = side < 2 ? along : side === 2 ? -out : out;
+    const z = side === 0 ? -out : side === 1 ? out : along;
+    mound(x, z, rng.range(4, 6), front ? rng.range(1.5, 3) : rng.range(6, 13));
+  }
+  // the mountain: bare granite on top
+  for (let i = 0; i < 14; i++) s.box(-6 + i * 0.35, -2.2 + i * 2.1, -half - 30, 46 - i * 3, 2.2, 22 - i * 1.3, i > 8 ? "#8d9895" : i > 6 ? "#6f8a6a" : rng.pick(green), 0, 0.05);
+  w.box(-2, -2, -half - 18.6, 2.4, 15, 0.4, "#d9f3f5", 0, 0.05);
+  return skylineGroup(s, w, castShadows, lambert, basic, disposables);
+};
+
+/** Office floor: the walls of a giant room, with windows, a clock and posters. */
+const officeWalls: Skyline = (half, rng, castShadows, lambert, basic, disposables) => {
+  const s = new VoxelBuilder(() => rng.next());
+  const w = new VoxelBuilder(() => rng.next());
+  const at = half + 3;
+  const H = 17;
+  // back wall (-z) and left wall (-x): the two sides the camera looks at
+  for (const back of [true, false]) {
+    const put = (vb: VoxelBuilder, along: number, y: number, len: number, h: number, thick: number, c: string, out = 0) =>
+      back ? vb.box(along, y, -at + out, len, h, thick, c, 0, 0) : vb.box(-at + out, y, along, thick, h, len, c, 0, 0);
+    put(s, 0, -2.2, at * 2 + 4, H + 2.2, 1, "#ece7dc");
+    put(s, 0, -2.2, at * 2 + 4, 2.9, 1.3, "#9c7a5a");
+    put(s, 0, H, at * 2 + 4, 0.8, 1.6, "#c9c2b4");
+    for (let k = -3; k <= 3; k++) {
+      if (k === 0) continue;
+      const a = k * 11.5;
+      put(s, a, 4, 8.6, 9, 1.2, "#64748b");
+      put(w, a, 4.5, 7.8, 8, 0.1, k % 2 ? "#bfe3f7" : "#cdeafa", 0.62);
+      put(s, a, 4.2, 0.3, 8.6, 0.2, "#64748b", 0.66);
+      put(s, a, 8.4, 8, 0.3, 0.2, "#64748b", 0.66);
+      // towers outside
+      for (let i = 0; i < 4; i++) put(w, a - 3 + i * 1.9, 4.5, 1.4, rng.range(1.5, 5), 0.06, rng.pick(["#8fb4cc", "#9dc0d6", "#84a8c0"]), 0.68);
+    }
+  }
+  // wall clock, one minute to go
+  s.box(0, 6, -at + 0.6, 5, 5, 0.3, "#1f2937", 0, 0);
+  w.box(0, 6.4, -at + 0.78, 4.2, 4.2, 0.05, "#ffffff", 0, 0);
+  s.box(0, 8.4, -at + 0.84, 0.25, 1.7, 0.05, "#1f2937", 0, 0);
+  s.box(-0.6, 8.4, -at + 0.84, 1.3, 0.25, 0.05, "#ef4444", 0, 0);
+  // framed cat poster on the side wall
+  s.box(-at + 0.62, 5, 0, 0.2, 6, 5, "#1f2937", 0, 0);
+  w.box(-at + 0.76, 5.3, 0, 0.06, 5.4, 4.4, "#ffd23f", 0, 0);
+  for (const z of [-1, 1]) s.box(-at + 0.84, 8.6, z, 0.06, 1, 0.9, "#1f2937", 0, 0);
+  s.box(-at + 0.84, 6.2, 0, 0.06, 2.6, 3, "#1f2937", 0, 0);
+  for (const z of [-0.7, 0.7]) w.box(-at + 0.9, 7.6, z, 0.06, 0.5, 0.4, "#86efac", 0, 0);
+  // skirting on the two near sides, low enough to see over
+  s.box(0, -2.2, at, at * 2, 2.6, 1, "#9c7a5a", 0, 0);
+  s.box(at, -2.2, 0, 1, 2.6, at * 2, "#9c7a5a", 0, 0);
+  return skylineGroup(s, w, castShadows, lambert, basic, disposables);
+};
