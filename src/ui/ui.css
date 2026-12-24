@@ -402,6 +402,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-card img.red-sticker { width: 72px; }
 .tp-card img, .tp-card .tp-ico { flex: none; width: 44px; height: 44px; object-fit: contain; font-size: 32px; line-height: 44px; pointer-events: none; }
 .tp-card em { position: absolute; top: -2px; left: -2px; padding: 1px 6px; font-size: 10px; font-style: normal; font-weight: 800; color: #fff; background: var(--pink); border-radius: 8px 0 8px 0; }
+.tp-n { position: absolute; top: 3px; right: 4px; padding: 0 6px; font-size: 13px; line-height: 18px; font-weight: 900; color: var(--ink); background: var(--yellow); border: 2px solid var(--ink); border-radius: 9px; }
 .tp-about { flex: none; height: 54px; margin: 0; overflow: hidden; font-size: 12.5px; line-height: 18px; color: var(--mute); }
 .tp-about b { color: var(--ink); }
 .tp-about.note { color: var(--pink); font-weight: 800; }

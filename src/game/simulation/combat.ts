@@ -1,6 +1,6 @@
 import { tryNineLives } from "./red";
 import { addStyle, styleHit } from "./style";
-import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
+import { critChance, damageMult, flagCount, maxHpOf, stackRadius } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
@@ -49,14 +49,16 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
     e.kbZ += (dz / d) * k;
   }
 
-  const slow = Math.max(opts.slow ?? 0, !opts.raw && hasFlag(world, "chill") ? 0.35 : 0);
+  // each extra chill slows what speed is left
+  const slow = Math.max(opts.slow ?? 0, opts.raw ? 0 : 1 - 0.65 ** flagCount(world, "chill"));
   if (slow > 0) {
     e.slowAmt = Math.max(e.slowAmt, Math.min(0.85, slow));
     e.slowT = Math.max(e.slowT, opts.slowDur ?? 1.2);
   }
-  if (opts.burn || (!opts.raw && hasFlag(world, "burn"))) {
+  const burn = Math.max(opts.burn ? 1 : 0, opts.raw ? 0 : flagCount(world, "burn"));
+  if (burn > 0) {
     e.burnT = 3;
-    e.burnDps = Math.max(e.burnDps, 4 + world.time / 40);
+    e.burnDps = Math.max(e.burnDps, (4 + world.time / 40) * burn);
   }
 
   if (world.effects.length < 300 && (crit || dmg >= 1)) {
@@ -68,8 +70,9 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
     });
   }
 
-  if (crit && hasFlag(world, "critExplode")) {
-    explode(world, e.x, e.z, 1.6, baseDamage * 0.5, "#ffdd00", e.y);
+  const critBlast = crit ? flagCount(world, "critExplode") : 0;
+  if (critBlast > 0) {
+    explode(world, e.x, e.z, 1.6 * stackRadius(critBlast), baseDamage * 0.5 * critBlast, "#ffdd00", e.y);
   }
 
   if (e.hp <= 0) killEnemy(world, e);
@@ -113,11 +116,11 @@ export function killEnemy(world: World, e: Enemy): void {
     toast(world, tr(`击败 ${e.label}！掉落宝箱`, `Defeated ${e.label}! Chest dropped`), "#ffd700");
   }
 
-  if (hasFlag(world, "lifesteal")) {
-    world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + 0.6);
-  }
-  if (hasFlag(world, "explodeOnKill") && !e.boss) {
-    explode(world, e.x, e.z, 1.4 + e.radius, 6 + world.time / 20, "#ff9f1c", e.y);
+  const steal = flagCount(world, "lifesteal");
+  if (steal > 0) world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + 0.6 * steal);
+  const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
+  if (boom > 0) {
+    explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + world.time / 20) * boom, "#ff9f1c", e.y);
   }
   if (e.def.splitInto) {
     for (let i = 0; i < 2; i++) {

@@ -25,8 +25,20 @@ import { BigMap, MiniMap } from "./MapView";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
-function statLine(item: ItemDef): string {
-  return statsText(item.stats);
+/** The stats of n copies of an item. */
+function statLine(item: ItemDef, n = 1): string {
+  return statsText(Object.fromEntries(Object.entries(item.stats).map(([k, v]) => [k, v * n])));
+}
+
+/** Copies of the same item, shown as one entry with a count. */
+function stacked(items: readonly ItemDef[]): { it: ItemDef; n: number }[] {
+  const by = new Map<string, { it: ItemDef; n: number }>();
+  for (const it of items) {
+    const s = by.get(it.id);
+    if (s) s.n++;
+    else by.set(it.id, { it, n: 1 });
+  }
+  return [...by.values()];
 }
 
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
@@ -346,10 +358,10 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             <h3>{tr("道具", "Items")} <small>{ui.items.length}/{MAX_ITEMS}</small></h3>
             <div className="p2-items">
               {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
-              {ui.items.map((it) => (
+              {stacked(ui.items).map(({ it, n }) => (
                 <div key={it.id} className={`p2-it info ${it.cursed ? "cursed" : ""}`}>
-                  <b>{itemName(it)}</b>
-                  <small>{statLine(it) || itemDesc(it)}</small>
+                  <b>{itemName(it)}{n > 1 && ` ×${n}`}</b>
+                  <small>{statLine(it, n) || itemDesc(it)}</small>
                 </div>
               ))}
             </div>
@@ -468,10 +480,12 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
             {c.items.map((id, i) => {
               const it = ITEM_BY_ID[id];
               if (!it) return null;
+              const have = ui.items.filter((x) => x.id === id).length;
               return (
                 <Btn key={id} tile className={`card rar-${itemRarity(id)}`} style={{ "--rar": RARITY_COLOR[itemRarity(id)] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   <CardTop rarity={itemRarity(id)} n={i + 1} />
                   <div className="ttl">{itemName(it)}</div>
+                  {have > 0 && <div className="tagline">{tr(`已有 ${have} 个，效果叠加`, `You have ${have}: they stack`)}</div>}
                   <div className="desc">{itemDesc(it)}</div>
                   <div className="statline">{statLine(it)}</div>
                 </Btn>
@@ -501,7 +515,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
         )}
         <div className="swap-grid">
           {ui.items.map((it, i) => (
-            <Btn key={it.id} tile sound="back" className="swap" onClick={() => host.choose(i)}>
+            <Btn key={i} tile sound="back" className="swap" onClick={() => host.choose(i)}>
               <div className="ttl">{tr("丢掉", "Drop")} {itemName(it)}</div>
               <div className="statline">{statLine(it)}</div>
             </Btn>

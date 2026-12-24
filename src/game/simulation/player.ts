@@ -3,7 +3,7 @@ import { addEffect, toast } from "./entities";
 import { MAP_HALF } from "./mapgen";
 import { frenzy } from "./red";
 import { BODY_HEIGHT, SOLID_STEP } from "./solids";
-import { GRAVITY, dashCooldown, dashTime, hasFlag, jumpSpeed, maxHpOf, moveSpeed, regenOf } from "./stats";
+import { GRAVITY, dashCooldown, dashTime, jumpSpeed, maxHpOf, moveSpeed, regenOf } from "./stats";
 import { styleDashStart } from "./style";
 import { Ground, STEP_HEIGHT, heightAt, kindAt } from "./terrain";
 import { dashNova, landNova } from "./weapons";
@@ -84,7 +84,7 @@ function land(world: World): void {
   p.vy = 0;
   p.grounded = true;
   p.peakY = p.y;
-  if (fall >= HEAVY_FALL && hasFlag(world, "landNova")) landNova(world, fall);
+  if (fall >= HEAVY_FALL) landNova(world, fall);
 }
 
 function moveUpDown(world: World, dt: number): void {

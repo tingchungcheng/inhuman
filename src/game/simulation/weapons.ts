@@ -1,7 +1,7 @@
 import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapons";
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
-import { areaMult, cooldownMult, hasFlag } from "./stats";
+import { areaMult, cooldownMult, flagCount, stackRadius } from "./stats";
 import { CHEST, addEffect, makeShot, nextId, toast } from "./entities";
 import { glide } from "./solids";
 import { heightAt } from "./terrain";
@@ -623,7 +623,8 @@ export function updateZones(world: World, dt: number): void {
 
 /** Shockwave when dashing with the Grab helmet. */
 export function dashNova(world: World): void {
-  if (!hasFlag(world, "dashNova")) return;
+  const n = flagCount(world, "dashNova");
+  if (n === 0) return;
   const pl = world.player;
   makeShot(world, {
     weaponId: "dashNova",
@@ -634,8 +635,8 @@ export function dashNova(world: World): void {
     z: pl.z,
     sx: pl.x,
     sz: pl.z,
-    explodeRadius: 3.2,
-    damage: 12 + world.time / 15,
+    explodeRadius: 3.2 * stackRadius(n),
+    damage: (12 + world.time / 15) * n,
     pierce: 999,
     life: 0.35,
     knockback: 3,
@@ -645,6 +646,8 @@ export function dashNova(world: World): void {
 /** Shockwave when landing from a height with Always Lands on Its Feet. */
 export function landNova(world: World, fall: number): void {
   const pl = world.player;
+  const n = flagCount(world, "landNova");
+  if (n === 0) return;
   const power = Math.min(3, fall / 1.7);
   world.screenShake = Math.min(1, world.screenShake + 0.15 * power);
   makeShot(world, {
@@ -653,8 +656,8 @@ export function landNova(world: World, fall: number): void {
     color: "#ffd23f",
     x: pl.x,
     z: pl.z,
-    explodeRadius: 1.8 + power * 0.9,
-    damage: (14 + world.time / 12) * power,
+    explodeRadius: (1.8 + power * 0.9) * stackRadius(n),
+    damage: (14 + world.time / 12) * power * n,
     pierce: 999,
     life: 0.3,
     knockback: 2.5,

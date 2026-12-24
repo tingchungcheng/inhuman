@@ -21,8 +21,10 @@ export const EMPTY_LOADOUT: Loadout = { weapons: [], items: [], red: null };
 
 const isMain = (id: string) => MAIN_WEAPONS.includes(id);
 
-export function hasGear(l: Loadout, kind: GearKind, id: string): boolean {
-  return kind === "weapon" ? l.weapons.some((w) => w.id === id) : kind === "item" ? l.items.includes(id) : l.red === id;
+/** How many of this are equipped. Only items stack; each copy takes a slot. */
+export function countGear(l: Loadout, kind: GearKind, id: string): number {
+  if (kind === "item") return l.items.filter((x) => x === id).length;
+  return (kind === "weapon" ? l.weapons.some((w) => w.id === id) : l.red === id) ? 1 : 0;
 }
 
 /** Swap two positions of a gap-free list; a target past the end means the last place. */
@@ -49,9 +51,8 @@ function placeWeapon(l: Loadout, id: string, slot?: number): PlaceResult {
   return { loadout: { ...l, weapons }, note: rival >= 0 ? "mainSwapped" : null };
 }
 
-function placeItem(l: Loadout, id: string, slot?: number): PlaceResult {
-  const from = l.items.indexOf(id);
-  if (from >= 0) return { loadout: slot === undefined ? l : { ...l, items: move(l.items, from, slot) }, note: null };
+function placeItem(l: Loadout, id: string, slot?: number, from?: number): PlaceResult {
+  if (from !== undefined && l.items[from] === id) return { loadout: slot === undefined ? l : { ...l, items: move(l.items, from, slot) }, note: null };
   const items = [...l.items];
   if (slot !== undefined && slot < items.length) items[slot] = id;
   else if (items.length < MAX_ITEMS) items.push(id);
@@ -59,16 +60,20 @@ function placeItem(l: Loadout, id: string, slot?: number): PlaceResult {
   return { loadout: { ...l, items }, note: null };
 }
 
-/** Put gear into a slot (replacing what is there), or into the first free one when no slot is given. */
-export function place(l: Loadout, kind: GearKind, id: string, slot?: number): PlaceResult {
+/**
+ * Put gear into a slot (replacing what is there), or into the first free one when no slot is given.
+ * `from` is the item slot it was dragged out of; without it an item is a new copy.
+ */
+export function place(l: Loadout, kind: GearKind, id: string, slot?: number, from?: number): PlaceResult {
   if (kind === "weapon") return placeWeapon(l, id, slot);
-  if (kind === "item") return placeItem(l, id, slot);
+  if (kind === "item") return placeItem(l, id, slot, from);
   return { loadout: { ...l, red: id }, note: null };
 }
 
-export function remove(l: Loadout, kind: GearKind, id: string): Loadout {
+/** Take gear off. For items, `at` says which slot, so the other copies stay. */
+export function remove(l: Loadout, kind: GearKind, id: string, at = l.items.indexOf(id)): Loadout {
   if (kind === "weapon") return { ...l, weapons: l.weapons.filter((w) => w.id !== id) };
-  if (kind === "item") return { ...l, items: l.items.filter((x) => x !== id) };
+  if (kind === "item") return { ...l, items: l.items.filter((x, i) => !(i === at && x === id)) };
   return l.red === id ? { ...l, red: null } : l;
 }
 

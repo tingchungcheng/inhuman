@@ -5,7 +5,7 @@ import { ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
 import { RARITY_COLOR, REDS, itemRarity, weaponRarity } from "../game/content/rarity";
 import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import { weaponGif } from "../game/render/weaponSprites";
-import { EMPTY_LOADOUT, hasGear, place, randomLoadout, remove, setLevel, type GearKind, type Loadout } from "../game/simulation/loadout";
+import { EMPTY_LOADOUT, countGear, place, randomLoadout, remove, setLevel, type GearKind, type Loadout } from "../game/simulation/loadout";
 import { redDesc, redName } from "../game/simulation/progression";
 import type { Foe, TrainingOptions } from "../game/simulation/training";
 import { itemDesc, itemName, statsText, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
@@ -75,8 +75,8 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
   const commit = (l: Loadout) => host.updateTraining({ loadout: l });
   const setOptions = (o: Partial<TrainingOptions>) => host.updateTraining({ options: { ...options, ...o } });
 
-  const equip = (g: Gear, slot?: number) => {
-    const r = place(live.current, g.kind, g.id, slot);
+  const equip = (g: Gear, slot?: number, from?: number) => {
+    const r = place(live.current, g.kind, g.id, slot, from);
     if (r.note === "full") {
       sfx.back();
       setNote(tr("格子满了：把它拖到想换掉的那一格上。", "Slots are full: drag it onto the one you want to replace."));
@@ -87,17 +87,17 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     else if (g.kind === "red" && g.id !== "ninelives") setNote(tr("装好了：按 Q 释放。", "Equipped: press Q to release it."));
     commit(r.loadout);
   };
-  const unequip = (g: Gear) => commit(remove(live.current, g.kind, g.id));
+  const unequip = (g: Gear, at?: number) => commit(remove(live.current, g.kind, g.id, at));
 
   const drop = (d: Drag) => {
     const [kind, n] = d.over.split(":");
     if (kind === d.kind && n !== undefined) {
       sfx.click();
-      equip(d, Number(n));
+      equip(d, Number(n), d.from);
     } else if (d.from !== undefined) {
       if (d.over === "loadout" || n !== undefined) return;
       sfx.back();
-      unequip(d);
+      unequip(d, d.from);
     } else if (d.over !== "panel") {
       sfx.click();
       equip(d);
@@ -157,7 +157,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     const g = { kind, id };
     const it = info(g);
     return (
-      <Btn key={key} variant="bare" sound="back" className={cls} data-drop={key} style={{ "--rar": it.color } as CSSProperties} aria-label={tr(`拿掉 ${it.name}`, `Remove ${it.name}`)} onPointerDown={grab(g, i)} onClick={() => unequip(g)} {...show(g)}>
+      <Btn key={key} variant="bare" sound="back" className={cls} data-drop={key} style={{ "--rar": it.color } as CSSProperties} aria-label={tr(`拿掉 ${it.name}`, `Remove ${it.name}`)} onPointerDown={grab(g, i)} onClick={() => unequip(g, i)} {...show(g)}>
         <GearPic {...g} />
       </Btn>
     );
@@ -233,12 +233,15 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
       <div className="tp-lib" key={tab}>
         {library.map((g) => {
           const it = info(g);
-          const on = hasGear(loadout, g.kind, g.id);
+          const n = countGear(loadout, g.kind, g.id);
+          const on = n > 0;
+          const stacks = g.kind === "item"; // a click adds another copy instead of taking it off
           return (
-            <Btn key={g.id} tile on={on} aria-pressed={on} className={`tp-card ${drag?.id === g.id && drag.kind === g.kind ? "lifted" : ""}`} style={{ "--rar": it.color } as CSSProperties} onPointerDown={grab(g)} onClick={() => (on ? unequip(g) : equip(g))} {...show(g)}>
+            <Btn key={g.id} tile on={on} aria-pressed={stacks ? undefined : on} className={`tp-card ${drag?.id === g.id && drag.kind === g.kind ? "lifted" : ""}`} style={{ "--rar": it.color } as CSSProperties} onPointerDown={grab(g)} onClick={() => (on && !stacks ? unequip(g) : equip(g))} {...show(g)}>
               <GearPic {...g} />
               <span>{it.name}</span>
               {g.kind === "weapon" && MAIN_WEAPONS.includes(g.id) && <em>{tr("主角猫", "Main cat")}</em>}
+              {stacks && on && <b className="tp-n">×{n}</b>}
             </Btn>
           );
         })}
@@ -249,7 +252,9 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
             <b>{info(about).name}</b> {info(about).desc}
           </>
         ) : (
-          tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
+          tab === "item"
+            ? tr("同一个道具可以叠加：再点一次就多一个。点上面的格子拿掉一个。", "Items stack: click again to add another copy. Click a slot above to take one off.")
+            : tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
         )}
       </p>
 

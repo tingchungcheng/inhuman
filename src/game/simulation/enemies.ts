@@ -1,7 +1,7 @@
 import { TAU } from "../core/math";
 import { CHEST, addEffect, nextId, spawnEnemy } from "./entities";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
-import { hasFlag } from "./stats";
+import { flagCount } from "./stats";
 import { MAP_HALF } from "./mapgen";
 import { nextStep } from "./flow";
 import { groundUnder, moveGround } from "./movement";
@@ -94,7 +94,7 @@ function fan(world: World, e: Enemy, count: number, spread: number, speed: numbe
 
 export function updateEnemies(world: World, dt: number): void {
   const p = world.player;
-  const thorns = hasFlag(world, "thorns");
+  const thorns = flagCount(world, "thorns");
 
   for (const e of world.enemies) {
     if (e.dead) continue;
@@ -277,10 +277,10 @@ export function updateEnemies(world: World, dt: number): void {
     const perched = p.grounded && p.y > e.y + SOLID_STEP;
     const touch = e.radius + p.radius + (perched ? 0.25 : 0);
     if (dist < touch && p.y < e.y + bodyHeight(e) + (perched ? REACH_UP : 0) && e.y < p.y + BODY_HEIGHT) {
-      if (hurtPlayer(world, e.damage) || thorns) {
-        if (thorns && e.contactT <= 0) {
+      if (hurtPlayer(world, e.damage) || thorns > 0) {
+        if (thorns > 0 && e.contactT <= 0) {
           e.contactT = 0.4;
-          hitEnemy(world, e, 10 + world.time / 12, { raw: true, knockback: 1.5 });
+          hitEnemy(world, e, (10 + world.time / 12) * thorns, { raw: true, knockback: 1.5 });
         }
       }
     }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, MAIN_WEAPONS } from "../src/game/content/weapons";
 import { ITEMS, MAX_ITEMS } from "../src/game/content/items";
 import { REDS } from "../src/game/content/rarity";
-import { EMPTY_LOADOUT, cleanLoadout, place, randomLoadout, remove, setLevel, type Loadout } from "../src/game/simulation/loadout";
+import { EMPTY_LOADOUT, cleanLoadout, countGear, place, randomLoadout, remove, setLevel, type Loadout } from "../src/game/simulation/loadout";
 import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type Foe } from "../src/game/simulation/training";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { createWorld, step } from "../src/game/simulation/world";
@@ -47,6 +47,22 @@ describe("loadout rules", () => {
     for (const it of ITEMS) l = place(l, "item", it.id).loadout;
     expect(l.items).toHaveLength(MAX_ITEMS);
     expect(remove(l, "item", l.items[0]!).items).toHaveLength(MAX_ITEMS - 1);
+  });
+
+  it("stacks items: each copy takes a slot, moves alone and leaves alone", () => {
+    let l = EMPTY_LOADOUT;
+    for (let i = 0; i < 3; i++) l = place(l, "item", "teh_tarik").loadout;
+    l = place(l, "item", "milo_ice").loadout;
+    expect(l.items).toEqual(["teh_tarik", "teh_tarik", "teh_tarik", "milo_ice"]);
+    expect(countGear(l, "item", "teh_tarik")).toBe(3);
+    // dragging the second copy moves that one; dragging from the list replaces
+    expect(place(l, "item", "teh_tarik", 3, 1).loadout.items).toEqual(["teh_tarik", "milo_ice", "teh_tarik", "teh_tarik"]);
+    expect(place(l, "item", "teh_tarik", 3).loadout.items).toEqual(Array(4).fill("teh_tarik"));
+    expect(remove(l, "item", "teh_tarik", 1).items).toEqual(["teh_tarik", "teh_tarik", "milo_ice"]);
+    expect(cleanLoadout(JSON.parse(JSON.stringify(l)))).toEqual(l);
+    for (let i = 0; i < 20; i++) l = place(l, "item", "teh_tarik").loadout;
+    expect(l.items).toHaveLength(MAX_ITEMS);
+    expect(place(l, "item", "teh_tarik").note).toBe("full");
   });
 
   it("random and saved builds always follow the rules", () => {

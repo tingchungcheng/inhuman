@@ -36,12 +36,15 @@ export function recomputeStats(world: World): void {
   if (world.player.hp > maxHp) world.player.hp = maxHp;
 }
 
-export function hasFlag(world: World, flag: ItemFlag): boolean {
-  for (const id of world.items) {
-    if (ITEM_BY_ID[id]?.flags?.includes(flag)) return true;
-  }
-  return false;
+/** How many items with this effect are held. Copies of an item stack, so effects grow with the count. */
+export function flagCount(world: World, flag: ItemFlag): number {
+  let n = 0;
+  for (const id of world.items) if (ITEM_BY_ID[id]?.flags?.includes(flag)) n++;
+  return n;
 }
+
+/** Blast size for n stacked copies: +15% per extra one, so ten do not cover the whole screen. */
+export const stackRadius = (n: number) => 1 + 0.15 * (n - 1);
 
 // Derived values. Kept as small pure functions so the HUD can show them too.
 export const damageMult = (s: Stats) => Math.max(0.2, s.str / 10);

@@ -245,33 +245,26 @@ export function updatePickups(world: World, dt: number): void {
 // ---------------------------------------------------------------- items
 
 export function openChest(world: World, title: string): void {
-  const pool = CHEST_ITEMS.filter((id) => !world.items.includes(id));
+  const pool = [...CHEST_ITEMS]; // items stack, so ones already held can come up again
   const items: string[] = [];
   while (items.length < 3 && pool.length > 0) {
     const i = world.rng.weighted(pool.map((id, k) => ({ item: k, weight: RARITY_WEIGHT[itemRarity(id)] })));
     items.push(pool.splice(i, 1)[0]!);
-  }
-  if (items.length === 0) {
-    world.player.hp = maxHpOf(world.stats);
-    toast(world, tr("宝箱空了……回满血", "Empty chest… HP fully restored"), "#7CFC00");
-    return;
   }
   openChoice(world, { kind: "chest", title, items });
 }
 
 export function addItem(world: World, id: string): void {
   if (!ITEM_BY_ID[id]) return;
-  if (world.items.includes(id)) {
-    toast(world, tr(`已经有「${itemName(ITEM_BY_ID[id])}」了`, `Already have ${itemName(ITEM_BY_ID[id])}`), "#cccccc");
-    return;
-  }
   if (world.items.length >= MAX_ITEMS) {
     openChoice(world, { kind: "swap", title: tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?"), newItem: id });
     return;
   }
   world.items.push(id);
   recomputeStats(world);
-  toast(world, tr(`获得道具「${itemName(ITEM_BY_ID[id])}」`, `Got item: ${itemName(ITEM_BY_ID[id])}`), "#ffd23f");
+  const n = world.items.filter((x) => x === id).length;
+  const times = n > 1 ? ` ×${n}` : "";
+  toast(world, tr(`获得道具「${itemName(ITEM_BY_ID[id])}」${times}`, `Got item: ${itemName(ITEM_BY_ID[id])}${times}`), "#ffd23f");
 }
 
 // ---------------------------------------------------------------- events
