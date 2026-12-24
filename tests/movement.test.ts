@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ENEMY_BY_ID } from "../src/game/content/enemies";
+import { ENEMIES, ENEMY_BY_ID } from "../src/game/content/enemies";
 import { setTheme } from "../src/game/content/theme";
 import { fireBullet } from "../src/game/simulation/enemies";
 import { makeShot, spawnEnemy } from "../src/game/simulation/entities";
@@ -206,6 +206,53 @@ describe("ground and flying mobs", () => {
     });
     expect(Math.hypot(e.x - w.player.x, e.z - w.player.z)).toBeLessThan(1.5);
     expect(onGround).toBe(true);
+  });
+
+  describe("jumping over mobs", () => {
+    /** Jumps towards a mob standing `gap` away; true if it cost HP before landing. */
+    const hurtBy = (id: string, gap: number) => {
+      const w = city();
+      placePlayer(w, 0.5, 30);
+      w.player.invulnT = 0;
+      const e = spawnEnemy(w, id, 0.5, 30 - gap);
+      e.shootT = 99;
+      const hp = w.player.hp;
+      step(w, { ...still, moveZ: -1, jump: true });
+      while (!w.player.grounded && w.player.hp >= hp) step(w, { ...still, moveZ: -1 });
+      return w.player.hp < hp;
+    };
+    const ground = ENEMIES.filter((e) => !e.hover && e.behavior !== "boss").map((e) => e.id);
+
+    it.each(ground)("a normal jump clears %s from a comfortable range of distances", (id) => {
+      const safe = Array.from({ length: 21 }, (_, i) => 1 + i * 0.1).filter((gap) => !hurtBy(id, gap));
+      expect(safe.length).toBeGreaterThanOrEqual(9);
+    });
+
+    it("running into one, or landing on it, still hurts", () => {
+      const w = city();
+      placePlayer(w, 0.5, 30);
+      spawnEnemy(w, "aunty", 0.5, 28);
+      const hp = w.player.hp;
+      run(w, 0.6, { ...still, moveZ: -1 });
+      expect(w.player.hp).toBeLessThan(hp);
+      const v = city();
+      placePlayer(v, 0.5, 30);
+      v.player.y = v.player.py = 3;
+      v.player.grounded = false;
+      spawnEnemy(v, "aunty", 0.5, 30);
+      run(v, 1);
+      expect(v.player.hp).toBeLessThan(hp);
+    });
+
+    it("jumping up into a hovering shooter does not hurt", () => {
+      const w = city();
+      placePlayer(w, 0.5, 30);
+      const e = spawnEnemy(w, "helicat", 0.5, 30);
+      e.shootT = 99;
+      const hp = w.player.hp;
+      hop(w);
+      expect(w.player.hp).toBe(hp);
+    });
   });
 
   it("on a roof ground mobs cannot hurt you, a rocket cat can", () => {

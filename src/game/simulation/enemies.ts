@@ -19,6 +19,10 @@ export const isFlying = (e: Enemy): boolean => e.def.hover !== undefined;
 
 /** How far a mob on the ground can reach up at someone standing on a car or a fence. */
 const REACH_UP = 0.3;
+/** Share of a mob's box that can hurt someone jumping over it, and the most it can ever reach. */
+const AIR_WIDTH = 0.75;
+const AIR_HEIGHT = 0.6;
+const AIR_MAX_HEIGHT = 0.75;
 /** Climbing and sinking speed of flying mobs. */
 const CLIMB = 4.5;
 const DIVE_SPEED = 11;
@@ -90,6 +94,23 @@ function fan(world: World, e: Enemy, count: number, spread: number, speed: numbe
     const a = count === 1 ? base : base - spread / 2 + (spread * i) / (count - 1);
     fireBullet(world, e, a, speed);
   }
+}
+
+/**
+ * Contact damage needs bodies to overlap in height too. In the air the mob's box
+ * is smaller than it looks, so a jump that seems to clear it does; landing on one
+ * still hurts. The boss is too big to jump over.
+ */
+function touchesPlayer(world: World, e: Enemy, dist: number): boolean {
+  const p = world.player;
+  const reach = e.radius + p.radius;
+  if (!p.grounded && !e.boss) {
+    // bumping into something that shoots from overhead is not an attack
+    if (e.def.hover && e.def.behavior !== "diver") return false;
+    return dist < reach * AIR_WIDTH && p.y < e.y + Math.min(AIR_MAX_HEIGHT, bodyHeight(e) * AIR_HEIGHT) && e.y < p.y + BODY_HEIGHT;
+  }
+  const perched = p.grounded && p.y > e.y + SOLID_STEP;
+  return dist < reach + (perched ? 0.25 : 0) && p.y < e.y + bodyHeight(e) + (perched ? REACH_UP : 0) && e.y < p.y + BODY_HEIGHT;
 }
 
 export function updateEnemies(world: World, dt: number): void {
@@ -273,10 +294,7 @@ export function updateEnemies(world: World, dt: number): void {
       e.y = Math.max(world.solids.floorAt(e.x, e.z, 0.1, e.y), e.y + Math.max(-rate, Math.min(rate, want - e.y)));
     } else e.y = groundUnder(world, e.x, e.z);
 
-    // Contact damage: bodies have to overlap in height too, so you can jump over mobs
-    const perched = p.grounded && p.y > e.y + SOLID_STEP;
-    const touch = e.radius + p.radius + (perched ? 0.25 : 0);
-    if (dist < touch && p.y < e.y + bodyHeight(e) + (perched ? REACH_UP : 0) && e.y < p.y + BODY_HEIGHT) {
+    if (touchesPlayer(world, e, dist)) {
       if (hurtPlayer(world, e.damage) || thorns > 0) {
         if (thorns > 0 && e.contactT <= 0) {
           e.contactT = 0.4;
