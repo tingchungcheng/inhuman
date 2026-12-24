@@ -23,13 +23,13 @@ import {
   maxDashes,
   maxHpOf,
 } from "./simulation/stats";
-import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
+import type { Enemy, InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { continueStage, startStage } from "./simulation/campaign";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
 import { GameAudio } from "../audio/GameAudio";
 import { DEFAULT_LOADOUT, cleanLoadout, type Loadout } from "./simulation/loadout";
-import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type TrainingOptions } from "./simulation/training";
+import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, summonBoss, trainingWorld, type TrainingOptions } from "./simulation/training";
 import { SHOT_GRACE, SHOT_LAND, SHOT_OUT, SHOT_SKIP_FROM, SHOT_TOTAL } from "./bossShot";
 import { applyRun, clearLevel, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
@@ -245,6 +245,7 @@ export class GameHost {
   }
 
   private newWorld(seed = Math.floor(Math.random() * 1e9)): World {
+    if (this.training) return trainingWorld(seed, this.training.options.map);
     const events = EVENTS_BY_THEME[this.theme];
     return this.startRef ? startStage(seed, events, this.startRef) : createWorld(seed, events, this.mapMode);
   }
@@ -431,10 +432,7 @@ export class GameHost {
       if (this.frozen || !this.introDue()) return;
       this.introduced = { world: w, id: w.bossId };
       const boss = w.enemies.find((e) => e.id === w.bossId);
-      if (!boss) return;
-      this.intro = { id: boss.id, defId: boss.def.id, t: 0 };
-      this.sound?.bossEnters();
-      this.publish();
+      if (boss) this.startIntro(boss);
       return;
     }
     const was = this.intro.t;
@@ -443,6 +441,27 @@ export class GameHost {
     if (passed(SHOT_LAND)) this.sound?.bossLands();
     if (passed(SHOT_TOTAL - SHOT_OUT)) this.publish();
     if (this.intro.t >= SHOT_TOTAL) this.endIntro();
+  }
+
+  private startIntro(boss: Enemy): void {
+    this.intro = { id: boss.id, defId: boss.def.id, t: 0 };
+    this.sound?.bossEnters();
+    this.publish();
+  }
+
+  /** Training ground: practise on another map, with the same build. */
+  changeMap(map: TrainingOptions["map"]): void {
+    if (!this.training) return;
+    this.updateTraining({ options: { ...this.training.options, map } });
+    this.restart();
+  }
+
+  /** Training ground: bring in this boss, with its entrance. */
+  callBoss(id: string): void {
+    if (!this.training || this.frozen || this.world.phase !== "playing") return;
+    this.updateTraining({ options: { ...this.training.options, foe: "boss", boss: id } });
+    const boss = summonBoss(this.world);
+    if (boss) this.startIntro(boss);
   }
 
   private endIntro(): void {

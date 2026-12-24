@@ -117,6 +117,9 @@ function rayHitsBox(o: THREE.Vector3, d: THREE.Vector3, min: THREE.Vector3, max:
   return true;
 }
 
+/** How far a model stretches from its middle, seen from above. */
+const reachOf = (m: Model) => Math.max(...m.parts.map((p) => Math.hypot(m.joints[p.role][0] + p.p[0], m.joints[p.role][2] + p.p[2]) + Math.min(p.s[0], p.s[2]) / 2));
+
 function modelColors(m: Model): string[] {
   return m.parts.filter((p) => p.s[0] * p.s[1] * p.s[2] > 0.004).map((p) => p.c);
 }
@@ -398,7 +401,7 @@ export class GameRenderer {
   }
 
   /** What the camera looks at in the close-up of a boss, and how much of the world it sees. */
-  private closeUp(world: World, shot: BossShot): { at: THREE.Vector3; boss: THREE.Vector3; view: number; yaw: number } | null {
+  private closeUp(world: World, shot: BossShot): { at: THREE.Vector3; boss: THREE.Vector3; view: number; yaw: number; front: number } | null {
     const e = world.enemies.find((x) => x.id === shot.id);
     if (!e) return null;
     const tall = (this.modelOf(e).height + 0.25) * BOSS_SCALE;
@@ -407,14 +410,18 @@ export class GameRenderer {
     // a slow push in, with a kick when the boss lands
     const since = shot.t - SHOT_LAND;
     const push = 1.08 - 0.14 * Math.min(1, Math.max(0, since / (SHOT_TOTAL - SHOT_LAND))) - (since > 0 ? 0.12 * Math.exp(-since * 7) : 0);
-    const view = Math.max(tall * 1.75, (tall * 1.5) / aspect) * push;
+    // the long ones need more room, or their nose ends up behind the text
+    const wide = Math.max(tall, reachOf(this.modelOf(e)) * BOSS_SCALE * 1.8);
+    const view = Math.max(tall * 1.75, focus.upright ? (Math.max(tall * 1.5, wide)) / aspect : wide / (0.46 * aspect)) * push;
+    // on an upright phone the floor sinks into the dark; elsewhere it has to reach the lower bar
+    const front = focus.upright ? CLOSE.frontUpright : Math.max(CLOSE.front, (view * (0.9 - focus.y) - tall / 2) / Math.sin(CLOSE.pitch));
     const boss = new THREE.Vector3(e.x, e.y + tall * 0.5, e.z);
     if (this.angle.id !== e.id) this.angle = { id: e.id, yaw: this.clearYaw(world, boss, tall) };
     const yaw = this.angle.yaw - 0.14 + (shot.t / SHOT_TOTAL) * 0.24;
     // shift the view so the boss stands at the focus instead of the middle
     const side = (0.5 - focus.x) * view * aspect;
     const at = new THREE.Vector3(boss.x + Math.cos(yaw) * side, boss.y + (focus.y - 0.5) * view, boss.z - Math.sin(yaw) * side);
-    return { at, boss, view, yaw };
+    return { at, boss, view, yaw, front };
   }
 
   /** The side with the fewest lamps, cars and trees in front of the boss; the usual one if it is as good. */
@@ -737,7 +744,7 @@ export class GameRenderer {
       this.fog.far = lerp(flat3d ? this.lensDist + 75 : 140, camDist + 170, v);
       this.wasVista = v > 0 || !!close;
     }
-    this.setNear(Math.max(NEAR, lerp(NEAR, camDist - (this.width < this.height ? CLOSE.frontUpright : CLOSE.front), k)));
+    this.setNear(Math.max(NEAR, lerp(NEAR, camDist - (close?.front ?? 0), k)));
     this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
     if (this.mode === "pixel") {

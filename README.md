@@ -112,6 +112,7 @@ npm run build      # 类型检查 + 生产构建（dist/）
 ## Boss 登场特写
 
 Boss 登场时游戏暂停，镜头推近，约 4.6 秒，可以跳过。绰号和介绍（中英文）写在 `src/game/content/bossIntros.ts`，时间写在 `src/game/bossShot.ts`。想直接看某个 Boss：网址加 `?stage=2-3&boss`，选完武器几秒后就登场。
+也可以在训练场的「Boss」分类里点任意一个 Boss；训练场下面还能换地图（空地、都市、森林、办公室）。
 
 ## 小图标
 

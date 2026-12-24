@@ -149,6 +149,9 @@ export function stageEnemies(id: StageId): string[] {
   return [...new Set([...mobs, ...b.levels.map((l) => l.boss)])];
 }
 
+/** The boss of every built level, in order. */
+export const BOSSES: string[] = STAGES.flatMap((s) => s.build?.levels.map((l) => l.boss) ?? []);
+
 /** What a boss says and does. The four attacks are: ring of shots, fan, spiral, and calling helpers. */
 export interface BossKit {
   arrive: Bilingual;
