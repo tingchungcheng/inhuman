@@ -4,6 +4,7 @@ import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
 import type { Enemy, World } from "./types";
 import { onEnemyKilled } from "./director";
+import { recordDamage, trainingRevive } from "./training";
 import { tr } from "../../i18n/lang";
 
 export interface HitOptions {
@@ -33,6 +34,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
   }
   if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
   e.hp -= dmg;
+  recordDamage(world, dmg);
   e.flashT = 0.1;
 
   if (opts.knockback && !e.boss) {
@@ -90,17 +92,19 @@ export function killEnemy(world: World, e: Enemy): void {
   world.kills++;
   addStyle(world, e.boss ? 150 : e.elite ? 30 : 7);
 
-  // XP gem
-  if (e.xp > 0) {
+  // XP gem (the training ground drops nothing)
+  if (e.xp > 0 && !world.training) {
     world.gems.push({ id: nextId(world), x: e.x, z: e.z, value: e.xp, magnetized: false, dead: false });
   }
   // Rare heal drop
-  if (!e.elite && !e.boss && world.rng.chance(0.006)) {
+  if (world.training) {
+    // no loot
+  } else if (!e.elite && !e.boss && world.rng.chance(0.006)) {
     world.pickups.push({ id: nextId(world), kind: "heal", x: e.x, z: e.z, dead: false });
   } else if (!e.elite && !e.boss && world.rng.chance(0.0015)) {
     world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, z: e.z, dead: false });
   }
-  if (e.elite) {
+  if (e.elite && !world.training) {
     world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, z: e.z, dead: false });
     toast(world, tr(`击败 ${e.label}！掉落宝箱`, `Defeated ${e.label}! Chest dropped`), "#ffd700");
   }
@@ -122,7 +126,7 @@ export function killEnemy(world: World, e: Enemy): void {
 /** Damage to the player after DEF. Returns true if the hit landed. */
 export function hurtPlayer(world: World, amount: number): boolean {
   const p = world.player;
-  if (p.invulnT > 0 || p.dashT > 0 || world.phase !== "playing") return false;
+  if (p.invulnT > 0 || p.dashT > 0 || world.phase !== "playing" || world.training?.invincible) return false;
   const dmg = Math.max(1, amount - world.stats.def);
   p.hp -= dmg;
   p.invulnT = 0.6;
@@ -130,6 +134,10 @@ export function hurtPlayer(world: World, amount: number): boolean {
   p.hurtFlashT = 0.25;
   world.screenShake = Math.min(1, world.screenShake + 0.35);
   if (p.hp <= 0 && !tryNineLives(world)) {
+    if (world.training) {
+      trainingRevive(world);
+      return true;
+    }
     p.hp = 0;
     world.phase = "gameover";
   }

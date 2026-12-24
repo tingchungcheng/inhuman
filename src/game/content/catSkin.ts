@@ -92,3 +92,10 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
 /** alias → mechanic id, for events_cat.txt. */
 export const CAT_ITEM_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ITEMS).map(([id, v]) => [v.alias, id]));
 export const CAT_ENEMY_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ENEMIES).map(([id, v]) => [v.alias, id]));
+
+/** Small picture for each item where there is no room for its name. */
+export const CAT_ITEM_ICON: Record<string, string> = {
+  nasi_lemak: "🥣", milo_ice: "🌿", milo_hot: "💻", milo_dino: "🍡", kopi_o: "🌙", roti_canai: "🐾", sister_key: "🪟",
+  sambal_jar: "🔥", aircond: "🧊", firecracker: "⚡", durian_shell: "📣", ang_pao: "🪙", double_sugar: "🐈", chicken_rice: "🐟",
+  ai_filter: "📷", food_poison: "🌱", tuition_book: "🐦", shopee_magnet: "🥫", "4d_ticket": "💥", grab_helmet: "🔔", teh_tarik: "🍊",
+};

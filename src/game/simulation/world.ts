@@ -74,6 +74,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     screenFx: [],
     lastCast: {},
     red: null,
+    training: null,
     style: newStyle(),
     toasts: [],
     grid: new SpatialGrid(2),

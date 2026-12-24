@@ -42,7 +42,7 @@ export function toast(world: World, text: string, color = "#ffe066"): void {
 
 /** Time-based HP multiplier so enemies keep up with the player's growth. */
 export function hpScale(world: World): number {
-  const m = world.time / 60;
+  const m = world.training ? 5 : world.time / 60; // training: always minute 5
   return 1 + m * 0.35 + m * m * 0.04;
 }
 

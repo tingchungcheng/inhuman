@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import type { GameHost, UiState } from "../game/GameHost";
+import { CAT_ITEM_ICON } from "../game/content/catSkin";
+import { ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
+import { RARITY_COLOR, REDS, RED_BY_ID, itemRarity, weaponRarity } from "../game/content/rarity";
+import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
+import { weaponGif } from "../game/render/weaponSprites";
+import { EMPTY_LOADOUT, hasGear, place, randomLoadout, remove, setLevel, type GearKind, type Loadout } from "../game/simulation/loadout";
+import { redDesc, redName } from "../game/simulation/progression";
+import type { Foe, TrainingOptions } from "../game/simulation/training";
+import { itemDesc, itemName, statsText, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { tr } from "../i18n/lang";
+import { Btn, Seg } from "./Button";
+import { sfx } from "./sfx";
+
+interface Gear {
+  kind: GearKind;
+  id: string;
+}
+interface Drag extends Gear {
+  /** Slot it was picked up from; undefined = from the library. */
+  from?: number;
+  x: number;
+  y: number;
+  over: string;
+}
+
+const SLOP = 5; // px the pointer must travel before a press becomes a drag
+
+function info(g: Gear): { name: string; desc: string; color: string } {
+  if (g.kind === "weapon") {
+    const d = WEAPON_BY_ID[g.id]!;
+    return { name: weaponName(d), desc: `${weaponDesc(d)} ${weaponAwaken(d)}`, color: RARITY_COLOR[weaponRarity(g.id)] };
+  }
+  if (g.kind === "item") {
+    const d = ITEM_BY_ID[g.id]!;
+    return { name: itemName(d), desc: [itemDesc(d), statsText(d.stats)].filter(Boolean).join(tr("。", ". ")), color: RARITY_COLOR[itemRarity(g.id)] };
+  }
+  return { name: redName(g.id).replace(/^\S+\s/, ""), desc: redDesc(g.id), color: RARITY_COLOR.red };
+}
+
+function GearPic({ kind, id }: Gear) {
+  if (kind === "weapon") {
+    const gif = weaponGif(id);
+    return gif ? <img src={gif} alt="" draggable={false} /> : <span className="tp-ico">{weaponGlyph(WEAPON_BY_ID[id]!).slice(0, 1)}</span>;
+  }
+  return <span className="tp-ico">{kind === "item" ? (CAT_ITEM_ICON[id] ?? "🎁") : RED_BY_ID[id]?.icon}</span>;
+}
+
+/** What lies under the pointer: a slot ("weapon:2"), "loadout", "panel", or "field" (the game itself). */
+function dropAt(x: number, y: number): string {
+  const el = document.elementFromPoint(x, y);
+  return el?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? "field";
+}
+
+export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState; host: GameHost; open: boolean; onOpen: (v: boolean) => void; onQuit: () => void }) {
+  const t = ui.training!;
+  const { loadout, options } = t;
+  const [tab, setTab] = useState<GearKind>("weapon");
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [hover, setHover] = useState<Gear | null>(null);
+  const [note, setNote] = useState("");
+  const press = useRef<(Gear & { from?: number; x: number; y: number; moved: boolean }) | null>(null);
+  const live = useRef(loadout);
+  live.current = loadout;
+
+  useEffect(() => {
+    if (!note) return;
+    const id = window.setTimeout(() => setNote(""), 3500);
+    return () => window.clearTimeout(id);
+  }, [note]);
+
+  const commit = (l: Loadout) => host.updateTraining({ loadout: l });
+  const setOptions = (o: Partial<TrainingOptions>) => host.updateTraining({ options: { ...options, ...o } });
+
+  const equip = (g: Gear, slot?: number) => {
+    const r = place(live.current, g.kind, g.id, slot);
+    if (r.note === "full") {
+      sfx.back();
+      setNote(tr("格子满了：把它拖到想换掉的那一格上。", "Slots are full: drag it onto the one you want to replace."));
+      return;
+    }
+    if (r.note === "mainSwapped") setNote(tr("主角猫一次只能带一只，已经换掉原来那只。", "Only one main cat at a time: the other one stepped out."));
+    else if (g.kind === "red" && g.id === "ninelives" && options.invincible) setNote(tr("九条命要关掉「无敌」，被打倒才会触发。", "Nine Lives only triggers when you get knocked out: turn off Invincible."));
+    commit(r.loadout);
+  };
+  const unequip = (g: Gear) => commit(remove(live.current, g.kind, g.id));
+
+  const drop = (d: Drag) => {
+    const [kind, n] = d.over.split(":");
+    if (kind === d.kind && n !== undefined) {
+      sfx.click();
+      equip(d, Number(n));
+    } else if (d.from !== undefined) {
+      if (d.over === "loadout" || n !== undefined) return;
+      sfx.back();
+      unequip(d);
+    } else if (d.over !== "panel") {
+      sfx.click();
+      equip(d);
+    }
+  };
+  const dropRef = useRef(drop);
+  dropRef.current = drop;
+
+  // the pointer can leave the panel, so a drag is followed on the whole window
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const p = press.current;
+      if (!p) return;
+      if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < SLOP) return;
+      p.moved = true;
+      setDrag({ kind: p.kind, id: p.id, from: p.from, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
+    };
+    const end = (e: PointerEvent) => {
+      const p = press.current;
+      press.current = null;
+      setDrag(null);
+      // give the keyboard back to the game, or Space (dash) would press the button again
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      if (!p?.moved) return;
+      // a drag that ends on its own button would also click it
+      const eat = (c: MouseEvent) => (c.stopPropagation(), c.preventDefault());
+      window.addEventListener("click", eat, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      if (e.type === "pointerup") dropRef.current({ kind: p.kind, id: p.id, from: p.from, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+  }, []);
+
+  const grab = (g: Gear, from?: number) => (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    press.current = { ...g, from, x: e.clientX, y: e.clientY, moved: false };
+  };
+  const show = (g: Gear) => ({ onPointerEnter: () => setHover(g), onPointerLeave: () => setHover(null) });
+
+  const slot = (kind: GearKind, i: number, id: string | undefined, empty: string) => {
+    const key = `${kind}:${i}`;
+    const cls = ["tp-slot", kind, id ? "" : "empty", drag?.kind === kind ? "can" : "", drag?.kind === kind && drag.over === key ? "over" : "", drag && drag.from === i && drag.kind === kind ? "lifted" : ""].filter(Boolean).join(" ");
+    if (!id) {
+      return (
+        <div key={key} className={cls} data-drop={key}>
+          {empty}
+        </div>
+      );
+    }
+    const g = { kind, id };
+    const it = info(g);
+    return (
+      <Btn key={key} variant="bare" sound="back" className={cls} data-drop={key} style={{ "--rar": it.color } as CSSProperties} aria-label={tr(`拿掉 ${it.name}`, `Remove ${it.name}`)} onPointerDown={grab(g, i)} onClick={() => unequip(g)} {...show(g)}>
+        <GearPic {...g} />
+      </Btn>
+    );
+  };
+
+  const library: Gear[] = tab === "weapon" ? WEAPONS.map((w) => ({ kind: tab, id: w.id })) : tab === "item" ? ITEMS.map((x) => ({ kind: tab, id: x.id })) : REDS.map((r) => ({ kind: tab, id: r.id }));
+  const about = drag ?? hover;
+  const maxed = loadout.weapons.length > 0 && loadout.weapons.every((w) => w.level >= MAX_WEAPON_LEVEL);
+  const foes: { v: Foe; label: string }[] = [
+    { v: "dummy", label: tr("站桩", "Dummies") },
+    { v: "crowd", label: tr("怪群", "Crowd") },
+    { v: "elite", label: tr("精英", "Elite") },
+    { v: "boss", label: tr("院长", "Boss") },
+  ];
+
+  if (!open) {
+    return (
+      <Btn className="tp-open" variant="main" sound="open" onClick={() => onOpen(true)}>
+        ‹ {tr("换搭配", "Loadout")}
+      </Btn>
+    );
+  }
+  return (
+    <aside className={`tpanel ${drag ? "dragging" : ""}`} data-drop="panel">
+      <div className="tp-head">
+        <h2>{tr("训练场", "Training ground")}</h2>
+        <Btn size="sm" sound="back" onClick={onQuit}>⌂ {tr("主菜单", "Menu")}</Btn>
+        <Btn icon size="sm" sound="back" title={tr("收起", "Hide")} onClick={() => onOpen(false)}>›</Btn>
+      </div>
+
+      <section className="tp-build" data-drop="loadout">
+        <div className="tp-row">
+          <h3>{tr("武器", "Weapons")} <small>{loadout.weapons.length}/{MAX_WEAPONS}</small></h3>
+          <h3>{tr("红色", "Red")}</h3>
+        </div>
+        <div className="tp-weapons">
+          {Array.from({ length: MAX_WEAPONS }, (_, i) => {
+            const w = loadout.weapons[i];
+            return (
+              <div key={i} className="tp-cell">
+                {slot("weapon", i, w?.id, "+")}
+                <div className={`tp-lv ${w ? "" : "off"}`}>
+                  <Btn variant="bare" disabled={!w || w.level <= 1} aria-label={tr("降级", "Level down")} onClick={() => w && commit(setLevel(loadout, w.id, w.level - 1))}>−</Btn>
+                  <b>{w ? (w.level >= MAX_WEAPON_LEVEL ? "★" : w.level) : ""}</b>
+                  <Btn variant="bare" disabled={!w || w.level >= MAX_WEAPON_LEVEL} aria-label={tr("升级", "Level up")} onClick={() => w && commit(setLevel(loadout, w.id, w.level + 1))}>+</Btn>
+                </div>
+              </div>
+            );
+          })}
+          <div className="tp-cell">{slot("red", 0, loadout.red ?? undefined, "+")}</div>
+        </div>
+        <h3>{tr("道具", "Items")} <small>{loadout.items.length}/{MAX_ITEMS}</small></h3>
+        <div className="tp-items">{Array.from({ length: MAX_ITEMS }, (_, i) => slot("item", i, loadout.items[i], "+"))}</div>
+        <div className="tp-acts">
+          <Btn size="sm" disabled={loadout.weapons.length === 0} onClick={() => commit({ ...loadout, weapons: loadout.weapons.map((w) => ({ ...w, level: maxed ? 1 : MAX_WEAPON_LEVEL })) })}>
+            {maxed ? tr("全部 1 级", "All Lv 1") : tr("★ 全部满级", "★ Max all")}
+          </Btn>
+          <Btn size="sm" onClick={() => commit(randomLoadout())}>🎲 {tr("随机", "Random")}</Btn>
+          <Btn size="sm" sound="back" onClick={() => commit(EMPTY_LOADOUT)}>{tr("清空", "Clear")}</Btn>
+        </div>
+      </section>
+
+      <Seg
+        value={tab}
+        label={tr("分类", "Category")}
+        options={[
+          { v: "weapon", label: `${tr("武器", "Weapons")} ${WEAPONS.length}` },
+          { v: "item", label: `${tr("道具", "Items")} ${ITEMS.length}` },
+          { v: "red", label: `${tr("红色", "Red")} ${REDS.length}` },
+        ]}
+        onChange={setTab}
+      />
+      <div className="tp-lib" key={tab}>
+        {library.map((g) => {
+          const it = info(g);
+          const on = hasGear(loadout, g.kind, g.id);
+          return (
+            <Btn key={g.id} tile on={on} aria-pressed={on} className={`tp-card ${drag?.id === g.id && drag.kind === g.kind ? "lifted" : ""}`} style={{ "--rar": it.color } as CSSProperties} onPointerDown={grab(g)} onClick={() => (on ? unequip(g) : equip(g))} {...show(g)}>
+              <GearPic {...g} />
+              <span>{it.name}</span>
+              {g.kind === "weapon" && MAIN_WEAPONS.includes(g.id) && <em>{tr("主角猫", "Main cat")}</em>}
+            </Btn>
+          );
+        })}
+      </div>
+      <p className={`tp-about ${note ? "note" : ""}`} aria-live="polite">
+        {note ? note : about ? (
+          <>
+            <b>{info(about).name}</b> {info(about).desc}
+          </>
+        ) : (
+          tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
+        )}
+      </p>
+
+      <section className="tp-foes">
+        <Seg value={options.foe} label={tr("对手", "Opponents")} options={foes} onChange={(foe) => setOptions({ foe })} />
+        <div className="tp-acts">
+          <Btn size="sm" on={options.invincible} aria-pressed={options.invincible} onClick={() => setOptions({ invincible: !options.invincible })}>{options.invincible ? "✓ " : ""}{tr("无敌", "Invincible")}</Btn>
+          <Btn size="sm" on={options.fastRed} aria-pressed={options.fastRed} onClick={() => setOptions({ fastRed: !options.fastRed })}>{options.fastRed ? "✓ " : ""}{tr("红色 3 秒冷却", "3 s red cooldown")}</Btn>
+        </div>
+      </section>
+
+      {drag && (
+        <div className={`tp-ghost ${drag.from !== undefined && (drag.over === "field" || drag.over === "panel") ? "away" : ""}`} style={{ left: drag.x, top: drag.y, "--rar": info(drag).color } as CSSProperties}>
+          <GearPic kind={drag.kind} id={drag.id} />
+          <span>{info(drag).name}</span>
+        </div>
+      )}
+    </aside>
+  );
+}

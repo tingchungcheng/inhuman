@@ -70,7 +70,7 @@ export function MainMenu(props: {
   onSelectProfile: (id: string) => void;
   onDeleteProfile: (id: string) => void;
   onSettings: (s: Settings) => void;
-  onStart: (mode: MapMode, theme: Theme) => void;
+  onStart: (mode: MapMode, theme: Theme, training: boolean) => void;
   meta: Meta;
   onBonds: () => void;
 }) {
@@ -82,10 +82,10 @@ export function MainMenu(props: {
     props.onSettings(s);
   };
 
-  const start = (mode: MapMode, theme: Theme) => {
+  const start = (mode: MapMode, theme: Theme, training = false) => {
     sfx.start();
     setLeaving(true);
-    setTimeout(() => props.onStart(mode, theme), 450);
+    setTimeout(() => props.onStart(mode, theme, training), 450);
   };
   const open = (p: Panel) => {
     sfx.open();
@@ -102,7 +102,7 @@ export function MainMenu(props: {
       sub: props.profile?.name || tr("还没创建", "Not created yet"),
       act: () => open("profiles"),
     },
-    { icon: "◆", label: tr("测试区", "Test area"), sub: tr("视觉原型", "Visual prototype"), act: () => start("proto", "cat"), small: true },
+    { icon: "🎯", label: tr("训练场", "Training"), sub: tr("自由搭配，马上试", "Try any loadout"), act: () => start("proto", "cat", true), small: true },
     { icon: "▤", label: tr("图鉴", "Codex"), sub: tr(`${WEAPONS.length} 武器 · ${ITEMS.length} 道具`, `${WEAPONS.length} weapons · ${ITEMS.length} items`), act: () => open("codex"), small: true },
     { icon: "?", label: tr("玩法", "How to play"), sub: tr("操作与规则", "Controls and rules"), act: () => open("howto"), small: true },
     { icon: "⚙", label: tr("设置", "Settings"), sub: tr("语言 · 画面 · 声音", "Language · graphics · sound"), act: () => open("settings"), small: true },

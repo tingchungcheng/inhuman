@@ -29,6 +29,8 @@ import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
 import { GameAudio } from "../audio/GameAudio";
+import { DEFAULT_LOADOUT, cleanLoadout, type Loadout } from "./simulation/loadout";
+import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, type TrainingOptions } from "./simulation/training";
 import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
@@ -75,8 +77,25 @@ export interface UiState {
   redFx: { id: number; redId: string };
   /** The run's red power and its cooldown. */
   red: { id: string; cd: number; max: number; active: boolean } | null;
+  /** The training ground: current build, options and damage meter (null in a real run). */
+  training: { loadout: Loadout; options: TrainingOptions; dps: number; best: number } | null;
   /** Rewards banked when the run ended (null while playing). */
   result: RunResult | null;
+}
+
+const TRAINING_KEY = "inhuman.training.v1";
+
+function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
+  try {
+    const raw = localStorage.getItem(TRAINING_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as { loadout?: unknown; options?: Partial<TrainingOptions> };
+      return { loadout: cleanLoadout(p.loadout), options: { ...DEFAULT_TRAINING, ...p.options } };
+    }
+  } catch {
+    /* unreadable save: start fresh */
+  }
+  return { loadout: DEFAULT_LOADOUT, options: DEFAULT_TRAINING };
 }
 
 const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
@@ -139,20 +158,24 @@ export class GameHost {
   /** Attract mode for the main menu: the game plays itself behind the UI. */
   readonly demo: boolean;
   readonly theme: Theme;
+  /** Training ground build and options; null in a normal run. */
+  private training: { loadout: Loadout; options: TrainingOptions } | null;
   private demoTarget = { x: 0, z: 0, t: 0 };
   private result: RunResult | null = null;
   /** Null in the menu demo, which is silent. */
   private sound: GameAudio | null;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme } = {}) {
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean } = {}) {
     this.settings = settings;
     this.demo = !!opts.demo;
+    this.training = opts.training ? loadTraining() : null;
     this.theme = opts.theme ?? "cat";
     setTheme(this.theme);
     this.sound = this.demo ? null : new GameAudio(this.theme);
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
     this.applyPerks();
+    this.setupTraining();
     this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
     this.debugEl = document.createElement("div");
     this.debugEl.className = "debug-overlay";
@@ -209,6 +232,24 @@ export class GameHost {
   /** Test hook: put an enemy next to the player. */
   debugSpawn(defId: string, dx: number, dz: number): void {
     spawnEnemy(this.world, defId, this.world.player.x + dx, this.world.player.z + dz);
+  }
+
+  private setupTraining(): void {
+    if (this.training) startTraining(this.world, this.training.loadout, this.training.options);
+  }
+
+  /** Training ground: change the build or the options; takes effect at once and is remembered. */
+  updateTraining(change: { loadout?: Loadout; options?: TrainingOptions }): void {
+    if (!this.training) return;
+    this.training = { ...this.training, ...change };
+    if (change.loadout) applyLoadout(this.world, change.loadout);
+    if (change.options) setTrainingOptions(this.world, change.options);
+    try {
+      localStorage.setItem(TRAINING_KEY, JSON.stringify(this.training));
+    } catch {
+      /* storage unavailable: the build stays in memory */
+    }
+    this.publish();
   }
 
   private setupDemo(): void {
@@ -325,7 +366,7 @@ export class GameHost {
   snapshot(): UiState {
     const w = this.world;
     const st = w.stats;
-    const boss = w.bossSpawned ? w.enemies.find((e) => e.id === w.bossId) : undefined;
+    const boss = this.training ? w.enemies.find((e) => e.boss) : w.bossSpawned ? w.enemies.find((e) => e.id === w.bossId) : undefined;
     return {
       phase: w.phase,
       paused: this.paused,
@@ -363,6 +404,7 @@ export class GameHost {
       seed: w.seed,
       mapMode: this.mapMode,
       result: this.result,
+      training: this.training && w.training ? { ...this.training, dps: w.training.dps, best: w.training.best } : null,
       style: { rank: w.style.rank, gauge: w.style.gauge, changes: w.style.changes, best: w.style.best },
       sigmaFx: w.screenFx.filter((f) => f.kind === "sigma").at(-1)?.id ?? 0,
       redFx: (() => {
@@ -384,6 +426,7 @@ export class GameHost {
 
   /** Open or close the big map. Only during play: not over a choice, the pause window or the results. */
   toggleMap(): void {
+    if (this.training) return;
     if (!this.mapOpen && (this.paused || this.world.phase !== "playing")) return;
     this.mapOpen = !this.mapOpen;
     audio.play(this.mapOpen ? "open" : "back");
@@ -427,6 +470,7 @@ export class GameHost {
     this.mapOpen = false;
     this.trackedId = 0;
     this.applyPerks();
+    this.setupTraining();
     if (this.demo) this.setupDemo();
     this.paused = false;
     this.acc = 0;

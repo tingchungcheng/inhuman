@@ -16,6 +16,7 @@ npm run build      # 类型检查 + 生产构建（dist/）
 ## 模式
 
 - 主菜单「开始游戏」：KL City District（Stage 01），按团队的俯视设计图手工布局：中央广场+喷泉、停车场（+2）、大学平台（+1）、Mall/Kopitiam（0）、河畔公园和工地（-1），A 出生点在南，B 出口在北。布局固定，树、车、箱子和地图事件每局随机。代码在 `src/game/simulation/district.ts`（网址加 `?city`）。
+- 「训练场」（主菜单，或网址加 `?training`）：把武器、道具、红色能力拖进格子或画面里，马上试任何搭配；对手可选站桩、怪群、精英、院长。规则在 `src/game/simulation/loadout.ts` 和 `training.ts`，界面在 `src/ui/TrainingPanel.tsx`。
 - 「视觉原型测试区」：一个十字路口 + 大学 + Kopitiam + 两棵树 + 两种敌人，用来确认画面风格（网址加 `?proto`）。
 
 ## 操作

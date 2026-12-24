@@ -58,11 +58,16 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         <div className="h2-time">{fmtTime(ui.time)}</div>
         <div className="h2-chips">
           <span className="chip kills">☠ {ui.kills}</span>
+          {ui.training && (
+            <span className="chip dps">
+              {tr("每秒伤害", "Damage/s")} {Math.round(ui.training.dps).toLocaleString()} · {tr("最高", "best")} {Math.round(ui.training.best).toLocaleString()}
+            </span>
+          )}
           {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
 
-      <MiniMap host={host} tracked={ui.tracked} />
+      {!ui.training && <MiniMap host={host} tracked={ui.tracked} />}
       <div className="hud-icons">
         <Btn icon sound="open" title={tr("暂停 / 属性 (Esc)", "Pause / stats (Esc)")} aria-label={tr("暂停", "Pause")} onClick={() => host.togglePause()}>
           <PauseIcon />
