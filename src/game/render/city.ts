@@ -836,7 +836,7 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   for (let k = 0; k < 6; k++) {
     const x = rng.range(-9, 10);
     const z = rng.range(-4, 11);
-    if (Math.hypot(x - 0.5, z - 3.5) < 4) continue;
+    if (Math.hypot(x - 0.5, z - 3.5) < 4 || hidesEvent(world, x, z)) continue;
     props.box(x, H(x, z), z, 0.3, 0.5, 0.3, "#f97316", 0, 0.05); // traffic cones
     props.box(x, H(x, z) + 0.5, z, 0.12, 0.12, 0.12, "#f8fafc", 0, 0);
   }
@@ -873,6 +873,7 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
     const x = rng.range(-38, -23);
     const z = rng.range(14, 28);
     if (H(x, z) > -0.5 || t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] !== Ground.Grass) continue;
+    if (hidesEvent(world, x, z, 2.6)) continue;
     bigTree(props, x, H(x, z), z, rng, rng.range(0.75, 1.05), rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
   }
   props.box(-27, H(-27, 27.5), 27.5, 1.6, 0.3, 0.5, "#8b5a2b", 0, 0.03);
@@ -898,6 +899,7 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   for (let k = 0; k < 7; k++) {
     const x = rng.range(20, 37);
     const z = rng.range(20, 35);
+    if (hidesEvent(world, x, z, 2.1)) continue;
     if (Math.abs(x - 34) < 4.5 && Math.abs(z - 30) < 4) continue;
     if (Math.abs(x - ex - 1) < 3 && Math.abs(z - ez) < 2) continue;
     const h = rng.int(1, 3);
@@ -1000,6 +1002,17 @@ function canPlaceProp(t: Terrain, buildings: readonly Building[], x: number, z: 
   return !buildings.some((b) => Math.abs(x - b.rect.x) < b.rect.w / 2 + 0.8 && Math.abs(z - b.rect.z) < b.rect.d / 2 + 0.8);
 }
 
+/** Keep trees and clutter off event props, and out of the camera's view of them. */
+function hidesEvent(world: World, x: number, z: number, r = 1.9): boolean {
+  // a tree up to 3 units towards the camera (yaw 40°) would cover the prop
+  const cx = 0.643;
+  const cz = 0.766;
+  return world.mapEvents.some((e) => {
+    const along = Math.max(0, Math.min(3, (x - e.x) * cx + (z - e.z) * cz));
+    return Math.hypot(x - e.x - cx * along, z - e.z - cz * along) < r;
+  });
+}
+
 // ------------------------------------------------------------ main
 
 export function buildCity(world: World, castShadows: boolean): CityVisual {
@@ -1068,7 +1081,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
     const x = rng.range(-t.half + 1, t.half - 1);
     const z = rng.range(-t.half + 1, t.half - 1);
     if (!canPlaceProp(t, world.buildings, x, z, [Ground.Grass])) continue;
-    if (Math.hypot(x, z) < 7) continue;
+    if (Math.hypot(x, z) < 7 || hidesEvent(world, x, z, 2.4)) continue;
     if (rng.chance(0.5)) palm(props, x, H(x, z), z, rng);
     else if (rng.chance(0.7)) rainTree(props, x, H(x, z), z, rng);
     else {
@@ -1083,7 +1096,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
         const off = r.c + 0.5 + side * 3.1;
         const x = r.dir === "v" ? off : a;
         const z = r.dir === "v" ? a : off;
-        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk])) {
+        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk]) && !hidesEvent(world, x, z)) {
           streetLamp(props, glow, x, H(x, z), z, r.dir === "v" ? -side : 0, r.dir === "v" ? 0 : -side);
         }
       }

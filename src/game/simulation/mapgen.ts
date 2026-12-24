@@ -78,7 +78,7 @@ export function generateMap(
       const k = kindAt(terrain, x, z);
       if (k === Ground.Water || k === Ground.Stairs) continue;
       if (mapEvents.some((e) => Math.hypot(e.x - x, e.z - z) < 12)) continue;
-      mapEvents.push({ id: nextId(), def, x, z, radius: 1.3, used: false });
+      mapEvents.push({ id: nextId(), def, x, z, radius: 1.6, used: false });
       break;
     }
   }
@@ -112,7 +112,7 @@ function generateProtoMap(rng: Random, events: readonly EventDef[], nextId: () =
   ];
   const mapEvents: MapEvent[] = [];
   const ev = events.find((e) => e.id === "utar_milo") ?? events[0];
-  if (ev) mapEvents.push({ id: nextId(), def: ev, x: 9, z: 9, radius: 1.3, used: false });
+  if (ev) mapEvents.push({ id: nextId(), def: ev, x: 9, z: 9, radius: 1.6, used: false });
   void rng;
   return { terrain, buildings, mapEvents };
 }
