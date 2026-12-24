@@ -8,13 +8,17 @@ import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, 
 import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
 import { BondScreen } from "../ui/BondScreen";
+import { audio, styleFor } from "../audio/engine";
 import { loadMeta, saveMeta, type Meta } from "../game/meta";
 
 declare global {
   interface Window {
     __game?: GameHost;
+    __audio?: typeof audio;
   }
 }
+
+if (typeof window !== "undefined") window.__audio = audio;
 
 function seedFromUrl(): number | undefined {
   const v = new URLSearchParams(window.location.search).get("seed");
@@ -62,6 +66,17 @@ export function App() {
   // runs write the save file themselves: re-read it whenever we leave a game
   useEffect(() => {
     if (screen !== "game") setMetaState(loadMeta());
+  }, [screen]);
+
+  // sound follows the render mode: 8-bit for pixel, real instruments for full 3D
+  useEffect(() => {
+    audio.setStyle(styleFor(settings.renderMode));
+    audio.setVolumes({ music: settings.musicVolume, sfx: settings.volume });
+  }, [settings.renderMode, settings.musicVolume, settings.volume]);
+  // in a run, GameAudio picks the music
+  useEffect(() => {
+    if (screen === "menu" || screen === "creator") audio.playMusic("menu");
+    else if (screen === "bonds") audio.playMusic("cozy");
   }, [screen]);
 
   useEffect(() => {

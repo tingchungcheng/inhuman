@@ -65,7 +65,7 @@ export function Results(props: {
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    sfx.open();
+    if (coinTotal > 0) sfx.coins();
     return () => cancelAnimationFrame(raf);
   }, [step >= 2]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -84,7 +84,7 @@ export function Results(props: {
       if (lv > lastLv) {
         lastLv = lv;
         setBursts((b) => [...b, lv]);
-        sfx.start();
+        sfx.levelup();
       }
       if (k < 1) raf = requestAnimationFrame(tick);
     };

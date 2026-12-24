@@ -26,6 +26,7 @@ import {
 import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
+import { GameAudio } from "../audio/GameAudio";
 import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
@@ -33,8 +34,10 @@ export interface Settings {
   pixelScale: number;
   screenShake: boolean;
   lang: Lang;
-  /** 0..1 master volume for menu sounds. */
+  /** 0..1 volume of sound effects. */
   volume: number;
+  /** 0..1 */
+  musicVolume: number;
 }
 
 export interface UiState {
@@ -73,7 +76,7 @@ export interface UiState {
 const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6 };
+  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5 };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) {
@@ -130,12 +133,15 @@ export class GameHost {
   readonly theme: Theme;
   private demoTarget = { x: 0, z: 0, t: 0 };
   private result: RunResult | null = null;
+  /** Null in the menu demo, which is silent. */
+  private sound: GameAudio | null;
 
   constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme } = {}) {
     this.settings = settings;
     this.demo = !!opts.demo;
     this.theme = opts.theme ?? "cat";
     setTheme(this.theme);
+    this.sound = this.demo ? null : new GameAudio(this.theme);
     this.mapMode = mapMode;
     this.world = createWorld(seed ?? Math.floor(Math.random() * 1e9), EVENTS_BY_THEME[this.theme], mapMode);
     this.applyPerks();
@@ -264,6 +270,7 @@ export class GameHost {
     if (!this.settings.screenShake) this.world.screenShake = 0;
     const alpha = this.world.phase === "playing" && !this.paused ? this.acc / FIXED_DT : 1;
     this.renderer.render(this.world, alpha);
+    this.sound?.update(this.world, this.paused);
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
     const changed = this.world.pending !== this.lastPendingRef || this.world.phase !== this.lastPhase;
@@ -392,6 +399,7 @@ export class GameHost {
   dispose(): void {
     cancelAnimationFrame(this.raf);
     if (!this.demo) this.input.detach();
+    this.sound?.dispose();
     this.resizeObs.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.renderer.dispose();

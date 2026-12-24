@@ -11,6 +11,8 @@ import { sfx } from "./sfx";
  * Story-scene version of a map event: portrait bottom left, slanted dialogue
  * box, choices on the right. Text advances on click / Space / Enter; 1-4 pick.
  */
+const BLIP_PITCH: Record<string, number> = { you: 0.9, happy: 1.35, banana: 1.5, handshake: 1.1, sigma: 0.65 };
+
 export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i: number) => void }) {
   const { def } = props;
   const scene = def.scene!;
@@ -39,6 +41,7 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
   }, [idx, picked]);
   useEffect(() => {
     if (!typing) return;
+    if (line && line.speaker !== "narrator") sfx.blip(BLIP_PITCH[line.speaker] ?? 1);
     const t = window.setTimeout(() => setShown((n) => Math.min(text.length, n + 2)), 28);
     return () => window.clearTimeout(t);
   }, [shown, typing, text.length]);

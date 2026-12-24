@@ -1,7 +1,7 @@
 import type { Settings } from "../game/GameHost";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
-import { setVolume, sfx } from "./sfx";
+import { sfx } from "./sfx";
 
 function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -48,6 +48,13 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         </div>
       )}
       <div className="srow info">
+        <span className="sl">🎵 {tr("音乐音量", "Music volume")}</span>
+        <div className="slider">
+          <input type="range" min={0} max={100} step={5} value={Math.round(s.musicVolume * 100)} onChange={(e) => set({ musicVolume: Number(e.target.value) / 100 })} />
+          <b>{Math.round(s.musicVolume * 100)}</b>
+        </div>
+      </div>
+      <div className="srow info">
         <span className="sl">🔊 {tr("音效音量", "Sound volume")}</span>
         <div className="slider">
           <input
@@ -56,11 +63,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
             max={100}
             step={5}
             value={Math.round(s.volume * 100)}
-            onChange={(e) => {
-              const volume = Number(e.target.value) / 100;
-              setVolume(volume);
-              set({ volume });
-            }}
+            onChange={(e) => set({ volume: Number(e.target.value) / 100 })}
             onMouseUp={sfx.click}
           />
           <b>{Math.round(s.volume * 100)}</b>

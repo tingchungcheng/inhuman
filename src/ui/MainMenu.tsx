@@ -16,7 +16,7 @@ import { weaponGif } from "../game/render/weaponSprites";
 import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
 import { Btn, Seg } from "./Button";
 import { Wallet } from "./Wallet";
-import { setVolume, sfx } from "./sfx";
+import { sfx } from "./sfx";
 
 type Panel = null | "settings" | "howto" | "codex" | "profiles";
 
@@ -79,10 +79,8 @@ export function MainMenu(props: {
   const [leaving, setLeaving] = useState(false);
   const change = (s: Settings) => {
     saveSettings(s);
-    setVolume(s.volume);
     props.onSettings(s);
   };
-  useEffect(() => setVolume(props.settings.volume), [props.settings.volume]);
 
   const start = (mode: MapMode, theme: Theme) => {
     sfx.start();

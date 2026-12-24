@@ -51,3 +51,7 @@ All other art (voxel models, pixel sprites in `src/assets/sprites/`) is original
 | ahlong (Swole Doge) | https://media.tenor.com/D6TdUxo5ie4AAAAd/neiro-bropump.gif |
 
 Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` (source files named `m_<enemyId>.gif`).
+
+## Music and sound effects (src/assets/audio/)
+
+All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).

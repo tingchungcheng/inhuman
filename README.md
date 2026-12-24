@@ -68,6 +68,22 @@ npm run build      # 类型检查 + 生产构建（dist/）
 - 一局最多 5 把武器，其中 4 把主角猫武器（Happy、香蕉、握手、Sigma）只能带 1 把。
 - 进度存在浏览器的 localStorage（`inhuman.meta.v1`）。规则在 `src/game/meta.ts`。
 
+## 音乐和音效
+
+声音跟着画面模式走：**像素 2.5D 用 8-bit 版，完整 3D 用真实乐器版**，在设置里切换画面模式时会从同一拍接着播。设置里可以分开调音乐和音效的音量。
+
+| 曲子 | 用在哪里 |
+| --- | --- |
+| `menu` | 主菜单、角色创建 |
+| `battle_cat` / `battle_kl` | 猫咪梗关卡 / KL 梗关卡 |
+| `boss` | 最后的老板战 |
+| `cozy` | 猫猫小屋、剧情对话、结算 |
+| `victory` / `gameover` | 胜利 / 失败的短曲 |
+
+- 文件在 `src/assets/audio/<bit 或 normal>/<music 或 sfx>/`。想换成自己的音效，用同名 mp3 覆盖就行。换循环音乐时，还要改 `src/assets/audio/tracks.json` 里的循环起点和长度（秒）；两个版本的长度要一样。
+- 曲谱写在 `scripts/audio/score.py`，两个版本从同一份曲谱生成：`python3 scripts/audio/render_music.py`、`python3 scripts/audio/render_sfx.py`（需要的工具写在文件开头）。
+- `src/audio/engine.ts` 负责播放和每个音效的音量；`src/audio/GameAudio.ts` 决定游戏里什么时候响什么。
+
 ## 架构
 
 按 `architecture.md` 的原则：
@@ -80,4 +96,4 @@ npm run build      # 类型检查 + 生产构建（dist/）
 
 画面参考《不周》（Mecha Voxel）的方向：斜视角镜头 + 低分辨率像素化、实时日光阴影、像素纹理地面、随风摆动的草、体素道具，以及双子塔和 KL 塔天际线。全部是原创代码，没有使用该作品的代码或素材。
 
-还没做的：音效音乐、手柄 / 触屏、正式美术（敌人仍是文字占位）。
+还没做的：手柄 / 触屏、正式美术（敌人仍是文字占位）。

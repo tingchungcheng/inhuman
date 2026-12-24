@@ -1,0 +1,37 @@
+{
+  "menu": {
+    "start": 0.25,
+    "length": 51.428571,
+    "loop": true
+  },
+  "battle_cat": {
+    "start": 0.25,
+    "length": 51.2,
+    "loop": true
+  },
+  "battle_kl": {
+    "start": 0.25,
+    "length": 56.470588,
+    "loop": true
+  },
+  "boss": {
+    "start": 0.25,
+    "length": 45.176471,
+    "loop": true
+  },
+  "cozy": {
+    "start": 0.25,
+    "length": 48.0,
+    "loop": true
+  },
+  "victory": {
+    "start": 0,
+    "length": 5.142857,
+    "loop": false
+  },
+  "gameover": {
+    "start": 0,
+    "length": 5.0,
+    "loop": false
+  }
+}
