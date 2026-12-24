@@ -290,9 +290,9 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         openChest(world, tr("宝箱", "Treasure chest"));
         break;
       case "elite": {
-        const lbl = ef.label ? tr(ef.label, ef.labelEn ?? ef.label) : undefined;
-        const e = spawnElite(world, ef.enemy, lbl ? tr(`精英·${lbl}`, `Elite ${lbl}`) : undefined);
-        if (e) toast(world, tr(`「${e.label}」来找你了！`, `${e.label} is coming for you!`), "#ff4fa3");
+        const { label: zh, labelEn: en = zh } = ef;
+        const e = spawnElite(world, ef.enemy, zh ? () => tr(`精英·${zh}`, `Elite ${en}`) : undefined);
+        if (e) toast(world, tr(`「${e.label()}」来找你了！`, `${e.label()} is coming for you!`), "#ff4fa3");
         break;
       }
       case "swarm":

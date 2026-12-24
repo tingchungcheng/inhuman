@@ -1,29 +1,6 @@
-import { tr } from "../../i18n/lang";
+import { areaName, buildingName } from "../../i18n/mapText";
 import { pointInRect } from "../core/math";
 import type { World } from "../simulation/types";
-
-/** Names on the big map, by building theme and by raised / sunken area. */
-const BUILDINGS: Record<string, [string, string]> = {
-  tower: ["科技大厦", "Tech Tower"],
-  datacentre: ["数据中心", "Data Centre"],
-  condo: ["公寓", "Condo"],
-  mall: ["购物中心", "Mall"],
-  shoplot: ["店屋", "Shop Lots"],
-  mamak: ["Mamak 档", "Mamak Stall"],
-  store: ["便利店", "Store"],
-  kopitiam: ["Kopitiam", "Kopitiam"],
-  university: ["大学", "University"],
-  construction: ["工地", "Construction"],
-  temple: ["庙", "Temple"],
-  fountain: ["中央广场", "Central Plaza"],
-};
-const AREAS: Record<string, [string, string]> = {
-  "Parking 停车场": ["停车场", "Car Park"],
-  "Riverside Park 河畔公园": ["河畔公园", "Riverside Park"],
-  "LRT 站台": ["LRT 站台", "LRT Platform"],
-  天桥平台: ["天桥平台", "Skybridge"],
-  商场裙楼顶: ["商场裙楼顶", "Mall Rooftop"],
-};
 
 export interface Place {
   key: string;
@@ -39,14 +16,12 @@ const levelOf = (h: number) => (h > 1.9 ? 2 : h > 0.8 ? 1 : h < -0.6 ? -1 : 0);
 export function placesOf(world: World): Place[] {
   const out: Place[] = [];
   for (const b of world.buildings) {
-    const n = BUILDINGS[b.themeId];
-    if (n) out.push({ key: `b${b.id}`, name: tr(...n), x: b.rect.x, z: b.rect.z, level: levelOf(b.base) });
+    out.push({ key: `b${b.id}`, name: buildingName(b.themeId), x: b.rect.x, z: b.rect.z, level: levelOf(b.base) });
   }
   for (const p of world.terrain.plateaus) {
     // a building on it already names the area
     if (world.buildings.some((b) => pointInRect(b.rect.x, b.rect.z, p.rect))) continue;
-    const n = AREAS[p.label];
-    if (n) out.push({ key: `p${p.id}`, name: tr(...n), x: p.rect.x, z: p.rect.z, level: levelOf(p.height) });
+    out.push({ key: `p${p.id}`, name: areaName(p.area), x: p.rect.x, z: p.rect.z, level: levelOf(p.height) });
   }
   return out;
 }

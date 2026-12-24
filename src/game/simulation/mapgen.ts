@@ -59,7 +59,6 @@ export function generateMap(
       id: nextId(),
       themeId: theme.id,
       style: theme.style,
-      sign: theme.sign,
       rect,
       base,
       height: rng.range(theme.height[0], theme.height[1]),
@@ -106,7 +105,7 @@ function generateProtoMap(rng: Random, events: readonly EventDef[], nextId: () =
     const t = theme(id);
     const rect: Rect = { x, z, w, d };
     const base = flattenFor(terrain, rect, 0);
-    return { id: nextId(), themeId: t.id, style: t.style, sign: t.sign, rect, base, height, color: t.color, roof: t.roof };
+    return { id: nextId(), themeId: t.id, style: t.style, rect, base, height, color: t.color, roof: t.roof };
   };
   const buildings = [
     place("university", -12.5, -12, 13, 8, 5.4),

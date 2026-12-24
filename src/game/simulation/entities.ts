@@ -56,7 +56,7 @@ export function spawnEnemy(
   defId: string,
   x: number,
   z: number,
-  opts: { elite?: boolean; label?: string; tag?: string } = {},
+  opts: { elite?: boolean; label?: () => string; tag?: string } = {},
 ): Enemy {
   const def = ENEMY_BY_ID[defId];
   if (!def) throw new Error(`Unknown enemy ${defId}`);
@@ -67,7 +67,7 @@ export function spawnEnemy(
   const e: Enemy = {
     id: nextId(world),
     def,
-    label: opts.label ?? (elite ? tr(`精英·${enemyName(def)}`, `Elite ${enemyName(def)}`) : enemyName(def)),
+    label: opts.label ?? (() => (elite ? tr(`精英·${enemyName(def)}`, `Elite ${enemyName(def)}`) : enemyName(def))),
     x,
     z,
     px: x,

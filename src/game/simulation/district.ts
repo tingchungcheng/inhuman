@@ -1,3 +1,4 @@
+import type { AreaId } from "../../i18n/mapText";
 import { BUILDING_THEMES } from "../content/buildings";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
@@ -90,10 +91,10 @@ export function generateDistrictTerrain(): Terrain {
   fill(-17, -6, 21, 34, Ground.Grass, LEVEL.ground + 0.15);
 
   const plateaus: Plateau[] = [];
-  const addPlateau = (rect: Rect, height: number, label: string, kind: Ground, cells: [number, number, number, number]) => {
+  const addPlateau = (rect: Rect, height: number, area: AreaId, kind: Ground, cells: [number, number, number, number]) => {
     const id = plateaus.length;
     fill(cells[0], cells[1], cells[2], cells[3], kind, height, id);
-    const p: Plateau = { id, rect, height, ramps: [], label };
+    const p: Plateau = { id, rect, height, ramps: [], area };
     plateaus.push(p);
     return p;
   };
@@ -124,19 +125,19 @@ export function generateDistrictTerrain(): Terrain {
   };
 
   // Parking deck (Lv +2), top-left
-  const parking = addPlateau({ x: -27.5, z: -26.5, w: 19, d: 17 }, LEVEL.top, "Parking 停车场", Ground.Plateau, [-37, -19, -35, -19]);
+  const parking = addPlateau({ x: -27.5, z: -26.5, w: 19, d: 17 }, LEVEL.top, "parking", Ground.Plateau, [-37, -19, -35, -19]);
   stairs(parking, -11, -23, -1, 0, 7, LEVEL.ground); // east stairs, up towards -x
   stairs(parking, -23, -11, 0, -1, 7, LEVEL.ground); // south stairs, up towards -z
 
   // University terrace (Lv +1), top-right
-  const uni = addPlateau({ x: 22, z: -26.5, w: 34, d: 21 }, LEVEL.high, "Universiti 平台", Ground.Paving, [5, 38, -37, -17]);
+  const uni = addPlateau({ x: 22, z: -26.5, w: 34, d: 21 }, LEVEL.high, "campus", Ground.Paving, [5, 38, -37, -17]);
   fill(8, 11, -21, -19, Ground.Grass, LEVEL.high + 0.15, uni.id);
   fill(30, 33, -21, -19, Ground.Grass, LEVEL.high + 0.15, uni.id);
   stairs(uni, 22, -12, 0, -1, 4, LEVEL.ground);
   stairs(uni, 35, -12, 0, -1, 4, LEVEL.ground);
 
   // Riverside park (Lv -1), bottom-left, with the river along its edge
-  const park = addPlateau({ x: -30, z: 25, w: 20, d: 30 }, LEVEL.low, "Riverside Park 河畔公园", Ground.Grass, [-40, -21, 10, 39]);
+  const park = addPlateau({ x: -30, z: 25, w: 20, d: 30 }, LEVEL.low, "riverside", Ground.Grass, [-40, -21, 10, 39]);
   for (let z = 10; z < HALF; z++) for (let x = -HALF; x <= -21; x++) {
     const shore = 31 + Math.round(Math.sin(x * 0.35) * 1.5);
     if (z >= shore || (x < -33 && z >= 25)) {
@@ -150,7 +151,7 @@ export function generateDistrictTerrain(): Terrain {
   stairs(park, -20, 20, -1, 0, 4, LEVEL.ground); // from the ring road side, down towards -x
 
   // Construction pit (Lv -1), bottom-right
-  const site = addPlateau({ x: 29, z: 29, w: 22, d: 22 }, LEVEL.low, "Construction 工地", Ground.Dirt, [18, 39, 18, 39]);
+  const site = addPlateau({ x: 29, z: 29, w: 22, d: 22 }, LEVEL.low, "site", Ground.Dirt, [18, 39, 18, 39]);
   fill(18, 39, 37, 39, Ground.Water, LEVEL.water); // flooded trench
   stairs(site, 27, 17, 0, 1, 4, LEVEL.ground);
   stairs(site, 17, 30, 1, 0, 4, LEVEL.ground);
@@ -167,20 +168,19 @@ export function generateDistrictMap(rng: Random, events: readonly EventDef[], ne
     return th;
   };
   const heightAt = (x: number, z: number) => terrain.height[(Math.floor(z) + HALF) * terrain.size + Math.floor(x) + HALF] ?? 0;
-  const place = (id: string, x: number, z: number, w: number, d: number, height: number, sign?: string): Building => {
+  const place = (id: string, x: number, z: number, w: number, d: number, height: number): Building => {
     const th = theme(id);
-    return { id: nextId(), themeId: th.id, style: th.style, sign: sign ?? th.sign, rect: { x, z, w, d }, base: heightAt(x, z), height, color: th.color, roof: th.roof };
+    return { id: nextId(), themeId: th.id, style: th.style, rect: { x, z, w, d }, base: heightAt(x, z), height, color: th.color, roof: th.roof };
   };
   const buildings: Building[] = [
-    place("university", 21.5, -29.5, 20, 9, 5.4, "Universiti 大学"),
+    place("university", 21.5, -29.5, 20, 9, 5.4),
     place("kopitiam", 31, 4, 11, 5.5, 3.8),
-    place("mall", -33, -8, 12, 11, 4.6, "MALL"),
+    place("mall", -33, -8, 12, 11, 4.6),
     place("construction", 34, 30, 7, 6, 5),
     {
       id: nextId(),
       themeId: "fountain",
       style: "fountain",
-      sign: "",
       rect: { x: 0.5, z: 3.5, w: 4.4, d: 4.4 },
       base: LEVEL.ground,
       height: 1.6,

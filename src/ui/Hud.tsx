@@ -144,7 +144,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       {ui.mission && !ui.boss && (
         <div className="mission">
-          <div className="title">📋 {ui.mission.title}</div>
+          <div className="title">📋 {ui.mission.title()}</div>
           <div className="bar">
             <div className="fill" style={{ width: `${Math.min(100, (ui.mission.progress / ui.mission.goal) * 100)}%` }} />
           </div>

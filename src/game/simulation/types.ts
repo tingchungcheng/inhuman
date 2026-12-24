@@ -1,3 +1,4 @@
+import type { BuildingId } from "../../i18n/mapText";
 import type { StyleState } from "./style";
 import type { TrainingState } from "./training";
 import type { Rarity } from "../content/rarity";
@@ -74,7 +75,8 @@ export interface OwnedWeapon {
 export interface Enemy {
   id: number;
   def: EnemyDef;
-  label: string;
+  /** Name in the current language; a function so a language switch mid-run renames it. */
+  label: () => string;
   x: number;
   z: number;
   px: number;
@@ -243,9 +245,8 @@ export interface VisualEffect {
 
 export interface Building {
   id: number;
-  themeId: string;
+  themeId: BuildingId;
   style: BuildingStyle;
-  sign: string;
   rect: Rect;
   /** Floor height the building stands on. */
   base: number;
@@ -267,7 +268,8 @@ export type MissionKind = "killQuota" | "glowZone" | "elite";
 
 export interface Mission {
   kind: MissionKind;
-  title: string;
+  /** Text in the current language. */
+  title: () => string;
   timeLeft: number;
   progress: number;
   goal: number;

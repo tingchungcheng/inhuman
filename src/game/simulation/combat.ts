@@ -113,7 +113,7 @@ export function killEnemy(world: World, e: Enemy): void {
   }
   if (e.elite && !world.training) {
     world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, y, z: e.z, dead: false });
-    toast(world, tr(`击败 ${e.label}！掉落宝箱`, `Defeated ${e.label}! Chest dropped`), "#ffd700");
+    toast(world, tr(`击败 ${e.label()}！掉落宝箱`, `Defeated ${e.label()}! Chest dropped`), "#ffd700");
   }
 
   const steal = flagCount(world, "lifesteal");

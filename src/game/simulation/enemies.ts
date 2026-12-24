@@ -323,7 +323,7 @@ function updateBoss(world: World, e: Enemy, dt: number): void {
     case 3: // minions
       for (let i = 0; i < (phase2 ? 8 : 5); i++) {
         const a = world.rng.range(0, TAU);
-        spawnEnemy(world, "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, { label: tr("实习生", "Intern") });
+        spawnEnemy(world, "basic", e.x + Math.cos(a) * 2.5, e.z + Math.sin(a) * 2.5, { label: () => tr("实习生", "Intern") });
       }
       e.shootT = 99;
       break;

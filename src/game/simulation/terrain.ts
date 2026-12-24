@@ -1,3 +1,4 @@
+import type { AreaId } from "../../i18n/mapText";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
 
@@ -48,7 +49,7 @@ export interface Plateau {
   rect: Rect;
   height: number;
   ramps: Ramp[];
-  label: string;
+  area: AreaId;
 }
 
 export interface Terrain {
@@ -218,7 +219,7 @@ export function generateTerrain(rng: Random, half: number): Terrain {
   }
 
   // 5. Plateaus (raised hills / car-park decks) reached by stairs.
-  const labels = ["LRT 站台", "天桥平台", "商场裙楼顶"];
+  const areas = ["station", "skybridge", "rooftop"] as const;
   for (let tries = 0; tries < 200 && t.plateaus.length < 3; tries++) {
     const w = rng.int(6, 10);
     const d = rng.int(5, 8);
@@ -279,7 +280,7 @@ export function generateTerrain(rng: Random, half: number): Terrain {
       else if (side === 2) ramps.push({ bx: world(cx0 - off), bz: world(mid - 0.5), tx: world(cx0 + 1), tz: world(mid - 0.5) });
       else ramps.push({ bx: world(cx0 + w - 1 + off), bz: world(mid - 0.5), tx: world(cx0 + w - 2), tz: world(mid - 0.5) });
     }
-    t.plateaus.push({ id, rect, height: PLATEAU_HEIGHT, ramps, label: labels[id % labels.length] ?? "高台" });
+    t.plateaus.push({ id, rect, height: PLATEAU_HEIGHT, ramps, area: areas[id % areas.length] ?? "skybridge" });
   }
 
   t.roads = linesToSegments(t);

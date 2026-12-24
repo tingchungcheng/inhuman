@@ -1,3 +1,4 @@
+import { buildingName, signText } from "../../i18n/mapText";
 import * as THREE from "three";
 import { Random } from "../core/Random";
 import { Ground, type RoadSeg, type Terrain } from "../simulation/terrain";
@@ -686,27 +687,28 @@ function makeSign(text: string, w: number, h: number, bg: string, fg: string, bo
 }
 
 function buildingSign(b: Building): THREE.Mesh | null {
-  if (!b.sign) return null;
+  if (b.style === "fountain") return null;
+  const name = buildingName(b.themeId);
   const r = b.rect;
   const fz = r.z + r.d / 2;
   switch (b.style) {
     case "university": {
-      const m = makeSign(b.sign, 2.6, 0.55, "#7a2424", "#ffe9b0", "#d9b26a");
+      const m = makeSign(name, 2.6, 0.55, "#7a2424", "#ffe9b0", "#d9b26a");
       m.position.set(r.x, b.base + b.height + 0.55, fz + 0.5 + 0.52);
       return m;
     }
     case "kopitiam": {
-      const m = makeSign(`${b.sign} 茶室`, r.w * 0.8, 0.55, "#b91c1c", "#ffe066", "#7f1d1d");
+      const m = makeSign(name, r.w * 0.8, 0.55, "#b91c1c", "#ffe066", "#7f1d1d");
       m.position.set(r.x, b.base + 2.15, fz + 0.12);
       return m;
     }
     case "stall": {
-      const m = makeSign(b.sign, Math.min(r.w * 0.8, 3), 0.45, "#fff3c4", "#7c2d12");
+      const m = makeSign(name, Math.min(r.w * 0.8, 3), 0.45, "#fff3c4", "#7c2d12");
       m.position.set(r.x, b.base + b.height - 0.3, fz - 0.5);
       return m;
     }
     default: {
-      const m = makeSign(b.sign, Math.min(r.w * 0.7, 3.2), 0.6, "#0c0e1c", "#ffffff", b.roof);
+      const m = makeSign(name, Math.min(r.w * 0.7, 3.2), 0.6, "#0c0e1c", "#ffffff", b.roof);
       m.position.set(r.x, b.base + Math.min(b.height, 6) - 0.3, fz + 0.12);
       return m;
     }
@@ -839,7 +841,7 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   props.box(-19.6, deckY, -22.8, 0.3, 1.0, 0.3, "#facc15", 0, 0);
   props.box(-19.6, deckY + 0.9, -21.6, 0.12, 0.12, 2.4, "#ef4444", 0, 0);
   pole(-17, -16.5, 3);
-  const p = makeSign("P 停车场", 1.4, 0.7, "#1d4ed8", "#ffffff", "#ffffff");
+  const p = makeSign(signText("parking"), 1.4, 0.7, "#1d4ed8", "#ffffff", "#ffffff");
   p.position.set(-17, H(-17, -16.5) + 2.7, -16.44);
   addSign(p);
 
@@ -899,10 +901,10 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   const exit = { x: 0.5, z: -38.5 };
   for (const sx of [-3.2, 3.2]) props.box(exit.x + sx, 0, exit.z, 0.5, 3.6, 0.5, "#7c3aed", 0, 0);
   props.box(exit.x, 3.6, exit.z, 7, 0.5, 0.6, "#6d28d9", 0, 0);
-  const b = makeSign("B  下一区 →", 2.6, 0.5, "#7c3aed", "#ffffff", "#ddd6fe");
+  const b = makeSign(signText("exit"), 2.6, 0.5, "#7c3aed", "#ffffff", "#ddd6fe");
   b.position.set(exit.x, 3.85, exit.z + 0.32);
   addSign(b);
-  const a = makeSign("A  城市入口", 2.2, 0.45, "#7c3aed", "#ffffff", "#ddd6fe");
+  const a = makeSign(signText("entrance"), 2.2, 0.45, "#7c3aed", "#ffffff", "#ddd6fe");
   pole(4, 36.5, 2.4);
   a.position.set(4, 2.35, 36.56);
   addSign(a);
@@ -938,13 +940,13 @@ function protoProps(t: Terrain, props: VoxelBuilder, glow: VoxelBuilder, group: 
   // street name sign + speed limit sign
   const pole = (x: number, z: number, h: number) => props.box(x, H(x, z), z, 0.1, h, 0.1, "#9ca3af", 0, 0);
   pole(rx + 3.6, rz + 4.6, 2.6);
-  const name = makeSign("Jalan Universiti", 2.0, 0.42, "#1e40af", "#ffffff", "#ffffff");
+  const name = makeSign(signText("street"), 2.0, 0.42, "#1e40af", "#ffffff", "#ffffff");
   name.position.set(rx + 3.6, H(rx + 3.6, rz + 4.6) + 2.45, rz + 4.66);
   pole(rx - 4.4, rz + 3.6, 2.2);
   const speed = makeSign("50", 0.6, 0.6, "#ffffff", "#111111", "#dc2626");
   speed.position.set(rx - 4.4, H(rx - 4.4, rz + 3.6) + 2.05, rz + 3.66);
   pole(rx + 4.6, rz - 3.6, 2.2);
-  const kopi = makeSign("Kopi ☕ →", 1.2, 0.42, "#065f46", "#fef3c7", "#fef3c7");
+  const kopi = makeSign(signText("coffee"), 1.2, 0.42, "#065f46", "#fef3c7", "#fef3c7");
   kopi.position.set(rx + 4.6, H(rx + 4.6, rz - 3.6) + 2.05, rz - 3.54);
   for (const m of [name, speed, kopi]) {
     group.add(m);

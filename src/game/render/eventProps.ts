@@ -1,3 +1,4 @@
+import { propText } from "../../i18n/mapText";
 import type * as THREE from "three";
 import { Kit, type V3 } from "./propKit";
 import type { RenderMode } from "./GameRenderer";
@@ -632,7 +633,7 @@ const cat: Record<string, EventProp> = {
         k.cyl([0.19, 0.13], 0.11, [0.52, 0.7, 0], "#9ad1ff");
         for (let i = 0; i < 4; i++) k.ball([0.13, 0.04, 0.05], [0.52, 0.78 + i * 0.045, (i - 1.5) * 0.05], "#c9d6e2", { r: [0, i * 0.9, 0.1] }).ball(0.012, [0.6, 0.8 + i * 0.045, 0.04], INK);
         k.box([0.34, 0.12, 0.05], [-0.62, 0.7, 0.24], "#ffd23f");
-        k.text("DEAL", [-0.62, 0.7, 0.27], 0.32, 0.11, "#ffd23f", INK);
+        k.text(propText("deal"), [-0.62, 0.7, 0.27], 0.32, 0.11, "#ffd23f", INK);
       }),
       handshakeCat([-0.1, 0, -0.45]),
     ],
@@ -648,7 +649,7 @@ const cat: Record<string, EventProp> = {
         k.box([0.86, 0.72, 0.07], [0.68, 1.7, -0.2], "#ffd23f").box([0.78, 0.64, 0.075], [0.68, 1.7, -0.197], CREAM);
         k.ball([0.12, 0.1, 0.02], [0.68, 1.75, -0.155], "#ff7a9a");
         for (const [x, y] of [[-0.14, 0.1], [-0.05, 0.17], [0.05, 0.17], [0.14, 0.1]] as const) k.ball([0.04, 0.05, 0.02], [0.68 + x, 1.77 + y, -0.155], "#ff7a9a");
-        k.text("FREE", [0.68, 1.51, -0.152], 0.6, 0.2, CREAM, INK);
+        k.text(propText("free"), [0.68, 1.51, -0.152], 0.6, 0.2, CREAM, INK);
       }),
       handshakeCat([-0.25, 0.1, 0.1]),
     ],
