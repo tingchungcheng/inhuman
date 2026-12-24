@@ -82,6 +82,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     }
     if (r.note === "mainSwapped") setNote(tr("主角猫一次只能带一只，已经换掉原来那只。", "Only one main cat at a time: the other one stepped out."));
     else if (g.kind === "red" && g.id === "ninelives" && options.invincible) setNote(tr("九条命要关掉「无敌」，被打倒才会触发。", "Nine Lives only triggers when you get knocked out: turn off Invincible."));
+    else if (g.kind === "red" && g.id !== "ninelives") setNote(tr("装好了：按 Q 释放。", "Equipped: press Q to release it."));
     commit(r.loadout);
   };
   const unequip = (g: Gear) => commit(remove(live.current, g.kind, g.id));

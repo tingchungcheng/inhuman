@@ -30,6 +30,15 @@ function statLine(item: ItemDef): string {
 export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
   useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo");
+  useBodyClass("red-freeze", !!ui.red?.windup);
+  // let the red cinematic finish before a level-up card covers it
+  const [cinePlaying, setCinePlaying] = useState(false);
+  useEffect(() => {
+    if (!ui.redFx.id) return;
+    setCinePlaying(true);
+    const t = window.setTimeout(() => setCinePlaying(false), 2300);
+    return () => window.clearTimeout(t);
+  }, [ui.redFx.id]);
   const hpPct = Math.max(0, (ui.hp / ui.maxHp) * 100);
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
@@ -86,10 +95,16 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           );
         })}
         {ui.red && (
-          <div className={`wslot redslot ${ui.red.cd <= 0 || ui.red.active ? "ready" : ""}`} title={`${redName(ui.red.id)}: ${redDesc(ui.red.id)}`}>
+          <div
+            className={`wslot redslot ${ui.red.cd <= 0 ? "ready" : ""} ${ui.red.passive ? "passive" : ""}`}
+            title={`${redName(ui.red.id)}: ${redDesc(ui.red.id)}${ui.red.passive ? "" : tr("（按 Q 释放）", " (press Q)")}`}
+            onClick={() => !ui.red?.passive && host.releaseRed()}
+          >
             <span className="redfill" style={{ height: `${(1 - ui.red.cd / ui.red.max) * 100}%` }} />
             <b>{RED_BY_ID[ui.red.id]?.icon}</b>
             {ui.red.cd > 0 && <i>{Math.ceil(ui.red.cd)}</i>}
+            {!ui.red.passive && <kbd className="qkey">Q</kbd>}
+            {!ui.red.passive && ui.red.cd <= 0 && <span className="qready">{tr("按 Q！", "Press Q!")}</span>}
           </div>
         )}
         <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Space)", "Dash (Space)")}>
@@ -132,7 +147,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
-      {ui.pending && !ui.paused && ui.phase === "choice" && <ChoiceModal ui={ui} host={host} />}
+      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && <ChoiceModal ui={ui} host={host} />}
 
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
@@ -191,19 +206,32 @@ function RedCinematic({ redId }: { redId: string }) {
   const r = RED_BY_ID[redId];
   const [done, setDone] = useState(false);
   useEffect(() => {
-    const t = window.setTimeout(() => setDone(true), 2200);
+    const t = window.setTimeout(() => setDone(true), 2600);
     return () => window.clearTimeout(t);
   }, []);
   if (!r || done) return null;
+  const name = tr(r.name[0], r.name[1]);
   return (
     <div className={`redcine rc-${redId}`}>
+      {/* beat 1 (0 to 0.8 s): world frozen, darken, cut-in strip slides across */}
+      <div className="rc-dim" />
+      <div className="rc-lines" />
       <div className="rc-bar top" />
       <div className="rc-bar bottom" />
+      <div className="rc-cutin">
+        <div className="rc-cutin-strip">
+          <span className="rc-cutin-icon">{r.icon}</span>
+          <span className="rc-cutin-name">{name}</span>
+        </div>
+      </div>
+      {/* beat 2 (0.8 s): impact */}
+      <div className="rc-flash" />
+      <div className="rc-shock" />
       <div className="rc-burst" />
       <div className="rc-icon">{r.icon}</div>
-      <div className="rc-title">
+      <div className="rc-title" data-text={name}>
         <small>{tr("神话", "MYTHIC")}</small>
-        {tr(r.name[0], r.name[1])}
+        {name}
       </div>
     </div>
   );

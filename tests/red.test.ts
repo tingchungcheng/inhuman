@@ -32,6 +32,19 @@ describe("rarity and red powers", () => {
     }
   });
 
+  it("Q does nothing until the red is ready, then starts its cooldown", () => {
+    const w = createWorld(8, EVENTS_BY_THEME.cat, "city");
+    w.phase = "playing";
+    w.pending = null;
+    giveRed(w, "catgod");
+    step(w, { ...(idle as object), skill: true } as never);
+    expect(w.red!.cd).toBeGreaterThan(17);
+    for (let i = 0; i < 100; i++) step(w, idle);
+    const cd = w.red!.cd;
+    step(w, { ...(idle as object), skill: true } as never);
+    expect(w.red!.cd).toBeLessThan(cd);
+  });
+
   it("picking a red card gives it", () => {
     const w = createWorld(4, EVENTS_BY_THEME.cat, "city");
     w.phase = "playing";
@@ -59,10 +72,15 @@ describe("rarity and red powers", () => {
   it("time stop freezes enemies", () => {
     const w = createWorld(6, EVENTS_BY_THEME.cat, "city");
     w.phase = "playing";
+    w.pending = null;
     giveRed(w, "zawarudo");
     w.red!.cd = 0;
     const e = spawnEnemy(w, "basic", w.player.x + 6, w.player.z);
     step(w, idle);
+    expect(w.red!.activeT).toBe(0); // not automatic any more
+    step(w, { ...(idle as object), skill: true } as never);
+    expect(w.red!.windup).toBeGreaterThan(0);
+    for (let i = 0; i < 100 && w.red!.windup > 0; i++) step(w, idle);
     expect(w.red!.activeT).toBeGreaterThan(3);
     const x = e.x;
     for (let i = 0; i < 30; i++) step(w, idle);
