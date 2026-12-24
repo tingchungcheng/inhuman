@@ -16,3 +16,18 @@ describe("character creator avatars", () => {
     }
   });
 });
+
+describe("removed hats", () => {
+  it("a saved character with a removed hat loads bare-headed", async () => {
+    const { loadProfiles } = await import("../src/game/render/avatar");
+    const saved = JSON.stringify({ active: "a", list: [{ id: "a", name: "Milo", species: "cat", hat: "songkok" }] });
+    const g = globalThis as { localStorage?: unknown };
+    const before = g.localStorage;
+    g.localStorage = { getItem: () => saved };
+    try {
+      expect(loadProfiles().list[0]).toMatchObject({ name: "Milo", hat: "none" });
+    } finally {
+      g.localStorage = before;
+    }
+  });
+});

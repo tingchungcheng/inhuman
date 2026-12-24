@@ -9,7 +9,7 @@ export const ITEMS: ItemDef[] = [
   { id: "milo_hot", name: "UTAR Milo 热", desc: "暖胃又回血", stats: { vit: 4, def: 1 } },
   { id: "milo_dino", name: "Milo Dinosaur", desc: "粉堆成山，血糖爆表", stats: { str: 3, dex: 3, vit: -3 } },
   { id: "kopi_o", name: "Kopi O 加浓", desc: "手速飞起，但睡不着", stats: { dex: 6, vit: -3 } },
-  { id: "roti_canai", name: "印度煎饼", desc: "越甩越大张", stats: { int: 5, agi: -1 } },
+  { id: "roti_canai", name: "飞饼 Roti Canai", desc: "越甩越大张", stats: { int: 5, agi: -1 } },
   { id: "sister_key", name: "姐姐的车钥匙", desc: "开快车，冲刺冷却 -30%，但被抓到会很惨", stats: { agi: 6, dashCd: -30, def: -2 } },
   { id: "sambal_jar", name: "一罐参巴酱", desc: "所有攻击附带燃烧", stats: { str: -1 }, flags: ["burn"] },
   { id: "aircond", name: "冷气开到16度", desc: "所有攻击附带减速，自己也冷到抖", stats: { agi: -1 }, flags: ["chill"] },

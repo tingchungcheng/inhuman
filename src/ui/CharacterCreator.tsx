@@ -18,7 +18,7 @@ interface Step {
 
 const STEPS: Step[] = [
   { key: "species", zh: "物种", en: "Species", focus: "full", hintZh: "你今天想当什么？", hintEn: "What do you want to be today?" },
-  { key: "color", zh: "颜色", en: "Colour", focus: "full", hintZh: "选一个肤色 / 毛色", hintEn: "Pick a skin or fur colour" },
+  { key: "color", zh: "颜色", en: "Colour", focus: "full", hintZh: "选一个你喜欢的颜色", hintEn: "Pick a colour you like" },
   { key: "hat", zh: "头饰", en: "Headwear", focus: "head", hintZh: "越蠢越好", hintEn: "The sillier the better" },
   { key: "eyes", zh: "眼睛", en: "Eyes", focus: "face", hintZh: "灵魂之窗", hintEn: "Windows to the soul" },
   { key: "outfit", zh: "衣服", en: "Outfit", focus: "body", hintZh: "今天穿什么出门", hintEn: "What are you wearing out?" },

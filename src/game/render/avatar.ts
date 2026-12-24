@@ -31,8 +31,8 @@ export const SPECIES: { id: Species; zh: string; en: string; icon: string }[] = 
 
 export const COLORS: Record<Species, { c: string; zh: string; en: string }[]> = {
   human: [
-    { c: "#f6d2b8", zh: "白白", en: "Pale" }, { c: "#eebf98", zh: "小麦", en: "Wheat" }, { c: "#d39a6a", zh: "古铜", en: "Bronze" },
-    { c: "#a86b45", zh: "晒过头", en: "Over-tanned" }, { c: "#6e4429", zh: "可可", en: "Cocoa" }, { c: "#8fd16a", zh: "绿巨人", en: "Hulk green" },
+    { c: "#f6d2b8", zh: "浅色", en: "Light" }, { c: "#eebf98", zh: "暖米色", en: "Warm beige" }, { c: "#d39a6a", zh: "焦糖", en: "Caramel" },
+    { c: "#a86b45", zh: "棕色", en: "Brown" }, { c: "#6e4429", zh: "深棕", en: "Deep brown" }, { c: "#8fd16a", zh: "绿巨人", en: "Hulk green" },
     { c: "#7ab8ff", zh: "阿凡达", en: "Avatar blue" }, { c: "#c9a6ff", zh: "外星人", en: "Alien" },
   ],
   cat: [
@@ -68,7 +68,7 @@ const ch = (id: string, icon: string, zh: string, en: string): Choice => ({ id, 
 export const HATS: Choice[] = [
   ch("none", "✖", "不戴", "None"), ch("crown", "👑", "皇冠", "Crown"), ch("party", "🥳", "派对帽", "Party hat"),
   ch("cone", "🚧", "交通锥", "Traffic cone"), ch("propeller", "🚁", "竹蜻蜓", "Propeller cap"), ch("chef", "👨‍🍳", "厨师帽", "Chef hat"),
-  ch("songkok", "🎩", "宋谷帽", "Songkok"), ch("durian", "🌵", "榴莲头盔", "Durian helmet"), ch("bucket", "🪣", "水桶", "Bucket"),
+  ch("durian", "🌵", "榴莲头盔", "Durian helmet"), ch("bucket", "🪣", "水桶", "Bucket"),
   ch("catears", "🐾", "猫耳发箍", "Cat-ear headband"), ch("halo", "😇", "天使光环", "Halo"), ch("viking", "🪓", "维京头盔", "Viking helmet"),
   ch("banana", "🍌", "香蕉皮头套", "Banana peel hood"), ch("tiara", "👸", "公主皇冠", "Tiara"), ch("godcrown", "🌟", "神之皇冠", "Crown of the Gods"),
 ];
@@ -94,7 +94,7 @@ export const EXTRAS: Choice[] = [
   ch("aura", "🔥", "霸气光环", "Power aura"),
 ];
 
-export const NAME_IDEAS = ["喵大侠", "Ah Boy", "鳄鱼哥", "Kopi Peng", "不是人", "Uncle Roger", "猴赛雷", "Tikus Hunter"];
+export const NAME_IDEAS = ["喵大侠", "Captain Nap", "鳄鱼哥", "Kopi Peng", "不是人", "Sir Meow", "铲屎官", "Tikus Hunter"];
 
 export const newProfileId = (): string => `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 export const defaultProfile = (): Profile => ({ id: newProfileId(), name: "", species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" });
@@ -108,17 +108,20 @@ export interface ProfileStore {
   list: Profile[];
 }
 
+/** Saved characters may wear a hat that no longer exists. */
+const dropRemoved = (p: Profile): Profile => (HATS.some((h) => h.id === p.hat) ? p : { ...p, hat: "none" });
+
 export function loadProfiles(): ProfileStore {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const st = JSON.parse(raw) as ProfileStore;
-      const list = (st.list ?? []).map((p) => ({ ...defaultProfile(), ...p }));
+      const list = (st.list ?? []).map((p) => dropRemoved({ ...defaultProfile(), ...p }));
       return { active: list.some((p) => p.id === st.active) ? st.active : (list[0]?.id ?? ""), list };
     }
     const old = localStorage.getItem(OLD_KEY);
     if (old) {
-      const p = { ...defaultProfile(), ...(JSON.parse(old) as Partial<Profile>) };
+      const p = dropRemoved({ ...defaultProfile(), ...(JSON.parse(old) as Partial<Profile>) });
       return { active: p.id, list: [p] };
     }
   } catch {
@@ -245,8 +248,6 @@ function hatParts(id: string): Part[] {
       return [H([0.48, 0.1, 0.46], [0, 0.48, 0], "#2f7de1"), H([0.24, 0.04, 0.2], [0, 0.48, 0.28], "#ffd23f"), H([0.03, 0.14, 0.03], [0, 0.6, 0], "#111111"), H([0.7, 0.03, 0.08], [0, 0.68, 0], "#ff3b3b"), H([0.08, 0.03, 0.7], [0, 0.685, 0], "#22c55e")];
     case "chef":
       return [H([0.48, 0.1, 0.46], [0, 0.48, 0], "#ffffff"), H([0.4, 0.3, 0.4], [0, 0.66, 0], "#f8fafc"), H([0.5, 0.14, 0.5], [0, 0.84, 0], "#ffffff")];
-    case "songkok":
-      return [H([0.48, 0.2, 0.44], [0, 0.53, -0.01], "#111111"), H([0.49, 0.03, 0.45], [0, 0.45, -0.01], "#2a2a2a")];
     case "durian": {
       const out = [H([0.54, 0.24, 0.5], [0, 0.52, 0], "#8bbf3a")];
       for (const [x, y, z] of [[0, 0.68, 0], [0.18, 0.64, 0.14], [-0.18, 0.64, 0.14], [0.18, 0.64, -0.14], [-0.18, 0.64, -0.14], [0.28, 0.52, 0], [-0.28, 0.52, 0], [0, 0.52, 0.26], [0, 0.6, -0.26]] as const) out.push(H([0.07, 0.09, 0.07], [x, y, z], "#5f8f25"));

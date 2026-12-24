@@ -212,14 +212,14 @@ export const ENEMY_MODELS: Record<string, Model> = {
   mosquito: mosquito(),
   aunty: humanoid({ skin: "#e9b896", hair: "#3b1f2e", hairStyle: "perm", top: "#ff9fd0", topAccent: "#ffe066", bottom: "#6b4f8a", shoes: "#c084fc", wide: 1.3,
     extras: [hand("armL", [0.26, 0.2, 0.1], [0, -0.48, 0.06], "#7a2a3a"), hand("armL", [0.04, 0.14, 0.04], [0, -0.34, 0.06], "#7a2a3a")] }),
-  rempit: humanoid({ skin: "#c98d65", hair: "#ffd166", hairStyle: "helmet", top: "#1f2937", topAccent: "#ffd166", bottom: "#3b5b8a", shoes: "#e11d48" }),
+  rempit: humanoid({ skin: "#e7b58f", hair: "#ffd166", hairStyle: "helmet", top: "#1f2937", topAccent: "#ffd166", bottom: "#3b5b8a", shoes: "#e11d48" }),
   matchmaker: humanoid({ skin: "#f0c3a0", hair: "#2b1c1c", hairStyle: "bun", top: "#e8453c", topAccent: "#ffd166", bottom: "#e8453c", shoes: "#2b1c1c", dress: "#c9302c",
     extras: [hand("armR", [0.3, 0.24, 0.03], [0, -0.48, 0.1], "#ffd166")] }), // fan
   groupchat: bubble("#4cc95a", "dots"),
   seen: bubble("#e8f6ff", "ticks"),
   tutor: humanoid({ skin: "#efc6a2", hair: "#1b1b1f", hairStyle: "short", top: "#f8fafc", topAccent: "#80d0ff", bottom: "#334155", shoes: "#3b2a1f", glasses: "#111827",
     extras: [hand("armL", [0.26, 0.32, 0.08], [0, -0.46, 0.1], "#80d0ff")] }),
-  ahlong: humanoid({ skin: "#b87a52", hair: "#1b1b1f", hairStyle: "bald", top: "#111111", topAccent: "#ffd23f", bottom: "#3a3a3a", shoes: "#5b3b26", wide: 1.35, glasses: "#0b0b0b",
+  ahlong: humanoid({ skin: "#e7b58f", hair: "#1b1b1f", hairStyle: "bald", top: "#111111", topAccent: "#ffd23f", bottom: "#3a3a3a", shoes: "#5b3b26", wide: 1.35, glasses: "#0b0b0b",
     extras: [hand("armR", [0.08, 0.5, 0.08], [0, -0.5, 0.12], "#8b5a2b")] }), // stick
   sister: humanoid({ skin: "#f3cbb0", hair: "#3b2320", hairStyle: "long", top: "#ff4fa3", bottom: "#ff4fa3", shoes: "#f8fafc", dress: "#ff7cc0", glasses: "#111111",
     extras: [hand("armR", [0.12, 0.08, 0.16], [0, -0.46, 0.04], "#111827")] }), // car key
