@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tr } from "../i18n/lang";
-import { CAT_GIF } from "./mainCats";
+import { IconCat, Rays } from "./IconCat";
+import { finishLoading } from "./wipe";
 
 const TIPS: [string, string][] = [
   ["正在给猫咪梳毛……", "Brushing the cats..."],
@@ -15,12 +16,14 @@ const TIPS: [string, string][] = [
 /**
  * Animated loading bar. Progress is partly fake: it creeps towards 90% on its
  * own and only finishes once `ready` is true, so a fast load still shows the
- * animation and a slow one never looks stuck.
+ * animation and a slow one never looks stuck. The game icon rides on the bar
+ * and takes the screen away when it is full (see wipe.ts).
  */
-export function LoadingScreen(props: { ready: boolean; onDone: () => void; overlay?: boolean; minMs?: number }) {
+export function LoadingScreen(props: { ready: boolean; onDone: () => void; minMs?: number }) {
   const [pct, setPct] = useState(0);
   const [tip, setTip] = useState(() => Math.floor(Math.random() * TIPS.length));
   const [out, setOut] = useState(false);
+  const [rays] = useState(() => <Rays />);
   const start = useRef(performance.now());
   const done = useRef(false);
   const ready = useRef(props.ready);
@@ -30,6 +33,8 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; overl
 
   useEffect(() => {
     let raf = 0;
+    let leave = 0;
+    done.current = false;
     let p = 0;
     const minMs = props.minMs ?? 1400;
     const tick = () => {
@@ -43,7 +48,7 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; overl
       if (p >= 0.999 && !done.current) {
         done.current = true;
         setOut(true);
-        setTimeout(() => onDone.current(), 380);
+        leave = window.setTimeout(() => finishLoading(() => onDone.current()), 260);
       }
     };
     raf = requestAnimationFrame(tick);
@@ -51,12 +56,14 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; overl
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(tipT);
+      window.clearTimeout(leave);
     };
   }, [props.minMs]);
 
   const t = TIPS[tip]!;
   return (
-    <div className={`loader ${props.overlay ? "overlay" : ""} ${out ? "out" : ""}`} role="progressbar" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`loader ${out ? "out" : ""}`} role="progressbar" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}>
+      {rays}
       <div className="ld-logo">
         <span>IN</span>
         <span className="w">HUMAN</span>
@@ -64,8 +71,8 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; overl
       <div className="ld-sub">{tr("简直不是人类", "Simply not human")}</div>
       <div className="ld-track">
         <div className="ld-fill" style={{ width: `${pct * 100}%` }} />
-        <div className="ld-runner" style={{ left: `${pct * 100}%` }}>
-          <img className="ld-happy" src={CAT_GIF.happy} alt="" />
+        <div className="ld-runner" data-icon-rider style={{ left: `${pct * 100}%` }}>
+          <IconCat />
         </div>
       </div>
       <div className="ld-row">

@@ -10,6 +10,7 @@ import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
 import { BondScreen } from "../ui/BondScreen";
 import { audio, styleFor } from "../audio/engine";
+import { wipeTo, whenWipeIdle } from "../ui/wipe";
 import { loadMeta, saveMeta, type Meta } from "../game/meta";
 
 declare global {
@@ -56,6 +57,12 @@ export function App() {
     setStore(st);
   };
   const [screen, setScreen] = useState<Screen>(urlMode ? "game" : "boot");
+  /** Every change of screen goes behind the icon wipe. */
+  const go = (to: Screen, also?: () => void) =>
+    wipeTo(() => {
+      also?.();
+      setScreen(to);
+    });
   const [editing, setEditing] = useState<Profile | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>(urlMode ?? "city");
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -101,39 +108,40 @@ export function App() {
         initial={editing}
         meta={meta}
         onMeta={setMeta}
-        onCancel={store.list.length > 0 ? () => setScreen("menu") : undefined}
+        onCancel={store.list.length > 0 ? () => go("menu") : undefined}
         onDone={(p: Profile) => {
-          commit(upsertProfile(store, p));
-          setEditing(null);
-          setScreen("menu");
+          go("menu", () => {
+            commit(upsertProfile(store, p));
+            setEditing(null);
+          });
         }}
       />
     );
   }
-  if (screen === "bonds") return <BondScreen meta={meta} onBack={() => setScreen("menu")} />;
+  if (screen === "bonds") return <BondScreen meta={meta} onBack={() => go("menu")} />;
   return screen === "menu" ? (
     <MainMenu
       meta={meta}
-      onBonds={() => setScreen("bonds")}
+      onBonds={() => go("bonds")}
       settings={settings}
       profile={profile}
       profiles={store}
       onEditProfile={(p) => {
-        setEditing(p);
-        setScreen("creator");
+        go("creator", () => setEditing(p));
       }}
       onSelectProfile={(id) => commit({ ...store, active: id })}
       onDeleteProfile={(id) => commit(removeProfile(store, id))}
       onSettings={setSettings}
       onStart={(m, t, tg) => {
-        setTraining(tg);
-        setMapMode(m);
-        setThemeState(t);
-        setScreen("game");
+        go("game", () => {
+          setTraining(tg);
+          setMapMode(m);
+          setThemeState(t);
+        });
       }}
     />
   ) : (
-    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} onSettings={setSettings} onQuit={() => setScreen("menu")} />
+    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
@@ -146,18 +154,30 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
   const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
-    if (!ref.current) return;
-    const host = new GameHost(ref.current, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training });
-    hostRef.current = host;
-    window.__game = host;
-    const unsub = host.subscribe(setUi);
-    // the first frames compile shaders and build the city; then finish the bar
-    requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
+    const el = ref.current;
+    if (!el) return;
+    let stop: (() => void) | undefined;
+    let raf = 0;
+    const build = () => {
+      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training });
+      hostRef.current = host;
+      window.__game = host;
+      const unsub = host.subscribe(setUi);
+      stop = () => {
+        unsub();
+        host.dispose();
+        hostRef.current = null;
+        delete window.__game;
+      };
+      // the first frames compile shaders and build the city; then finish the bar
+      raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => setReady(true))));
+    };
+    // building the stage blocks the page for a moment: let the icon land on the loading bar first
+    const cancel = whenWipeIdle(() => (raf = requestAnimationFrame(() => (raf = requestAnimationFrame(build)))));
     return () => {
-      unsub();
-      host.dispose();
-      hostRef.current = null;
-      delete window.__game;
+      cancel();
+      cancelAnimationFrame(raf);
+      stop?.();
     };
     // The host is created once per game screen; settings changes go through applySettings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,7 +195,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
         <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} />
       )}
       {ui?.training && hostRef.current && <TrainingPanel ui={ui} host={hostRef.current} open={panelOpen} onOpen={setPanelOpen} onQuit={props.onQuit} />}
-      {loading && <LoadingScreen overlay ready={ready} minMs={900} onDone={() => setLoading(false)} />}
+      {loading && <LoadingScreen ready={ready} minMs={900} onDone={() => setLoading(false)} />}
     </div>
   );
 }

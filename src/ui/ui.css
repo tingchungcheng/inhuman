@@ -415,3 +415,16 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-open.btn { position: absolute; top: 50%; right: 10px; z-index: 15; }
 .chip.dps { background: var(--yellow) !important; color: var(--ink) !important; }
 @media (max-width: 860px) { .game-root.training.open { --tp: 0px; } .training.open .game-canvas, .training.open .hud { bottom: 56%; } .tpanel { top: 44%; left: 0; width: auto; border-left: none; border-top: 3px solid var(--ink); } }
+
+/* ---------- the icon: screen wipe (wipe.ts), loading bar rider and rays (IconCat.tsx) ---------- */
+.wipe { position: fixed; inset: 0; z-index: 200; width: 100%; height: 100%; }
+.rays { position: absolute; inset: 0; overflow: hidden; }
+.rays svg { position: absolute; left: 50%; top: 50%; width: 210vmax; height: 210vmax; margin: -105vmax 0 0 -105vmax; animation: raysTurn var(--period) var(--since) linear infinite; will-change: transform; }
+@keyframes raysTurn { to { transform: rotate(var(--turn)); } }
+.iconcat { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: icHop 0.46s ease-in-out infinite; will-change: transform; }
+@keyframes icHop { 0%, 100% { transform: scale(1.08, 0.9) rotate(0deg); } 25% { transform: translateY(-9px) rotate(5deg); } 50% { transform: scale(1.08, 0.9) rotate(0deg); } 75% { transform: translateY(-9px) rotate(-5deg); } }
+.ic-pupils { animation: icLook 2.6s steps(1) infinite; }
+@keyframes icLook { 0%, 100% { transform: none; } 38% { transform: translateX(-24px); } 42% { transform: translateX(-48px); } 72% { transform: translateX(-24px); } 76% { transform: none; } }
+.ic-lids { opacity: 0; animation: icBlink 2.6s steps(1) infinite; }
+@keyframes icBlink { 0%, 100% { opacity: 0; } 38% { opacity: 1; } 43% { opacity: 0; } 88% { opacity: 1; } 93% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rays svg, .iconcat, .ic-pupils, .ic-lids, .ld-logo { animation: none; } }

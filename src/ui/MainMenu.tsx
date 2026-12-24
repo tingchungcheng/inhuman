@@ -76,7 +76,6 @@ export function MainMenu(props: {
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [focus, setFocus] = useState(0);
-  const [leaving, setLeaving] = useState(false);
   const change = (s: Settings) => {
     saveSettings(s);
     props.onSettings(s);
@@ -84,8 +83,7 @@ export function MainMenu(props: {
 
   const start = (mode: MapMode, theme: Theme, training = false) => {
     sfx.start();
-    setLeaving(true);
-    setTimeout(() => props.onStart(mode, theme, training), 450);
+    props.onStart(mode, theme, training);
   };
   const open = (p: Panel) => {
     sfx.open();
@@ -136,7 +134,7 @@ export function MainMenu(props: {
 
   const s = props.settings;
   return (
-    <div className={`menu2 ${leaving ? "leaving" : ""}`}>
+    <div className="menu2">
       <div className="menu-sky" aria-hidden>
         <div className="sun" />
         <div className="cloud c1" />

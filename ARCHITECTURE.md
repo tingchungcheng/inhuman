@@ -79,6 +79,7 @@ flowchart TD
 | `src/game/GameHost.ts` | 主循环，连接规则、画面、声音和界面 | 改流程 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
+| `src/ui/wipe.ts`、`src/ui/iconArt.ts` | 图标转场和加载画面用的图标 | 加新画面（用 `wipeTo()` 切换）、改图标（和 `docs/icon.svg` 一起改） |
 | `src/audio/` | 声音播放 | 改音量、触发时机 |
 | `src/i18n/` | 中文和英文 | 改翻译 |
 | `src/assets/` | GIF、图片、mp3 | 换素材 |

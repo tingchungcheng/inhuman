@@ -22,6 +22,8 @@ import { Btn, OptionList } from "./Button";
 import gaze from "../assets/red-gaze.webp";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
+import { useWipeGate } from "./useWipeGate";
+import { wipeTo } from "./wipe";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -53,6 +55,11 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
     const t = window.setTimeout(() => setCinePlaying(false), 2300);
     return () => window.clearTimeout(t);
   }, [ui.redFx.id]);
+  // full-screen views the game opens by itself wait for the icon wipe
+  const story = ui.phase === "choice" && ui.pending?.kind === "event" && !cinePlaying ? storyKey(host, ui.pending.eventId) : null;
+  const storyOpen = useWipeGate(story);
+  const over = ui.phase === "gameover" || ui.phase === "victory";
+  const resultsOpen = useWipeGate(over ? `${ui.phase}-${ui.seed}` : null, 450);
   const hpPct = Math.max(0, (ui.hp / ui.maxHp) * 100);
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
@@ -162,12 +169,12 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.redFx.id > 0 && <RedCinematic key={ui.redFx.id} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
-      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && <ChoiceModal ui={ui} host={host} />}
+      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && <ChoiceModal ui={ui} host={host} />}
 
       {ui.mapOpen && <BigMap ui={ui} host={host} />}
       {ui.paused && <PausePanel ui={ui} host={host} settings={props.settings} onSettings={props.onSettings} onQuit={props.onQuit} />}
 
-      {(ui.phase === "gameover" || ui.phase === "victory") && (
+      {over && resultsOpen && (
         <Results
           victory={ui.phase === "victory"}
           catTheme={getTheme() === "cat"}
@@ -177,13 +184,18 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           bestStyle={ui.style.best}
           weapons={`${tr("武器：", "Weapons: ")}${ui.weapons.map((w) => `${w.name} Lv${w.level}`).join(tr("、", ", ")) || tr("无", "none")}`}
           result={ui.result}
-          onAgain={() => host.restart()}
-          onSameSeed={() => host.restart(ui.seed)}
+          onAgain={() => wipeTo(() => host.restart())}
+          onSameSeed={() => wipeTo(() => host.restart(ui.seed))}
           onMenu={props.onQuit}
         />
       )}
     </div>
   );
+}
+
+/** Names a pending event that plays as a story scene; null for ordinary events. */
+function storyKey(host: GameHost, eventId: number): string | null {
+  return host.world.mapEvents.find((e) => e.id === eventId)?.def.scene ? `story-${eventId}` : null;
 }
 
 function PauseIcon() {
@@ -370,7 +382,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
         <div className="p2-foot">
           <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}>⚙ {tr("设置", "Settings")}</Btn>
-          <Btn sound="start" onClick={() => host.restart()}>↻ {tr("重新开始", "Restart")}</Btn>
+          <Btn sound="start" onClick={() => wipeTo(() => host.restart())}>↻ {tr("重新开始", "Restart")}</Btn>
           <Btn sound="back" onClick={props.onQuit}>⌂ {tr("回主菜单", "Main menu")}</Btn>
           <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>
         </div>
@@ -458,7 +470,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
 
   if (c.kind === "event") {
     const def = host.world.mapEvents.find((e) => e.id === c.eventId)?.def;
-    if (def?.scene) return <VnScene key={c.eventId} def={def} playerName={activeProfile(loadProfiles())?.name || tr("你", "You")} onChoose={(i) => host.choose(i)} />;
+    if (def?.scene) return <VnScene key={c.eventId} def={def} playerName={activeProfile(loadProfiles())?.name || tr("你", "You")} onChoose={(i) => wipeTo(() => host.choose(i))} />;
     return (
       <div className="overlay">
         <div className="modal sheet">

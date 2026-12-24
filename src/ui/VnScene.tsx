@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Effect, EventDef, SceneLine } from "../game/content/types";
 import { tr } from "../i18n/lang";
 import { eventName, eventQuestion, optionLabel } from "../i18n/content";
@@ -30,6 +30,10 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
     return { line: r ? { speaker: r.speaker, text: r.text, textEn: r.textEn } : null, aff };
   }, [picked, def.options]);
 
+  // the parent re-renders ten times a second with a new callback; timers must not restart for that
+  const onChoose = useRef(props.onChoose);
+  onChoose.current = props.onChoose;
+
   const line: SceneLine | null = picked !== null ? (reply?.line ?? null) : (lines[idx] ?? null);
   const text = line ? tr(line.text, line.textEn ?? line.text) : "";
   const typing = shown < text.length;
@@ -49,10 +53,10 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
   // a choice without a reply line closes right away (after the stamp shows)
   useEffect(() => {
     if (picked !== null && !reply?.line) {
-      const t = window.setTimeout(() => props.onChoose(picked), reply?.aff.length ? 900 : 150);
+      const t = window.setTimeout(() => onChoose.current(picked), reply?.aff.length ? 900 : 150);
       return () => window.clearTimeout(t);
     }
-  }, [picked, reply, props]);
+  }, [picked, reply]);
 
   const advance = () => {
     if (typing) {
