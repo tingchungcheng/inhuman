@@ -26,19 +26,23 @@ export interface PropNode {
   anim?: (o: THREE.Object3D, c: PropCtx) => void;
   kids?: PropNode[];
   only?: RenderMode;
+  /** A living thing: Pixel 2.5D shows this flat picture (render/flatArt.ts) instead of the node's blocks and kids. */
+  flat?: { id: string; size: number };
 }
 
 export interface EventProp {
   nodes: PropNode[];
   /** Height of the name sticker. */
   label: number;
-  /** Main cat standing in the scene: its GIF in Pixel 2.5D (the model in `nodes` is for Full 3D). */
+  /** Main cat standing in the scene: its GIF in Pixel 2.5D (the block model in `nodes` is for Full 3D). */
   sprite?: { weapon: string; at: V3; size: number };
   /** What stays on the ground after the event is done. */
   after?: (k: Kit) => void;
 }
 
 const N = (at: V3, build: (k: Kit) => void, anim?: PropNode["anim"]): PropNode => (anim ? { at, build, anim } : { at, build });
+/** Marks a living thing, see PropNode.flat. */
+const alive = (id: string, size: number, n: PropNode): PropNode => ({ ...n, flat: { id, size } });
 const { sin, cos, PI, abs, max } = Math;
 
 const WOOD = "#a8713f";
@@ -85,6 +89,7 @@ function butterfly(at: V3, c: string): PropNode {
   });
   return {
     at,
+    flat: { id: "butterfly", size: 0.55 },
     build: (k) => k.cap(0.025, 0.16, [0, 0, 0], INK, { r: [PI / 2, 0, 0] }),
     kids: [wing(1), wing(-1)],
     anim: (o, { t }) => {
@@ -331,7 +336,7 @@ const cat: Record<string, EventProp> = {
         k.box([0.2, 0.55, 0.02], [0.45, 0.3, 0.595], "#e8d3a4");
         for (const [x, y, r] of [[-0.35, 0.35, 0.1], [-0.5, 0.5, 0.042], [-0.39, 0.55, 0.042], [-0.28, 0.54, 0.042], [-0.19, 0.46, 0.042]] as const) k.ball([r, r * 0.85, 0.02], [x, y, 0.595], "#6b4423");
       }),
-      N([-0.1, 0.42, 0], (k) => {
+      alive("box_cat", 1.6, N([-0.1, 0.42, 0], (k) => {
         k.ball([0.42, 0.36, 0.34], [0, 0.1, 0], "#ff9b42").ball([0.2, 0.12, 0.1], [0, 0.02, 0.28], CREAM);
         for (const s of [1, -1]) {
           k.cyl([0.015, 0.15], 0.27, [s * 0.25, 0.44, 0], "#ff9b42", { r: [0, 0, -s * 0.28] }).cyl([0.01, 0.09], 0.18, [s * 0.245, 0.42, 0.08], "#ffb8c6", { r: [0, 0, -s * 0.28] });
@@ -345,7 +350,7 @@ const cat: Record<string, EventProp> = {
         const peek = max(near, u < 0.6 ? 0.55 + sin(t * 2) * 0.08 : 0);
         o.position.y = -0.42 + peek * 0.72;
         o.rotation.y = sin(t * 1.4) * 0.35 * (1 - near) + near * 0.5;
-      }),
+      })),
     ],
     after: (k) => k.box([1.7, 0.04, 1.3], [0, 0.03, 0], "#b98450", { r: [0, 0.35, 0] }).box([0.5, 0.045, 1.1], [0.95, 0.04, 0.5], "#cf9e63", { r: [0, 0.6, 0] }),
   },
@@ -551,7 +556,7 @@ const cat: Record<string, EventProp> = {
         for (const s of [-1, 1]) k.box([0.3, 1.3, 0.1], [s * 0.98, 1.3, -0.18], "#ffb3c7");
         k.ball([0.72, 0.11, 0.34], [0, 0.66, 0.1], "#ff9f43");
       }),
-      N([-0.05, 0.72, 0.12], (k) => {
+      alive("loaf_cat", 1.6, N([-0.05, 0.72, 0.12], (k) => {
         // a cat melted into a loaf
         k.ball([0.42, 0.2, 0.25], [0, 0.16, 0], "#f5a04c").ball([0.19, 0.17, 0.17], [0.38, 0.26, 0.06], "#f5a04c").ball([0.09, 0.07, 0.05], [0.42, 0.21, 0.2], CREAM);
         for (const s of [-1, 1]) k.cyl([0.01, 0.065], 0.13, [0.38 + s * 0.1, 0.44, 0.05], "#e0802f").box([0.07, 0.02, 0.02], [0.38 + s * 0.075, 0.29, 0.225], INK);
@@ -559,7 +564,7 @@ const cat: Record<string, EventProp> = {
         k.cap(0.05, 0.35, [-0.35, 0.1, 0.2], "#e0802f", { r: [0, 0, PI / 2] });
       }, (o, { t }) => {
         o.scale.set(1, 1 + sin(t * 2) * 0.05, 1);
-      }),
+      })),
       ...rise([0.45, 1.15, 0.2], 3, 0.6, 0.05, "#fff1a8", 0.08),
     ],
   },
@@ -595,18 +600,19 @@ const cat: Record<string, EventProp> = {
         for (let i = 0; i < 3; i++) k.box([0.36 - i * 0.03, 0.09, 0.26], [1.05, 0.42 + i * 0.1, 0.35], ["#ff9fd0", WHITE, "#8fdcff"][i]!);
         k.box([0.5, 0.36, 0.4], [1.05, 0.18, 0.35], WOOD);
       }),
-      N([0.05, 0.74, 0], (k) => {
+      alive("spa_cat", 1.6, N([0.05, 0.74, 0], (k) => {
         // customer: flat on its belly, cucumber slices on the eyes
         k.ball([0.5, 0.17, 0.27], [0.08, 0.14, 0], "#cfd6de").box([0.42, 0.07, 0.6], [0.22, 0.27, 0], WHITE).ball([0.21, 0.18, 0.2], [-0.48, 0.22, 0], "#cfd6de");
         for (const s of [-1, 1]) k.cyl([0.01, 0.07], 0.14, [-0.48, 0.42, s * 0.11], "#aeb7c2").cyl(0.065, 0.03, [-0.52 + s * 0.09, 0.26, 0.19], "#7ccb62", { r: [PI / 2, 0, 0] });
         k.cap(0.045, 0.4, [0.72, 0.12, 0], "#aeb7c2", { r: [0, 0, PI / 2] });
-      }),
-      // two paws making biscuits on its back
-      ...[-1, 1].map((s) =>
-        N([0.25, 1.2, s * 0.13], (k) => k.cap(0.085, 0.3, [0, 0.12, 0], "#f5a04c").ball([0.12, 0.085, 0.11], [0, -0.09, 0], CREAM), (o, { t, near }) => {
+      })),
+      // two paws making biscuits on its back (part of the flat picture in Pixel 2.5D)
+      ...[-1, 1].map((s): PropNode => ({
+        ...N([0.25, 1.2, s * 0.13], (k) => k.cap(0.085, 0.3, [0, 0.12, 0], "#f5a04c").ball([0.12, 0.085, 0.11], [0, -0.09, 0], CREAM), (o, { t, near }) => {
           o.position.y = sin(t * (4 + near * 4) + (s > 0 ? 0 : PI)) * 0.09;
         }),
-      ),
+        only: "3d",
+      })),
       ...rise([0.75, 0.95, 0.3], 3, 0.8, 0.05, "#ffc6e0", 0.15),
     ],
   },

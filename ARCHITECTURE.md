@@ -124,7 +124,7 @@ flowchart TD
 - 图鉴和选关画面的敌人、建筑图片是用游戏里的模型现场拍的，不用另外画。选关用的截图在 `src/assets/stages/`。
 - 大关专属事件在 `content/events_cat.txt` 里写 `关卡: 1`。
 - 办公室的墙是 `terrain.walls`：任何高度都挡人和子弹，会飞的除外。Boss 在有墙的地图里也会找路（`tests/officeBoss.test.ts`）。
-- 背景里会动、但不是敌人的东西（鳄鱼、小船、鸟、扫地机器人上的猫）在 `render/ambience.ts`，天空和太阳在 `render/skyBackdrop.ts`。西马都市的太阳会在 4 分钟里慢慢落下（`biomes.ts` 的 `evening`）。
+- 背景里会动、但不是敌人的东西（鳄鱼、小船、鸟、扫地机器人上的猫）在 `render/ambience.ts`，其中河里的鳄鱼和船能把人弹起来，位置由游戏时间算出（`simulation/floats.ts`），天空和太阳在 `render/skyBackdrop.ts`。西马都市的太阳会在 4 分钟里慢慢落下（`biomes.ts` 的 `evening`）。
 - **小游戏**：事件写 `小游戏: 闸门 / 拉茶 / 路锥`，加上 `过关:` 和 `失败:`。规则在 `minigames.ts`（没有画面，可以用机器人测试），画面在 `ui/MiniGame.tsx` 和 `ui/miniGameArt.ts`。
 - 网址加 `?stage=2-1` 可以直接打开某一关。
 

@@ -1,13 +1,11 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { RenderMode } from "./GameRenderer";
 import { FONT_STACK } from "./textSprites";
 
 /**
- * One description, two looks. A prop is a list of simple solids; Pixel 2.5D
- * turns them into voxels that match the city, Full 3D builds rounded, smooth
- * meshes from the very same list.
+ * A prop is a list of simple solids, turned into voxels that match the city.
+ * Both graphics modes use the same blocks (living things are flat pictures in
+ * Pixel 2.5D, see flatArt.ts); only the material differs.
  */
 
 export type V3 = [number, number, number];
@@ -182,65 +180,11 @@ function voxelize(solids: readonly Solid[]): { lit: THREE.BufferGeometry | null;
   return { lit: geo(lit), glow: geo(glow) };
 }
 
-// ------------------------------------------------------------ smooth meshes
-
-function smoothGeometry(s: Solid): THREE.BufferGeometry {
-  const [a, b, c] = s.h;
-  let g: THREE.BufferGeometry;
-  // small parts need fewer triangles to look round
-  const size = Math.max(a, c);
-  const fine = <T>(big: T, mid: T, small: T): T => (size > 0.2 ? big : size > 0.07 ? mid : small);
-  switch (s.shape) {
-    case "box":
-      g = new RoundedBoxGeometry(a * 2, b * 2, c * 2, 2, Math.min(0.07, Math.min(a, b, c) * 0.6));
-      break;
-    case "ball":
-      g = new THREE.SphereGeometry(1, ...fine([30, 20], [18, 12], [10, 8])).scale(a, b, c);
-      break;
-    case "cyl": {
-      // bevelled rims catch the light
-      const e = Math.min(0.04, b * 0.6, Math.max(a, c) * 0.4);
-      const V = (x: number, y: number) => new THREE.Vector2(Math.max(0, x), y);
-      const pts = [V(0, -b), V(c - e, -b), V(c - e * 0.3, -b + e * 0.3), V(c, -b + e), V(a, b - e), V(a - e * 0.3, b - e * 0.3), V(a - e, b), V(0, b)];
-      g = new THREE.LatheGeometry(pts, fine(36, 22, 10));
-      break;
-    }
-    case "torus":
-      g = new THREE.TorusGeometry(a, b, 10, fine(36, 24, 14));
-      break;
-    case "cap":
-      g = new THREE.CapsuleGeometry(a, b * 2, a > 0.1 ? 8 : 4, a > 0.1 ? 22 : 10);
-      break;
-  }
-  const flat = g.index ? g.toNonIndexed() : g;
-  if (flat !== g) g.dispose();
-  for (const name of Object.keys(flat.attributes)) if (name !== "position" && name !== "normal") flat.deleteAttribute(name);
-  flat.clearGroups();
-  flat.applyMatrix4(matrixOf(s.p, s.r));
-  const n = flat.getAttribute("position").count;
-  const col = new THREE.Color(s.c);
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) arr.set([col.r, col.g, col.b], i * 3);
-  flat.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-  return flat;
-}
-
-function smooth(solids: readonly Solid[]): { lit: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null } {
-  const make = (list: Solid[]) => {
-    if (!list.length) return null;
-    const parts = list.map(smoothGeometry);
-    const g = mergeGeometries(parts);
-    parts.forEach((p) => p.dispose());
-    return g;
-  };
-  return { lit: make(solids.filter((s) => !s.glow)), glow: make(solids.filter((s) => s.glow)) };
-}
-
 // ------------------------------------------------------------ meshes
 
 const LIT = {
   pixel: new THREE.MeshLambertMaterial({ vertexColors: true }),
-  "3d": new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }),
+  "3d": new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }),
 };
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
@@ -274,7 +218,7 @@ function plate(t: TextPlate): THREE.Mesh {
 /** Builds a kit for the given graphics mode. Free it with `disposeProp`. */
 export function buildKit(k: Kit, mode: RenderMode): THREE.Group {
   const group = new THREE.Group();
-  const { lit, glow } = mode === "pixel" ? voxelize(k.solids) : smooth(k.solids);
+  const { lit, glow } = voxelize(k.solids);
   if (lit) {
     const m = new THREE.Mesh(lit, LIT[mode]);
     m.castShadow = true;
@@ -285,7 +229,7 @@ export function buildKit(k: Kit, mode: RenderMode): THREE.Group {
   for (const t of k.texts) {
     const m = plate(t);
     // voxel surfaces can stick out by a cell; keep the writing in front of them
-    if (mode === "pixel") m.translateZ(VOXEL);
+    m.translateZ(VOXEL);
     group.add(m);
   }
   return group;

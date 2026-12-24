@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { EVENT_PROPS, mysteryProp, propFor, type PropNode } from "../src/game/render/eventProps";
+import { hasFlatArt } from "../src/game/render/flatArt";
 import { Kit, kitBounds } from "../src/game/render/propKit";
 
 const all = [...EVENTS_BY_THEME.cat, ...EVENTS_BY_THEME.kl];
@@ -14,6 +15,14 @@ describe("map event props", () => {
   it("an event can borrow a prop, and unknown ones get the mystery box", () => {
     expect(propFor({ id: "brand_new", prop: "lucky_cat", color: "#fff" })).toBe(EVENT_PROPS.lucky_cat);
     expect(propFor({ id: "brand_new", color: "#ff0000" }).nodes).toHaveLength(mysteryProp("#ff0000").nodes.length);
+  });
+
+  it("every living thing has its flat picture for Pixel 2.5D", () => {
+    const ids: string[] = [];
+    const walk = (n: PropNode) => (n.flat && ids.push(n.flat.id), n.kids?.forEach(walk));
+    for (const p of Object.values(EVENT_PROPS)) p.nodes.forEach(walk);
+    expect(new Set(ids)).toEqual(new Set(["box_cat", "loaf_cat", "spa_cat", "butterfly", "orangutan", "boat_fish"]));
+    expect(ids.filter((id) => !hasFlatArt(id))).toEqual([]);
   });
 
   it("props stay within reach of the trigger circle and under their label", () => {

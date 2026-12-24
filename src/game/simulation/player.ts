@@ -1,4 +1,5 @@
 import { hurtPlayer } from "./combat";
+import { bounceOnFloat } from "./floats";
 import { updateHealing } from "./heal";
 import { addEffect, toast } from "./entities";
 import { MAP_HALF } from "./mapgen";
@@ -131,6 +132,7 @@ function moveUpDown(world: World, held: boolean, dt: number): void {
     }
     p.y = y;
     p.peakY = Math.max(p.peakY, y);
+    if (p.vy < 0 && bounceOnFloat(world)) return;
     if (p.vy <= 0 && y <= p.floorY) {
       p.y = p.floorY;
       if (kindAt(world.terrain, p.x, p.z) === Ground.Water && p.y <= heightAt(world.terrain, p.x, p.z) + 0.01) splash(world);

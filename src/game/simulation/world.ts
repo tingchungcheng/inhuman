@@ -95,6 +95,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     bossSpawned: false,
     bossId: -1,
     quizSeen: [],
+    floatHits: {},
     pendingLevelUps: 0,
     pending: null,
     queue: [],

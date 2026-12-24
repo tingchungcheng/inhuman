@@ -3,6 +3,7 @@ import { WEAPON_BY_ID } from "../content/weapons";
 import { MAP_HALF } from "../simulation/mapgen";
 import { effectiveParams } from "../simulation/weapons";
 import type { Enemy, VisualEffect, World } from "../simulation/types";
+import { FIXED_DT } from "../simulation/world";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
 import { lookOf } from "../content/biomes";
@@ -614,7 +615,7 @@ export class GameRenderer {
     if (!r) return;
     // fetch the pictures while the power is only held, so the first release has them
     if (r.id === "catgod") this.redSprites.has("stomp");
-    if (r.id === "nyan") this.redSprites.has("nyan");
+    if (r.id === "shiba") this.redSprites.has("shiba");
     if (r.id === "catnip") for (let i = 0; i < MEMES; i++) this.redSprites.has(`meme${i}`);
     if (r.id === "catnip") this.redSprites.has("scuba");
     if (r.activeT <= 0) return;
@@ -649,24 +650,24 @@ export class GameRenderer {
       mark.position.set(s.x, surfaceAt(world.terrain, s.x, s.z) + 0.08, s.z);
     }
 
-    if (r.id === "nyan") {
+    if (r.id === "shiba") {
       const R = 5.2;
       const y = this.playerY + 1;
-      const bands = ["#ff3b3b", "#ff9f1a", "#ffe066", "#4cd964", "#4aa8ff", "#b46cff"];
+      const bands = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
       for (const half of [0, Math.PI]) {
         const a = r.angle + half;
-        // rainbow ribbon along the path already flown
+        // striped exhaust along the path already flown
         for (let i = 1; i <= 16; i++) {
           const b = a - i * 0.085;
           bands.forEach((c, k) => {
-            const rr = R + (2.5 - k) * 0.26;
+            const rr = R + (2 - k) * 0.3;
             const wave = Math.sin(wall * 14 + i * 1.3) * 0.08;
-            this.glow.box(px + Math.cos(b) * rr, y + wave, pz + Math.sin(b) * rr, 0.26, 0.12, R * 0.09, c, -b, 0, 0, 1.3 - i * 0.05);
+            this.glow.box(px + Math.cos(b) * rr, y + wave, pz + Math.sin(b) * rr, 0.3, 0.12, R * 0.09, c, -b, 0, 0, 1.3 - i * 0.05);
           });
         }
-        // flying direction decides which way the cat faces
+        // flying direction decides which way the dog faces
         const dir = -Math.sin(a) * right.x + Math.cos(a) * right.z;
-        this.redSprites.drawFaded("nyan", px + Math.cos(a) * R, y + 0.3, pz + Math.sin(a) * R, 3.4, 1, { flip: dir < 0 });
+        this.redSprites.drawFaded("shiba", px + Math.cos(a) * R, y + 0.3, pz + Math.sin(a) * R, 3.4, 1, { flip: dir < 0 });
       }
     }
 
@@ -761,7 +762,7 @@ export class GameRenderer {
     const sxs = Math.round(ct.x / texel) * texel;
     const szs = Math.round(ct.z / texel) * texel;
     this.sun.position.set(sxs + this.sunDir.x * SUN_DISTANCE, this.sunDir.y * SUN_DISTANCE, szs + this.sunDir.z * SUN_DISTANCE);
-    this.ambience?.update(wall, ct);
+    this.ambience?.update(wall, ct, world.time - (1 - alpha) * FIXED_DT);
     this.sky?.place(CAM_DIR);
     this.sky?.setPixel(!flat3d);
     this.sun.target.position.set(sxs, 0, szs);

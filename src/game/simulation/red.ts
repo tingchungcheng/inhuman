@@ -13,9 +13,9 @@ import { tr } from "../../i18n/lang";
  * lands. Nine Lives stays passive (it saves you when you would die).
  */
 export const WINDUP = 0.8;
-const RAINBOW = ["#ff3b3b", "#ff9f1a", "#ffe066", "#4cd964", "#4aa8ff", "#b46cff"];
-const NYAN_RANGE = 16;
-const NYAN_TIME = 2.2;
+const STRIPES = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
+const SHIBA_RANGE = 16;
+const SHIBA_TIME = 2.2;
 /** Cat God: a giant cat leaps from crowd to crowd, then slams down next to you. */
 const STOMP_GAP = 0.5;
 const STOMPS = 8;
@@ -51,23 +51,23 @@ export function updateRed(world: World, dt: number): void {
 
   if (r.activeT > 0) {
     r.activeT -= dt;
-    if (r.id === "nyan") {
-      // two beams back to back, each led by a Nyan Cat
+    if (r.id === "shiba") {
+      // two beams back to back, each led by a rocket Shiba
       const prev = r.angle;
-      r.angle += (TAU / NYAN_TIME) * dt;
+      r.angle += (TAU / SHIBA_TIME) * dt;
       const mid = (prev + r.angle) / 2;
       const half = (r.angle - prev) / 2 + 0.12;
       const onBeam = (a: number) => Math.min(Math.abs(angleDiff(a, mid)), Math.abs(angleDiff(a, mid + Math.PI))) <= half;
       for (const e of world.enemies) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - pl.x, e.z - pl.z);
-        if (d > NYAN_RANGE) continue;
+        if (d > SHIBA_RANGE) continue;
         if (onBeam(Math.atan2(e.z - pl.z, e.x - pl.x))) hitEnemy(world, e, scaled(world, 70), { knockback: 3, fromX: pl.x, fromZ: pl.z });
       }
-      RAINBOW.forEach((c, k) => {
+      STRIPES.forEach((c, k) => {
         for (const side of [0, Math.PI]) {
           const a = r.angle + side - k * 0.035;
-          addEffect(world, "beam", pl.x, pl.z, 0.18, { x2: pl.x + Math.cos(a) * NYAN_RANGE, z2: pl.z + Math.sin(a) * NYAN_RANGE, color: c, radius: 1.6 });
+          addEffect(world, "beam", pl.x, pl.z, 0.18, { x2: pl.x + Math.cos(a) * SHIBA_RANGE, z2: pl.z + Math.sin(a) * SHIBA_RANGE, color: c, radius: 1.6 });
         }
       });
     }
@@ -198,8 +198,8 @@ function land(world: World, id: string): void {
       r.activeT = (STOMPS + 1) * STOMP_GAP;
       break;
     }
-    case "nyan":
-      r.activeT = NYAN_TIME;
+    case "shiba":
+      r.activeT = SHIBA_TIME;
       r.angle = pl.facing;
       break;
     case "zawarudo":

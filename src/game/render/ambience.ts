@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Biome } from "../content/stages";
 import { Random } from "../core/Random";
-import { FOREST_BRIDGES, riverMid } from "../simulation/stageMaps";
+import { BOAT, floatAt, sinceBounce } from "../simulation/floats";
 import type { World } from "../simulation/types";
 import { CAMERA_YAW } from "./view";
 import { VoxelBuilder } from "./voxelBuilder";
@@ -9,17 +9,18 @@ import { VoxelBuilder } from "./voxelBuilder";
 /**
  * Things that move about on a stage without taking part in the game: light
  * shafts and birds over the city, crocodiles in the river, a cat on a robot
- * vacuum. They never touch anyone; presentation only.
+ * vacuum. Presentation only, except that the player can bounce on what floats in
+ * the river: its path is in simulation/floats.ts.
  */
 export interface Ambience {
   group: THREE.Group;
-  /** `wall` is real time in seconds; `eye` is what the camera looks at. */
-  update: (wall: number, eye: THREE.Vector3) => void;
+  /** `wall` is real time in seconds, `time` the game's clock; `eye` is what the camera looks at. */
+  update: (wall: number, eye: THREE.Vector3, time: number) => void;
   dispose: () => void;
 }
 
 type Draw = (solid: VoxelBuilder) => void;
-type Move = (wall: number, eye: THREE.Vector3) => void;
+type Move = (wall: number, eye: THREE.Vector3, time: number) => void;
 
 class Kit {
   readonly group = new THREE.Group();
@@ -126,8 +127,11 @@ const CROCS: [skin: string, belly: string, extra?: (v: VoxelBuilder) => void][] 
   ["#2fc4a5", "#c9f7ec"],
 ];
 
+/** How far something is pushed under water after a bounce: down quickly, then it bobs back. */
+const dunk = (since: number): number => (since > 1.6 ? 0 : Math.sin(since * 9) * Math.exp(-since * 3.2) * 0.42);
+
 /** Friendly crocodiles in every colour, up and down the river; they dive under the bridges. */
-function crocodiles(k: Kit): void {
+function crocodiles(k: Kit, world: World): void {
   CROCS.forEach(([skin, belly, extra], i) => {
     const croc = k.body();
     const dark = new THREE.Color(skin).multiplyScalar(0.72);
@@ -164,20 +168,12 @@ function crocodiles(k: Kit): void {
       v.box(-0.45, 0.24, 0, 0.6, 0.1, 0.07, dark, 0, 0);
     }, tail);
     body.name = "croc";
-    const dir = i % 2 ? 1 : -1;
-    const speed = 0.7 + (i % 4) * 0.16;
-    const start = -40 + i * 10.3;
-    const lane = dir * (0.75 + (i % 3) * 0.3);
-    k.moves.push((wall) => {
-      const x = ((((start + dir * wall * speed) + 41) % 82) + 82) % 82 - 41;
-      const z = riverMid(x) + lane;
-      const slope = 0.6 * Math.cos(x * 0.12);
-      // out of sight below the bridges and at both ends of the map
-      const gap = Math.min(...FOREST_BRIDGES.map((b) => Math.abs(x - b - 0.5) - 2.9), 39.6 - Math.abs(x));
-      const under = Math.max(0, Math.min(1, 1 - gap / 1.6));
-      croc.visible = under < 1;
-      croc.position.set(x, -0.8 - under * 0.75 + Math.sin(wall * 1.6 + i) * 0.04, z);
-      croc.rotation.set(0, Math.atan2(-slope * dir, dir) + Math.sin(wall * 1.3 + i) * 0.06, 0);
+    k.moves.push((wall, _eye, time) => {
+      const f = floatAt(i, time);
+      const push = dunk(sinceBounce(world, i, time));
+      croc.visible = f.under < 1;
+      croc.position.set(f.x, f.y + Math.sin(wall * 1.6 + i) * 0.04 - push, f.z);
+      croc.rotation.set(0, f.yaw + Math.sin(wall * 1.3 + i) * 0.06, push * 0.5);
       head.rotation.y = Math.sin(wall * 2.1 + i) * 0.16;
       tail.rotation.y = Math.sin(wall * 3.2 + i) * 0.42;
     });
@@ -223,7 +219,7 @@ function butterflies(k: Kit): void {
 }
 
 /** A little boat with a lantern, taking its time. */
-function sampan(k: Kit): void {
+function sampan(k: Kit, world: World): void {
   const boat = k.body();
   k.model((v) => {
     v.box(0, 0, 0, 2.2, 0.3, 0.8, "#a8713f", 0, 0.04);
@@ -236,12 +232,11 @@ function sampan(k: Kit): void {
     v.box(-0.72, 0.5, 0, 0.28, 0.26, 0.3, "#b4bcc4", 0, 0);
     for (const z of [-0.1, 0.1]) v.box(-0.72, 0.75, z, 0.08, 0.1, 0.08, "#9aa3ad", 0, 0);
   }, boat);
-  k.moves.push((wall) => {
-    // between the first two bridges, to and fro
-    const u = Math.sin(wall * 0.05);
-    const x = -13 + u * 8;
-    boat.position.set(x, -0.72 + Math.sin(wall * 1.1) * 0.04, riverMid(x));
-    boat.rotation.set(Math.sin(wall * 0.9) * 0.05, Math.atan2(-0.6 * Math.cos(x * 0.12), 1), 0);
+  k.moves.push((wall, _eye, time) => {
+    const f = floatAt(BOAT, time);
+    const push = dunk(sinceBounce(world, BOAT, time));
+    boat.position.set(f.x, f.y + Math.sin(wall * 1.1) * 0.04 - push * 0.6, f.z);
+    boat.rotation.set(Math.sin(wall * 0.9) * 0.05 + push * 0.5, f.yaw, 0);
   });
 }
 
@@ -305,8 +300,8 @@ export function buildAmbience(world: World): Ambience | null {
     lightShafts(k, 9);
     birds(k, 7, "#4b3b52", 8, 2.6);
   } else if (biome === "forest") {
-    crocodiles(k);
-    sampan(k);
+    crocodiles(k, world);
+    sampan(k, world);
     butterflies(k);
     smoke(k, -12.6, 5.6, 11.5);
     birds(k, 5, "#fdfdfb", 8.5, 2);
@@ -318,7 +313,7 @@ export function buildAmbience(world: World): Ambience | null {
   }
   return {
     group: k.group,
-    update: (wall, eye) => k.moves.forEach((f) => f(wall, eye)),
+    update: (wall, eye, time) => k.moves.forEach((f) => f(wall, eye, time)),
     dispose: () => k.trash.forEach((d) => d.dispose()),
   };
 }

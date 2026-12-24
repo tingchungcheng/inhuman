@@ -110,7 +110,7 @@ describe("training ground", () => {
   });
 
   it("changes gear mid-fight: removed orbiters vanish, item stats and reds follow", () => {
-    const w = arena({ ...build("belt"), items: ["spring_paws"], red: "nyan" });
+    const w = arena({ ...build("belt"), items: ["spring_paws"], red: "shiba" });
     run(w, 1);
     expect(w.shots.some((s) => s.weaponId === "belt")).toBe(true);
     expect(w.stats.jumps).toBe(1);

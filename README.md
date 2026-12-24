@@ -77,7 +77,7 @@ npm run build      # 类型检查 + 生产构建（dist/）
 
 ## 地图事件的物件
 
-每个事件在地图上都有自己的物件（`src/game/render/eventProps.ts`，用事件 ID 对应）。同一份描述会做成两种样子：Pixel 2.5D 是小方块，Full 3D 是圆滑模型。在 events 文件里写 `素材: 另一个事件的ID` 可以借用现成的物件；没有对应物件的新事件会显示成神秘礼物盒。
+每个事件在地图上都有自己的物件（`src/game/render/eventProps.ts`，用事件 ID 对应）。两种画面都用同一套小方块；活的东西（猫、猩猩、鱼、蝴蝶）在 Pixel 2.5D 是平面像素图（`scripts/event_sprites.py` 画，节点写 `flat: { id, size }`），在 Full 3D 是方块模型。在 events 文件里写 `素材: 另一个事件的ID` 可以借用现成的物件；没有对应物件的新事件会显示成神秘礼物盒。
 
 ## 音乐和音效
 

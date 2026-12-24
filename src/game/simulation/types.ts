@@ -324,7 +324,7 @@ export interface RedState {
   stomp?: { fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
   /** Catnip: time until the next meme is thrown. */
   memeT?: number;
-  /** Nyan beam angle. */
+  /** Shiba beam angle. */
   angle: number;
   /** >0 during the cinematic freeze before the power lands. */
   windup: number;
@@ -394,6 +394,8 @@ export interface World {
   bossId: number;
   /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
   quizSeen: string[];
+  /** Game time each crocodile and boat was last bounced on (see floats.ts). */
+  floatHits: Record<number, number>;
   pendingLevelUps: number;
   pending: PendingChoice | null;
   /** Choices waiting behind the current one (e.g. chest after level-up). */

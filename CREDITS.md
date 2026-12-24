@@ -55,12 +55,13 @@ Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` 
 
 ## Red power stickers (src/assets/red/)
 
+`shiba` (rocket Shiba, sticker and sprite) is our own drawing, made by `scripts/shiba_sprites.py`. The flat creatures of map events (`src/assets/events/`) are our own too, made by `scripts/event_sprites.py`.
+
 Transparent stickers from Tenor, cropped and resized.
 
 | Red power | Source |
 |---|---|
 | catgod | https://media.tenor.com/VPvRG_pVVqAAAAAm/paws-cute.webp |
-| nyan | https://media.tenor.com/8lR3_1m-i94AAAAl/cat.webp |
 | ninelives | https://media.tenor.com/7vgWVZ_RZ9MAAAAm/black-cat.webp |
 | zawarudo | https://media.tenor.com/tTiQYT0w_nUAAAAl/elgatitolover-elgatito.webp |
 | catnip | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
@@ -70,7 +71,6 @@ Used inside the powers (`src/assets/red/sprites/`, `src/assets/red-gaze.webp`), 
 | File | Source |
 |---|---|
 | stomp | https://media.tenor.com/W5ppfXKF4msAAAAl/ore-tsushima.webp |
-| nyan | https://media.tenor.com/z32Db6mvztoAAAAl/nyan-cat.webp |
 | scuba | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
 | meme0 | https://media.tenor.com/CtOA3KjpwowAAAAl/cat-vomit-cat-disgust.webp |
 | meme1 | https://media.tenor.com/9MlInP80F58AAAAl/cat-tongue-shake-cat-meme.webp |
@@ -110,7 +110,6 @@ Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped an
 | banana.webp | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
 | happy.webp | https://media.tenor.com/-gjcOyhsUacAAAAC/cat-kitty.gif |
 | zoom.webp | https://media.tenor.com/A0JkCYQ6ZgMAAAAC/attorney-zoom.gif |
-| nyan.webp | https://media.tenor.com/zBc1XhcbTSoAAAAC/nyan-cat-rainbow.gif |
 | grumpy.webp | https://media.tenor.com/a6_FfuB3S1sAAAAC/grumpy-cat.gif |
 | smudge.webp | https://media.tenor.com/83zY_9dyDskAAAAC/cat-whats-happening.gif |
 | lizard.webp | https://media.tenor.com/fyz_AAohH-0AAAAC/im-here-ding-dong.gif |
