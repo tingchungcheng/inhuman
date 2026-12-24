@@ -52,6 +52,18 @@ All other art (voxel models, pixel sprites in `src/assets/sprites/`) is original
 
 Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` (source files named `m_<enemyId>.gif`).
 
+## Red power stickers (src/assets/red/)
+
+Transparent stickers from Tenor, cropped and resized.
+
+| Red power | Source |
+|---|---|
+| catgod | https://media.tenor.com/VPvRG_pVVqAAAAAm/paws-cute.webp |
+| nyan | https://media.tenor.com/8lR3_1m-i94AAAAl/cat.webp |
+| ninelives | https://media.tenor.com/7vgWVZ_RZ9MAAAAm/black-cat.webp |
+| zawarudo | https://media.tenor.com/tTiQYT0w_nUAAAAl/elgatitolover-elgatito.webp |
+| catnip | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
+
 ## Music and sound effects (src/assets/audio/)
 
 All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).

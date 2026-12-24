@@ -19,6 +19,7 @@ import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
+import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -101,7 +102,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             onClick={() => !ui.red?.passive && host.releaseRed()}
           >
             <span className="redfill" style={{ height: `${(1 - ui.red.cd / ui.red.max) * 100}%` }} />
-            <b>{RED_BY_ID[ui.red.id]?.icon}</b>
+            <RedSticker id={ui.red.id} />
             {ui.red.cd > 0 && <i>{Math.ceil(ui.red.cd)}</i>}
             {!ui.red.passive && <kbd className="qkey">Q</kbd>}
             {!ui.red.passive && ui.red.cd <= 0 && <span className="qready">{tr("按 Q！", "Press Q!")}</span>}
@@ -202,6 +203,9 @@ function useBodyClass(name: string, on: boolean): void {
   }, [name, on]);
 }
 
+/** Rough text width in ems, so the name can be sized to fit its strip. */
+const textEms = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1.1 : 0.72), 0);
+
 function RedCinematic({ redId }: { redId: string }) {
   const r = RED_BY_ID[redId];
   const [done, setDone] = useState(false);
@@ -212,7 +216,7 @@ function RedCinematic({ redId }: { redId: string }) {
   if (!r || done) return null;
   const name = tr(r.name[0], r.name[1]);
   return (
-    <div className={`redcine rc-${redId}`}>
+    <div className={`redcine rc-${redId}`} style={{ "--em": textEms(name) } as React.CSSProperties}>
       {/* beat 1 (0 to 0.8 s): world frozen, darken, cut-in strip slides across */}
       <div className="rc-dim" />
       <div className="rc-lines" />
@@ -220,7 +224,7 @@ function RedCinematic({ redId }: { redId: string }) {
       <div className="rc-bar bottom" />
       <div className="rc-cutin">
         <div className="rc-cutin-strip">
-          <span className="rc-cutin-icon">{r.icon}</span>
+          <span className="rc-cutin-icon"><RedSticker id={redId} /></span>
           <span className="rc-cutin-name">{name}</span>
         </div>
       </div>
@@ -228,7 +232,7 @@ function RedCinematic({ redId }: { redId: string }) {
       <div className="rc-flash" />
       <div className="rc-shock" />
       <div className="rc-burst" />
-      <div className="rc-icon">{r.icon}</div>
+      <div className="rc-icon"><RedSticker id={redId} /></div>
       <div className="rc-title" data-text={name}>
         <small>{tr("神话", "MYTHIC")}</small>
         {name}
@@ -332,6 +336,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             </div>
             {ui.red && (
               <div className="p2-red">
+                <RedSticker id={ui.red.id} />
                 <b>{redName(ui.red.id)}</b>
                 <span>{redDesc(ui.red.id)}</span>
               </div>
@@ -419,7 +424,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                 <Btn key={i} tile className={`card rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   <CardTop rarity={o.rarity ?? "blue"} n={i + 1} />
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
-                  {o.kind === "red" && <div className="red-icon">{RED_BY_ID[o.id]?.icon}</div>}
+                  {o.kind === "red" && <div className="red-icon"><RedSticker id={o.id} /></div>}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   <div className="desc">{txt.desc}</div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { GameHost, UiState } from "../game/GameHost";
 import { CAT_ITEM_ICON } from "../game/content/catSkin";
 import { ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
-import { RARITY_COLOR, REDS, RED_BY_ID, itemRarity, weaponRarity } from "../game/content/rarity";
+import { RARITY_COLOR, REDS, itemRarity, weaponRarity } from "../game/content/rarity";
 import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import { weaponGif } from "../game/render/weaponSprites";
 import { EMPTY_LOADOUT, hasGear, place, randomLoadout, remove, setLevel, type GearKind, type Loadout } from "../game/simulation/loadout";
@@ -11,6 +11,7 @@ import type { Foe, TrainingOptions } from "../game/simulation/training";
 import { itemDesc, itemName, statsText, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
+import { RedSticker } from "./RedSticker";
 import { sfx } from "./sfx";
 
 interface Gear {
@@ -36,7 +37,7 @@ function info(g: Gear): { name: string; desc: string; color: string } {
     const d = ITEM_BY_ID[g.id]!;
     return { name: itemName(d), desc: [itemDesc(d), statsText(d.stats)].filter(Boolean).join(tr("。", ". ")), color: RARITY_COLOR[itemRarity(g.id)] };
   }
-  return { name: redName(g.id).replace(/^\S+\s/, ""), desc: redDesc(g.id), color: RARITY_COLOR.red };
+  return { name: redName(g.id), desc: redDesc(g.id), color: RARITY_COLOR.red };
 }
 
 function GearPic({ kind, id }: Gear) {
@@ -44,7 +45,8 @@ function GearPic({ kind, id }: Gear) {
     const gif = weaponGif(id);
     return gif ? <img src={gif} alt="" draggable={false} /> : <span className="tp-ico">{weaponGlyph(WEAPON_BY_ID[id]!).slice(0, 1)}</span>;
   }
-  return <span className="tp-ico">{kind === "item" ? (CAT_ITEM_ICON[id] ?? "🎁") : RED_BY_ID[id]?.icon}</span>;
+  if (kind === "red") return <RedSticker id={id} />;
+  return <span className="tp-ico">{CAT_ITEM_ICON[id] ?? "🎁"}</span>;
 }
 
 /** What lies under the pointer: a slot ("weapon:2"), "loadout", "panel", or "field" (the game itself). */

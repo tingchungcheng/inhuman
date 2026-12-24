@@ -94,7 +94,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .card .desc { font-size: 14px; line-height: 1.45; }
 .card .statline { font-size: 13px; font-weight: 700; }
 .card .cardgif { margin: 10px auto 0; }
-.card .red-icon { font-size: 52px; line-height: 1; margin: 12px auto 0; }
+.card .red-icon { width: 130px; height: 84px; margin: 10px auto 0; }
+.p2-red .red-sticker { grid-row: span 2; width: 64px; height: 48px; }
 .card.rar-red { --face: #ffe3e0; animation: redPulse 1.2s ease-in-out infinite; }
 
 .swap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
@@ -264,7 +265,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .p2-items { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .p2-it { padding: 5px 9px; } .p2-it b { display: block; font-size: 13px; } .p2-it small { color: var(--mute); font-size: 12px; }
 .p2-it.cursed { border-color: #d3a3f2; background: #faf1ff; }
-.p2-red { margin: 8px 0 10px; padding: 8px 12px; display: grid; gap: 2px; color: #fff; background: var(--red-lip); border-radius: var(--r); }
+.p2-red { margin: 8px 0 10px; padding: 8px 12px; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; color: #fff; background: var(--red-lip); border-radius: var(--r); }
 .p2-red span { font-size: 12px; }
 .p2-empty { color: var(--mute); font-size: 13px; }
 .p2-card .settings2 { margin-top: 14px; }
@@ -386,7 +387,6 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-slot.item, .tp-slot.item.btn.bare { border-width: 2px; border-radius: 8px; font-size: 15px; }
 .tp-slot.red.empty { border-color: #f0a9a4; color: #dd7a75; }
 .tp-slot img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
-.tp-slot.red .tp-ico { font-size: 30px; }
 .tp-slot.item .tp-ico { font-size: 18px; }
 .tp-slot.can { border-color: var(--cyan-lip); background: #dff8fc; }
 .tp-slot.btn.bare.can { border-color: var(--cyan-lip); }
@@ -399,13 +399,15 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-lib { flex: 1 1 150px; min-height: 150px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: max-content; gap: 6px; overflow-y: auto; padding: 3px 4px 3px 1px; }
 .tp-card.btn { --lip: var(--rar); position: relative; flex-direction: column; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 86px; padding: 5px 3px 9px; text-align: center; font-size: 12px; line-height: 1.2; cursor: grab; touch-action: none; }
 .tp-card.btn.plain:not(.on):hover { --lip: var(--rar); }
+.tp-card img.red-sticker { width: 72px; }
 .tp-card img, .tp-card .tp-ico { flex: none; width: 44px; height: 44px; object-fit: contain; font-size: 32px; line-height: 44px; pointer-events: none; }
 .tp-card em { position: absolute; top: -2px; left: -2px; padding: 1px 6px; font-size: 10px; font-style: normal; font-weight: 800; color: #fff; background: var(--pink); border-radius: 8px 0 8px 0; }
 .tp-about { flex: none; height: 54px; margin: 0; overflow: hidden; font-size: 12.5px; line-height: 18px; color: var(--mute); }
 .tp-about b { color: var(--ink); }
 .tp-about.note { color: var(--pink); font-weight: 800; }
 .tp-ghost { position: fixed; z-index: 99; display: grid; justify-items: center; gap: 2px; transform: translate(-50%, -58%) rotate(-5deg); pointer-events: none; }
-.tp-ghost img, .tp-ghost .tp-ico { width: 82px; height: 82px; object-fit: contain; font-size: 62px; line-height: 82px; text-align: center; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 8px 8px #0007); }
+.tp-ghost img.red-sticker { width: 120px; height: 82px; object-fit: contain; }
+.tp-ghost img:not(.red-sticker), .tp-ghost .tp-ico { width: 82px; height: 82px; object-fit: contain; font-size: 62px; line-height: 82px; text-align: center; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 8px 8px #0007); }
 .tp-ghost span:last-child { padding: 1px 9px; font-size: 13px; font-weight: 900; color: var(--ink); background: var(--rar); border: 2px solid var(--ink); border-radius: 8px; white-space: nowrap; }
 .tp-ghost.away { opacity: 0.6; }
 .tpanel.dragging, .tpanel.dragging .btn { cursor: grabbing; }

@@ -130,7 +130,7 @@ function land(world: World, id: string): void {
       r.activeT = 6;
       pl.hp = Math.min(maxHpOf(world.stats), pl.hp + maxHpOf(world.stats) * 0.3);
       addEffect(world, "ring", pl.x, pl.z, 1, { radius: 8, color: "#7CFC00" });
-      toast(world, tr("🌿 猫薄荷狂欢！", "🌿 Catnip frenzy!"), "#7CFC00");
+      toast(world, tr("猫薄荷狂欢！", "Catnip frenzy!"), "#7CFC00");
       break;
     case "ninelives":
       for (const e of world.enemies) {
@@ -157,6 +157,6 @@ export function tryNineLives(world: World): boolean {
   pl.invulnT = 3 + WINDUP;
   r.windup = WINDUP;
   cinematic(world, "ninelives");
-  toast(world, tr("😼 九条命：复活！", "😼 Nine Lives: revived!"), "#ff3b3b");
+  toast(world, tr("九条命：复活！", "Nine Lives: revived!"), "#ff3b3b");
   return true;
 }
