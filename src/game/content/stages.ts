@@ -74,7 +74,7 @@ export const STAGES: StageDef[] = [
         { mobs: [m("basic", 10), m("mosquito", 6, 25)], swarm: "mosquito", elites: ["mosquito"], boss: "b_cucumber", bossHp: 3500 },
         { mobs: [m("basic", 9), m("mosquito", 6), m("rempit", 4, 30)], swarm: "mosquito", elites: ["mosquito", "basic"], boss: "b_shiba", bossHp: 9000 },
         {
-          mobs: [m("basic", 6), m("mosquito", 5), m("rempit", 4), m("aunty", 3), m("matchmaker", 3, 30), m("tutor", 2.5, 60), m("helicat", 1.6, 90), m("groupchat", 2, 120)],
+          mobs: [m("basic", 6), m("mosquito", 5), m("rempit", 4), m("aunty", 3), m("matchmaker", 3, 30), m("tutor", 2.5, 60), m("helicat", 1.6, 90), m("groupchat", 2, 120), m("pilotcat", 1.2, 120), m("ahlong", 1, 150)],
           swarm: "basic",
           elites: ["aunty", "rempit", "tutor"],
           boss: "boss",

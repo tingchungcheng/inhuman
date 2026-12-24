@@ -516,7 +516,7 @@
 #   spray_bottle(喷水瓶) yarn(转圈圈 Maxwell) mini_yarn(Huh? 猫) vet(兽医)
 #   森林：human(人类) leech(水蛭) monkey(长鼻猴) boar(野猪) hornbill(犀鸟)
 #   办公室：ox(牛) clock(闹钟) horse(马) email(邮件) laptop(蓝屏电脑) printer(打印机)
-#   big_dog(健身房狗哥) alley_boss(街头老大橘猫) owner(铲屎官)
+#   big_dog(柴犬的健身搭子) alley_boss(街头老大橘猫) owner(铲屎官)
 # 精英改名时可用的行为：
 #   cucumber=追击  laser_dot=快速  vacuum=肉盾  shiba=冲撞
 #   spray_bottle=远程扇形弹  vet=环形弹幕  yarn=死后分裂

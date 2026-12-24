@@ -94,7 +94,7 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
   groupchat: { alias: "yarn", name: t("转圈圈 Maxwell", "Spinning Maxwell"), color: "#ff6fa8" },
   seen: { alias: "mini_yarn", name: t("Huh? 猫", "Huh Cat"), color: "#ffb3d1" },
   tutor: { alias: "vet", name: t("拿针的兽医", "Vet With Needle"), bullet: t("针", "Shot"), color: "#80d0ff" },
-  ahlong: { alias: "big_dog", name: t("健身房狗哥", "Swole Doge"), color: "#5b4636" },
+  ahlong: { alias: "big_dog", name: t("柴犬的健身搭子", "Shiba's Gym Buddy"), color: "#5b4636" },
   sister: { alias: "alley_boss", name: t("巷口大哥橘猫", "Alley Boss Orange"), color: "#ff8c1a" },
   headteacher: { alias: "owner", name: t("铲屎官", "The Human"), bullet: t("洗澡", "Bath"), color: "#4fc3f7" },
   helicat: { alias: "helicopter_cat", name: t("直升机 Wunkus", "Helicopter Wunkus"), bullet: t("毛球", "Hairball"), color: "#ff9f43" },
