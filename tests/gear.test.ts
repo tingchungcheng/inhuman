@@ -5,7 +5,7 @@ import type { ItemFlag, StatKey } from "../src/game/content/types";
 import { WEAPONS } from "../src/game/content/weapons";
 import { hitEnemy, hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
-import { weaponHaste } from "../src/game/simulation/gear";
+import { slipTime, weaponHaste } from "../src/game/simulation/gear";
 import { STAT_PICKS, makeLevelUp, openChest, resolveChoice } from "../src/game/simulation/progression";
 import { damageTaken, maxHpOf, recomputeStats } from "../src/game/simulation/stats";
 import type { InputState, World } from "../src/game/simulation/types";
@@ -178,16 +178,45 @@ describe("item effects", () => {
     expect(boss.slowAmt).toBe(0);
   });
 
-  it("25 gems release a shockwave, and the birds bring in the rest", () => {
-    const w = world("shopee_magnet", "tuition_book");
+  it("25 gems release a shockwave, and the count starts over", () => {
+    const w = world("shopee_magnet");
     const gem = (x: number) => w.gems.push({ id: w.nextId++, x, y: 0, z: w.player.z, value: 0, magnetized: false, dead: false });
     for (let i = 0; i < 25; i++) gem(w.player.x);
     step(w, still);
     expect(w.shots.some((s) => s.weaponId === "gemNova")).toBe(true);
     gem(w.player.x + 20);
-    w.gear.pullT = 0;
-    run(w, 0.1);
-    expect(w.gems[0]!.magnetized).toBe(true);
+    expect(w.gems).toHaveLength(1);
+  });
+
+  it("the birds gather all XP on the screen, just outside reach, and no sooner than every 8 s", () => {
+    for (const copies of [1, 10]) {
+      const w = world(...Array<string>(copies).fill("tuition_book"));
+      for (let i = 0; i < 60; i++) w.gems.push({ id: w.nextId++, x: -30 + i, y: 0, z: 25, value: 1, magnetized: false, dead: false });
+      const xp = w.player.xp;
+      w.gear.pullT = 0;
+      run(w, 2);
+      const { x, z } = w.player;
+      expect(w.gems.length).toBe(60);
+      for (const g of w.gems) {
+        expect(g.magnetized).toBe(false);
+        expect(Math.hypot(g.x - x, g.z - z)).toBeLessThan(4.5);
+        expect(Math.hypot(g.x - x, g.z - z)).toBeGreaterThan(3);
+      }
+      expect(w.player.xp).toBe(xp);
+      expect(w.gear.pullT).toBeGreaterThan(copies === 1 ? 12.5 : 5.5);
+    }
+  });
+
+  it("stacked safety and stacked projectiles have brakes", () => {
+    const safe = (n: number) => slipTime(n);
+    expect([safe(0), safe(1), safe(10)].map((v) => Math.round(v * 10) / 10)).toEqual([0, 0.4, 1.3]);
+    const dmg = (n: number) => {
+      const w = world(...Array<string>(n).fill("double_sugar"));
+      return effectiveParams(w, { id: "chalk", level: 1, cooldownT: 0, extraT: 0 }, WEAPONS.find((d) => d.id === "chalk")!);
+    };
+    expect(dmg(1).damage).toBe(dmg(0).damage);
+    expect(dmg(10).damage).toBeLessThan(dmg(1).damage * 0.5);
+    expect(dmg(10).damage * dmg(10).count).toBeGreaterThan(dmg(3).damage * dmg(3).count);
   });
 
   it("Liquid Cat shrinks the body, never to nothing, and only while held", () => {

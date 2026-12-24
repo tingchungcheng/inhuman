@@ -219,6 +219,8 @@ export interface Gem {
   y: number;
   value: number;
   magnetized: boolean;
+  /** Flying to this spot (Bird-Watching Channel). */
+  to?: { x: number; y: number; z: number };
   dead: boolean;
 }
 

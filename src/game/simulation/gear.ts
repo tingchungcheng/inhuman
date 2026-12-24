@@ -2,6 +2,8 @@ import { hitEnemy } from "./combat";
 import { CHEST, addEffect, makeShot, nextId, threatTime } from "./entities";
 import { healPlayer } from "./heal";
 import { flagCount, jumpSpeed, maxHpOf, stackRadius } from "./stats";
+import { isBlocked } from "./mapgen";
+import { groundUnder } from "./movement";
 import type { Enemy, World } from "./types";
 import { tr } from "../../i18n/lang";
 
@@ -33,8 +35,8 @@ const ZOOM_TIME = 6;
 const STILL_AFTER = 0.8;
 const GEMS_PER_NOVA = 25;
 
-/** Wait between two triggers of an effect that comes back sooner with every copy. */
-const every = (seconds: number, copies: number) => seconds * 0.8 ** (copies - 1);
+/** Wait between two triggers of an effect that comes back sooner with every copy, but never sooner than `least`. */
+const every = (seconds: number, copies: number, least = 0) => Math.max(least, seconds * 0.8 ** (copies - 1));
 
 export const shieldUp = (world: World): boolean => flagCount(world, "shield") > 0 && world.gear.shieldT <= 0;
 
@@ -42,7 +44,7 @@ export const shieldUp = (world: World): boolean => flagCount(world, "shield") > 
 export function shieldBlocks(world: World, damage: number): boolean {
   if (damage <= 1 || !shieldUp(world)) return false; // not wasted on a scratch
   const p = world.player;
-  world.gear.shieldT = every(20, flagCount(world, "shield"));
+  world.gear.shieldT = every(20, flagCount(world, "shield"), 8);
   p.invulnT = 0.6;
   addEffect(world, "ring", p.x, p.z, 0.45, { y: p.y, radius: 1.8, color: "#62e2f5" });
   addEffect(world, "text", p.x, p.z, 0.8, { y: p.y + 0.4, text: tr("挡住了！", "Blocked!"), color: "#62e2f5", big: true });
@@ -57,7 +59,10 @@ export function weaponHaste(world: World): number {
 export const runHaste = (world: World): number => (world.gear.zoomT > 0 ? 1.3 : 1);
 
 /** Chance that a weapon goes again right after firing. */
-export const doubleCastChance = (world: World): number => 1 - 0.85 ** flagCount(world, "doubleCast");
+export const doubleCastChance = (world: World): number => 1 - 0.88 ** flagCount(world, "doubleCast");
+
+/** Seconds nothing can touch you after a dash. Copies add less, so dashing never becomes permanent safety. */
+export const slipTime = (copies: number): number => (copies > 0 ? 0.4 + 0.1 * (copies - 1) : 0);
 
 export function gearOnKill(world: World): void {
   const n = flagCount(world, "zoomies");
@@ -150,10 +155,32 @@ export function updateGear(world: World, moving: boolean, dt: number): void {
 
   const pull = flagCount(world, "gemPull");
   if (pull > 0 && (g.pullT -= dt) <= 0 && world.gems.length > 0) {
-    g.pullT = every(15, pull);
-    for (const gem of world.gems) gem.magnetized = true;
+    g.pullT = every(15, pull, 8);
+    gatherGems(world);
     addEffect(world, "ring", p.x, p.z, 0.6, { y: p.y, radius: 6, color: "#4aa8ff" });
   }
+}
+
+/** Around the player, inside even a narrow phone screen, yet outside the normal pickup range: you still walk over to collect. */
+const GATHER_MIN = 3.4;
+const GATHER_MAX = 4.3;
+
+/** Brings every XP gem on the map to a ring on the screen. */
+function gatherGems(world: World): void {
+  const p = world.player;
+  world.gems.forEach((gem, i) => {
+    if (gem.dead || gem.magnetized || Math.hypot(gem.x - p.x, gem.z - p.z) <= GATHER_MAX) return;
+    for (let k = 0; k < 12; k++) {
+      const a = (i + k) * 2.4;
+      const r = GATHER_MIN + (((i * 7 + k * 3) % 10) / 10) * (GATHER_MAX - GATHER_MIN);
+      const x = p.x + Math.cos(a) * r;
+      const z = p.z + Math.sin(a) * r;
+      if (isBlocked(world, x, z, 0.4)) continue;
+      gem.to = { x, y: groundUnder(world, x, z), z };
+      return;
+    }
+    gem.to = { x: p.x, y: p.y, z: p.z }; // hemmed in on all sides
+  });
 }
 
 function ram(world: World): void {

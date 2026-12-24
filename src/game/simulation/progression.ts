@@ -226,6 +226,9 @@ export function addXp(world: World, amount: number): void {
   }
 }
 
+/** Units per second for gems called to the screen. */
+const GATHER_SPEED = 32;
+
 export function updatePickups(world: World, dt: number): void {
   const p = world.player;
   const mag = world.stats.magnet;
@@ -234,14 +237,22 @@ export function updatePickups(world: World, dt: number): void {
     const dx = p.x - g.x;
     const dz = p.z - g.z;
     const d = Math.hypot(dx, dz);
-    if (d < mag) g.magnetized = true;
+    if (d < mag && !g.to) g.magnetized = true;
+    if (g.to && !g.magnetized) {
+      const left = Math.hypot(g.to.x - g.x, g.to.z - g.z);
+      const k = Math.min(1, (GATHER_SPEED * dt) / (left || 1));
+      g.x += (g.to.x - g.x) * k;
+      g.y += (g.to.y - g.y) * k;
+      g.z += (g.to.z - g.z) * k;
+      if (k >= 1) delete g.to;
+    }
     if (g.magnetized) {
       g.y += (p.y - g.y) * Math.min(1, dt * 10);
       const sp = 16 * dt;
       g.x += (dx / (d || 1)) * Math.min(sp, d);
       g.z += (dz / (d || 1)) * Math.min(sp, d);
     }
-    if (d < 0.6) {
+    if (d < 0.6 && !g.to) {
       g.dead = true;
       gearOnGem(world);
       addXp(world, g.value * styleXpMult(world));

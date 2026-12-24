@@ -5,7 +5,7 @@ import { addEffect, toast } from "./entities";
 import { MAP_HALF } from "./mapgen";
 import { frenzy } from "./red";
 import { BODY_HEIGHT, SOLID_STEP } from "./solids";
-import { runHaste } from "./gear";
+import { runHaste, slipTime } from "./gear";
 import { GRAVITY, dashCooldown, dashTime, flagCount, jumpSpeed, maxDashes, moveSpeed } from "./stats";
 import { styleDashStart } from "./style";
 import { Ground, STEP_HEIGHT, heightAt, kindAt } from "./terrain";
@@ -204,8 +204,8 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1);
   if (p.dashT > 0) {
     p.dashT -= dt;
-    const slip = p.dashT <= 0 ? flagCount(world, "slip") : 0;
-    if (slip > 0) p.invulnT = Math.max(p.invulnT, Math.min(1.5, 0.6 * slip));
+    const slip = p.dashT <= 0 ? slipTime(flagCount(world, "slip")) : 0;
+    if (slip > 0) p.invulnT = Math.max(p.invulnT, slip);
     moveAcross(world, p.dashDirX * speed * DASH_SPEED * dt, p.dashDirZ * speed * DASH_SPEED * dt);
   } else moveAcross(world, mx * speed * dt, mz * speed * dt);
   moveUpDown(world, !!input.jumpHeld, dt);

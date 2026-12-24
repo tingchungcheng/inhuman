@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ENEMIES } from "../game/content/enemies";
 import { ITEMS } from "../game/content/items";
-import { RARITY_COLOR, REDS } from "../game/content/rarity";
+import { RARITY_COLOR, REDS, byRarity, itemRarity, weaponRarity } from "../game/content/rarity";
 import { STAGES, STAGE_BY_ID, stageEnemies, type StageId } from "../game/content/stages";
 import type { EnemyDef } from "../game/content/types";
 import { WEAPONS } from "../game/content/weapons";
@@ -13,6 +13,7 @@ import { buildingName, type BuildingId } from "../i18n/mapText";
 import { Btn, Seg } from "./Button";
 import { buildingPortraits } from "./buildingPortrait";
 import { enemyPortraits } from "./enemyPortrait";
+import { RarityTag } from "./RarityTag";
 import { RedSticker } from "./RedSticker";
 import { comingSoon } from "./stageArt";
 import { forTouch } from "./touch";
@@ -69,22 +70,25 @@ export function Codex() {
             REDS.map((r, i) => (
               <div key={r.id} className="ccard info isred" style={{ borderLeftColor: RARITY_COLOR.red, animationDelay: `${i * 0.025}s` }}>
                 <RedSticker id={r.id} />
+                <RarityTag r="red" />
                 <b>{redName(r.id)}</b>
                 <small>{forTouch(redDesc(r.id))}</small>
               </div>
             ))}
           {tab === "weapons" && <h4 className="chead">{tr("普通武器", "Weapons")}</h4>}
           {tab === "weapons" &&
-            WEAPONS.map((w, i) => (
-              <div key={w.id} className="ccard info" style={{ borderLeftColor: weaponColor(w), animationDelay: `${i * 0.025}s` }}>
+            byRarity(WEAPONS, (w) => weaponRarity(w.id)).map((w, i) => (
+              <div key={w.id} className="ccard info" style={{ borderLeftColor: RARITY_COLOR[weaponRarity(w.id)], animationDelay: `${i * 0.025}s` }}>
                 {weaponGif(w.id) ? <img className="cgif" src={weaponGif(w.id)} alt="" /> : <span className="cglyph" style={{ color: weaponColor(w) }}>{weaponGlyph(w)}</span>}
+                <RarityTag r={weaponRarity(w.id)} />
                 <b>{weaponName(w)}</b>
                 <small>{weaponDesc(w)}</small>
               </div>
             ))}
           {tab === "items" &&
-            ITEMS.map((it, i) => (
-              <div key={it.id} className={`ccard info ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
+            byRarity(ITEMS, (it) => itemRarity(it.id)).map((it, i) => (
+              <div key={it.id} className={`ccard info ${it.cursed ? "cursed" : ""}`} style={{ borderLeftColor: RARITY_COLOR[itemRarity(it.id)], animationDelay: `${i * 0.025}s` }}>
+                <RarityTag r={itemRarity(it.id)} />
                 <b>{itemName(it)}</b>
                 <small>{itemDesc(it)}</small>
               </div>

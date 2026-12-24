@@ -21,7 +21,7 @@ def moved(shapes, dx, dy):
     return out
 
 
-def raster(shapes, w, h):
+def raster(shapes, w, h, outline=True):
     big = Image.new("RGBA", (w * K, h * K))
     d = ImageDraw.Draw(big)
     for kind, v, c in shapes:
@@ -44,6 +44,8 @@ def raster(shapes, w, h):
             solid = {c: n for c, n in cell.items() if c[3]}
             if sum(solid.values()) * 2 >= K * K:
                 out.putpixel((x, y), max(solid, key=solid.get))
+    if not outline:
+        return out
     ink = tuple(int(INK[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
     src = out.copy()
     for y in range(h):

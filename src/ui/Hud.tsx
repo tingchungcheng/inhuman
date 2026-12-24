@@ -3,7 +3,7 @@ import { getTheme } from "../game/content/theme";
 import { weaponGif } from "../game/render/weaponSprites";
 import { Results } from "./Results";
 import { STYLE_RANKS, STYLE_WORDS } from "../game/simulation/style";
-import { RARITY_COLOR, RARITY_NAME, RED_BY_ID, itemRarity, type Rarity } from "../game/content/rarity";
+import { RARITY_COLOR, RED_BY_ID, itemRarity, type Rarity } from "../game/content/rarity";
 import { redDesc, redName } from "../game/simulation/progression";
 import { CAT_GIF } from "./mainCats";
 import { VnScene } from "./VnScene";
@@ -28,6 +28,7 @@ import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
 import { Ico, Rich } from "./Ico";
 import gaze from "../assets/red-gaze.webp";
+import { RarityTag, rarityName } from "./RarityTag";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 import { useWipeGate } from "./useWipeGate";
@@ -404,7 +405,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
               {ui.items.length === 0 && <div className="p2-empty">{tr("还没有道具", "No items yet")}</div>}
               {stacked(ui.items).map(({ it, n }) => (
                 <div key={it.id} className={`p2-it info ${it.cursed ? "cursed" : ""}`}>
-                  <b>{itemName(it)}{n > 1 && ` ×${n}`}</b>
+                  <b>{itemName(it)}{n > 1 && ` ×${n}`} <RarityTag r={itemRarity(it.id)} /></b>
                   <small>{itemDesc(it)}</small>
                 </div>
               ))}
@@ -424,7 +425,6 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
 }
 
 /** Option text is built here from ids so it follows the current language. */
-const rarityName = (r: Rarity) => tr(RARITY_NAME[r][0], RARITY_NAME[r][1]);
 
 function optionText(o: UpgradeOption): { title: string; desc: string; tag: string } {
   const def = WEAPON_BY_ID[o.id];
@@ -577,13 +577,13 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
         <h2>{tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?")}</h2>
         {incoming && (
           <p>
-            {tr("新道具：", "New item: ")}<b>{itemName(incoming)}</b>　{itemDesc(incoming)}
+            {tr("新道具：", "New item: ")}<b>{itemName(incoming)}</b> <RarityTag r={itemRarity(incoming.id)} />　{itemDesc(incoming)}
           </p>
         )}
         <div className="swap-grid">
           {ui.items.map((it, i) => (
             <Btn key={i} tile sound="back" className="swap" onClick={() => host.choose(i)}>
-              <div className="ttl">{tr("丢掉", "Drop")} {itemName(it)}</div>
+              <div className="ttl">{tr("丢掉", "Drop")} {itemName(it)} <RarityTag r={itemRarity(it.id)} /></div>
               <div className="desc">{itemDesc(it)}</div>
             </Btn>
           ))}

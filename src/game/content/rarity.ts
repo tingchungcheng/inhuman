@@ -47,9 +47,6 @@ export const WEAPON_RARITY: Record<string, Rarity> = {
 /** Item rarity (anything not listed is blue). */
 export const ITEM_RARITY: Record<string, Rarity> = {
   milo_ice: "purple",
-  milo_hot: "purple",
-  roti_canai: "purple",
-  sister_key: "purple",
   sambal_jar: "purple",
   aircond: "purple",
   ang_pao: "purple",
@@ -66,6 +63,7 @@ export const ITEM_RARITY: Record<string, Rarity> = {
   firecracker: "gold",
   double_sugar: "gold",
   "4d_ticket": "gold",
+  sister_key: "gold",
   liquid_cat: "gold",
   box_wings: "gold",
   first_aid: "gold",
@@ -73,6 +71,10 @@ export const ITEM_RARITY: Record<string, Rarity> = {
 
 export const weaponRarity = (id: string): Rarity => WEAPON_RARITY[id] ?? "blue";
 export const itemRarity = (id: string): Rarity => ITEM_RARITY[id] ?? "blue";
+
+/** Rarest first, for lists. */
+const ORDER: Rarity[] = ["red", "gold", "purple", "blue"];
+export const byRarity = <T,>(list: readonly T[], of: (x: T) => Rarity): T[] => [...list].sort((a, b) => ORDER.indexOf(of(a)) - ORDER.indexOf(of(b)));
 
 /** How often each tier shows up in level-up and chest rolls. */
 export const RARITY_WEIGHT: Record<Rarity, number> = { blue: 1, purple: 0.55, gold: 0.25, red: 0 };

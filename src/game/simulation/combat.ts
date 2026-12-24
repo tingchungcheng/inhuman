@@ -123,7 +123,7 @@ export function killEnemy(world: World, e: Enemy): void {
   gearOnKill(world);
   const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
   if (boom > 0) {
-    explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + threatTime(world) / 20) * boom, "#ff9f1c", e.y);
+    explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + threatTime(world) / 20) * (1 + 0.5 * (boom - 1)), "#ff9f1c", e.y);
   }
   if (e.def.splitInto) {
     for (let i = 0; i < 2; i++) {

@@ -28,6 +28,8 @@ export function effectiveParams(world: World, w: OwnedWeapon, def: WeaponDef): E
     ...p,
     cooldown: Math.max(MIN_COOLDOWN, p.cooldown * cooldownMult(world.stats)),
     area: p.area * areaMult(world.stats),
+    // the first extra projectile is free, more of them share the damage
+    damage: p.damage * 0.92 ** Math.max(0, Math.floor(world.stats.amount) - 1),
     count: Math.floor(p.count + 1e-6) + Math.max(0, Math.floor(world.stats.amount)),
     awakened: w.level >= MAX_WEAPON_LEVEL,
   };

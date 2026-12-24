@@ -212,6 +212,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .lvclear-btns .btn { justify-content: center; }
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
 .ccard { display: grid; gap: 4px; align-content: start; padding: 10px; border-left-width: 6px; }
+.rartag { display: inline-block; justify-self: start; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 8px; font-size: 11px; font-style: normal; font-weight: 900; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+.p2-it b .rartag, .swap .rartag { padding: 0 5px; font-size: 10px; vertical-align: 1px; }
 .ccard b { font-size: 14px; }
 .chead { grid-column: 1 / -1; margin: 4px 0 0; font-size: 15px; }
 .ccard.isred { background: #ffe9e6; }
