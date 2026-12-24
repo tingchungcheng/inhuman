@@ -44,7 +44,12 @@ export interface Settings {
   volume: number;
   /** 0..1 */
   musicVolume: number;
+  /** Silences music and effects; both volumes are kept for unmuting. */
+  muted: boolean;
 }
+
+/** The volumes to play at right now. */
+export const outputVolumes = (s: Settings) => (s.muted ? { music: 0, sfx: 0 } : { music: s.musicVolume, sfx: s.volume });
 
 export interface UiState {
   phase: Phase;
@@ -105,7 +110,7 @@ const SETTINGS_KEY = "inhuman.settings.v1";
 const OLD_SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5 };
+  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5, muted: false };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY);
     if (!raw) {
@@ -114,6 +119,8 @@ export function loadSettings(): Settings {
     }
     const parsed = JSON.parse(raw) as Partial<Settings>;
     const s = { ...fallback, ...parsed };
+    // the mute button used to set the effects volume to 0
+    if (parsed.muted === undefined && parsed.volume === 0) Object.assign(s, { muted: true, volume: fallback.volume });
     setLang(s.lang);
     return s;
   } catch {

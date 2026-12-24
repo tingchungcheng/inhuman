@@ -161,8 +161,8 @@ export function MainMenu(props: {
           </Btn>
         )}
         <Seg value={s.lang} label={tr("语言", "Language")} options={[{ v: "zh", label: "中文" }, { v: "en", label: "EN" }]} onChange={(lang) => change({ ...s, lang })} />
-        <Btn icon onClick={() => change({ ...s, volume: s.volume > 0 ? 0 : 0.6 })} aria-label={tr("声音", "Sound")} title={tr("声音", "Sound")}>
-          {s.volume > 0 ? "🔊" : "🔇"}
+        <Btn icon onClick={() => change({ ...s, muted: !s.muted })} aria-pressed={s.muted} aria-label={tr("静音", "Mute")} title={s.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
+          {s.muted ? "🔇" : "🔊"}
         </Btn>
       </div>
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadSettings, saveSettings } from "../src/game/GameHost";
+import { loadSettings, outputVolumes, saveSettings } from "../src/game/GameHost";
 import { setLang } from "../src/i18n/lang";
 
 const g = globalThis as { localStorage?: unknown };
@@ -28,5 +28,17 @@ describe("settings", () => {
     saveSettings({ ...s, volume: 0.9 });
     expect(data["inhuman.settings.v1"]).toBeDefined();
     expect(loadSettings().volume).toBe(0.9);
+  });
+
+  it("mute silences music and effects, and unmuting restores both volumes", () => {
+    fakeStorage({});
+    const s = { ...loadSettings(), volume: 0.3, musicVolume: 0.8 };
+    expect(outputVolumes({ ...s, muted: true })).toEqual({ music: 0, sfx: 0 });
+    expect(outputVolumes({ ...s, muted: false })).toEqual({ music: 0.8, sfx: 0.3 });
+  });
+
+  it("someone who pressed the old mute button stays muted", () => {
+    fakeStorage({ "inhuman.settings.v1": JSON.stringify({ volume: 0, musicVolume: 0.5 }) });
+    expect(loadSettings()).toMatchObject({ muted: true, volume: 0.6, musicVolume: 0.5 });
   });
 });

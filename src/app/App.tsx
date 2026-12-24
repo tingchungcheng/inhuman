@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { GameHost, loadSettings, type Settings, type UiState } from "../game/GameHost";
+import { GameHost, loadSettings, outputVolumes, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
 import { TrainingPanel } from "../ui/TrainingPanel";
 import { MainMenu } from "../ui/MainMenu";
@@ -75,8 +75,8 @@ export function App() {
   // sound follows the render mode: 8-bit for pixel, real instruments for full 3D
   useEffect(() => {
     audio.setStyle(styleFor(settings.renderMode));
-    audio.setVolumes({ music: settings.musicVolume, sfx: settings.volume });
-  }, [settings.renderMode, settings.musicVolume, settings.volume]);
+    audio.setVolumes(outputVolumes(settings));
+  }, [settings.renderMode, settings.musicVolume, settings.volume, settings.muted]);
   // in a run, GameAudio picks the music
   useEffect(() => {
     if (screen === "menu" || screen === "creator") audio.playMusic("menu");
