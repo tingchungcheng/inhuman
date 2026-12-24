@@ -34,6 +34,9 @@ const BUILDINGS = {
   gianttree: ["千年巨树", "Ancient Giant Tree"],
   boathouse: ["河边船屋", "River Boathouse"],
   treehouse: ["猩猩树屋", "Orangutan Treehouse"],
+  townkopitiam: ["老街茶室", "Old Street Kopitiam"],
+  woodshops: ["木板店屋", "Wooden Shophouses"],
+  tamu: ["早市", "Morning Market"],
   // stage 4
   cubicles: ["格子间", "Cubicles"],
   meetingroom: ["会议室", "Meeting Room"],

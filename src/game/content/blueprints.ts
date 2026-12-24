@@ -246,6 +246,65 @@ export const BLUEPRINTS: Partial<Record<BuildingId, Blueprint>> = {
     leaves(k, 0.4, 7.9, -0.6, 1.9, 12, 17);
   }),
 
+  // the river town next to the forest: always there, not signature buildings
+  townkopitiam: make({ w: 9, d: 6, roof: 0, height: 5, color: "#6fae9a", top: "#b5533c", sign: [2.02, 1.35, 4.2] }, (k) => {
+    k.box([0, 0, -0.8], [9, 0.18, 4.4], "#c98f6a");
+    // open ground floor: back wall, counter, posts
+    k.box([0, 0.18, -2.7], [9, 2.1, 0.5], "#f1e2bd").box([-4.35, 0.18, -1.2], [0.3, 2.1, 3.4], "#f1e2bd").box([4.35, 0.18, -1.2], [0.3, 2.1, 3.4], "#f1e2bd");
+    for (const x of [-4.3, -1.45, 1.45, 4.3]) k.box([x, 0.18, 1.1], [0.26, 2.1, 0.26], "#fdf3da");
+    k.box([-2.2, 0.18, -1.7], [3.4, 0.95, 0.7], "#8a5a34").deco([-2.2, 1.13, -1.7], [3.6, 0.08, 0.85], "#f5efe0");
+    for (const [x, c] of [[-3.4, "#c9ced6"], [-2.8, "#c9ced6"], [-2.1, "#b86b3a"]] as const) k.deco([x, 1.21, -1.7], [0.34, 0.42, 0.34], c).deco([x + 0.2, 1.42, -1.7], [0.2, 0.08, 0.08], c);
+    k.deco([-1.2, 1.21, -1.7], [0.6, 0.55, 0.5], "#dff1f5").glow([2.4, 1.3, -2.42], [2.6, 0.7, 0.04], "#fff3c4");
+    for (let i = 0; i < 4; i++) k.deco([1.5 + i * 0.6, 1.36, -2.39], [0.4, 0.5, 0.03], ["#ef4444", "#22a06b", "#f59e0b", "#3b82f6"][i]!);
+    // wooden upper floor with shutters
+    k.box([0, 2.28, -0.7], [9.2, 0.2, 4.2], "#7d4f2a").box([0, 2.48, -0.8], [8.8, 1.7, 3.8], "#6fae9a");
+    for (let y = 2.7; y < 4.1; y += 0.34) k.deco([0, y, 1.12], [8.84, 0.05, 0.04], "#5a9784");
+    for (const x of [-3.3, -1.1, 1.1, 3.3]) {
+      k.glow([x, 2.95, 1.13], [0.62, 0.85, 0.05], "#ffdf9a");
+      for (const s of [-1, 1]) k.deco([x + s * 0.52, 2.9, 1.2], [0.4, 0.95, 0.07], "#fdf3da", s * 0.25);
+    }
+    gable(k, 0, 4.18, -0.75, 9.6, 5, "#b5533c", "#c96a4e", 5);
+    k.deco([0, 2.18, 1.75], [9.2, 0.1, 1.2], "#c96a4e").glow([-2.9, 1.85, 1.2], [0.3, 0.4, 0.3], "#ff6b4a").glow([2.9, 1.85, 1.2], [0.3, 0.4, 0.3], "#ff6b4a");
+    // marble tables with kopi, on the five-foot way
+    for (const [x, z] of [[-2.8, 2.4], [0.2, 2.2], [3, 2.5]] as const) {
+      k.box([x, 0, z], [0.2, 0.62, 0.2], "#5a3f2b").box([x, 0.62, z], [0.95, 0.08, 0.95], "#f8f5ee").deco([x + 0.15, 0.7, z], [0.16, 0.16, 0.16], "#fdfdfb").deco([x + 0.15, 0.83, z], [0.13, 0.04, 0.13], "#5b321a").deco([x - 0.2, 0.7, z + 0.15], [0.34, 0.05, 0.26], "#d9a45b");
+      for (const s of [-1, 1]) k.box([x + s * 0.78, 0, z], [0.36, 0.38, 0.36], "#d9482f");
+    }
+    // a cat that has been a regular for years
+    k.deco([1.05, 0.38, 2.2], [0.3, 0.34, 0.28], "#f39a3d").deco([1.05, 0.7, 2.2], [0.34, 0.28, 0.3], "#f7a94f").deco([0.95, 0.96, 2.2], [0.08, 0.1, 0.08], "#f39a3d").deco([1.15, 0.96, 2.2], [0.08, 0.1, 0.08], "#f39a3d");
+  }),
+  woodshops: make({ w: 9, d: 5, roof: 0, height: 5, color: "#e3b04b", top: "#8b4a34", sign: [2.05, 1.9, 2.6] }, (k) => {
+    const shops = [["#e3b04b", "#b8842a", "#2f7d6b"], ["#e58a7b", "#bd6558", "#3a6ea5"], ["#8fc0d8", "#659ab5", "#a8483a"]] as const;
+    shops.forEach(([wall, line, door], i) => {
+      const x = -3 + i * 3;
+      k.box([x, 0, -0.4], [2.94, 3.9, 3.8], wall);
+      for (let y = 2.4; y < 3.8; y += 0.3) k.deco([x, y, 1.52], [2.94, 0.05, 0.04], line);
+      // folding door half open, shelves inside, window with shutters
+      for (let q = 0; q < 6; q++) if (q !== 2 && q !== 3) k.deco([x - 1.15 + q * 0.46, 0.05, 1.54], [0.4, 1.75, 0.06], q % 2 ? door : line);
+      k.glow([x, 0.05, 1.52], [0.9, 1.7, 0.03], "#ffe2a8");
+      for (const y of [0.5, 0.95, 1.4]) k.deco([x, y, 1.56], [0.8, 0.22, 0.04], pick(["#ef4444", "#22a06b", "#f59e0b", "#3b82f6", "#a855f7"], i * 5 + y * 10));
+      k.glow([x, 2.6, 1.53], [0.7, 0.8, 0.04], "#ffdf9a");
+      for (const s of [-1, 1]) k.deco([x + s * 0.55, 2.55, 1.58], [0.36, 0.9, 0.06], door, s * 0.2);
+      k.deco([x, 1.86, 1.95], [2.9, 0.1, 0.95], i % 2 ? "#f3ead7" : "#d9704f").box([x - 1.35, 0, 2.25], [0.14, 1.86, 0.14], "#fdf3da");
+    });
+    k.box([4.35, 0, 2.25], [0.14, 1.86, 0.14], "#fdf3da");
+    gable(k, 0, 3.9, -0.4, 9.4, 4.6, "#8b4a34", "#a35a40", 4);
+    // goods outside
+    for (const [x, c] of [[-4, "#f59e0b"], [-1, "#7fae5a"], [2, "#d9482f"]] as const) k.box([x + 0.35, 0, 2.05], [0.7, 0.5, 0.5], "#a8713f").deco([x + 0.35, 0.5, 2.05], [0.6, 0.18, 0.42], c);
+  }),
+  tamu: make({ w: 9, d: 4, roof: 0, height: 3, color: "#f2c94c", top: "#e05a4a", sign: [2.5, 1.95, 2.6] }, (k) => {
+    const FRUIT = [["#7fa83a", "#94b94a"], ["#ffd23f", "#f5b82e"], ["#e0533d", "#f0806a"]] as const;
+    ["#e05a4a", "#3fa39a", "#f0a83c"].forEach((c, i) => {
+      const x = -3 + i * 3;
+      for (const sx of [-1.25, 1.25]) for (const z of [-1.3, 1.5]) k.box([x + sx, 0, z], [0.12, 2.1, 0.12], "#8a5a34");
+      for (let q = 0; q < 5; q++) k.deco([x - 1.12 + q * 0.56, 2.1, 0.1], [0.56, 0.12, 3.4], q % 2 ? "#fdf6e6" : c).deco([x - 1.12 + q * 0.56, 1.88, 1.8], [0.56, 0.24, 0.06], q % 2 ? "#fdf6e6" : c);
+      k.box([x, 0, 0.6], [2.3, 0.75, 1.2], "#a8713f").deco([x, 0.75, 0.6], [2.4, 0.07, 1.3], "#c08a4e");
+      for (let q = 0; q < 12; q++) k.deco([x - 0.85 + (q % 4) * 0.56, 0.82, 0.25 + Math.floor(q / 4) * 0.36], [0.36, 0.26, 0.28], FRUIT[i]![q % 2]!, wob(q, i));
+      k.box([x, 0, -1], [0.9, 0.55, 0.7], "#8b6b45");
+    });
+    k.glow([-1.5, 1.7, 1.2], [0.2, 0.26, 0.2], "#ffe2a8").glow([1.5, 1.7, 1.2], [0.2, 0.26, 0.2], "#ffe2a8");
+  }),
+
   // ------------------------------------------------------------ 4 · office
   cubicles: make({ w: 9, d: 6, roof: 1.6, height: 2, color: "#8fa3bd", top: "#b8c7da", sign: [2, 3.02, 2.4] }, (k) => {
     k.box([0, 0, 0], [0.18, 1.6, 6], "#8fa3bd").box([0, 0, 0], [9, 1.6, 0.18], "#8fa3bd");

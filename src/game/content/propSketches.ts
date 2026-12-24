@@ -58,6 +58,22 @@ export const PROP_SKETCHES = {
     ],
     solids: [[0, 0, 0.7, 0.7, 2.6]],
   },
+  townLamp: {
+    parts: [[0, 0, 0, 0.3, 0.25, 0.3, "#3b4a45"], [0, 0.25, 0, 0.12, 2.1, 0.12, "#3b4a45"], [0, 2.3, 0, 0.34, 0.4, 0.34, "#ffe2a8"], [0, 2.68, 0, 0.44, 0.1, 0.44, "#3b4a45"]],
+    solids: [[0, 0, 0.16, 0.16, 2.7]],
+  },
+  bicycle: {
+    parts: [[-0.5, 0.05, 0, 0.5, 0.5, 0.07, "#22282e"], [0.5, 0.05, 0, 0.5, 0.5, 0.07, "#22282e"], [0, 0.42, 0, 0.95, 0.09, 0.08, "#3fa39a"], [-0.25, 0.5, 0, 0.09, 0.3, 0.08, "#3fa39a"], [-0.25, 0.78, 0, 0.32, 0.09, 0.18, "#7d4f2a"], [0.42, 0.5, 0, 0.09, 0.42, 0.08, "#3fa39a"], [0.42, 0.88, 0, 0.08, 0.07, 0.5, "#c9ced6"], [0.68, 0.62, 0, 0.3, 0.26, 0.36, "#d9a45b"]],
+    solids: [[0, 0, 1.4, 0.3, 0.75]],
+  },
+  flowerpots: {
+    parts: [[-0.4, 0, 0, 0.4, 0.36, 0.4, "#b86b3a"], [0.1, 0, 0.1, 0.34, 0.3, 0.34, "#c9824e"], [0.5, 0, -0.05, 0.36, 0.42, 0.36, "#3a6ea5"], [-0.4, 0.36, 0, 0.5, 0.36, 0.5, G3], [0.1, 0.3, 0.1, 0.42, 0.3, 0.42, G4], [0.5, 0.42, -0.05, 0.46, 0.42, 0.46, G2], [-0.4, 0.68, 0.1, 0.2, 0.14, 0.2, "#f472b6"], [0.1, 0.56, 0.15, 0.18, 0.12, 0.18, "#fde047"], [0.55, 0.8, 0, 0.2, 0.14, 0.2, "#f87171"]],
+    solids: [[0.05, 0, 1.2, 0.4, 0.5]],
+  },
+  fishRack: {
+    parts: [[-0.8, 0, 0, 0.1, 1.2, 0.1, "#7d4f2a"], [0.8, 0, 0, 0.1, 1.2, 0.1, "#7d4f2a"], [0, 1.15, 0, 1.8, 0.08, 0.08, "#a8713f"], [0, 0.6, 0, 1.7, 0.06, 0.06, "#a8713f"], ...[-0.55, -0.2, 0.15, 0.5].map((x) => [x, 0.74, 0.04, 0.16, 0.42, 0.07, "#b9c7cf"] as const)],
+    solids: [[0, 0, 1.8, 0.2, 1.2]],
+  },
   desk: {
     parts: [
       [0, 0.68, 0, 1.9, 0.1, 0.9, "#e2c79c"], [-0.85, 0, 0, 0.1, 0.68, 0.8, "#64748b"], [0.85, 0, 0, 0.1, 0.68, 0.8, "#64748b"],
@@ -110,6 +126,10 @@ export const SCATTER: Partial<Record<Biome, Scatter[]>> = {
   forest: [
     { kind: "jungleTree", count: 48, r: 0.6, tall: true, size: [0.9, 1.4], on: [Ground.Grass] },
     { kind: "tallTree", count: 26, r: 0.5, tall: true, size: [0.9, 1.3], on: [Ground.Grass] },
+    { kind: "townLamp", count: 16, r: 0.3, size: [1, 1], on: [Ground.Sidewalk] },
+    { kind: "fishRack", count: 5, r: 1, size: [1, 1], on: [Ground.Sidewalk] },
+    { kind: "bicycle", count: 9, r: 0.8, size: [1, 1], on: [Ground.Sidewalk] },
+    { kind: "flowerpots", count: 16, r: 0.7, size: [0.9, 1.15], on: [Ground.Sidewalk] },
     { kind: "mangrove", count: 16, r: 0.6, tall: true, size: [0.9, 1.25], on: [Ground.Dirt] },
     { kind: "log", count: 10, r: 1.1, size: [0.9, 1.15], on: [Ground.Grass] },
     { kind: "rock", count: 22, r: 0.7, size: [0.8, 1.3], on: [Ground.Grass, Ground.Dirt, Ground.Plateau] },
@@ -117,12 +137,12 @@ export const SCATTER: Partial<Record<Biome, Scatter[]>> = {
     { kind: "mushroom", count: 22, r: 0.3, size: [0.8, 1.4], on: [Ground.Grass] },
   ],
   office: [
-    { kind: "desk", count: 30, r: 1, size: [1, 1], on: [Ground.Paving, Ground.Plateau] },
+    { kind: "desk", count: 34, r: 1, size: [1, 1], on: [Ground.Paving, Ground.Plateau] },
     { kind: "chair", count: 30, r: 0.4, size: [1, 1], on: [Ground.Paving, Ground.Grass, Ground.Plateau] },
     { kind: "cabinet", count: 16, r: 0.5, size: [1, 1], on: [Ground.Paving, Ground.Dirt, Ground.Plateau] },
     { kind: "boxes", count: 16, r: 1, size: [0.9, 1.1], on: [Ground.Paving, Ground.Dirt] },
     { kind: "plant", count: 26, r: 0.4, size: [0.9, 1.3], on: [Ground.Paving, Ground.Grass, Ground.Plateau] },
     { kind: "cooler", count: 9, r: 0.4, size: [1, 1], on: [Ground.Paving, Ground.Grass] },
-    { kind: "paper", count: 46, r: 0.4, size: [0.9, 1.3], on: [Ground.Paving, Ground.Road, Ground.Dirt] },
+    { kind: "paper", count: 60, r: 0.4, size: [0.9, 1.3], on: [Ground.Paving, Ground.Road, Ground.Dirt] },
   ],
 };

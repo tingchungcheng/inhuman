@@ -27,7 +27,7 @@ const FROM_BEHIND = new Set(["cape", "rider"]);
 const shots = new Map<string, string>();
 
 /** Dark sticker outline like the drawn icons have. */
-function outlined(photo: HTMLCanvasElement, look: Look): string {
+export function outlined(photo: HTMLCanvasElement, look: Look): HTMLCanvasElement {
   const n = photo.width;
   const edge = look === "pixel" ? 1 : 7;
   const make = () => {
@@ -47,7 +47,7 @@ function outlined(photo: HTMLCanvasElement, look: Look): string {
     out.drawImage(shade.canvas, Math.cos(a) * edge, Math.sin(a) * edge);
   }
   out.drawImage(photo, 0, 0);
-  return out.canvas.toDataURL();
+  return out.canvas;
 }
 
 function photo(wear: Wear, crop: Crop, look: Look, behind = false): string | undefined {
@@ -56,7 +56,7 @@ function photo(wear: Wear, crop: Crop, look: Look, behind = false): string | und
   if (hit) return hit;
   const all = buildAvatar({ ...defaultProfile(), ...wear });
   const model: Model = { ...all, parts: all.parts.filter((p) => CROPS[crop](p.role)) };
-  const style = { size: SIZE[look], smooth: look === "hd", view: VIEW, margin: 0.1, finish: (c: HTMLCanvasElement) => outlined(c, look) };
+  const style = { size: SIZE[look], smooth: look === "hd", view: VIEW, margin: 0.1, finish: (c: HTMLCanvasElement) => outlined(c, look).toDataURL() };
   const url = photograph([subject(key, model, behind ? Math.PI : 0)], style).get(key);
   if (url) shots.set(key, url);
   return url;

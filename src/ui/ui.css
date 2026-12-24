@@ -84,6 +84,30 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .options .btn { width: 100%; min-height: 52px; gap: 12px; font-size: 17px; animation: optIn 0.3s var(--pop) backwards; }
 @keyframes optIn { from { opacity: 0; transform: translateX(30px); } }
 
+/* mini-games at map events */
+.modal.mg { width: min(680px, 94vw, calc((100vh - 270px) * 1.6)); min-width: min(94vw, 360px); touch-action: none; user-select: none; -webkit-user-select: none; }
+.mg-view { position: relative; overflow: hidden; line-height: 0; border: 3px solid var(--ink); border-radius: var(--r); }
+.mg-view canvas { width: 100%; height: auto; aspect-ratio: 320 / 200; }
+.mg-view canvas.pixel { image-rendering: pixelated; }
+.mg.play .mg-view { cursor: pointer; }
+.mg-count, .mg-stamp { position: absolute; inset: 0; display: grid; place-items: center; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; pointer-events: none; }
+.mg-count { font-size: 110px; animation: mgPop 1s var(--pop) both; }
+.mg-stamp { font-size: 68px; color: #ff9aa4; background: #140e2466; animation: resIn 0.35s var(--pop); }
+.mg-stamp.ok { color: var(--yellow); }
+@keyframes mgPop { from { transform: scale(1.8); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } to { transform: scale(0.8); opacity: 0; } }
+.mg-how { font-size: 17px; line-height: 1.5; font-weight: 700; }
+.mg-how span { font-weight: 400; }
+.mg-btns { display: flex; justify-content: center; gap: 12px; }
+.mg-pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.mg-pips i { display: grid; place-items: center; height: 34px; background: var(--card); border: 2px solid var(--line); border-radius: 8px; }
+.mg-pips i.now { border-color: var(--ink); }
+.mg-bars { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.mg-bars b { min-width: 92px; white-space: nowrap; }
+.mg-bar { position: relative; height: 20px; overflow: hidden; background: var(--line); border: 3px solid var(--ink); border-radius: 10px; }
+.mg-bar i { display: block; height: 100%; background: var(--yellow); }
+.mg-bar.time i { background: var(--cyan); }
+.mg-bar u { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--pink); }
+
 /* cards: level-up and chest. The strip carries the rarity colour. */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .btn.card { --lip: var(--rar); flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; min-height: 180px; padding: 0 0 18px; overflow: hidden; font-weight: 400; }

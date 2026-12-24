@@ -1,7 +1,7 @@
 import type { Rect } from "../core/math";
 import { CAMERA_PITCH, CAMERA_YAW } from "../render/view";
 import { lookOf } from "../content/biomes";
-import { Ground, STEP_HEIGHT, cellIndex, heightAt, kindAt, type Terrain } from "../simulation/terrain";
+import { CURB, Ground, STEP_HEIGHT, cellIndex, heightAt, kindAt, type Terrain } from "../simulation/terrain";
 import type { Building } from "../simulation/types";
 
 /**
@@ -168,6 +168,14 @@ function drawRelief(t: Terrain, buildings: readonly Building[]): Relief {
     line([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], INK, 0.22);
     line([[x1, y1, z1], [x1, y0, z1]], INK, 0.22);
   };
+  for (const r of t.walls ?? []) {
+    const y0 = CURB;
+    const y1 = CURB + 0.9;
+    const [x0, x1, z0, z1] = [r.x - r.w / 2, r.x + r.w / 2, r.z - r.d / 2, r.z + r.d / 2];
+    quad([[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], "#8d8472");
+    quad([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], "#6f6757");
+    quad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], INK);
+  }
   const near = (o: Building) => o.rect.x * SIN + o.rect.z * COS;
   for (const o of [...buildings].sort((a, c) => near(a) - near(c))) {
     const r = o.rect;

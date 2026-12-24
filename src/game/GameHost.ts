@@ -221,7 +221,8 @@ export class GameHost {
     this.input.onNumber = (n) => {
       const c = this.world.pending;
       if (!c || this.paused) return;
-      if (c.kind === "event" && this.world.mapEvents.find((e) => e.id === c.eventId)?.def.scene) return; // story scene UI reads keys itself
+      const def = c.kind === "event" ? this.world.mapEvents.find((e) => e.id === c.eventId)?.def : undefined;
+      if (def?.scene || def?.miniGame) return; // these read the keys themselves
       const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length + (c.stat ? 1 : 0) : this.world.items.length;
       if (n - 1 < count) this.choose(n - 1);
     };

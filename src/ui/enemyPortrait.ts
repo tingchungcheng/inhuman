@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CharacterBatch, restPose, type Model } from "../game/render/characters";
+import { CharacterBatch, restPose, type Model, type Pose } from "../game/render/characters";
 import { CAT_ENEMY_MODELS } from "../game/render/enemyModels";
 import { mobGif } from "../game/render/weaponSprites";
 import { photograph, type Subject } from "./photo";
@@ -14,13 +14,13 @@ function* corners(mesh: THREE.InstancedMesh): Iterable<THREE.Vector3> {
   }
 }
 
-/** A model standing still, facing the camera (`turn` in radians). */
-export const subject = (id: string, model: Model, turn = 0): Subject => ({
+/** A model facing the camera (`turn` in radians), standing still unless given a pose. */
+export const subject = (id: string, model: Model, turn = 0, pose: Pose = restPose()): Subject => ({
   id,
   pose: (scene) => {
     const batch = new CharacterBatch(scene, 400);
     batch.begin();
-    batch.draw(model, restPose(), 0, 0, 0, Math.PI / 2 + turn, 1);
+    batch.draw(model, pose, 0, 0, 0, Math.PI / 2 + turn, 1);
     batch.end();
     return { points: corners(batch.mesh), remove: () => (scene.remove(batch.mesh), batch.dispose()) };
   },

@@ -1,3 +1,4 @@
+import type { MiniGameId } from "../minigames";
 import type { BuildingId } from "../../i18n/mapText";
 // Content definitions. Pure data: no rendering or simulation logic lives here.
 
@@ -258,6 +259,8 @@ export interface EventDef {
    * options stay empty until the event opens and one is drawn (see quiz.ts).
    */
   quiz?: { right: Effect[]; wrong: Effect[] };
+  /** 小游戏: opens a mini-game instead of a question. Option 0 is 过关, option 1 is 失败. */
+  miniGame?: MiniGameId;
   /** The question that was drawn; its facts fill the newspaper after the answer. */
   quizItem?: QuizItem;
 }

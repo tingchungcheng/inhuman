@@ -109,7 +109,7 @@ describe.each(REFS)("map of level $stage-$level", (ref) => {
   it("places 6 to 8 different signature buildings, apart from each other and on level ground", () => {
     const counts = new Set<number>();
     for (const w of worlds) {
-      const sig = w.buildings.filter((b) => b.themeId !== "fountain");
+      const sig = w.buildings.filter((b) => !b.extra);
       counts.add(sig.length);
       expect(sig.length).toBeGreaterThanOrEqual(BUILDINGS_PER_LEVEL[0]);
       expect(sig.length).toBeLessThanOrEqual(BUILDINGS_PER_LEVEL[1]);

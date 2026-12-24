@@ -260,3 +260,18 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .training.open .stylemeter { display: none; }
   .training.open .hud-weapons { display: none; }
 }
+
+/* ---------- mini-games on a phone held sideways: picture left, words right ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal.mg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(200px, 1fr); align-content: center; align-items: center; gap: 8px 16px; width: min(100%, calc((100vh - 60px) * 2.7)); }
+  .mg h2 { grid-column: 2; align-self: end; }
+  .mg-view { grid-column: 1; grid-row: 1 / span 3; }
+  .mg-how { font-size: 15px; }
+  .mg-pips { grid-template-columns: repeat(5, 1fr); }
+  .mg > .btn { justify-self: center; }
+  .mg-btns .btn, .mg > .btn { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 600px), (max-height: 500px) {
+  .mg-stamp { font-size: 52px; } .mg-count { font-size: 84px; }
+  .mg-bars b { min-width: 76px; }
+}

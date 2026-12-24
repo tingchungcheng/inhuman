@@ -13,6 +13,8 @@ export interface Solid {
   hd: number;
   y0: number;
   y1: number;
+  /** A partition wall: blocks people at any height. Flyers and thrown things pass above y1. */
+  wall?: boolean;
 }
 
 export const box = (x: number, z: number, w: number, d: number, y0: number, y1: number): Solid => ({ x, z, hw: w / 2, hd: d / 2, y0, y1 });
@@ -105,10 +107,10 @@ export class SolidMap {
   }
 
   /** Pushes a character of radius r at height y out of whatever it cannot step onto or walk under. */
-  pushOut(m: { x: number; z: number }, r: number, y: number, height = BODY_HEIGHT): boolean {
+  pushOut(m: { x: number; z: number }, r: number, y: number, height = BODY_HEIGHT, flying = false): boolean {
     let moved = false;
     this.near(m.x, m.z, r, (s) => {
-      if (s.y1 <= y + SOLID_STEP || s.y0 >= y + height) return;
+      if ((s.y1 <= y + SOLID_STEP || s.y0 >= y + height) && !(s.wall && !flying)) return;
       const cx = Math.max(s.x - s.hw, Math.min(s.x + s.hw, m.x));
       const cz = Math.max(s.z - s.hd, Math.min(s.z + s.hd, m.z));
       const dx = m.x - cx;

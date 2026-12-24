@@ -7,6 +7,7 @@ import { RARITY_COLOR, RARITY_NAME, RED_BY_ID, itemRarity, type Rarity } from ".
 import { redDesc, redName } from "../game/simulation/progression";
 import { CAT_GIF } from "./mainCats";
 import { VnScene } from "./VnScene";
+import { MiniGameModal } from "./MiniGame";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
@@ -218,9 +219,10 @@ function winLine(r: StageRef): string {
   return tr(`${levelTag(r)} 过关，打倒了${boss}！`, `${levelTag(r)} cleared. ${boss} is down!`);
 }
 
-/** Names a pending event that plays as a story scene; null for ordinary events. */
+/** Names a pending event that opens behind a wipe (story scene or mini-game); null for ordinary events. */
 function storyKey(host: GameHost, eventId: number): string | null {
-  return host.world.mapEvents.find((e) => e.id === eventId)?.def.scene ? `story-${eventId}` : null;
+  const def = host.world.mapEvents.find((e) => e.id === eventId)?.def;
+  return def?.scene || def?.miniGame ? `story-${eventId}` : null;
 }
 
 function PauseIcon() {
@@ -514,6 +516,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   if (c.kind === "event") {
     const def = host.world.mapEvents.find((e) => e.id === c.eventId)?.def;
     if (def?.scene) return <VnScene key={c.eventId} def={def} playerName={activeProfile(loadProfiles())?.name || tr("你", "You")} onChoose={(i) => wipeTo(() => host.choose(i))} />;
+    if (def?.miniGame) return <MiniGameModal key={c.eventId} subject={c} def={def} level={ui.stage?.level ?? 1} onDone={(i) => host.choose(i)} />;
     return (
       <div className="overlay">
         <div className="modal sheet">
