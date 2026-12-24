@@ -338,3 +338,7 @@ export const audio = new AudioEngine();
 
 /** The audio style that goes with a render mode. */
 export const styleFor = (renderMode: "pixel" | "3d"): AudioStyle => (renderMode === "pixel" ? "bit" : "normal");
+
+// Dev server only: hot-swapping this file would leave the old engine playing with
+// nothing connected to its volume (the mute button would seem broken), so reload.
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload());
