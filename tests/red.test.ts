@@ -18,7 +18,7 @@ describe("rarity and red powers", () => {
       const c = makeLevelUp(w);
       if (c.kind !== "levelup") continue;
       for (const o of c.options) {
-        if (o.kind !== "heal") expect(o.rarity).toBeTruthy();
+        expect(o.rarity).toBeTruthy();
         if (o.kind === "red") sawRed = true;
       }
     }

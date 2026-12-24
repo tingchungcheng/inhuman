@@ -10,14 +10,14 @@ import { VnScene } from "./VnScene";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID, MAX_ITEMS } from "../game/content/items";
-import { LEVEL_UP_HEAL, mealCard } from "../game/simulation/heal";
+import { LEVEL_UP_HEAL } from "../game/simulation/heal";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { STAGE_BY_ID, levelDef, levelTag, type StageRef } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
-import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statsText, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { enemyName, eventName, eventQuestion, itemDesc, itemName, optionLabel, statEffectText, statNow, statStep, weaponAwaken, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { describeLevelUp, statDesc, STAT_PICKS } from "../game/simulation/progression";
 import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
@@ -33,11 +33,6 @@ import { TouchControls } from "./TouchControls";
 import { forTouch, useTouch } from "./touch";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-
-/** The stats of n copies of an item. */
-function statLine(item: ItemDef, n = 1): string {
-  return statsText(Object.fromEntries(Object.entries(item.stats).map(([k, v]) => [k, v * n])));
-}
 
 /** Copies of the same item, shown as one entry with a count. */
 function stacked(items: readonly ItemDef[]): { it: ItemDef; n: number }[] {
@@ -68,7 +63,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const storyOpen = useWipeGate(story);
   const over = ui.phase === "gameover" || ui.phase === "victory";
   const resultsOpen = useWipeGate(over ? `${ui.phase}-${ui.seed}` : null, 450);
-  const hpPct = Math.max(0, (ui.hp / ui.maxHp) * 100);
+  const hpPct = Math.min(100, Math.max(0, (ui.hp / ui.maxHp) * 100));
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
 
@@ -81,7 +76,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           <b>{ui.level}</b>
         </div>
         <div className="h2-bars">
-          <div className={`h2-hp ${hpPct < 30 ? "low" : ""}`}>
+          <div className={`h2-hp ${hpPct < 30 ? "low" : ui.hp > ui.maxHp + 0.5 ? "over" : ""}`}>
             <div className="lag" style={{ width: `${hpPct}%` }} />
             <div className="fill" style={{ width: `${hpPct}%` }} />
             <Ico n="heart" />
@@ -141,6 +136,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         )}
         <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Shift)", "Dash (Shift)")}>
           <span className="dashfill" style={{ height: `${Math.min(1, ui.dashReady) * 100}%` }} />»
+          {ui.dashMax > 1 && <i>{ui.dashes}</i>}
         </div>
       </div>
 
@@ -331,17 +327,21 @@ function ChatLog(props: { toasts: UiState["toasts"]; time: number }) {
 function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
   const [showSettings, setShowSettings] = useState(false);
-  const d = ui.derived;
-  const p = (x: number) => `${Math.round(x * 100)}%`;
+  const now = (k: StatKey) => statNow(k, ui.stats);
   const rows: [string, string, string][] = [
-    ["sword", tr("伤害", "Damage"), p(d.dmg)],
-    ["bolt", tr("攻击速度", "Attack speed"), p(1 / d.cd)],
-    ["range", tr("攻击范围", "Attack area"), p(d.area)],
-    ["shoe", tr("移动速度", "Move speed"), p(d.speed / 5.5)],
-    ["heart", tr("最大生命", "Max HP"), `${Math.round(ui.maxHp)}`],
-    ["plus", tr("每秒回血", "Regen per second"), `${Math.round(d.regen * 100) / 100}`],
-    ["spark", tr("暴击率", "Crit chance"), p(d.crit)],
-    ["shield", tr("每次受伤少扣", "Less damage per hit"), `${Math.round(ui.stats.def * 10) / 10}`],
+    ["sword", tr("伤害", "Damage"), now("str")],
+    ["bolt", tr("攻击速度", "Attack speed"), now("dex")],
+    ["range", tr("攻击范围", "Attack area"), now("int")],
+    ["spark", tr("暴击率", "Crit chance"), now("luk")],
+    ["shoe", tr("移动速度", "Move speed"), now("agi")],
+    ["heart", tr("最大生命", "Max HP"), now("vit")],
+    ["shield", tr("受到的伤害", "Damage taken"), now("def")],
+    ["plus", tr("每秒回血", "Regen per second"), now("regen")],
+    ["tongue", tr("打中敌人回血", "Heal on hit"), now("atkHeal")],
+    ["skull", tr("击败敌人回血", "Heal on kill"), now("killHeal")],
+    ["bandage", tr("每次回血多回", "Extra per heal"), now("healPlus")],
+    ["magnet", tr("拾取范围", "Pickup range"), now("magnet")],
+    ["star", tr("经验获得", "XP gain"), now("xpGain")],
   ];
   return (
     <div className="pause2">
@@ -402,7 +402,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
               {stacked(ui.items).map(({ it, n }) => (
                 <div key={it.id} className={`p2-it info ${it.cursed ? "cursed" : ""}`}>
                   <b>{itemName(it)}{n > 1 && ` ×${n}`}</b>
-                  <small>{statLine(it, n) || itemDesc(it)}</small>
+                  <small>{itemDesc(it)}</small>
                 </div>
               ))}
             </div>
@@ -439,15 +439,13 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
     case "stat": {
       const k = o.id as StatKey;
       const v = o.v ?? STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
-      return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("属性", "Stat") };
+      return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("数值，可以一直加", "Growth, no limit") };
     }
     case "red": {
       const r = RED_BY_ID[o.id];
       const kind = r?.kind === "weapon" ? tr("红色武器", "Red weapon") : r?.kind === "item" ? tr("红色道具", "Red item") : tr("红色 buff", "Red buff");
       return { title: redName(o.id), desc: forTouch(redDesc(o.id)), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
     }
-    default:
-      return { ...mealCard(), tag: tr("回复", "Heal") };
   }
 }
 
@@ -496,6 +494,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                   {o.kind === "red" && <div className="red-icon"><RedSticker id={o.id} /></div>}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
+                  {o.kind === "stat" && <div className="statline">{statStep(o.id as StatKey, o.v ?? 0, ui.stats)}</div>}
                   <div className="desc">{txt.desc}</div>
                 </Btn>
               );
@@ -531,7 +530,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
     return (
       <div className="overlay">
         <div className="modal wide sheet">
-          <h2><Ico n="gift" /> {c.title}{tr("：选一个道具", ": pick one item")}</h2>
+          <h2><Ico n="gift" /> {c.title}{c.stat ? tr("：选一个", ": pick one") : tr("：选一个道具", ": pick one item")}</h2>
           <div className="cards">
             {c.items.map((id, i) => {
               const it = ITEM_BY_ID[id];
@@ -543,14 +542,22 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                   <div className="ttl">{itemName(it)}</div>
                   {have > 0 && <div className="tagline">{tr(`已有 ${have} 个，效果叠加`, `You have ${have}: they stack`)}</div>}
                   <div className="desc">{itemDesc(it)}</div>
-                  <div className="statline">{statLine(it)}</div>
                 </Btn>
               );
             })}
+            {c.stat && (
+              <Btn tile className={`card rar-${c.stat.rarity ?? "gold"}`} style={{ "--rar": RARITY_COLOR[c.stat.rarity ?? "gold"] } as React.CSSProperties} onClick={() => host.choose(c.items.length)}>
+                <CardTop rarity={c.stat.rarity ?? "gold"} n={c.items.length + 1} />
+                <div className="tagline">{optionText(c.stat).tag}</div>
+                <div className="ttl">{optionText(c.stat).title}</div>
+                <div className="statline">{statStep(c.stat.id as StatKey, c.stat.v ?? 0, ui.stats)}</div>
+                <div className="desc">{optionText(c.stat).desc}</div>
+              </Btn>
+            )}
           </div>
           <div className="small">
             {tr("道具", "Items")} {ui.items.length}/{MAX_ITEMS}
-            {ui.items.length >= MAX_ITEMS ? tr("，已满：选了要丢掉一个", " — full: you will have to drop one") : ""}
+            {ui.items.length >= MAX_ITEMS ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full: a new item means dropping one, or take the growth") : ""}
           </div>
           <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</Btn>
         </div>
@@ -566,14 +573,14 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
         <h2>{tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?")}</h2>
         {incoming && (
           <p>
-            {tr("新道具：", "New item: ")}<b>{itemName(incoming)}</b>　{itemDesc(incoming)}　<span className="statline">{statLine(incoming)}</span>
+            {tr("新道具：", "New item: ")}<b>{itemName(incoming)}</b>　{itemDesc(incoming)}
           </p>
         )}
         <div className="swap-grid">
           {ui.items.map((it, i) => (
             <Btn key={i} tile sound="back" className="swap" onClick={() => host.choose(i)}>
               <div className="ttl">{tr("丢掉", "Drop")} {itemName(it)}</div>
-              <div className="statline">{statLine(it)}</div>
+              <div className="desc">{itemDesc(it)}</div>
             </Btn>
           ))}
         </div>

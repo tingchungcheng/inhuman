@@ -7,6 +7,7 @@ export class Input {
   private jumpQueued = false;
   private skillQueued = false;
   private stick = { x: 0, y: 0 };
+  private jumpButton = false;
   onPause: (() => void) | null = null;
   onDebug: (() => void) | null = null;
   onMap: (() => void) | null = null;
@@ -56,6 +57,11 @@ export class Input {
     else this.skillQueued = true;
   }
 
+  /** On-screen jump button, for as long as a finger rests on it. */
+  holdJump(on: boolean): void {
+    this.jumpButton = on;
+  }
+
   attach(): void {
     window.addEventListener("keydown", this.down);
     window.addEventListener("keyup", this.up);
@@ -86,6 +92,6 @@ export class Input {
     this.jumpQueued = false;
     const skill = this.skillQueued;
     this.skillQueued = false;
-    return { moveX: x, moveZ: z, dash, jump, skill };
+    return { moveX: x, moveZ: z, dash, jump, skill, jumpHeld: k.has("Space") || this.jumpButton };
   }
 }

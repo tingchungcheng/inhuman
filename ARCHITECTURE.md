@@ -117,6 +117,7 @@ flowchart TD
 ### 大关和小关
 
 - 关卡表是 `stages.ts`。每个小关 4 分钟，按时间放出敌人和精英，最后出 Boss；打赢后带着武器、道具和等级进下一小关（`campaign.ts`）。
+- 道具和数值分开：道具（`items.ts`，效果状态在 `simulation/gear.ts`）只改变玩法、最多 10 个；数值（`progression.ts` 的 `STAT_PICKS`，公式在 `stats.ts`）靠升级、没有上限。类型 `GearKey` 不让道具加数值。
 - 地图由 `stageMaps.ts` 生成：地形固定，从 10 个特色建筑里抽 6 到 8 个放到空地上，事件总数固定、内容随机。
 - 新建筑和小物件是一份方块清单（`blueprints.ts`、`propSketches.ts`），画面和碰撞都从同一份清单来，不会对不上。
 - 每个大关的地面、天空、水和灯光颜色在 `biomes.ts`。

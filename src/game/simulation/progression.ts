@@ -3,8 +3,9 @@ import { MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, 
 
 const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
-import { recomputeStats } from "./stats";
-import { LEVEL_UP_HEAL, SNACK_HEAL, healPercent, healPlayer, mealCard, snackName } from "./heal";
+import { gearOnGem } from "./gear";
+import { flagCount, recomputeStats } from "./stats";
+import { HEALS_PER_SECOND, LEVEL_UP_HEAL, SNACK_HEAL, healOnce, healPercent, snackName } from "./heal";
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
@@ -45,16 +46,37 @@ export function skipStartChoice(world: World): void {
 
 // ---------------------------------------------------------------- level-up
 
+/** Growth from level-ups; every one can be taken again and again. */
 export const STAT_PICKS: { stat: StatKey; v: number }[] = [
   { stat: "str", v: 2 },
-  { stat: "agi", v: 2 },
-  { stat: "dex", v: 2 },
-  { stat: "int", v: 2 },
-  { stat: "vit", v: 3 },
-  { stat: "luk", v: 3 },
+  { stat: "dex", v: 4 },
+  { stat: "int", v: 3 },
+  { stat: "luk", v: 5 },
+  { stat: "agi", v: 3 },
+  { stat: "vit", v: 5 },
   { stat: "def", v: 1 },
-  { stat: "regen", v: 0.5 },
+  { stat: "regen", v: 0.6 },
+  { stat: "atkHeal", v: 0.5 },
+  { stat: "killHeal", v: 0.8 },
+  { stat: "healPlus", v: 1 },
+  { stat: "magnet", v: 1 },
+  { stat: "xpGain", v: 10 },
 ];
+
+/** Something that heals often enough for "more per heal" to be worth a card. */
+const healsOften = (world: World): boolean => world.stats.atkHeal > 0 || world.stats.killHeal > 0 || world.weapons.some((w) => w.id === "nurse");
+
+function statCards(world: World): UpgradeOption[] {
+  return STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world)).map((s) => {
+    const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: t.weight })))]!;
+    const v = s.v % 1 ? Math.round(s.v * tier.mult * 10) / 10 : Math.max(1, Math.round(s.v * tier.mult));
+    return { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v };
+  });
+}
+
+const MAX_CHOICES = 5;
+/** Cards in a level-up or a chest. */
+const choices = (world: World): number => Math.min(MAX_CHOICES, 3 + flagCount(world, "moreChoice"));
 
 export function makeStartChoice(world: World): PendingChoice {
   const picks = world.rng.sample(STARTER_WEAPONS, 3);
@@ -94,28 +116,22 @@ export function makeLevelUp(world: World): PendingChoice {
       });
     }
   }
-  for (const s of STAT_PICKS) {
-    const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: t.weight })))]!;
-    const v = s.stat === "regen" ? Math.round(s.v * tier.mult * 10) / 10 : Math.max(1, Math.round(s.v * tier.mult));
-    pool.push({
-      item: { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v },
-      weight: 0.35,
-    });
-  }
+  const stats = statCards(world);
+  for (const item of stats) pool.push({ item, weight: 0.35 });
 
+  const count = choices(world);
   const options: UpgradeOption[] = [];
-  while (options.length < 3 && pool.length > 0) {
+  while (options.length < count && pool.length > 0) {
     const pick = world.rng.weighted(pool.map((p, i) => ({ item: i, weight: p.weight })));
     const entry = pool.splice(pick, 1)[0];
     if (entry) options.push(entry.item);
   }
+  // growth is always on offer
+  if (!options.some((o) => o.kind === "stat")) options[options.length - 1] = world.rng.pick(stats);
   // red (mythic): from level 6, rare, and only one per run
   if (!world.red && world.player.level >= 6 && options.length > 0 && world.rng.chance(0.07)) {
     const red = world.rng.pick(REDS);
     options[world.rng.int(0, options.length - 1)] = { kind: "red", id: red.id, title: redName(red.id), desc: redDesc(red.id), rarity: "red" };
-  }
-  if (options.length < 3) {
-    options.push({ kind: "heal", id: "heal", ...mealCard() });
   }
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
@@ -153,10 +169,15 @@ export function statDesc(stat: StatKey): string {
     agi: tr("移动更快", "Move faster"),
     dex: tr("武器冷却更短", "Shorter weapon cooldowns"),
     int: tr("攻击范围更大", "Bigger attack area"),
-    vit: tr("最大生命和回血", "Max HP and regen"),
-    luk: tr("暴击率提升", "Higher crit chance"),
-    def: tr("每次受伤减少", "Less damage per hit"),
+    vit: tr("可以多挨几下", "Survive a few more hits"),
+    luk: tr("暴击伤害是两倍；超过 100% 后，暴击更痛", "Crits deal double. Beyond 100% they hit even harder"),
+    def: tr("每次受伤减少", "Take less damage per hit"),
     regen: tr("一直慢慢回血", "Slowly heals all the time"),
+    atkHeal: tr(`每秒最多回 ${HEALS_PER_SECOND} 次`, `Up to ${HEALS_PER_SECOND} times a second`),
+    killHeal: tr(`每秒最多回 ${HEALS_PER_SECOND} 次`, `Up to ${HEALS_PER_SECOND} times a second`),
+    healPlus: tr("攻击、击杀、点心、急救每次都多回", "Every heal from hits, kills, snacks and first aid gives more"),
+    magnet: tr("更远就能捡到经验", "Pick up XP from further away"),
+    xpGain: tr("升级更快", "Level up faster"),
   };
   return d[stat] ?? "";
 }
@@ -185,9 +206,6 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       }
       break;
     }
-    case "heal":
-      healPercent(world, 0.5);
-      break;
   }
 }
 
@@ -225,6 +243,7 @@ export function updatePickups(world: World, dt: number): void {
     }
     if (d < 0.6) {
       g.dead = true;
+      gearOnGem(world);
       addXp(world, g.value * styleXpMult(world));
     }
   }
@@ -259,11 +278,18 @@ export function updatePickups(world: World, dt: number): void {
 export function openChest(world: World, title: string): void {
   const pool = [...CHEST_ITEMS]; // items stack, so ones already held can come up again
   const items: string[] = [];
-  while (items.length < 3 && pool.length > 0) {
+  // a full bag has little use for items: one card becomes growth
+  const full = world.items.length >= MAX_ITEMS;
+  const count = choices(world) - (full ? 1 : 0);
+  while (items.length < count && pool.length > 0) {
     const i = world.rng.weighted(pool.map((id, k) => ({ item: k, weight: RARITY_WEIGHT[itemRarity(id)] })));
     items.push(pool.splice(i, 1)[0]!);
   }
-  openChoice(world, { kind: "chest", title, items });
+  if (!full) return openChoice(world, { kind: "chest", title, items });
+  const best = STAT_TIERS.at(-1)!;
+  const { stat: id, v } = world.rng.pick(STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world)));
+  const big = Math.round(v * best.mult * 10) / 10;
+  openChoice(world, { kind: "chest", title, items, stat: { kind: "stat", id, title: statEffectText(id, big), desc: statDesc(id), rarity: best.rarity, v: big } });
 }
 
 export function addItem(world: World, id: string): void {
@@ -287,7 +313,7 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
     switch (ef.t) {
       case "heal":
         if (ef.pct) healPercent(world, ef.v / 100);
-        else healPlayer(world, ef.v);
+        else healOnce(world, ef.v);
         break;
       case "damage":
         p.hp = Math.max(1, p.hp - ef.v);
@@ -380,6 +406,7 @@ export function resolveChoice(world: World, index: number): void {
     case "chest": {
       const id = c.items[index];
       if (id) addItem(world, id);
+      else if (c.stat && index === c.items.length) applyUpgrade(world, c.stat);
       break;
     }
     case "swap": {

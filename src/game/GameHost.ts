@@ -19,14 +19,9 @@ import type { MapMode } from "./simulation/mapgen";
 import { BOSS_TIME } from "./simulation/director";
 import { resolveChoice, xpToNext } from "./simulation/progression";
 import {
-  areaMult,
-  cooldownMult,
-  critChance,
-  damageMult,
   dashCooldown,
+  maxDashes,
   maxHpOf,
-  moveSpeed,
-  regenOf,
 } from "./simulation/stats";
 import type { InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { continueStage, startStage } from "./simulation/campaign";
@@ -72,11 +67,13 @@ export interface UiState {
   xp: number;
   xpNext: number;
   kills: number;
-  dashReady: number; // 0..1
+  /** 0..1 until a dash is ready. */
+  dashReady: number;
+  dashes: number;
+  dashMax: number;
   weapons: { id: string; name: string; level: number; maxed: boolean }[];
   items: ItemDef[];
   stats: Stats;
-  derived: { dmg: number; speed: number; cd: number; area: number; regen: number; crit: number };
   mission: Mission | null;
   boss: { label: string; hp: number; maxHp: number } | null;
   toasts: Toast[];
@@ -225,7 +222,7 @@ export class GameHost {
       const c = this.world.pending;
       if (!c || this.paused) return;
       if (c.kind === "event" && this.world.mapEvents.find((e) => e.id === c.eventId)?.def.scene) return; // story scene UI reads keys itself
-      const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length : this.world.items.length;
+      const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length + (c.stat ? 1 : 0) : this.world.items.length;
       if (n - 1 < count) this.choose(n - 1);
     };
     if (!this.demo) this.input.attach();
@@ -419,6 +416,11 @@ export class GameHost {
     if (this.world.phase === "playing" && !this.frozen) this.input.press(action);
   }
 
+  /** The on-screen jump button is held down (or let go). */
+  holdJump(on: boolean): void {
+    this.input.holdJump(on);
+  }
+
   /** Click on the red slot = Q. */
   releaseRed(): void {
     if (this.world.phase === "playing") releaseRed(this.world);
@@ -471,7 +473,9 @@ export class GameHost {
       xp: w.player.xp,
       xpNext: xpToNext(w.player.level),
       kills: w.kills,
-      dashReady: 1 - w.player.dashCdT / dashCooldown(st),
+      dashReady: w.player.dashes > 0 ? 1 : 1 - w.player.dashCdT / dashCooldown(st),
+      dashes: w.player.dashes,
+      dashMax: maxDashes(st),
       weapons: w.weapons.map((x) => ({
         id: x.id,
         name: WEAPON_BY_ID[x.id] ? weaponName(WEAPON_BY_ID[x.id]!) : x.id,
@@ -480,14 +484,6 @@ export class GameHost {
       })),
       items: w.items.map((id) => ITEM_BY_ID[id]).filter((i): i is ItemDef => !!i),
       stats: { ...st },
-      derived: {
-        dmg: damageMult(st),
-        speed: moveSpeed(st),
-        cd: cooldownMult(st),
-        area: areaMult(st),
-        regen: regenOf(st),
-        crit: critChance(st),
-      },
       mission: w.mission ? { ...w.mission } : null,
       boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp } : null,
       toasts: w.toasts.map((t) => ({ ...t })),

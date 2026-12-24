@@ -1,7 +1,8 @@
 import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapons";
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
-import { areaMult, cooldownMult, flagCount, maxHpOf, stackRadius } from "./stats";
+import { doubleCastChance } from "./gear";
+import { areaMult, cooldownMult, flagCount, hpCap, maxHpOf, stackRadius } from "./stats";
 import { CHEST, addEffect, makeShot, nextId, toast, threatTime } from "./entities";
 import { healPercent } from "./heal";
 import { glide } from "./solids";
@@ -16,11 +17,16 @@ interface Effective extends WeaponParams {
   awakened: boolean;
 }
 
+/** Attack speed has no limit, but no weapon fires more often than this. */
+const MIN_COOLDOWN = 0.1;
+/** A second shot from Lickable Treats follows this soon. */
+const AGAIN_AFTER = 0.12;
+
 export function effectiveParams(world: World, w: OwnedWeapon, def: WeaponDef): Effective {
   const p = weaponParamsAt(def, w.level);
   return {
     ...p,
-    cooldown: p.cooldown * cooldownMult(world.stats),
+    cooldown: Math.max(MIN_COOLDOWN, p.cooldown * cooldownMult(world.stats)),
     area: p.area * areaMult(world.stats),
     count: Math.floor(p.count + 1e-6) + Math.max(0, Math.floor(world.stats.amount)),
     awakened: w.level >= MAX_WEAPON_LEVEL,
@@ -111,7 +117,7 @@ export function updateWeapons(world: World, dt: number): void {
     if (def.archetype === "heal") {
       const pl = world.player;
       const share = pl.hp / maxHpOf(world.stats);
-      if (share >= 1) continue; // stays ready until it is needed
+      if (pl.hp >= hpCap(world)) continue; // stays ready until it is needed
       w.cooldownT = p.cooldown;
       world.lastCast[w.id] = world.time;
       healPercent(world, (p.heal / 100) * (p.awakened && share < 0.5 ? 2 : 1));
@@ -122,6 +128,7 @@ export function updateWeapons(world: World, dt: number): void {
     world.player.attackT = 0;
     world.lastCast[w.id] = world.time;
     fire(world, w, def, p);
+    if (w.cooldownT > AGAIN_AFTER && world.rng.chance(doubleCastChance(world))) w.cooldownT = AGAIN_AFTER;
   }
 }
 
@@ -171,7 +178,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       break;
     }
     case "lob": {
-      const n = p.awakened ? 2 : 1;
+      const n = p.count + (p.awakened ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const t = randomEnemyNear(world, 10);
         const tx = t ? t.x : pl.x + world.rng.range(-5, 5);
@@ -249,7 +256,8 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
     }
     case "beam": {
       const base = aimAngle(world);
-      const dirs = p.awakened ? [base - 0.45, base, base + 0.45] : [base];
+      const n = p.count + (p.awakened ? 2 : 0);
+      const dirs = Array.from({ length: n }, (_, i) => base + (i - (n - 1) / 2) * 0.45);
       const width = 0.55;
       if (def.id === "tehtarik" && getTheme() === "cat") {
         world.screenFx.push({ id: nextId(world), kind: "sigma" });

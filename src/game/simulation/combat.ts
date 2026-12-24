@@ -1,7 +1,8 @@
 import { tryNineLives } from "./red";
-import { firstAid, healPlayer, snackChance } from "./heal";
+import { gearOnKill, shieldBlocks } from "./gear";
+import { firstAid, healOnHit, healOnKill, snackChance } from "./heal";
 import { addStyle, styleHit } from "./style";
-import { critChance, damageMult, flagCount, stackRadius } from "./stats";
+import { critChance, critDamage, damageMult, damageTaken, flagCount, stackRadius } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast, threatTime } from "./entities";
 import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
@@ -30,13 +31,14 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
   if (!opts.raw) {
     dmg *= damageMult(world.stats);
     if (world.rng.chance(critChance(world.stats))) {
-      dmg *= 2;
+      dmg *= critDamage(world.stats);
       crit = true;
     }
   }
   if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
   e.hp -= dmg;
   recordDamage(world, dmg);
+  healOnHit(world);
   e.flashT = 0.1;
 
   if (opts.knockback && !e.boss) {
@@ -117,8 +119,8 @@ export function killEnemy(world: World, e: Enemy): void {
     toast(world, tr(`击败 ${e.label()}！掉落宝箱`, `Defeated ${e.label()}! Chest dropped`), "#ffd700");
   }
 
-  const steal = flagCount(world, "lifesteal");
-  if (steal > 0) healPlayer(world, 0.6 * steal);
+  healOnKill(world);
+  gearOnKill(world);
   const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
   if (boom > 0) {
     explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + threatTime(world) / 20) * boom, "#ff9f1c", e.y);
@@ -131,11 +133,12 @@ export function killEnemy(world: World, e: Enemy): void {
   onEnemyKilled(world, e);
 }
 
-/** Damage to the player after DEF. Returns true if the hit landed. */
+/** Damage to the player after defence. Returns true if the hit landed. */
 export function hurtPlayer(world: World, amount: number): boolean {
   const p = world.player;
   if (p.invulnT > 0 || p.dashT > 0 || world.phase !== "playing" || world.training?.invincible) return false;
-  const dmg = Math.max(1, amount - world.stats.def);
+  if (shieldBlocks(world, amount)) return false;
+  const dmg = Math.max(1, amount * damageTaken(world.stats));
   p.hp -= dmg;
   p.invulnT = 0.6;
   p.calmT = 0;

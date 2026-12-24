@@ -1,5 +1,6 @@
 import type { BuildingId } from "../../i18n/mapText";
 import type { StyleState } from "./style";
+import type { GearState } from "./gear";
 import type { TrainingState } from "./training";
 import type { Rarity } from "../content/rarity";
 import type { StageRef } from "../content/stages";
@@ -19,6 +20,8 @@ export interface InputState {
   dash: boolean;
   /** Space: jump, again in the air when an item allows it. */
   jump?: boolean;
+  /** Space is down: keeps an item that can fly in the air. */
+  jumpHeld?: boolean;
   /** Q: release the red (mythic) power when it is ready. */
   skill?: boolean;
 }
@@ -56,7 +59,11 @@ export interface Player {
   facing: number; // radians, 0 = +x
   invulnT: number;
   dashT: number; // >0 while dashing
+  /** Dashes ready to use, and time until the next one comes back. */
+  dashes: number;
   dashCdT: number;
+  /** Seconds of flight left before landing. */
+  flyT: number;
   dashDirX: number;
   dashDirZ: number;
   hurtFlashT: number;
@@ -296,8 +303,8 @@ export interface TimedBuff {
 }
 
 export interface UpgradeOption {
-  kind: "newWeapon" | "upgradeWeapon" | "stat" | "heal" | "red";
-  id: string; // weapon id, stat key, red id or "heal"
+  kind: "newWeapon" | "upgradeWeapon" | "stat" | "red";
+  id: string; // weapon id, stat key or red id
   title: string;
   desc: string;
   level?: number;
@@ -326,7 +333,8 @@ export interface RedState {
 export type PendingChoice =
   | { kind: "levelup"; title: string; options: UpgradeOption[] }
   | { kind: "event"; eventId: number; title: string; text: string; options: string[] }
-  | { kind: "chest"; title: string; items: string[] }
+  /** `stat`: growth offered beside the items once the bag is full; its index is items.length. */
+  | { kind: "chest"; title: string; items: string[]; stat?: UpgradeOption }
   | { kind: "swap"; title: string; newItem: string };
 
 /** "cleared": the boss of level 1 or 2 is down and the next level is waiting. */
@@ -362,6 +370,7 @@ export interface World {
   stats: Stats;
   weapons: OwnedWeapon[];
   items: string[];
+  gear: GearState;
   buffs: TimedBuff[];
   enemies: Enemy[];
   shots: Shot[];

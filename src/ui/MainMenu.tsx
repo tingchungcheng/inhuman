@@ -265,7 +265,7 @@ function HowTo() {
       )}
       <ul>
         <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
-        <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>
+        <li>{tr("道具改变玩法，最多 10 个，满了要丢一个才能拿新的。数值靠升级，可以一直加。", "Items change how you play: up to 10, and when full, drop one to take another. Growth comes from level-ups and has no limit.")}</li>
         <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to trigger an event: choices bring rewards or trouble. The minimap points to them.")} /></li>
         <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>
         <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。每一小关 4 分钟后 Boss 登场，打倒它就带着武器和道具进入下一关。", "Timed missions, elites and stairs between levels change the fight. The boss arrives 4 minutes into each level; beat it to take your weapons and items on to the next.")}</li>

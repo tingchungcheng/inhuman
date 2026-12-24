@@ -2,7 +2,8 @@ import { BOSS_KITS } from "../content/stages";
 import { TAU } from "../core/math";
 import { CHEST, addEffect, nextId, spawnEnemy, threatTime } from "./entities";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
-import { flagCount } from "./stats";
+import { tryStomp } from "./gear";
+import { bodyScale, flagCount } from "./stats";
 import { MAP_HALF } from "./mapgen";
 import { nextStep } from "./flow";
 import { groundUnder, moveGround } from "./movement";
@@ -295,6 +296,7 @@ export function updateEnemies(world: World, dt: number): void {
       e.y = Math.max(world.solids.floorAt(e.x, e.z, 0.1, e.y), e.y + Math.max(-rate, Math.min(rate, want - e.y)));
     } else e.y = groundUnder(world, e.x, e.z);
 
+    if (tryStomp(world, e, dist, bodyHeight(e))) continue;
     if (touchesPlayer(world, e, dist)) {
       if (hurtPlayer(world, e.damage) || thorns > 0) {
         if (thorns > 0 && e.contactT <= 0) {
@@ -432,7 +434,7 @@ export function updateEnemyBullets(world: World, dt: number): void {
     const rr = b.radius + p.radius * 0.8;
     const dx = b.x - p.x;
     const dz = b.z - p.z;
-    if (dx * dx + dz * dz < rr * rr && b.y > p.y - 0.1 && b.y < p.y + BODY_HEIGHT) {
+    if (dx * dx + dz * dz < rr * rr && b.y > p.y - 0.1 && b.y < p.y + BODY_HEIGHT * bodyScale(world)) {
       if (hurtPlayer(world, b.damage)) b.dead = true;
     }
   }

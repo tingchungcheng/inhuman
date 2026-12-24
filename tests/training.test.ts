@@ -110,13 +110,13 @@ describe("training ground", () => {
   });
 
   it("changes gear mid-fight: removed orbiters vanish, item stats and reds follow", () => {
-    const w = arena({ ...build("belt"), items: ["nasi_lemak"], red: "nyan" });
+    const w = arena({ ...build("belt"), items: ["spring_paws"], red: "nyan" });
     run(w, 1);
     expect(w.shots.some((s) => s.weaponId === "belt")).toBe(true);
-    const vit = w.stats.vit;
+    expect(w.stats.jumps).toBe(1);
     applyLoadout(w, { ...build("rotan"), red: "catgod" });
     expect(w.shots.some((s) => s.weaponId === "belt")).toBe(false);
-    expect(w.stats.vit).toBeLessThan(vit);
+    expect(w.stats.jumps).toBe(0);
     expect(w.red?.id).toBe("catgod");
   });
 

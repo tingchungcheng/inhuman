@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { setTheme } from "../src/game/content/theme";
 import { STARTER_WEAPONS } from "../src/game/content/weapons";
-import { hurtPlayer } from "../src/game/simulation/combat";
+import { hitEnemy, hurtPlayer } from "../src/game/simulation/combat";
+import { spawnEnemy } from "../src/game/simulation/entities";
 import { healPlayer, snackChance } from "../src/game/simulation/heal";
 import { addXp, applyEffects, makeStartChoice, xpToNext } from "../src/game/simulation/progression";
 import { maxHpOf, recomputeStats } from "../src/game/simulation/stats";
@@ -42,7 +43,9 @@ describe("healing", () => {
 
   it("regeneration is felt, and the regen stat adds to it", () => {
     const a = world();
-    const b = world("sun_nap");
+    const b = world();
+    b.levelStats.regen = 1.2;
+    recomputeStats(b);
     run(a, 10);
     run(b, 10);
     expect(share(a) - 0.2).toBeCloseTo(0.06, 2);
@@ -104,6 +107,33 @@ describe("healing", () => {
     expect(low).toBeCloseTo(snackChance(w) * 2);
     w.items = [];
     expect(low).toBeCloseTo(snackChance(w) * 4);
+  });
+
+  it("hits and kills heal at most twice a second each, and every one of them gets the bonus per heal", () => {
+    const w = world();
+    Object.assign(w.levelStats, { atkHeal: 1, killHeal: 2, healPlus: 1 });
+    recomputeStats(w);
+    const crowd = () => {
+      const hp = w.player.hp;
+      for (let i = 0; i < 10; i++) hitEnemy(w, spawnEnemy(w, "basic", 9, 9), 1e6);
+      return w.player.hp - hp;
+    };
+    expect(crowd()).toBeCloseTo(2 + 3);
+    expect(crowd()).toBe(0);
+    run(w, 0.55);
+    expect(crowd()).toBeCloseTo(5);
+  });
+
+  it("Canned Tuna keeps healing above the maximum, up to 30% per can", () => {
+    const w = world("chicken_rice");
+    healPlayer(w, 9999);
+    expect(share(w)).toBeCloseTo(1.3);
+    w.items.push("chicken_rice");
+    healPlayer(w, 9999);
+    expect(share(w)).toBeCloseTo(1.6);
+    w.items = [];
+    recomputeStats(w);
+    expect(share(w)).toBe(1);
   });
 
   it("events can heal a percentage", () => {

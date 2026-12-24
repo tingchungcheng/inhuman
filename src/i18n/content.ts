@@ -1,5 +1,7 @@
 import type { EnemyDef, EventDef, EventOption, ItemDef, StatKey, WeaponDef } from "../game/content/types";
 import { STAT_LABELS } from "../game/content/types";
+import { areaMult, cooldownMult, critChance, critDamage, damageMult, damageTaken, maxHpOf, moveSpeed, regenOf } from "../game/simulation/stats";
+import type { Stats } from "../game/content/types";
 import { getLang, tr } from "./lang";
 import { getTheme } from "../game/content/theme";
 import { CAT_ENEMIES, CAT_ITEMS, CAT_WEAPONS } from "../game/content/catSkin";
@@ -42,36 +44,37 @@ export const WEAPON_EN: Record<string, WeaponEn> = {
 };
 
 export const ITEM_EN: Record<string, { name: string; desc: string }> = {
-  nasi_lemak: { name: "Nasi Lemak", desc: "Too full to move" },
-  milo_ice: { name: "UTAR Milo Ice", desc: "Ice cold, run faster" },
-  milo_hot: { name: "UTAR Milo Hot", desc: "Warms you up and heals" },
-  milo_dino: { name: "Milo Dinosaur", desc: "A mountain of powder. Sugar spike!" },
-  kopi_o: { name: "Kopi O Kau", desc: "Lightning hands, but no sleep" },
-  roti_canai: { name: "Roti Canai", desc: "The more you flip, the bigger it gets" },
-  sister_key: { name: "Sister's Car Key", desc: "Drive fast: dash cooldown −30%, but if she catches you…" },
+  nasi_lemak: { name: "Nasi Lemak", desc: "Every 20 s a shield grows back and blocks the next hit" },
+  milo_ice: { name: "UTAR Milo Ice", desc: "Every 60 kills you go wild for 6 s: weapons 50% faster, running 30% faster" },
+  milo_hot: { name: "UTAR Milo Hot", desc: "Weapons fire 40% faster while you stand still" },
+  milo_dino: { name: "Milo Dinosaur", desc: "Weapons have a 15% chance to fire again at once" },
+  kopi_o: { name: "Kopi O Kau", desc: "One more dash in a row" },
+  roti_canai: { name: "Roti Canai", desc: "Landing on an enemy hurts it instead of you, and bounces you back up" },
+  sister_key: { name: "Sister's Car Key", desc: "Nothing can touch you for 0.6 s after a dash" },
   sambal_jar: { name: "Jar of Sambal", desc: "All attacks set enemies on fire" },
-  aircond: { name: "Aircond at 16°C", desc: "All attacks slow enemies. You're shivering too" },
+  aircond: { name: "Aircond at 16°C", desc: "All attacks slow enemies" },
   firecracker: { name: "CNY Firecrackers", desc: "Enemies explode when they die" },
-  durian_shell: { name: "Durian-Shell Armour", desc: "Enemies that touch you get spiked. It's heavy" },
-  ang_pao: { name: "Big Ang Pao", desc: "Luck overflowing, but the relatives are watching" },
-  double_sugar: { name: "Kurang Manis? No, Double Sugar", desc: "+1 projectile for every weapon, less damage" },
-  chicken_rice: { name: "Hainanese Chicken Rice", desc: "Heal a little on every kill" },
-  ai_filter: { name: "AI Food Filter", desc: "Everything looks great: all stats +2, VIT −4" },
-  food_poison: { name: "Food Poisoning", desc: "The AI photo lied. Running to the toilet (AGI +4), body very weak" },
-  tuition_book: { name: "Tuition Textbook", desc: "+30% XP, but heavy to carry" },
-  shopee_magnet: { name: "Shopee Magnet", desc: "Much bigger pickup range" },
+  durian_shell: { name: "Durian-Shell Armour", desc: "Enemies that touch you get spiked" },
+  ang_pao: { name: "Big Ang Pao", desc: "One more card to choose from in level-ups and chests (up to 5)" },
+  double_sugar: { name: "Kurang Manis? No, Double Sugar", desc: "Weapons that shoot, throw or spin send out one more" },
+  chicken_rice: { name: "Hainanese Chicken Rice", desc: "Healing at full HP is kept, up to 30% above the maximum" },
+  ai_filter: { name: "AI Food Filter", desc: "Every 8 s, 5 enemies nearby stop and stare for 2 s" },
+  food_poison: { name: "Food Poisoning", desc: "You leave a trail. Enemies that step in it get hurt, and so do you" },
+  tuition_book: { name: "Tuition Textbook", desc: "Every 15 s, pulls in all the XP on the map" },
+  shopee_magnet: { name: "Shopee Magnet", desc: "Every 25 XP gems picked up release a shockwave" },
   "4d_ticket": { name: "Winning 4D Ticket", desc: "Critical hits explode" },
   grab_helmet: { name: "Grab Helmet", desc: "Dashing releases a shockwave" },
-  teh_tarik: { name: "Cup of Teh Tarik", desc: "Stronger arms" },
-  spring_paws: { name: "Spring Shoes", desc: "One more jump in the air, but shaky aim" },
-  cat_tree: { name: "Trampoline", desc: "Jump much higher" },
-  box_wings: { name: "Cardboard Wings", desc: "Two more jumps in the air. Not very sturdy" },
-  turbo_slide: { name: "Freshly Mopped Floor", desc: "Dashes slide much further, but it takes a while to get up" },
+  teh_tarik: { name: "Cup of Teh Tarik", desc: "Dashing into enemies hurts them and sends them flying" },
+  liquid_cat: { name: "Shrunk T-shirt", desc: "Your body is 20% smaller and harder to hit" },
+  spring_paws: { name: "Spring Shoes", desc: "One more jump in the air" },
+  cat_tree: { name: "Trampoline", desc: "Jump 45% higher" },
+  box_wings: { name: "Cardboard Wings", desc: "Hold jump in the air to fly for 1 s" },
+  turbo_slide: { name: "Freshly Mopped Floor", desc: "Dashes slide 60% further" },
   nine_landing: { name: "Heavy Landing", desc: "Landing from a height releases a shockwave. The higher, the harder" },
-  sun_nap: { name: "Sunbathing", desc: "So warm. Slowly heals all the time" },
+  sun_nap: { name: "Sunbathing", desc: "Restore 2.5% of max HP every second while standing still" },
   lick_wounds: { name: "Deep Breath", desc: "After 5 s without being hit, restore 2% of max HP every second" },
   first_aid: { name: "First-Aid Kit", desc: "Dropping below 30% HP restores 40% at once (60 s cooldown)" },
-  auto_feeder: { name: "Cash-on-Delivery Snacks", desc: "Enemies drop healing snacks twice as often, but it's heavy to carry" },
+  auto_feeder: { name: "Cash-on-Delivery Snacks", desc: "Enemies drop healing snacks twice as often" },
 };
 
 export const ENEMY_EN: Record<string, string> = {
@@ -127,6 +130,11 @@ export const STAT_LABELS_EN: Record<StatKey, string> = {
   jumps: "Air jumps",
   jumpH: "Jump height %",
   regen: "Regen per second",
+  atkHeal: "Heal per hit",
+  killHeal: "Heal per kill",
+  healPlus: "Extra per heal",
+  dashes: "Dashes",
+  fly: "Seconds of flight",
 };
 
 const en = () => getLang() === "en";
@@ -164,17 +172,17 @@ export function statEffectText(k: StatKey, v: number): string {
     case "str":
       return tr(`伤害 ${pct(v * 10)}`, `Damage ${pct(v * 10)}`);
     case "agi":
-      return tr(`移动速度 ${pct((v * 0.17 * 100) / 5.5)}`, `Move speed ${pct((v * 0.17 * 100) / 5.5)}`);
+      return tr(`移动速度 ${pct(v * 3)}`, `Move speed ${pct(v * 3)}`);
     case "dex":
       return tr(`攻击速度 ${pct(v * 4)}`, `Attack speed ${pct(v * 4)}`);
     case "int":
       return tr(`攻击范围 ${pct(v * 4)}`, `Attack area ${pct(v * 4)}`);
     case "vit":
-      return tr(`最大生命 ${num(v * 2)}，每秒回血 ${num(v * 0.08)}`, `Max HP ${num(v * 2)}, regen ${num(v * 0.08)}/s`);
+      return tr(`最大生命 ${num(v * 3)}`, `Max HP ${num(v * 3)}`);
     case "luk":
       return tr(`暴击率 ${pct(v)}`, `Crit chance ${pct(v)}`);
     case "def":
-      return v >= 0 ? tr(`每次受伤少扣 ${v}`, `Take ${v} less damage per hit`) : tr(`每次受伤多扣 ${-v}`, `Take ${-v} more damage per hit`);
+      return tr(`受到的伤害 ${pct((damageTaken({ def: v } as Stats) - 1) * 100)}`, `Damage taken ${pct((damageTaken({ def: v } as Stats) - 1) * 100)}`);
     case "magnet":
       return tr(`拾取范围 ${num(v)}`, `Pickup range ${num(v)}`);
     case "amount":
@@ -191,11 +199,43 @@ export function statEffectText(k: StatKey, v: number): string {
       return tr(`跳跃高度 ${pct(v)}`, `Jump height ${pct(v)}`);
     case "regen":
       return tr(`每秒回血 ${num(v)}`, `Regen ${num(v)}/s`);
+    case "atkHeal":
+      return tr(`打中敌人回血 ${num(v)}`, `Heal ${num(v)} on hit`);
+    case "killHeal":
+      return tr(`击败敌人回血 ${num(v)}`, `Heal ${num(v)} on kill`);
+    case "healPlus":
+      return tr(`每次回血多回 ${num(v)}`, `Every heal ${num(v)}`);
     default:
       return `${statLabel(k)} ${num(v)}`;
   }
 }
 
-/** Several stat changes joined, for item cards. */
-export const statsText = (stats: Partial<Record<StatKey, number>>, sep = tr("，", ", ")): string =>
-  (Object.entries(stats) as [StatKey, number][]).filter(([, v]) => v).map(([k, v]) => statEffectText(k, v)).join(sep);
+const share = (x: number) => `${Math.round(x * 100)}%`;
+const plain = (x: number) => `${Math.round(x * 10) / 10}`;
+/** Where a stat stands, as the player feels it. */
+export function statNow(k: StatKey, s: Stats): string {
+  switch (k) {
+    case "str":
+      return share(damageMult(s));
+    case "agi":
+      return share(moveSpeed(s) / 5.5);
+    case "dex":
+      return share(1 / cooldownMult(s));
+    case "int":
+      return share(areaMult(s));
+    case "vit":
+      return plain(maxHpOf(s));
+    case "luk":
+      return critChance(s) < 1 ? share(critChance(s)) : tr(`100%，${plain(critDamage(s))} 倍伤害`, `100%, ${plain(critDamage(s))}× damage`);
+    case "def":
+      return share(damageTaken(s));
+    case "regen":
+      return plain(regenOf(s));
+    case "xpGain":
+      return share(1 + s.xpGain / 100);
+    default:
+      return plain(s[k]);
+  }
+}
+/** "100% → 120%": what a stat card really does at this point of the run. */
+export const statStep = (k: StatKey, v: number, s: Stats): string => `${statNow(k, s)} → ${statNow(k, { ...s, [k]: s[k] + v })}`;

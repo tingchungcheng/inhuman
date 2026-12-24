@@ -1,7 +1,8 @@
 import { Random } from "../core/Random";
 import type { EventDef } from "../content/types";
 import { ELITE_AT, HEAD_START, type StageRef } from "../content/stages";
-import { BASE_STATS, maxHpOf, recomputeStats } from "./stats";
+import { newGear, updateGear, weaponHaste } from "./gear";
+import { BASE_STATS, PLAYER_RADIUS, maxHpOf, recomputeStats } from "./stats";
 import { SpatialGrid } from "./grid";
 import { MAP_HALF, generateMap } from "./mapgen";
 import { createFlow, updateFlow } from "./flow";
@@ -50,12 +51,14 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
       safeX: 0,
       safeZ: 0,
       perchT: 0,
-      radius: 0.4,
+      radius: PLAYER_RADIUS,
       hp: 100,
       facing: 0,
       invulnT: 0,
       dashT: 0,
+      dashes: 1,
       dashCdT: 0,
+      flyT: 0,
       dashDirX: 1,
       dashDirZ: 0,
       hurtFlashT: 0,
@@ -70,6 +73,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     stats: { ...BASE_STATS },
     weapons: [],
     items: [],
+    gear: newGear(),
     buffs: [],
     enemies: [],
     shots: [],
@@ -141,6 +145,7 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
   world.time += dt;
 
   updatePlayer(world, input, dt);
+  updateGear(world, Math.hypot(input.moveX, input.moveZ) > 0.1, dt);
   updateFlow(world);
   rebuildGrid(world);
   updateDirector(world, dt);
@@ -153,7 +158,7 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
     }
   } else updateEnemies(world, dt);
   rebuildGrid(world);
-  updateWeapons(world, frenzy(world) ? dt * 2 : dt);
+  updateWeapons(world, dt * weaponHaste(world) * (frenzy(world) ? 2 : 1));
   updateRed(world, dt);
   updateStyle(world, dt);
   updateShots(world, dt);

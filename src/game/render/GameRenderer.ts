@@ -23,6 +23,8 @@ import { enemyColor } from "../../i18n/content";
 import { getTheme } from "../content/theme";
 import { getPlayerAvatar } from "./avatar";
 import { MEMES } from "../simulation/red";
+import { shieldUp } from "../simulation/gear";
+import { bodyScale } from "../simulation/stats";
 import { AnimSpritePool, mobStripUrl, redStripUrl } from "./weaponSprites";
 import { CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 import { CAT_ENEMY_MODELS } from "./enemyModels";
@@ -767,8 +769,9 @@ export class GameRenderer {
         pose.legL = -0.9;
         pose.legR = 0.6;
       }
+      const body = bodyScale(world);
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
+      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0);
       // the shadow stays below, so you can see where you will land
       const under = p.grounded ? this.playerY : p.floorY;
       addShadow(px, pz, Math.max(0.3, 0.55 - (this.playerY - under) * 0.08), under);
@@ -777,6 +780,11 @@ export class GameRenderer {
         mark.scale.setScalar(0.42);
         flat(mark, px, pz, 0.05, under);
       }
+      if (shieldUp(world)) {
+        const bubble = this.ringPool.draw("#62e2f5", 0.75);
+        bubble.scale.setScalar(0.8 + Math.sin(wall * 4) * 0.04);
+        flat(bubble, px, pz, 0.08, under);
+      }
       if (p.jumps !== this.jumpsSeen) this.particles.dust(px, pz, 5, 0.35, "#e8dfcf", p.y);
       this.jumpsSeen = p.jumps;
       if (p.grounded && !this.wasGrounded) this.particles.dust(px, pz, 6, 0.45, "#e8dfcf", p.y);
@@ -784,7 +792,7 @@ export class GameRenderer {
       // dash afterimages and footstep dust
       if (p.dashT > 0) {
         for (let k = 1; k <= 3; k++) {
-          this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
+          this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale * body, 0, "#7dd3fc", 0.75);
         }
         if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5", this.playerY);
       }

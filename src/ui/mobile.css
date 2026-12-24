@@ -46,7 +46,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 .hud .tc-red.btn { --size: 78px; right: 24px; bottom: 130px; --ring: #ff4d4d; --face: #ffe3e0; --lip: #f0a9a4; }
 .tc-dash:not(.ready) svg, .tc-red:not(.ready) .red-sticker { opacity: 0.45; }
 .tc-red .red-sticker { width: 50px; height: 42px; }
-.tc-red b { position: absolute; top: 14px; font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+.tc-red b, .tc-dash b { position: absolute; top: 14px; font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 .tc-red span { padding: 2px 7px; color: #fff; background: var(--red); border-radius: 7px; }
 .tc-red.ready:not(.passive)::before { animation: tcReady 0.7s ease-in-out infinite alternate; }
 @keyframes tcReady { to { transform: scale(1.12); box-shadow: 0 0 22px #ff3b3b; } }
@@ -117,7 +117,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .swap-grid { grid-template-columns: 1fr 1fr; }
 
   .p2-head .btn { padding-left: 14px; padding-right: 14px; font-size: 16px; }
-  .p2-stats { grid-template-columns: 1fr 1fr; } .p2-stats > div { gap: 5px; padding: 4px 7px; font-size: 13px; }
+  .p2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p2-stats > div { gap: 5px; padding: 4px 7px; font-size: 13px; }
   .p2-stats b { font-size: 14px; }
   .p2-foot .btn { flex: 1; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
   .srow { padding: 7px 10px; gap: 8px; } .slider input { width: 130px; }

@@ -5,7 +5,7 @@ import { STAGES, STAGE_BY_ID, stageEnemies, type StageId } from "../game/content
 import type { EnemyDef } from "../game/content/types";
 import { WEAPONS } from "../game/content/weapons";
 import { weaponGif } from "../game/render/weaponSprites";
-import { enemyColor, enemyName, itemDesc, itemName, statsText, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
+import { enemyColor, enemyName, itemDesc, itemName, weaponColor, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { buildingName, type BuildingId } from "../i18n/mapText";
 import { Btn, Seg } from "./Button";
@@ -73,7 +73,6 @@ export function Codex() {
               <div key={it.id} className={`ccard info ${it.cursed ? "cursed" : ""}`} style={{ animationDelay: `${i * 0.025}s` }}>
                 <b>{itemName(it)}</b>
                 <small>{itemDesc(it)}</small>
-                <small className="statline">{statsText(it.stats)}</small>
               </div>
             ))}
           {tab === "enemies" && <EnemyCards stage={stage} />}

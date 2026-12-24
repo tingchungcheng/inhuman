@@ -16,7 +16,18 @@ export type StatKey =
   | "dashLen" // 冲刺距离 (%)
   | "jumps" // 空中额外跳跃次数
   | "jumpH" // 跳跃高度 (%)
-  | "regen"; // 每秒回血 (HP)
+  | "regen" // 呼吸回血: HP per second
+  | "atkHeal" // 攻击回血: HP per hit (see heal.ts for the limit per second)
+  | "killHeal" // 击杀回血: HP per kill (same limit)
+  | "healPlus" // 每次回血额外多回
+  | "dashes" // 额外冲刺次数
+  | "fly"; // 按住跳跃可以飞的秒数
+
+/**
+ * What items may change: counts of things you can do, never growth. Growth
+ * (damage, speed, HP, healing...) comes from level-ups and has no limit.
+ */
+export type GearKey = "amount" | "jumps" | "jumpH" | "dashLen" | "dashes" | "fly";
 
 export type Stats = Record<StatKey, number>;
 
@@ -36,6 +47,11 @@ export const STAT_LABELS: Record<StatKey, string> = {
   jumps: "空中跳跃",
   jumpH: "跳跃高度%",
   regen: "每秒回血",
+  atkHeal: "攻击回血",
+  killHeal: "击杀回血",
+  healPlus: "每次回血",
+  dashes: "冲刺次数",
+  fly: "飞行秒数",
 };
 
 /** Qualitative changes ("质变") granted by items. */
@@ -50,13 +66,29 @@ export type ItemFlag =
   | "snackDrops" // enemies drop healing snacks more often
   | "critExplode" // critical hits explode
   | "dashNova" // dashing releases a damaging shockwave
-  | "landNova"; // landing from a height releases a damaging shockwave
+  | "landNova" // landing from a height releases a damaging shockwave
+  | "shield" // blocks one hit every so often
+  | "zoomies" // a kill streak speeds everything up for a while
+  | "standFire" // weapons fire faster while standing still
+  | "standHeal" // heals while standing still
+  | "doubleCast" // weapons sometimes fire again at once
+  | "stomp" // landing on enemies hurts them and bounces you up
+  | "slip" // untouchable for a moment after a dash
+  | "ram" // dashing into enemies hurts them and sends them flying
+  | "moreChoice" // one more card in level-ups and chests
+  | "overheal" // healing can go above the maximum
+  | "charm" // enemies nearby stop to stare
+  | "puddle" // leaves puddles that hurt enemies, and you
+  | "gemPull" // pulls in all XP every so often
+  | "gemNova" // picking up XP releases shockwaves
+  | "tiny"; // smaller body
 
 export interface ItemDef {
   id: string;
   name: string;
+  /** Says everything the item does; there is no separate line of numbers. */
   desc: string;
-  stats: Partial<Stats>;
+  gear?: Partial<Record<GearKey, number>>;
   flags?: ItemFlag[];
   /** Cursed items can still be discarded, but only when swapping in something new. */
   cursed?: boolean;

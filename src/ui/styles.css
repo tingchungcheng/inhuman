@@ -153,7 +153,11 @@ html, body, #root { margin: 0; height: 100%; background: #10131c; color: #f3f3f3
 
 /* ================================================================ results */
 .res { position: fixed; inset: 0; z-index: 55; pointer-events: auto; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, rgba(255, 143, 200, 0.35), rgba(20, 8, 30, 0.88) 70%); overflow: auto; padding: 20px; animation: vnFade 0.4s; }
+/* rows appear one by one and can outgrow a short window: the bar has its room reserved, so nothing jumps sideways */
+.res { scrollbar-gutter: stable both-edges; scrollbar-width: thin; scrollbar-color: #ffffff59 transparent; }
 .res.lose { background: radial-gradient(circle at 50% 30%, rgba(140, 170, 255, 0.3), rgba(12, 10, 26, 0.9) 70%); }
+/* the drifting paws start below the screen: clip them here, or .res grows a scrollbar each time one passes the edge */
+.res-paws { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .res-paws i { position: absolute; bottom: -40px; opacity: 0.5; animation: resFloat 7s linear infinite; }
 @keyframes resFloat { to { transform: translateY(-115vh) rotate(40deg); opacity: 0; } }
 @keyframes resIn { from { transform: scale(0.7) translateY(40px); opacity: 0; } }
@@ -191,6 +195,7 @@ html, body, #root { margin: 0; height: 100%; background: #10131c; color: #f3f3f3
 .h2-hp .lag { position: absolute; inset: 0 auto 0 0; background: #ffe3a3; transition: width 0.6s 0.35s ease-out; }
 .h2-hp .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff8a9a 0%, #ff3b5c 55%, #d61f45 100%); transition: width 0.12s; border-radius: 10px; }
 .h2-hp .fill::after { content: ""; position: absolute; left: 6px; right: 6px; top: 3px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.45); }
+.h2-hp.over .fill { background: linear-gradient(180deg, #ffe9a0 0%, #ffc531 55%, #e09a1a 100%); }
 .h2-hp.low .fill { animation: hpLow 0.8s ease-in-out infinite; }
 @keyframes hpLow { 50% { filter: brightness(1.5); } }
 .h2-hp .gi { position: absolute; left: 3px; top: 0; margin: 0; }

@@ -508,7 +508,8 @@
 #   kibble_bowl catnip warm_laptop lick_treat night_energy biscuits
 #   open_window spicy cold_shoulder static_fur cone_of_shame lucky_cat
 #   extra_kittens tuna cute_filter ate_grass bird_tv can_opener
-#   toe_beans bell_collar chonk
+#   toe_beans bell_collar chonk liquid_cat
+#   spring_paws cat_tree box_wings turbo_slide nine_landing（跳跃和冲刺类）
 #   sun_nap lick_wounds first_aid auto_feeder（回血类）
 # 猫咪版敌人 ID：
 #   cucumber(黄瓜) laser_dot(红点) vacuum(吸尘器) shiba(柴犬)
