@@ -210,7 +210,7 @@
 
 === story_happy_dance
 名称: Happy Cat 的舞会
-地图文字: 🐾 Happy
+地图文字: {paw} Happy
 颜色: #ffe066
 立绘: happy
 台词: 旁白 | 广场中央传来“happy happy happy”的歌声。 || "Happy happy happy" echoes from the middle of the plaza.
@@ -219,11 +219,11 @@
 答对: 亲密 happy 3, 增益 AGI 3 60, 回应 happy 答对啦！一起跳！ || Correct! Let's dance!
 答错: 经验 20, 回应 happy 哈哈哈哈答错了！ || Hahahaha wrong!
 英文名称: Happy Cat's Dance
-英文地图文字: 🐾 Happy
+英文地图文字: {paw} Happy
 
 === story_happy_lost
 名称: 迷路的 Happy Cat
-地图文字: 🐾 Happy?
+地图文字: {paw} Happy?
 颜色: #ffe066
 立绘: happy
 台词: happy | 呜……这里是哪里……我跟着一只蝴蝶跑，然后……就不知道了。 || Uh... where am I... I chased a butterfly and then... I don't know.
@@ -232,11 +232,11 @@
 答对: 亲密 happy 3, 回血 40, 回应 happy 哇你好聪明！可以回家了！ || Wow you're so smart! We can go home!
 答错: 怪群 cucumber 10, 回应 happy 答错了！啊啊啊那不是蝴蝶是黄瓜！ || Wrong! And AAAH that's not a butterfly that's a CUCUMBER!
 英文名称: Lost Happy Cat
-英文地图文字: 🐾 Happy?
+英文地图文字: {paw} Happy?
 
 === story_banana_cry
 名称: 香蕉猫在哭
-地图文字: 🐾 香蕉
+地图文字: {paw} 香蕉
 颜色: #ffe135
 立绘: banana
 台词: 旁白 | 墙角有一根……会哭的香蕉。 || In the corner there is a... crying banana.
@@ -245,11 +245,11 @@
 答对: 亲密 banana 3, 回血 30, 回应 banana 你猜对了……呜哇啊啊（开心地哭） || You got it... WAAAH (happy crying)
 答错: 经验 20, 回应 banana 呜哇！答错了啦！ || Waaah! That's wrong!
 英文名称: Banana Cat Is Crying
-英文地图文字: 🐾 Banana
+英文地图文字: {paw} Banana
 
 === story_banana_rain
 名称: 下雨天的香蕉
-地图文字: 🐾 香蕉?
+地图文字: {paw} 香蕉?
 颜色: #ffe135
 立绘: banana
 台词: banana | 下雨了……香蕉皮淋湿就会变黑的…… || It's raining... banana peels go brown when wet...
@@ -259,11 +259,11 @@
 答对: 亲密 banana 3, 增益 DEF 3 60, 回应 banana 噗……答对了……好像没那么冷了。 || Pfft... correct... I'm not so cold anymore.
 答错: 受伤 10, 经验 30, 回应 banana 答错了……雨都笑到下更大了。 || Wrong... even the rain is laughing harder.
 英文名称: Banana in the Rain
-英文地图文字: 🐾 Banana?
+英文地图文字: {paw} Banana?
 
 === story_handshake_deal
 名称: 握手猫要谈生意
-地图文字: 🐾 握手
+地图文字: {paw} 握手
 颜色: #9ad1ff
 立绘: handshake
 台词: 旁白 | 一只黑猫用后腿站着，挡在你面前，咧嘴一笑。 || A black cat stands on its hind legs in your way and grins.
@@ -272,11 +272,11 @@
 答对: 亲密 handshake 3, 金币 30, 增益 LUK 4 60, 回应 handshake 嘿嘿嘿！答对了！握手！ || Hehehe! Correct! Shake on it!
 答错: 精英 owner 握手猫请来的保镖 || Handshake Cat's Bodyguard, 回应 handshake 答错了。嘿嘿。保镖！ || Wrong. Hehe. Bodyguard!
 英文名称: Handshake Cat Wants a Deal
-英文地图文字: 🐾 Handshake
+英文地图文字: {paw} Handshake
 
 === story_handshake_paw
 名称: 想握手的猫
-地图文字: 🐾 握手?
+地图文字: {paw} 握手?
 颜色: #9ad1ff
 立绘: handshake
 台词: 旁白 | 握手猫站在路边，对每个路过的人伸出爪子。没有人理它。 || Handshake Cat stands by the road holding out its paw to everyone. Nobody stops.
@@ -285,11 +285,11 @@
 答对: 亲密 handshake 3, 回血 30, 回应 handshake 答对了！嘿嘿嘿……今天握了一次！ || Correct! Hehehe... one handshake today!
 答错: 经验 30, 回应 handshake 答错了……还是零次手。 || Wrong... still zero handshakes.
 英文名称: The Cat Who Wants a Handshake
-英文地图文字: 🐾 Handshake?
+英文地图文字: {paw} Handshake?
 
 === story_sigma_rooftop
 名称: 天台上的 Sigma
-地图文字: 🐾 Sigma
+地图文字: {paw} Sigma
 颜色: #e5e7eb
 立绘: sigma
 台词: 旁白 | 天台的风很大。Sigma Cat 背对着你，看着整座城市。 || The rooftop wind is strong. Sigma Cat stands with its back to you watching the city.
@@ -298,11 +298,11 @@
 答对: 亲密 sigma 3, 增益 STR 3 60, 回应 sigma ……答对了。你可以站在这里。 || ...correct. You may stand here.
 答错: 经验 20, 回应 sigma （挑眉）错。 || (raises an eyebrow) Wrong.
 英文名称: Sigma on the Rooftop
-英文地图文字: 🐾 Sigma
+英文地图文字: {paw} Sigma
 
 === story_sigma_grind
 名称: Sigma 的凌晨五点
-地图文字: 🐾 Sigma?
+地图文字: {paw} Sigma?
 颜色: #e5e7eb
 立绘: sigma
 台词: sigma | 凌晨五点。冷水澡。猫抓板一百下。 || 5 AM. Cold shower. One hundred scratching-post reps.
@@ -310,7 +310,7 @@
 答对: 亲密 sigma 3, 经验 100, 回应 sigma 不错。明天五点。 || Not bad. Tomorrow. 5 AM.
 答错: 受伤 10, 经验 30, 回应 sigma 错。罚你一百下猫抓板。 || Wrong. One hundred scratching-post reps.
 英文名称: Sigma's 5 AM
-英文地图文字: 🐾 Sigma?
+英文地图文字: {paw} Sigma?
 
 # ------------------------------------------------------------
 # 草稿 / idea 区

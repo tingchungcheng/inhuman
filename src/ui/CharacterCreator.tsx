@@ -3,6 +3,8 @@ import { COLORS, EXTRAS, EYES, HATS, NAME_IDEAS, OUTFITS, SPECIES, buildAvatar, 
 import { getLang, tr } from "../i18n/lang";
 import { AvatarPreview, type Focus } from "./avatarPreview";
 import { Btn } from "./Button";
+import { Ico, Rich } from "./Ico";
+import { plainText } from "../game/render/icons";
 import { sfx } from "./sfx";
 import { buy, isUnlocked, lockOf, STAGE_NAMES, type Meta } from "../game/meta";
 import { CAT_BY_ID } from "./mainCats";
@@ -22,7 +24,7 @@ const STEPS: Step[] = [
   { key: "hat", zh: "头饰", en: "Headwear", focus: "head", hintZh: "越蠢越好", hintEn: "The sillier the better" },
   { key: "eyes", zh: "眼睛", en: "Eyes", focus: "face", hintZh: "灵魂之窗", hintEn: "Windows to the soul" },
   { key: "outfit", zh: "衣服", en: "Outfit", focus: "body", hintZh: "今天穿什么出门", hintEn: "What are you wearing out?" },
-  { key: "extra", zh: "嘴巴 / 手上", en: "Mouth / hand", focus: "mouth", hintZh: "最后一点灵魂", hintEn: "A final touch of soul" },
+  { key: "extra", zh: "嘴巴 / 手上", en: "Mouth / hand", focus: "full", hintZh: "最后一点灵魂", hintEn: "A final touch of soul" },
   { key: "name", zh: "名字", en: "Name", focus: "full", hintZh: "大家要怎么叫你？", hintEn: "What should everyone call you?" },
 ];
 
@@ -84,10 +86,10 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
   const lockText = (id: string): string => {
     const l = lockOf(id);
     if (!l) return "";
-    if (l.kind === "level") return tr(`🔒 玩家 Lv${l.level}`, `🔒 Player Lv${l.level}`);
-    if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("🎁 去猫猫小屋领取", "🎁 Claim it in the Cat corner");
-    if (l.kind === "cat") return tr(`🔒 ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `🔒 ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
-    return `🪙 ${l.price}`;
+    if (l.kind === "level") return tr(`{lock} 玩家 Lv${l.level}`, `{lock} Player Lv${l.level}`);
+    if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("{gift} 去猫猫小屋领取", "{gift} Claim it in the Cat corner");
+    if (l.kind === "cat") return tr(`{lock} ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `{lock} ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
+    return `{coin} ${l.price}`;
   };
   const grid = (list: Choice[], value: string, key: "hat" | "eyes" | "outfit" | "extra") => (
     <div className="cc-grid">
@@ -104,7 +106,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
             sound={open ? "click" : "none"}
             className={`cc-opt ${open ? "" : "locked"} ${buyable ? "buyable" : ""}`}
             style={{ animationDelay: `${i * 0.03}s` }}
-            title={open ? undefined : lockText(id)}
+            title={open ? undefined : plainText(lockText(id))}
             onClick={() => {
               if (open) return set({ [key]: c.id } as Partial<Profile>);
               const after = buy(meta, id);
@@ -115,9 +117,9 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
               } else sfx.back();
             }}
           >
-            <span className="cc-ico">{c.icon}</span>
+            <Ico n={id} s={60} className="cc-ico" />
             <span>{label(c)}</span>
-            {!open && <span className="lock">{buyable ? tr(`解锁 🪙${l?.kind === "coins" ? l.price : ""}`, `Unlock 🪙${l?.kind === "coins" ? l.price : ""}`) : lockText(id)}</span>}
+            {!open && <span className="lock"><Rich text={buyable ? tr(`解锁 {coin}${l?.kind === "coins" ? l.price : ""}`, `Unlock {coin}${l?.kind === "coins" ? l.price : ""}`) : lockText(id)} /></span>}
           </Btn>
         );
       })}
@@ -134,15 +136,15 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
           <b>{p.name.trim() || "???"}</b>
           <small>{label(SPECIES.find((s) => s.id === p.species)!)}</small>
         </div>
-        <div className="cc-drag">⟲ {tr("拖动旋转", "Drag to rotate")}</div>
+        <div className="cc-drag"><Ico n="restart" /> {tr("拖动旋转", "Drag to rotate")}</div>
       </div>
 
       <div className="cc-panel">
         <div className="cc-head">
           <h2>{props.initial ? tr("编辑角色", "Edit character") : tr("创建你的角色", "Create your character")}</h2>
-          <span className="cc-wallet">🪙 {meta.coins}</span>
+          <span className="cc-wallet"><Ico n="coin" /> {meta.coins}</span>
           <Btn size="sm" sound="start" onClick={randomize} title={tr("随机", "Randomise")}>
-            🎲 {tr("随机", "Random")}
+            <Ico n="dice" /> {tr("随机", "Random")}
           </Btn>
         </div>
         <div className="cc-steps">
@@ -175,7 +177,7 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
                   style={{ animationDelay: `${i * 0.04}s` }}
                   onClick={() => set({ species: s.id, color: 0 })}
                 >
-                  <span className="cc-ico">{s.icon}</span>
+                  <Ico n={`species:${s.id}`} s={60} className="cc-ico" />
                   <span>{label(s)}</span>
                 </Btn>
               ))}

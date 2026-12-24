@@ -3,6 +3,7 @@ import type { GameHost, UiState } from "../game/GameHost";
 import { GROUND_COLORS, mapAngle, project, reliefBounds, reliefOf, toPicture } from "../game/map/relief";
 import { placeLabels, placesOf } from "../game/map/places";
 import { renderEventIcons, type EventIcons } from "../game/render/eventIcons";
+import { drawIcon, plainText } from "../game/render/icons";
 import { Ground, heightAt } from "../game/simulation/terrain";
 import type { MapEvent, World } from "../game/simulation/types";
 import { eventMapLabel, eventName } from "../i18n/content";
@@ -24,8 +25,8 @@ function iconsOf(world: World): EventIcons {
   return hit.icons;
 }
 
-/** Map labels without the ❗ / 🐾 decoration used on the signs in the world. */
-const shortLabel = (e: MapEvent) => eventMapLabel(e.def).replace(/^🐾\s*/, "");
+/** Map labels without the picture used on the signs in the world. */
+const shortLabel = (e: MapEvent) => plainText(eventMapLabel(e.def));
 const metres = (w: World, e: MapEvent) => Math.round(Math.hypot(e.x - w.player.x, e.z - w.player.z));
 
 type Ctx = CanvasRenderingContext2D;
@@ -74,7 +75,7 @@ function glyph(g: Ctx, text: string, x: number, y: number, size: number, fill = 
   g.fillText(text, x, y);
 }
 
-const PICKUP_GLYPH = { chest: "🎁", heal: "♥", magnet: "🧲" } as const;
+const PICKUP_ICON = { chest: "gift", heal: "heart", magnet: "magnet" } as const;
 
 /**
  * Everything that moves. `at` turns a world position into canvas pixels;
@@ -111,7 +112,7 @@ function drawLive(g: Ctx, w: World, at: (x: number, z: number) => { x: number; y
   }
   for (const k of w.pickups) {
     const p = at(k.x, k.z);
-    if (!k.dead && visible(p.x, p.y)) glyph(g, PICKUP_GLYPH[k.kind], p.x, p.y, 13, k.kind === "heal" ? "#ff8a9a" : "#fff");
+    if (!k.dead && visible(p.x, p.y)) drawIcon(g, PICKUP_ICON[k.kind], p.x, p.y, 20);
   }
   for (const e of w.enemies) {
     if (e.dead || !(e.elite || e.boss)) continue;
@@ -119,7 +120,8 @@ function drawLive(g: Ctx, w: World, at: (x: number, z: number) => { x: number; y
     if (!visible(p.x, p.y)) continue;
     const r = e.boss ? 10 : 7;
     dot(g, p.x, p.y, r, e.boss ? "#dd3340" : "#ff9f1a", "#fff", 2);
-    glyph(g, e.boss ? "☠" : "!", p.x, p.y + 0.5, r * 1.4);
+    if (e.boss) drawIcon(g, "skull", p.x, p.y, 20);
+    else glyph(g, "!", p.x, p.y + 0.5, r * 1.4);
   }
 }
 

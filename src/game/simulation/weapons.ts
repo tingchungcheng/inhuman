@@ -619,7 +619,7 @@ export function updateZones(world: World, dt: number): void {
     if (z.poop && !z.hitPlayer && pl.grounded && Math.hypot(pl.x - z.x, pl.z - z.z) < Math.max(0.5, z.radius * 0.45)) {
       if (hurtPlayer(world, 1)) {
         z.hitPlayer = true;
-        toast(world, tr("踩到了……💩 -1", "Stepped in it... 💩 -1"), "#c08a4a");
+        toast(world, tr("踩到了……{poop} -1", "Stepped in it... {poop} -1"), "#c08a4a");
       }
     }
     z.tickT -= dt;

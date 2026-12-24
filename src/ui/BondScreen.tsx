@@ -5,13 +5,14 @@ import { CAT_BY_ID } from "./mainCats";
 import { BOND_LINES } from "./bondLines";
 import { decoLabel } from "./decoLabel";
 import { Btn, RedDot } from "./Button";
+import { Ico, Rich } from "./Ico";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { statEffectText } from "../i18n/content";
 
 function rewardText(r: Reward, stage: number): string {
-  const extra = stage === 5 ? tr(` + 🪙${SOULMATE_COINS}`, ` + 🪙${SOULMATE_COINS}`) : "";
-  if (r.kind === "coins") return `🪙 ${r.v}`;
+  const extra = stage === 5 ? tr(` + {coin}${SOULMATE_COINS}`, ` + {coin}${SOULMATE_COINS}`) : "";
+  if (r.kind === "coins") return `{coin} ${r.v}`;
   if (r.kind === "deco") return `${tr("限定装饰", "Exclusive")} ${decoLabel(r.id)}`;
   return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`) + extra;
 }
@@ -59,12 +60,12 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     <div className="bond-scr" style={{ "--cat": cat.color } as React.CSSProperties}>
       <div className="bond-bg" aria-hidden>
         {Array.from({ length: 16 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i * 0.6) % 6}s`, fontSize: `${14 + ((i * 7) % 18)}px` }}>{i % 4 === 0 ? "🧶" : "🐾"}</i>
+          <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i * 0.6) % 6}s` }}><Ico n={i % 4 === 0 ? "yarn" : "paw"} s={i % 3 ? 20 : 40} /></i>
         ))}
       </div>
       <header className="bond-top">
         <Btn sound="back" onClick={props.onBack}>‹ {tr("返回", "Back")}</Btn>
-        <h2>🐾 {tr("猫猫小屋", "Cat Corner")}</h2>
+        <h2><Ico n="paw" s={30} /> {tr("猫猫小屋", "Cat Corner")}</h2>
         <Wallet meta={m} />
       </header>
 
@@ -78,7 +79,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
               {waitingStages(m, c).length > 0 && <RedDot />}
               <span className="nm">
                 {en ? k.name : k.zh}
-                <small className="paws">{Array.from({ length: 5 }, (_, j) => <i key={j} className={j < st ? "on" : ""}>🐾</i>)}</small>
+                <small className="paws">{Array.from({ length: 5 }, (_, j) => <Ico key={j} n="paw" className={j < st ? "on" : ""} />)}</small>
               </span>
             </Btn>
           );
@@ -104,8 +105,8 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
               const ready = waiting.includes(st);
               return (
                 <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
-                  <span className="lv">{got ? "🐾" : ready ? "🎁" : "🔒"} {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
-                  <span className="rw">{rewardText(r, st)}</span>
+                  <span className="lv"><Ico n={got ? "paw" : ready ? "gift" : "lock"} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
+                  <span className="rw"><Rich text={rewardText(r, st)} /></span>
                   {ready && (
                     <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>
                       {tr("领取", "Claim")}
@@ -116,7 +117,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
               );
             })}
           </ol>
-          <p className="bond-how">{tr("💡 亲密度只能在局内提升：地图上的 🐾 事件里，答对它的梗知识问答。", "💡 Your bond only grows during runs: find it at a 🐾 on the map and answer its meme quiz.")}</p>
+          <p className="bond-how"><Rich text={tr("{bulb} 亲密度只能在局内提升：地图上的 {paw} 事件里，答对它的梗知识问答。", "{bulb} Your bond only grows during runs: find it at a {paw} on the map and answer its meme quiz.")} /></p>
         </div>
       </div>
 

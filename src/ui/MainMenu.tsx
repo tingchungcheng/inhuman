@@ -14,8 +14,10 @@ import { enemyPortraits } from "./enemyPortrait";
 import { MAIN_CATS } from "./mainCats";
 import { waitingCats, type Meta } from "../game/meta";
 import { weaponGif } from "../game/render/weaponSprites";
-import { COLORS, EXTRAS, EYES, HATS, OUTFITS, SPECIES, type Profile, type ProfileStore } from "../game/render/avatar";
+import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import { Btn, RedDot, Seg } from "./Button";
+import { headPhoto } from "./avatarPhoto";
+import { Ico, Rich, useLook, type IcoSize } from "./Ico";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
@@ -64,6 +66,13 @@ function Logo() {
   );
 }
 
+/** A saved character's head, hat and all; a plain cat when there is none yet. */
+function Head({ of, s }: { of: Profile | null; s: IcoSize }) {
+  const look = useLook();
+  const src = useMemo(() => headPhoto(of ?? defaultProfile(), look), [of, look]);
+  return src ? <img className={`gi ${look} s${s}`} src={src} alt="" /> : <Ico n="chonk" s={s} />;
+}
+
 export function MainMenu(props: {
   settings: Settings;
   profile: Profile | null;
@@ -94,18 +103,14 @@ export function MainMenu(props: {
 
   const waiting = waitingCats(props.meta);
   const items = [
-    { icon: "▶", label: tr("开始游戏", "Start game"), act: () => start("city", "cat"), big: true },
+    { icon: "play", label: tr("开始游戏", "Start game"), act: () => start("city", "cat"), big: true },
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "🐾", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
-    {
-      icon: SPECIES.find((x) => x.id === props.profile?.species)?.icon ?? "☺",
-      label: tr("我的角色", "My character"),
-      act: () => open("profiles"),
-    },
-    { icon: "🎯", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
-    { icon: "▤", label: tr("图鉴", "Codex"), act: () => open("codex"), small: true },
-    { icon: "?", label: tr("玩法", "How to play"), act: () => open("howto"), small: true },
-    { icon: "⚙", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
+    { icon: "paw", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
+    { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
+    { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
+    { icon: "book", label: tr("图鉴", "Codex"), act: () => open("codex"), small: true },
+    { icon: "help", label: tr("玩法", "How to play"), act: () => open("howto"), small: true },
+    { icon: "gear", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
   ];
 
   useEffect(() => {
@@ -156,13 +161,13 @@ export function MainMenu(props: {
         <Wallet meta={props.meta} />
         {props.profile && (
           <Btn sound="none" onClick={() => open("profiles")} title={tr("切换 / 编辑角色", "Switch or edit character")}>
-            <span>{SPECIES.find((x) => x.id === props.profile!.species)?.icon}</span>
+            <Head of={props.profile} s={30} />
             <span className="pc-name">{props.profile.name}</span>
           </Btn>
         )}
         <Seg value={s.lang} label={tr("语言", "Language")} options={[{ v: "zh", label: "中文" }, { v: "en", label: "EN" }]} onChange={(lang) => change({ ...s, lang })} />
         <Btn icon onClick={() => change({ ...s, muted: !s.muted })} aria-pressed={s.muted} aria-label={tr("静音", "Mute")} title={s.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
-          {s.muted ? "🔇" : "🔊"}
+          <Ico n={s.muted ? "mute" : "sound"} />
         </Btn>
       </div>
 
@@ -180,7 +185,7 @@ export function MainMenu(props: {
               sound="none"
               onClick={it.act}
             >
-              <span className="mico">{it.icon}{it.dot && <RedDot />}</span>
+              <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : <Ico n={it.icon} s={it.small ? 20 : 30} />}{it.dot && <RedDot />}</span>
               <span className="mtxt">
                 <b>{it.label}</b>
               </span>
@@ -264,7 +269,7 @@ function HowTo() {
       <ul>
         <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
         <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>
-        <li>{tr("走近地图上标着「❗」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked ❗ to trigger an event: choices bring rewards or trouble. The minimap points to them.")}</li>
+        <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to trigger an event: choices bring rewards or trouble. The minimap points to them.")} /></li>
         <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>
         <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。8 分钟时 Boss 登场。", "Timed missions, elites and stairs between levels change the fight. The boss arrives at 8:00.")}</li>
       </ul>
@@ -333,21 +338,18 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
         const on = p.id === props.store.active;
         const sp = SPECIES.find((s) => s.id === p.species);
         const col = COLORS[p.species][p.color] ?? COLORS[p.species][0];
-        const bits = [HATS.find((x) => x.id === p.hat), EYES.find((x) => x.id === p.eyes), OUTFITS.find((x) => x.id === p.outfit), EXTRAS.find((x) => x.id === p.extra)]
-          .filter((x) => x && x.id !== "none" && x.id !== "normal")
-          .map((x) => x!.icon)
-          .join(" ");
+        const bits = [`hat:${p.hat}`, `eyes:${p.eyes}`, `outfit:${p.outfit}`, `extra:${p.extra}`].filter((id) => !/:(none|normal)$/.test(id));
         return (
           <div key={p.id} className={`pcard info ${on ? "on" : ""}`} style={{ animationDelay: `${i * 0.05}s` }}>
             <div className="pc-av" style={{ background: col?.c }}>
-              <span>{sp?.icon}</span>
+              <Head of={p} s={60} />
             </div>
             <div className="pc-info">
               <b>{p.name || "???"}</b>
               <small>
                 {L(sp)} · {L(col)}
               </small>
-              <small className="pc-bits">{bits || "—"}</small>
+              <small className="pc-bits">{bits.length ? bits.map((id) => <Ico key={id} n={id} s={30} />) : "—"}</small>
             </div>
             <div className="pc-acts">
               {on ? (
@@ -358,7 +360,7 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
                 </Btn>
               )}
               <Btn icon size="sm" sound="open" onClick={() => props.onEdit(p)} title={tr("编辑", "Edit")}>
-                ✎
+                <Ico n="pencil" />
               </Btn>
               {props.store.list.length > 1 && (
                 <Btn
@@ -374,7 +376,7 @@ function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; 
                   }}
                   title={tr("删除", "Delete")}
                 >
-                  {confirm === p.id ? tr("确定删除？", "Delete?") : "🗑"}
+                  {confirm === p.id ? tr("确定删除？", "Delete?") : <Ico n="trash" />}
                 </Btn>
               )}
             </div>

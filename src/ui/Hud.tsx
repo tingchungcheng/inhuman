@@ -20,6 +20,7 @@ import { MAX_WEAPON_LEVEL } from "../game/content/weapons";
 import type { UpgradeOption } from "../game/simulation/types";
 import { SettingsPanel } from "./Settings";
 import { Btn, OptionList } from "./Button";
+import { Ico, Rich } from "./Ico";
 import gaze from "../assets/red-gaze.webp";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
@@ -80,7 +81,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           <div className={`h2-hp ${hpPct < 30 ? "low" : ""}`}>
             <div className="lag" style={{ width: `${hpPct}%` }} />
             <div className="fill" style={{ width: `${hpPct}%` }} />
-            <span className="ico">♥</span>
+            <Ico n="heart" />
             <span className="txt">{Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}</span>
           </div>
           <div className="h2-xp">
@@ -92,7 +93,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       <div className="hud2-center">
         <div className="h2-time">{fmtTime(ui.time)}</div>
         <div className="h2-chips">
-          <span className="chip kills">☠ {ui.kills}</span>
+          <span className="chip kills"><Ico n="skull" /> {ui.kills}</span>
           {ui.training && (
             <span className="chip dps">
               {tr("每秒伤害", "Damage/s")} {Math.round(ui.training.dps).toLocaleString()} · {tr("最高", "best")} {Math.round(ui.training.best).toLocaleString()}
@@ -149,7 +150,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       {ui.mission && !ui.boss && (
         <div className="mission">
-          <div className="title">📋 {ui.mission.title()}</div>
+          <div className="title"><Ico n="list" /> {ui.mission.title()}</div>
           <div className="bar">
             <div className="fill" style={{ width: `${Math.min(100, (ui.mission.progress / ui.mission.goal) * 100)}%` }} />
           </div>
@@ -297,11 +298,11 @@ function ChatLog(props: { toasts: UiState["toasts"]; time: number }) {
     <div className={`chatlog ${pinned ? "pinned" : ""} ${idle && !pinned ? "idle" : ""}`} onClick={() => setPinned((p) => !p)} title={pinned ? tr("点击取消固定", "Click to unpin") : tr("点击固定", "Click to pin")}>
       <div className="cl-head">
         <span>{tr("消息", "Messages")}</span>
-        <span className="pin">{pinned ? "📌" : "📍"}</span>
+        <span className="pin"><Ico n={pinned ? "pin" : "unpin"} /></span>
       </div>
       {shown.map((l) => (
         <div key={l.id} className={`cl-line ${now - l.at > 6000 ? "old" : ""}`} style={{ color: l.color }}>
-          {l.text}
+          <Rich text={l.text} />
         </div>
       ))}
     </div>
@@ -314,14 +315,14 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
   const d = ui.derived;
   const p = (x: number) => `${Math.round(x * 100)}%`;
   const rows: [string, string, string][] = [
-    ["⚔", tr("伤害", "Damage"), p(d.dmg)],
-    ["⚡", tr("攻击速度", "Attack speed"), p(1 / d.cd)],
-    ["◎", tr("攻击范围", "Attack area"), p(d.area)],
-    ["👟", tr("移动速度", "Move speed"), p(d.speed / 5.5)],
-    ["♥", tr("最大生命", "Max HP"), `${Math.round(ui.maxHp)}`],
-    ["✚", tr("每秒回血", "Regen per second"), `${Math.round(d.regen * 100) / 100}`],
-    ["✦", tr("暴击率", "Crit chance"), p(d.crit)],
-    ["🛡", tr("每次受伤少扣", "Less damage per hit"), `${Math.round(ui.stats.def * 10) / 10}`],
+    ["sword", tr("伤害", "Damage"), p(d.dmg)],
+    ["bolt", tr("攻击速度", "Attack speed"), p(1 / d.cd)],
+    ["range", tr("攻击范围", "Attack area"), p(d.area)],
+    ["shoe", tr("移动速度", "Move speed"), p(d.speed / 5.5)],
+    ["heart", tr("最大生命", "Max HP"), `${Math.round(ui.maxHp)}`],
+    ["plus", tr("每秒回血", "Regen per second"), `${Math.round(d.regen * 100) / 100}`],
+    ["spark", tr("暴击率", "Crit chance"), p(d.crit)],
+    ["shield", tr("每次受伤少扣", "Less damage per hit"), `${Math.round(ui.stats.def * 10) / 10}`],
   ];
   return (
     <div className="pause2">
@@ -329,9 +330,9 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         <div className="p2-head">
           <div>
             <div className="kicker">{tr("暂停中", "PAUSED")}</div>
-            <h2>{fmtTime(ui.time)} · ☠ {ui.kills} · Lv {ui.level}</h2>
+            <h2>{fmtTime(ui.time)} · <Ico n="skull" /> {ui.kills} · Lv {ui.level}</h2>
           </div>
-          <Btn variant="main" size="lg" sound="back" onClick={() => host.setPaused(false)}>▶ {tr("继续", "Resume")}</Btn>
+          <Btn variant="main" size="lg" sound="back" onClick={() => host.setPaused(false)}><Ico n="play" /> {tr("继续", "Resume")}</Btn>
         </div>
         <div className="p2-grid">
           <section>
@@ -339,7 +340,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             <div className="p2-stats">
               {rows.map(([ic, k, v]) => (
                 <div key={k} className="info">
-                  <span className="ic">{ic}</span>
+                  <Ico n={ic} />
                   <span className="k">{k}</span>
                   <b>{v}</b>
                 </div>
@@ -390,9 +391,9 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
         {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
         <div className="p2-foot">
-          <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}>⚙ {tr("设置", "Settings")}</Btn>
-          <Btn sound="start" onClick={() => wipeTo(() => host.restart())}>↻ {tr("重新开始", "Restart")}</Btn>
-          <Btn sound="back" onClick={props.onQuit}>⌂ {tr("回主菜单", "Main menu")}</Btn>
+          <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}><Ico n="gear" /> {tr("设置", "Settings")}</Btn>
+          <Btn sound="start" onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("重新开始", "Restart")}</Btn>
+          <Btn sound="back" onClick={props.onQuit}><Ico n="home" /> {tr("回主菜单", "Main menu")}</Btn>
           <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>
         </div>
       </div>
@@ -481,7 +482,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               );
             })}
           </div>
-          {!first && <div className="small">{tr(`♥ 升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `♥ Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
+          {!first && <div className="small"><Ico n="heart" /> {tr(`升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
               {tr(`武器槽 ${ui.weapons.length}/${MAX_WEAPONS}，选满后只能升级已有武器`, `Weapon slots ${ui.weapons.length}/${MAX_WEAPONS}. When full you can only upgrade`)}
@@ -511,7 +512,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
     return (
       <div className="overlay">
         <div className="modal wide sheet">
-          <h2>🎁 {c.title}{tr("：选一个道具", ": pick one item")}</h2>
+          <h2><Ico n="gift" /> {c.title}{tr("：选一个道具", ": pick one item")}</h2>
           <div className="cards">
             {c.items.map((id, i) => {
               const it = ITEM_BY_ID[id];

@@ -38,7 +38,7 @@ const SIGNS = {
   exit: ["B  下一区 →", "B  Next Area →"],
   entrance: ["A  城市入口", "A  City Entrance"],
   street: ["大学路", "University Road"],
-  coffee: ["咖啡 ☕ →", "Coffee ☕ →"],
+  coffee: ["咖啡 →", "Coffee →"],
 } satisfies Record<string, [string, string]>;
 
 /** Words on the props of map events. */

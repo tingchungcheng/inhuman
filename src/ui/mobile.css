@@ -66,7 +66,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .h2-lv { width: 46px; height: 46px; } .h2-lv b { font-size: 18px; } .h2-lv small { font-size: 9px; }
   .h2-bars { padding: 5px 9px 5px 16px; gap: 4px; }
   .h2-hp, .h2-xp { width: 138px; }
-  .h2-hp { height: 18px; } .h2-hp .ico, .h2-hp .txt { line-height: 18px; }
+  .h2-hp { height: 18px; } .h2-hp .txt { line-height: 18px; } .h2-hp .gi { top: -1px; }
   .minimap { top: 6px; right: 6px; }
   .minimap canvas { width: 104px; height: 104px; }
   .mm-target { max-width: 120px; font-size: 11px; padding: 2px 7px; }
@@ -115,7 +115,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 
   .p2-head .btn { padding-left: 14px; padding-right: 14px; font-size: 16px; }
   .p2-stats { grid-template-columns: 1fr 1fr; } .p2-stats > div { gap: 5px; padding: 4px 7px; font-size: 13px; }
-  .p2-stats .ic { width: 16px; } .p2-stats b { font-size: 14px; }
+  .p2-stats b { font-size: 14px; }
   .p2-foot .btn { flex: 1; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
   .srow { padding: 7px 10px; gap: 8px; } .slider input { width: 130px; }
 
@@ -194,7 +194,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .menu-nav .mbtn.main { padding: 6px 14px 11px 10px; } .mbtn.main .mico { width: 38px; height: 38px; } .mbtn.main .mtxt b { font-size: 19px; }
   .menu-nav .mbtn { grid-column: span 4; min-height: 0; padding-top: 4px; padding-bottom: 8px; }
   .menu-nav .mbtn.small { grid-column: span 1; padding: 4px 4px 9px; }
-  .mbtn .mico { width: 30px; height: 30px; font-size: 16px; }
+  .mbtn .mico { width: 30px; height: 30px; }
   .mbtn.btn.focus, .mbtn.btn.focus:hover { transform: none; }
   .maincats { display: none; }
 
@@ -203,7 +203,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .cc-head h2 { font-size: 17px; }
   .cc-steps { flex-wrap: nowrap; overflow-x: auto; padding: 2px; scrollbar-width: none; } .cc-step { flex: none; }
   .cc-body h3 { display: none; } .cc-hint { margin: 0 0 6px; font-size: 12px; }
-  .cc-grid.big { grid-template-columns: repeat(5, 1fr); } .cc-grid.big .cc-ico { font-size: 30px; } .cc-grid.big .cc-opt { padding: 6px 4px 10px; font-size: 13px; }
+  .cc-grid.big { grid-template-columns: repeat(5, 1fr); } .cc-grid.big .cc-opt { padding: 6px 4px 10px; font-size: 13px; }
   .cc-grid { grid-template-columns: repeat(4, 1fr); }
   .cc-foot .btn { min-height: 36px; padding-top: 2px; padding-bottom: 6px; }
   .cc-nameplate { left: calc(14px + var(--sl)); transform: none; padding: 2px 14px 4px; } .cc-nameplate b { font-size: 16px; }

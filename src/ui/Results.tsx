@@ -4,6 +4,7 @@ import { MAX_LEVEL, STAGE_NAMES, xpToNextLevel, type RunResult } from "../game/m
 import { tr, getLang } from "../i18n/lang";
 import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
+import { Ico, Rich } from "./Ico";
 import { sfx } from "./sfx";
 import { Btn, RedDot } from "./Button";
 
@@ -82,7 +83,7 @@ export function Results(props: {
       const lv = xpAt(r.levelBefore, r.xpBefore, g).level;
       if (lv > lastLv) {
         lastLv = lv;
-        setBursts((b) => [...b, lv]);
+        setBursts((b) => (b.includes(lv) ? b : [...b, lv]));
         sfx.levelup();
       }
       if (k < 1) raf = requestAnimationFrame(tick);
@@ -112,7 +113,7 @@ export function Results(props: {
       <div className="res-paws" aria-hidden>
         {Array.from({ length: 14 }, (_, i) => (
           <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.37) % 4}s` }}>
-            {i % 3 === 0 ? "🐾" : i % 3 === 1 ? "✦" : "♥"}
+            <Ico n={["paw", "spark", "heart"][i % 3]!} />
           </i>
         ))}
       </div>
@@ -133,11 +134,11 @@ export function Results(props: {
 
         {step >= 1 && (
           <div className={`res-stats ${(props.bestStyle ?? -1) >= 0 ? "four" : ""}`}>
-            <div className="info"><span>⏱</span><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
-            <div className="info"><span>☠</span><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
-            <div className="info"><span>⭐</span><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
+            <div className="info"><Ico n="clock" s={30} /><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
+            <div className="info"><Ico n="skull" s={30} /><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
+            <div className="info"><Ico n="star" s={30} /><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
             {(props.bestStyle ?? -1) >= 0 && (
-              <div className={`info res-style r${props.bestStyle}`}><span>🔥</span><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+              <div className={`info res-style r${props.bestStyle}`}><Ico n="flame" s={30} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
             )}
           </div>
         )}
@@ -145,7 +146,7 @@ export function Results(props: {
 
         {r && step >= 2 && (
           <div className="res-row info coins">
-            <span className="coin-ico">🪙</span>
+            <Ico n="coin" s={40} className="coin-ico" />
             <div>
               <b className="count">+{coins}</b>
               <small>
@@ -173,7 +174,7 @@ export function Results(props: {
             <div className="bursts">
               {bursts.slice(-3).map((lv) => (
                 <span key={lv} className="burst">
-                  LEVEL UP! Lv{lv} 🪙+{r.levelUps.find((l) => l.level === lv)?.coins ?? 0}
+                  LEVEL UP! Lv{lv} <Ico n="coin" />+{r.levelUps.find((l) => l.level === lv)?.coins ?? 0}
                 </span>
               ))}
             </div>
@@ -191,7 +192,7 @@ export function Results(props: {
                   <div>
                     <b>{en ? c.name : c.zh}</b>
                     <span className={a.gained > 0 ? "hearts" : "hearts down"}>
-                      {a.gained > 0 ? "🐾".repeat(Math.min(5, a.gained)) : "💢"} {a.gained > 0 ? `+${a.gained}` : a.gained}
+                      <Rich text={a.gained > 0 ? "{paw}".repeat(Math.min(5, a.gained)) : "{angry}"} /> {a.gained > 0 ? `+${a.gained}` : a.gained}
                     </span>
                     {up && <em className="stageup">{tr("现在它会：", "Now it: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
                   </div>
@@ -201,20 +202,20 @@ export function Results(props: {
           </div>
         )}
         {r && step >= 4 && r.affection.length === 0 && props.catTheme && (
-          <p className="res-tip">{tr("💡 答对地图上 🐾 主角猫的梗知识问答，可以提升亲密度", "💡 Answer the main cats' meme quiz (🐾 on the map) to raise your bond")}</p>
+          <p className="res-tip"><Rich text={tr("{bulb} 答对地图上 {paw} 主角猫的梗知识问答，可以提升亲密度", "{bulb} Answer the main cats' meme quiz ({paw} on the map) to raise your bond")} /></p>
         )}
 
         {r && step >= 5 && r.unlocked.length > 0 && (
           <div className="res-row info unlocks">
-            <div className="kick">{tr("🎁 新解锁", "🎁 Unlocked")}</div>
+            <div className="kick"><Ico n="gift" /> {tr("新解锁", "Unlocked")}</div>
             {r.unlocked.map((id) => (
-              <span key={id} className="chip">{decoLabel(id)}</span>
+              <span key={id} className="chip"><Rich text={decoLabel(id)} /></span>
             ))}
           </div>
         )}
         {r && step >= 5 && r.stageRewards.length > 0 && (
           <div className="res-row info waiting">
-            <b>{tr(`🎁 ${r.stageRewards.length} 份亲密度奖励等你领`, `🎁 Bond rewards to claim: ${r.stageRewards.length}`)}</b>
+            <b><Ico n="gift" /> {tr(`${r.stageRewards.length} 份亲密度奖励等你领`, `Bond rewards to claim: ${r.stageRewards.length}`)}</b>
             <small>{tr("在主菜单的猫猫小屋", "In the Cat corner, from the main menu")}</small>
             <RedDot />
           </div>

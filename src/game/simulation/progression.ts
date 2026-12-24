@@ -322,12 +322,12 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         {
           const n = MAIN_CAT_NAME[ef.cat] ?? ef.cat;
           const sign = ef.v > 0 ? `+${ef.v}` : `${ef.v}`;
-          toast(world, tr(`${ef.v > 0 ? "🐾" : "💢"} ${n} 亲密度 ${sign}`, `${ef.v > 0 ? "🐾" : "💢"} ${n} bond ${sign}`), ef.v > 0 ? "#ffb36b" : "#9aa3ad");
+          toast(world, tr(`${ef.v > 0 ? "{paw}" : "{angry}"} ${n} 亲密度 ${sign}`, `${ef.v > 0 ? "{paw}" : "{angry}"} ${n} bond ${sign}`), ef.v > 0 ? "#ffb36b" : "#9aa3ad");
         }
         break;
       case "coins":
         world.rewards.coins += ef.v;
-        toast(world, tr(`🪙 金币 ${ef.v > 0 ? "+" : ""}${ef.v}`, `🪙 Coins ${ef.v > 0 ? "+" : ""}${ef.v}`), "#ffd23f");
+        toast(world, tr(`{coin} 金币 ${ef.v > 0 ? "+" : ""}${ef.v}`, `{coin} Coins ${ef.v > 0 ? "+" : ""}${ef.v}`), "#ffd23f");
         break;
       case "reply":
         break; // shown by the story scene UI

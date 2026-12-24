@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { drawIcon, getLook, splitIcons } from "./icons";
 
 /**
  * Text placeholders: every enemy, bullet and sign is drawn from cached canvas
@@ -25,7 +26,9 @@ export interface TextMaterial {
 const cache = new Map<string, TextMaterial>();
 
 export function textMaterial(text: string, style: TextStyle): TextMaterial {
-  const key = `${text}|${style.color}|${style.outline ?? ""}|${style.bg ?? ""}|${style.border ?? ""}|${style.size ?? 64}|${style.bold ?? true}`;
+  const parts = splitIcons(text);
+  const pics = parts.some((p) => typeof p !== "string");
+  const key = `${pics ? getLook() : ""}|${text}|${style.color}|${style.outline ?? ""}|${style.bg ?? ""}|${style.border ?? ""}|${style.size ?? 64}|${style.bold ?? true}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -34,11 +37,13 @@ export function textMaterial(text: string, style: TextStyle): TextMaterial {
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) throw new Error("2D canvas unavailable");
   measure.font = font;
-  const textW = Math.max(size * 0.6, measure.measureText(text).width);
+  const pic = Math.max(20, Math.round((size * 1.2) / 20) * 20); // whole steps of the 20-pixel art
+  const widths = parts.map((p) => (typeof p === "string" ? measure.measureText(p).width : pic));
+  const textW = Math.max(size * 0.6, widths.reduce((a, b) => a + b, 0));
   const padX = style.bg ? size * 0.45 : size * 0.18;
   const padY = style.bg ? size * 0.28 : size * 0.18;
   const w = Math.ceil(textW + padX * 2);
-  const h = Math.ceil(size * 1.15 + padY * 2);
+  const h = Math.ceil(Math.max(size * 1.15, pics ? pic : 0) + padY * 2);
 
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -46,7 +51,7 @@ export function textMaterial(text: string, style: TextStyle): TextMaterial {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2D canvas unavailable");
   ctx.font = font;
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
 
   if (style.bg) {
@@ -61,17 +66,28 @@ export function textMaterial(text: string, style: TextStyle): TextMaterial {
       ctx.stroke();
     }
   }
+  let x = (w - widths.reduce((a, b) => a + b, 0)) / 2;
+  const y = h / 2 + size * 0.04;
+  const at = widths.map((pw) => (x += pw) - pw);
   if (style.outline) {
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(4, size * 0.16);
     ctx.strokeStyle = style.outline;
-    ctx.strokeText(text, w / 2, h / 2 + size * 0.04);
+    parts.forEach((p, i) => typeof p === "string" && ctx.strokeText(p, at[i]!, y));
   }
   ctx.fillStyle = style.color;
-  ctx.fillText(text, w / 2, h / 2 + size * 0.04);
+  parts.forEach((p, i) => typeof p === "string" && ctx.fillText(p, at[i]!, y));
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  parts.forEach((p, i) => {
+    if (typeof p === "string") return;
+    const draw = () => {
+      drawIcon(ctx, p.icon, Math.round(at[i]!) + pic / 2, Math.round(h / 2), pic, draw);
+      tex.needsUpdate = true;
+    };
+    draw();
+  });
   tex.anisotropy = 1;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

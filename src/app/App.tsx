@@ -6,6 +6,7 @@ import { MainMenu } from "../ui/MainMenu";
 import { LoadingScreen } from "../ui/LoadingScreen";
 import { CharacterCreator } from "../ui/CharacterCreator";
 import { activeProfile, buildAvatar, loadProfiles, removeProfile, saveProfiles, setPlayerAvatar, upsertProfile, type Profile, type ProfileStore } from "../game/render/avatar";
+import { lookFor, setLook } from "../game/render/icons";
 import type { MapMode } from "../game/simulation/mapgen";
 import type { Theme } from "../game/content/theme";
 import { BondScreen } from "../ui/BondScreen";
@@ -20,7 +21,10 @@ declare global {
   }
 }
 
-if (typeof window !== "undefined") window.__audio = audio;
+if (typeof window !== "undefined") {
+  window.__audio = audio;
+  setLook(lookFor(loadSettings().renderMode)); // before the first drawing
+}
 
 function seedFromUrl(): number | undefined {
   const v = new URLSearchParams(window.location.search).get("seed");
@@ -79,6 +83,8 @@ export function App() {
     if (screen !== "game") setMetaState(loadMeta());
   }, [screen]);
 
+  // pictures follow the render mode
+  useEffect(() => setLook(lookFor(settings.renderMode)), [settings.renderMode]);
   // sound follows the render mode: 8-bit for pixel, real instruments for full 3D
   useEffect(() => {
     audio.setStyle(styleFor(settings.renderMode));

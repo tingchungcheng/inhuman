@@ -11,6 +11,7 @@ import type { Foe, TrainingOptions } from "../game/simulation/training";
 import { itemDesc, itemName, statsText, weaponAwaken, weaponDesc, weaponGlyph, weaponName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
+import { Ico } from "./Ico";
 import { RedSticker } from "./RedSticker";
 import { sfx } from "./sfx";
 import { forTouch, isTouch, useTouch } from "./touch";
@@ -48,7 +49,7 @@ function GearPic({ kind, id }: Gear) {
     return gif ? <img src={gif} alt="" draggable={false} /> : <span className="tp-ico">{weaponGlyph(WEAPON_BY_ID[id]!).slice(0, 1)}</span>;
   }
   if (kind === "red") return <RedSticker id={id} />;
-  return <span className="tp-ico">{CAT_ITEM_ICON[id] ?? "🎁"}</span>;
+  return <Ico n={CAT_ITEM_ICON[id] ?? "gift"} s={40} className="tp-ico" />;
 }
 
 /** What lies under the pointer: a slot ("weapon:2"), "loadout", "panel", or "field" (the game itself). */
@@ -201,7 +202,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     <aside className={`tpanel ${drag ? "dragging" : ""}`} data-drop="panel">
       <div className="tp-head">
         <h2>{tr("训练场", "Training ground")}</h2>
-        <Btn size="sm" sound="back" onClick={onQuit}>⌂ {tr("主菜单", "Menu")}</Btn>
+        <Btn size="sm" sound="back" onClick={onQuit}><Ico n="home" /> {tr("主菜单", "Menu")}</Btn>
         <Btn icon size="sm" sound="back" title={tr("收起", "Hide")} onClick={() => onOpen(false)}>›</Btn>
       </div>
 
@@ -232,7 +233,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
           <Btn size="sm" disabled={loadout.weapons.length === 0} onClick={() => commit({ ...loadout, weapons: loadout.weapons.map((w) => ({ ...w, level: maxed ? 1 : MAX_WEAPON_LEVEL })) })}>
             {maxed ? tr("全部 1 级", "All Lv 1") : tr("★ 全部满级", "★ Max all")}
           </Btn>
-          <Btn size="sm" onClick={() => commit(randomLoadout())}>🎲 {tr("随机", "Random")}</Btn>
+          <Btn size="sm" onClick={() => commit(randomLoadout())}><Ico n="dice" /> {tr("随机", "Random")}</Btn>
           <Btn size="sm" sound="back" onClick={() => commit(EMPTY_LOADOUT)}>{tr("清空", "Clear")}</Btn>
         </div>
       </section>

@@ -10,9 +10,9 @@ const shots = new Map<string, string>();
 const VIEW = new THREE.Vector3(0.42, 0.55, 1).normalize();
 
 /** Orthographic camera that fits every box of the drawn model in a square. */
-function fit(mesh: THREE.InstancedMesh): THREE.OrthographicCamera {
+function fit(mesh: THREE.InstancedMesh, view: THREE.Vector3, margin: number): THREE.OrthographicCamera {
   const cam = new THREE.OrthographicCamera();
-  cam.position.copy(VIEW).multiplyScalar(20);
+  cam.position.copy(view).multiplyScalar(20);
   cam.lookAt(0, 0, 0);
   cam.updateMatrixWorld();
   const box = new THREE.Box3();
@@ -24,32 +24,36 @@ function fit(mesh: THREE.InstancedMesh): THREE.OrthographicCamera {
     for (let c = 0; c < 8; c++) box.expandByPoint(v.set(c & 1 ? 0.5 : -0.5, c & 2 ? 0.5 : -0.5, c & 4 ? 0.5 : -0.5).applyMatrix4(m));
   }
   const mid = box.getCenter(new THREE.Vector3());
-  const half = (Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2) * 1.04;
+  const half = (Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2) * (1 + margin);
   Object.assign(cam, { left: mid.x - half, right: mid.x + half, top: mid.y + half, bottom: mid.y - half, near: 0.1, far: 50 });
   cam.updateProjectionMatrix();
   return cam;
 }
 
-function shoot(models: [string, Model][]): void {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+/** Takes photos of models: one picture per `shoot`, valid until the next one. */
+export function photoStudio(size: number, smooth: boolean, view: THREE.Vector3, margin: number, use: (shoot: (model: Model, turn?: number) => HTMLCanvasElement) => void): void {
+  const renderer = new THREE.WebGLRenderer({ antialias: smooth, alpha: true });
   renderer.setPixelRatio(1);
-  renderer.setSize(SIZE, SIZE, false);
+  renderer.setSize(size, size, false);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight("#ffffff", "#8a7a9a", 2));
   const key = new THREE.DirectionalLight("#fff0d2", 2);
   key.position.set(-2, 4, 3);
   scene.add(key);
   const batch = new CharacterBatch(scene, 400);
-  for (const [id, model] of models) {
-    batch.begin();
-    batch.draw(model, restPose(), 0, 0, 0, Math.PI / 2, 1);
-    batch.end();
-    renderer.render(scene, fit(batch.mesh));
-    shots.set(id, renderer.domElement.toDataURL());
+  try {
+    use((model, turn = 0) => {
+      batch.begin();
+      batch.draw(model, restPose(), 0, 0, 0, Math.PI / 2 + turn, 1);
+      batch.end();
+      renderer.render(scene, fit(batch.mesh, view, margin));
+      return renderer.domElement;
+    });
+  } finally {
+    batch.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss(); // browsers only allow a few 3D views at once
   }
-  batch.dispose();
-  renderer.dispose();
-  renderer.forceContextLoss(); // browsers only allow a few 3D views at once
 }
 
 /**
@@ -64,7 +68,7 @@ export function enemyPortraits(ids: string[]): Record<string, string | undefined
   });
   if (todo.length) {
     try {
-      shoot(todo);
+      photoStudio(SIZE, true, VIEW, 0.04, (shoot) => todo.forEach(([id, model]) => shots.set(id, shoot(model).toDataURL())));
     } catch {
       // no WebGL
     }

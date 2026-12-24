@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { CharacterBatch, restPose, type Model } from "../game/render/characters";
 
-export type Focus = "full" | "head" | "face" | "body" | "mouth";
+export type Focus = "full" | "head" | "face" | "body";
 
 /** Camera framing per focus: [camera height, distance, look-at height, spotlight radius]. */
 const FRAMES: Record<Focus, [number, number, number, number]> = {
@@ -9,7 +9,6 @@ const FRAMES: Record<Focus, [number, number, number, number]> = {
   head: [2.0, 3.0, 1.36, 0.55],
   face: [1.4, 2.5, 1.16, 0.45],
   body: [1.1, 3.4, 0.72, 0.7],
-  mouth: [1.3, 2.5, 1.08, 0.45],
 };
 
 /** Turntable preview of an avatar with drag-to-rotate and a moving spotlight. */

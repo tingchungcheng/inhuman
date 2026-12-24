@@ -21,12 +21,12 @@ export interface Profile {
 type V3 = [number, number, number];
 const P = (role: Role, s: V3, p: V3, c: string): Part => ({ role, s, p, c });
 
-export const SPECIES: { id: Species; zh: string; en: string; icon: string }[] = [
-  { id: "human", zh: "人类（大概）", en: "Human (probably)", icon: "🧑" },
-  { id: "cat", zh: "猫", en: "Cat", icon: "🐱" },
-  { id: "dog", zh: "狗", en: "Dog", icon: "🐶" },
-  { id: "croc", zh: "砂拉越鳄鱼", en: "Sarawak Croc", icon: "🐊" },
-  { id: "monkey", zh: "猴子", en: "Monkey", icon: "🐵" },
+export const SPECIES: { id: Species; zh: string; en: string }[] = [
+  { id: "human", zh: "人类（大概）", en: "Human (probably)" },
+  { id: "cat", zh: "猫", en: "Cat" },
+  { id: "dog", zh: "狗", en: "Dog" },
+  { id: "croc", zh: "砂拉越鳄鱼", en: "Sarawak Croc" },
+  { id: "monkey", zh: "猴子", en: "Monkey" },
 ];
 
 export const COLORS: Record<Species, { c: string; zh: string; en: string }[]> = {
@@ -61,37 +61,36 @@ export interface Choice {
   id: string;
   zh: string;
   en: string;
-  icon: string;
 }
-const ch = (id: string, icon: string, zh: string, en: string): Choice => ({ id, icon, zh, en });
+const ch = (id: string, zh: string, en: string): Choice => ({ id, zh, en });
 
 export const HATS: Choice[] = [
-  ch("none", "✖", "不戴", "None"), ch("crown", "👑", "皇冠", "Crown"), ch("party", "🥳", "派对帽", "Party hat"),
-  ch("cone", "🚧", "交通锥", "Traffic cone"), ch("propeller", "🚁", "竹蜻蜓", "Propeller cap"), ch("chef", "👨‍🍳", "厨师帽", "Chef hat"),
-  ch("durian", "🌵", "榴莲头盔", "Durian helmet"), ch("bucket", "🪣", "水桶", "Bucket"),
-  ch("catears", "🐾", "猫耳发箍", "Cat-ear headband"), ch("halo", "😇", "天使光环", "Halo"), ch("viking", "🪓", "维京头盔", "Viking helmet"),
-  ch("banana", "🍌", "香蕉皮头套", "Banana peel hood"), ch("tiara", "👸", "公主皇冠", "Tiara"), ch("godcrown", "🌟", "神之皇冠", "Crown of the Gods"),
+  ch("none", "不戴", "None"), ch("crown", "皇冠", "Crown"), ch("party", "派对帽", "Party hat"),
+  ch("cone", "交通锥", "Traffic cone"), ch("propeller", "竹蜻蜓", "Propeller cap"), ch("chef", "厨师帽", "Chef hat"),
+  ch("durian", "榴莲头盔", "Durian helmet"), ch("bucket", "水桶", "Bucket"),
+  ch("catears", "猫耳发箍", "Cat-ear headband"), ch("halo", "天使光环", "Halo"), ch("viking", "维京头盔", "Viking helmet"),
+  ch("banana", "香蕉皮头套", "Banana peel hood"), ch("tiara", "公主皇冠", "Tiara"), ch("godcrown", "神之皇冠", "Crown of the Gods"),
 ];
 export const EYES: Choice[] = [
-  ch("normal", "👀", "正常", "Normal"), ch("shades", "😎", "墨镜", "Shades"), ch("heart", "😍", "爱心眼", "Heart eyes"),
-  ch("googly", "🤪", "大眼仔", "Googly eyes"), ch("laser", "🔴", "激光眼", "Laser eyes"), ch("monocle", "🧐", "单片眼镜", "Monocle"),
-  ch("sleepy", "😪", "没睡醒", "Sleepy"), ch("dizzy", "😵", "转圈圈", "Dizzy"),
-  ch("starry", "🤩", "星星眼", "Starry eyes"), ch("happy", "😆", "Happy 眯眯眼", "Happy squint"), ch("sigma", "🤨", "Sigma 挑眉", "Sigma brow"),
-  ch("anime", "✨", "少女漫画眼", "Anime sparkle"), ch("galaxy", "🌌", "宇宙之眼", "Galaxy eyes"),
+  ch("normal", "正常", "Normal"), ch("shades", "墨镜", "Shades"), ch("heart", "爱心眼", "Heart eyes"),
+  ch("googly", "大眼仔", "Googly eyes"), ch("laser", "激光眼", "Laser eyes"), ch("monocle", "单片眼镜", "Monocle"),
+  ch("sleepy", "没睡醒", "Sleepy"), ch("dizzy", "转圈圈", "Dizzy"),
+  ch("starry", "星星眼", "Starry eyes"), ch("happy", "Happy 眯眯眼", "Happy squint"), ch("sigma", "Sigma 挑眉", "Sigma brow"),
+  ch("anime", "少女漫画眼", "Anime sparkle"), ch("galaxy", "宇宙之眼", "Galaxy eyes"),
 ];
 export const OUTFITS: Choice[] = [
-  ch("none", "✖", "什么都不穿", "Nothing"), ch("batik", "🌺", "蜡染衫", "Batik shirt"), ch("suit", "👔", "西装领带", "Suit and tie"),
-  ch("cape", "🦸", "超人披风", "Hero cape"), ch("singlet", "🎽", "白背心", "White singlet"), ch("hawaii", "🏝", "夏威夷衫", "Hawaiian shirt"),
-  ch("rider", "🛵", "外卖骑手", "Delivery rider"), ch("tutu", "🩰", "芭蕾舞裙", "Tutu"),
-  ch("hoodie", "🧥", "宅宅卫衣", "Cosy hoodie"), ch("bananasuit", "🍌", "香蕉全身装", "Banana suit"), ch("tux", "🤵", "燕尾服", "Tuxedo"),
-  ch("jacket", "🕶", "Sigma 皮衣", "Sigma leather jacket"), ch("kimono", "👘", "和服", "Kimono"), ch("astronaut", "👩‍🚀", "宇航服", "Space suit"),
+  ch("none", "什么都不穿", "Nothing"), ch("batik", "蜡染衫", "Batik shirt"), ch("suit", "西装领带", "Suit and tie"),
+  ch("cape", "超人披风", "Hero cape"), ch("singlet", "白背心", "White singlet"), ch("hawaii", "夏威夷衫", "Hawaiian shirt"),
+  ch("rider", "外卖骑手", "Delivery rider"), ch("tutu", "芭蕾舞裙", "Tutu"),
+  ch("hoodie", "宅宅卫衣", "Cosy hoodie"), ch("bananasuit", "香蕉全身装", "Banana suit"), ch("tux", "燕尾服", "Tuxedo"),
+  ch("jacket", "Sigma 皮衣", "Sigma leather jacket"), ch("kimono", "和服", "Kimono"), ch("astronaut", "宇航服", "Space suit"),
 ];
 export const EXTRAS: Choice[] = [
-  ch("none", "✖", "没有", "None"), ch("moustache", "👨", "八字胡", "Moustache"), ch("fish", "🐟", "叼一条鱼", "Fish in mouth"),
-  ch("pacifier", "🍼", "奶嘴", "Pacifier"), ch("bobba", "🧋", "珍珠奶茶", "Bubble tea"), ch("gum", "🫧", "吹泡泡糖", "Bubble gum"),
-  ch("rose", "🌹", "咬玫瑰", "Rose"), ch("slipper", "🩴", "手拿拖鞋", "Slipper in hand"),
-  ch("chain", "📿", "大金链子", "Gold chain"), ch("paw", "🤭", "捂嘴", "Paw over mouth"), ch("heart", "💗", "头顶爱心", "Floating heart"),
-  ch("aura", "🔥", "霸气光环", "Power aura"),
+  ch("none", "没有", "None"), ch("moustache", "八字胡", "Moustache"), ch("fish", "叼一条鱼", "Fish in mouth"),
+  ch("pacifier", "奶嘴", "Pacifier"), ch("bobba", "珍珠奶茶", "Bubble tea"), ch("gum", "吹泡泡糖", "Bubble gum"),
+  ch("rose", "咬玫瑰", "Rose"), ch("slipper", "手拿拖鞋", "Slipper in hand"),
+  ch("chain", "大金链子", "Gold chain"), ch("paw", "捂嘴", "Paw over mouth"), ch("heart", "头顶爱心", "Floating heart"),
+  ch("aura", "霸气光环", "Power aura"),
 ];
 
 export const NAME_IDEAS = ["喵大侠", "Captain Nap", "鳄鱼哥", "Kopi Peng", "不是人", "Sir Meow", "铲屎官", "Tikus Hunter"];

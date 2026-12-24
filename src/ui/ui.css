@@ -170,7 +170,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
 .pcard { display: flex; align-items: center; gap: 12px; padding: 10px; }
 .pcard.on { border-color: var(--cyan-lip); background: #dff8fc; }
-.pc-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border: 3px solid var(--ink); border-radius: var(--r); font-size: 30px; }
+.pc-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border: 3px solid var(--ink); border-radius: var(--r); }
 .pc-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .pc-info b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-info small { font-size: 12px; color: var(--mute); }
@@ -189,9 +189,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .cc-body { padding: 4px 4px 8px; }
 .cc-hint { margin: 0 0 14px; color: var(--mute); font-size: 14px; }
 .cc-opt.btn { flex-direction: column; justify-content: center; gap: 5px; padding: 10px 6px 14px; text-align: center; font-size: 13px; animation: fadeUp2 0.3s backwards; }
-.cc-ico { font-size: 28px; line-height: 1; }
+.cc-ico { margin: 0; }
 .cc-grid.big .cc-opt { padding: 14px 8px 18px; font-size: 15px; }
-.cc-grid.big .cc-ico { font-size: 40px; }
 .cc-opt.on .cc-ico { animation: beat 0.8s ease-in-out infinite; }
 .cc-opt.locked:not(.buyable) { --face: #efe7da; --lip: #d9ccb6; --fg: var(--mute); }
 .cc-opt.locked:not(.buyable) .cc-ico { filter: grayscale(1); opacity: 0.55; }
@@ -231,7 +230,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .bond-tabs .btn { padding: 4px 14px 8px 6px; }
 .bond-tabs img { width: 44px; height: 44px; object-fit: cover; object-position: top; border-radius: 9px; background: #fff; border: 2px solid var(--ink); }
 .bond-tabs .nm { display: grid; gap: 2px; font-size: 14px; }
-.paws { font-size: 10px; letter-spacing: 1px; } .paws i { font-style: normal; opacity: 0.25; filter: grayscale(1); } .paws i.on { opacity: 1; filter: none; }
+.paws { display: flex; } .bond-tabs .paws .gi { width: 20px; height: 20px; background: none; border: none; margin: -2px -2px -2px 0; opacity: 0.25; filter: grayscale(1); } .bond-tabs .paws .gi.on { opacity: 1; filter: none; }
 .bond-side { position: absolute; right: 3%; top: 8px; width: min(430px, 44vw); padding: 14px 18px; animation: resSlide 0.4s backwards; }
 .bond-name b { font-size: 24px; font-weight: 900; } .bond-name small { display: block; color: var(--mute); }
 .bond-stage { margin: 8px 0; } .bond-stage .st { display: inline-block; padding: 2px 12px; font-weight: 900; background: var(--cat); border-radius: 7px; }
@@ -256,7 +255,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .p2-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; margin-top: 14px; }
 .p2-stats { display: grid; gap: 5px; }
 .p2-stats > div { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
-.p2-stats .ic { width: 22px; text-align: center; } .p2-stats .k { flex: 1; color: var(--mute); } .p2-stats b { font-size: 16px; }
+.p2-stats .k { flex: 1; color: var(--mute); } .p2-stats b { font-size: 16px; }
 .p2-weapons { display: grid; gap: 5px; margin-bottom: 12px; }
 .p2-w { display: flex; gap: 8px; align-items: center; padding: 4px 10px 4px 6px; border-left-width: 6px; }
 .p2-w img, .p2-w .glyph { width: 40px; height: 40px; object-fit: contain; display: grid; place-items: center; font-weight: 900; }
@@ -296,7 +295,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .res-row.waiting { position: relative; justify-content: space-between; }
 .res-row.unlocks .kick { font-weight: 900; }
 .bond { display: flex; gap: 10px; align-items: center; padding: 4px 12px 4px 4px; animation: resPop 0.45s backwards var(--pop); }
-.bond img { width: 52px; height: 52px; object-fit: cover; object-position: top; border-radius: 9px; background: #fff; }
+.bond > img { width: 52px; height: 52px; object-fit: cover; object-position: top; border-radius: 9px; background: #fff; }
 .bond b { display: block; } .bond .hearts { font-weight: 800; color: #a5500c; } .bond .hearts.down { color: #5b6170; }
 .bond .stageup { display: block; font-style: normal; font-size: 12px; font-weight: 800; padding: 1px 8px; margin-top: 2px; background: #ffb057; border-radius: 6px; }
 .chip { padding: 3px 10px; font-size: 13px; background: #dff8fc; border-radius: 7px; }
@@ -389,7 +388,6 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tp-slot.item, .tp-slot.item.btn.bare { border-width: 2px; border-radius: 8px; font-size: 15px; }
 .tp-slot.red.empty { border-color: #f0a9a4; color: #dd7a75; }
 .tp-slot img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
-.tp-slot.item .tp-ico { font-size: 18px; }
 .tp-slot.can { border-color: var(--cyan-lip); background: #dff8fc; }
 .tp-slot.btn.bare.can { border-color: var(--cyan-lip); }
 .tp-slot.over, .tp-slot.btn.bare.over { transform: scale(1.1); background: var(--yellow); border-color: var(--ink); border-style: solid; }
@@ -452,3 +450,12 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 @keyframes newsIn { from { opacity: 0; transform: rotate(-14deg) scale(0.4); } }
 @media (max-width: 760px) { .news { left: 4%; right: 4%; width: auto; padding: 10px 14px; } .news img { max-height: 130px; } .news p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .news { animation: none; } }
+
+/* ---------- pictures (Ico): never make a line of text taller ---------- */
+.gi { width: 20px; height: 20px; margin: -6px 1px; vertical-align: calc(0.35em - 4px); flex: none; object-fit: contain; }
+.gi.pixel { image-rendering: pixelated; }
+.gi.s30 { width: 30px; height: 30px; vertical-align: calc(0.35em - 9px); } .gi.s40 { width: 40px; height: 40px; } .gi.s60 { width: 60px; height: 60px; }
+.mico .gi, .pc-av .gi, .res-stats .gi, .cc-ico.gi, .btn.icon .gi { margin: 0; }
+.tp-slot .tp-ico.gi, .tp-card .tp-ico.gi { width: 40px; height: 40px; margin: 0; }
+.tp-slot.item .tp-ico.gi { width: 20px; height: 20px; }
+.pcard, .pc-info { min-width: 0; } .pc-bits { display: flex; flex-wrap: wrap; gap: 3px; } .pc-bits .gi { margin: 1px 0 0; }

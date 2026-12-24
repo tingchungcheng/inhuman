@@ -45,8 +45,8 @@ const MAX_VIEW_H = 19;
 const NEAR = 1;
 const FAR = 160;
 const SHADOW_EXTENT = 24;
-/** Cat stage: fast weapons fire a small emoji, and the weapon's GIF cat pops up next to the player instead. */
-const SMALL_SHOT: Record<string, string> = { chalk: "🐟", goodmorning: "📸", lottery: "🥛", slipper: "🐭", walao: "🥫" };
+/** Cat stage: fast weapons fire a small picture, and the weapon's GIF cat pops up next to the player instead. */
+const SMALL_SHOT: Record<string, string> = { chalk: "{fish}", goodmorning: "{camera}", lottery: "{milk}", slipper: "{mouse}", walao: "{can}" };
 const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao", "nurse"];
 const POPUP_TIME = 0.8;
 /** Minimum seconds between pop-ups of the same weapon, so rapid fire doesn't spam the screen. */
@@ -900,7 +900,7 @@ export class GameRenderer {
         const tgt = this.ringPool.draw("#ff4444", 0.6);
         tgt.scale.setScalar(s.explodeRadius);
         flat(tgt, s.tx, s.tz, 0.07, s.ty);
-        if (catSprites && s.weaponId === "durian") this.sprites.draw(textMaterial("🍌", { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.7);
+        if (catSprites && s.weaponId === "durian") this.sprites.draw(textMaterial("{banana}", { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.7);
         else if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, 0.9))) this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
         addShadow(x, z, 0.3, under);
         continue;
@@ -922,11 +922,11 @@ export class GameRenderer {
         continue;
       }
       const y = sy + 0.1;
-      const emoji = catSprites ? SMALL_SHOT[s.weaponId] : undefined;
-      if (emoji) {
+      const small = catSprites ? SMALL_SHOT[s.weaponId] : undefined;
+      if (small) {
         const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
         this.glow.box(x - (s.vx / (sp || 1)) * len * 0.7, y, z - (s.vz / (sp || 1)) * len * 0.7, r * 0.3, r * 0.3, len, s.color, ang, 0, 0, 0.7);
-        this.sprites.draw(textMaterial(emoji, { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.62);
+        this.sprites.draw(textMaterial(small, { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.62);
         addShadow(x, z, 0.18, under);
         continue;
       }

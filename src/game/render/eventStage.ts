@@ -173,7 +173,7 @@ export class EventStage {
     f.shadow(ev.x, ev.z, 1.5 * scale);
 
     if (a.state !== "live") return;
-    const tm = textMaterial(`❗${eventMapLabel(ev.def)}`, { color: "#2b2b33", bg: "#fff8e7", border: "#2b2b33", size: 48 });
+    const tm = textMaterial(`{excl}${eventMapLabel(ev.def)}`, { color: "#2b2b33", bg: "#fff8e7", border: "#2b2b33", size: 48 });
     f.labels.draw(tm, ev.x, y + prop.label * SIZE + 0.3 + Math.sin(wall * 3 + ev.id) * 0.07, ev.z, 0.6 + a.near * 0.08);
   }
 

@@ -1,6 +1,7 @@
 import type { Settings } from "../game/GameHost";
 import { tr } from "../i18n/lang";
 import { Btn, Seg } from "./Button";
+import { Ico } from "./Ico";
 import { useEffect, useState } from "react";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
@@ -31,7 +32,7 @@ function Fullscreen() {
   const change = (v: boolean) => void (v ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
   return (
     <div className="srow info">
-      <span className="sl">⛶ {tr("全屏", "Full screen")}</span>
+      <span className="sl"><Ico n="expand" /> {tr("全屏", "Full screen")}</span>
       <Toggle on={on} label={tr("全屏", "Full screen")} onChange={change} />
     </div>
   );
@@ -44,11 +45,11 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
   return (
     <div className="settings2">
       <div className="srow info">
-        <span className="sl">🌐 {tr("语言", "Language")}</span>
+        <span className="sl"><Ico n="globe" /> {tr("语言", "Language")}</span>
         <Seg value={s.lang} options={[{ v: "zh", label: "中文" }, { v: "en", label: "English" }]} onChange={(lang) => set({ lang })} />
       </div>
       <div className="srow info">
-        <span className="sl">🖥 {tr("画面模式", "Render mode")}</span>
+        <span className="sl"><Ico n="screen" /> {tr("画面模式", "Render mode")}</span>
         <Seg
           value={s.renderMode}
           options={[
@@ -60,7 +61,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
       </div>
       {s.renderMode === "pixel" && (
         <div className="srow info">
-          <span className="sl">▦ {tr("像素颗粒", "Pixel size")}</span>
+          <span className="sl"><Ico n="grid" /> {tr("像素颗粒", "Pixel size")}</span>
           <div className="slider">
             <input type="range" min={2} max={5} step={1} value={s.pixelScale} onChange={(e) => set({ pixelScale: Number(e.target.value) })} />
             <b>×{s.pixelScale}</b>
@@ -68,18 +69,18 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         </div>
       )}
       <div className="srow info">
-        <span className="sl">🔇 {tr("静音", "Mute")}</span>
+        <span className="sl"><Ico n="mute" /> {tr("静音", "Mute")}</span>
         <Toggle on={s.muted} label={tr("静音", "Mute")} onChange={(muted) => set({ muted })} />
       </div>
       <div className="srow info">
-        <span className="sl">🎵 {tr("音乐音量", "Music volume")}</span>
+        <span className="sl"><Ico n="note" /> {tr("音乐音量", "Music volume")}</span>
         <div className="slider">
           <input type="range" min={0} max={100} step={5} value={Math.round(s.musicVolume * 100)} onChange={(e) => set({ musicVolume: Number(e.target.value) / 100, muted: false })} />
           <b>{Math.round(s.musicVolume * 100)}</b>
         </div>
       </div>
       <div className="srow info">
-        <span className="sl">🔊 {tr("音效音量", "Sound volume")}</span>
+        <span className="sl"><Ico n="sound" /> {tr("音效音量", "Sound volume")}</span>
         <div className="slider">
           <input
             type="range"
@@ -94,7 +95,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         </div>
       </div>
       <div className="srow info">
-        <span className="sl">📳 {tr("画面震动", "Screen shake")}</span>
+        <span className="sl"><Ico n="shake" /> {tr("画面震动", "Screen shake")}</span>
         <Toggle on={s.screenShake} label={tr("画面震动", "Screen shake")} onChange={(screenShake) => set({ screenShake })} />
       </div>
       {touch && document.fullscreenEnabled && <Fullscreen />}

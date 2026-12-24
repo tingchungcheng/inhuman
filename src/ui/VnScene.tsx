@@ -5,6 +5,7 @@ import { eventName, eventQuestion, optionLabel } from "../i18n/content";
 import { CAT_BY_ID } from "./mainCats";
 import type { CatId } from "../game/meta";
 import { OptionList } from "./Button";
+import { Ico } from "./Ico";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
 import { Newspaper } from "./Newspaper";
@@ -140,10 +141,10 @@ export function VnScene(props: { def: EventDef; playerName: string; onChoose: (i
 
       {reply && (reply.aff.length > 0 || verdict !== undefined) && (
         <div className={`vn-stamps ${def.quizItem ? "onpaper" : ""}`}>
-          {verdict !== undefined && <div className={`vn-stamp ${verdict ? "right" : "down"}`}>{verdict ? tr("⭕ 答对了！", "⭕ Correct!") : tr("❌ 答错啦！", "❌ Wrong!")}</div>}
+          {verdict !== undefined && <div className={`vn-stamp ${verdict ? "right" : "down"}`}><Ico n={verdict ? "right" : "wrong"} s={30} /> {verdict ? tr("答对了！", "Correct!") : tr("答错啦！", "Wrong!")}</div>}
           {reply.aff.map((a, i) => (
             <div key={i} className={`vn-stamp ${a.v < 0 ? "down" : ""}`} style={{ animationDelay: `${(i + (verdict === undefined ? 0 : 1)) * 0.15}s` }}>
-              {a.v > 0 ? "🐾" : "💢"} {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("亲密度 UP!", "Bond UP!") : tr("亲密度 DOWN", "Bond DOWN")}
+              <Ico n={a.v > 0 ? "paw" : "angry"} s={30} /> {CAT_BY_ID[a.cat as CatId]?.name ?? a.cat} {a.v > 0 ? tr("亲密度 UP!", "Bond UP!") : tr("亲密度 DOWN", "Bond DOWN")}
             </div>
           ))}
         </div>

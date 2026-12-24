@@ -106,11 +106,11 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
 export const CAT_ITEM_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ITEMS).map(([id, v]) => [v.alias, id]));
 export const CAT_ENEMY_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(CAT_ENEMIES).map(([id, v]) => [v.alias, id]));
 
-/** Small picture for each item where there is no room for its name. */
+/** Picture (scripts/icons.py) for each item where there is no room for its name. */
 export const CAT_ITEM_ICON: Record<string, string> = {
-  nasi_lemak: "🥣", milo_ice: "🌿", milo_hot: "💻", milo_dino: "🍡", kopi_o: "🌙", roti_canai: "🐾", sister_key: "🪟",
-  sambal_jar: "🔥", aircond: "🧊", firecracker: "⚡", durian_shell: "📣", ang_pao: "🪙", double_sugar: "🐈", chicken_rice: "🐟",
-  ai_filter: "📷", food_poison: "🌱", tuition_book: "🐦", shopee_magnet: "🥫", "4d_ticket": "💥", grab_helmet: "🔔", teh_tarik: "🍊",
-  spring_paws: "🦘", cat_tree: "🪜", box_wings: "📦", turbo_slide: "🧽", nine_landing: "🐾",
-  sun_nap: "☀️", lick_wounds: "👅", first_aid: "🩹", auto_feeder: "🍽️",
+  nasi_lemak: "kibble_bowl", milo_ice: "catnip", milo_hot: "laptop", milo_dino: "lick_treat", kopi_o: "moon", roti_canai: "biscuits", sister_key: "window",
+  sambal_jar: "chili", aircond: "ice", firecracker: "static", durian_shell: "cone", ang_pao: "lucky_cat", double_sugar: "kittens", chicken_rice: "tuna",
+  ai_filter: "camera", food_poison: "sprout", tuition_book: "bird", shopee_magnet: "can_opener", "4d_ticket": "toe_beans", grab_helmet: "bell", teh_tarik: "chonk",
+  spring_paws: "spring", cat_tree: "cat_tree", box_wings: "box_wings", turbo_slide: "mop", nine_landing: "landing",
+  sun_nap: "sun", lick_wounds: "tongue", first_aid: "bandage", auto_feeder: "feeder",
 };

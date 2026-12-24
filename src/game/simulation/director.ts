@@ -120,7 +120,7 @@ export function updateDirector(world: World, dt: number): void {
     const minute = Math.floor(t / 60);
     const kind = minute % 2 === 1 ? "mosquito" : "basic";
     spawnSwarm(world, kind, 12 + minute * 3);
-    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("🔴 一大群红点来了！", "🔴 A swarm of red dots!") : tr("🐀 Tikus 大军来袭！", "🐀 Tikus swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
+    toast(world, kind === "mosquito" ? (getTheme() === "cat" ? tr("{reddot} 一大群红点来了！", "{reddot} A swarm of red dots!") : tr("{rat} Tikus 大军来袭！", "{rat} Tikus swarm incoming!")) : tr("敌人包围了你！", "You are surrounded!"), "#ff6b6b");
   }
 
   // Random elites
@@ -140,8 +140,8 @@ export function updateDirector(world: World, dt: number): void {
     toast(
       world,
       getTheme() === "cat"
-        ? tr("⚠ 动物医院院长来了：“该打针了哦～”", "⚠ The Chief Vet arrives: “Time for your shots~”")
-        : tr("⚠ 大老板来了：“这个周末加个班吧？”", "⚠ The Big Boss arrives: “Can you work this weekend?”"),
+        ? tr("{warn} 动物医院院长来了：“该打针了哦～”", "{warn} The Chief Vet arrives: “Time for your shots~”")
+        : tr("{warn} 大老板来了：“这个周末加个班吧？”", "{warn} The Big Boss arrives: “Can you work this weekend?”"),
       "#ffd700",
     );
     world.mission = null;
