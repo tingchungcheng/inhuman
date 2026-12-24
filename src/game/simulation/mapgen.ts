@@ -3,8 +3,9 @@ import { generateDistrictMap } from "./district";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import { pointInRect, rectsOverlap, type Rect } from "../core/math";
-import type { Building, MapEvent } from "./types";
-import { Ground, flattenFor, generateProtoTerrain, generateTerrain, kindAt, rectIsPlainGround, type Terrain } from "./terrain";
+import { SOLID_STEP } from "./solids";
+import type { Building, MapEvent, World } from "./types";
+import { Ground, flattenFor, generateProtoTerrain, generateTerrain, heightAt, kindAt, rectIsPlainGround, type Terrain } from "./terrain";
 
 export const MAP_HALF = 40;
 const CLEAR_CENTRE = 7;
@@ -86,10 +87,11 @@ export function generateMap(
   return { terrain, buildings, mapEvents };
 }
 
-export function isBlocked(buildings: readonly Building[], x: number, z: number, pad = 0, terrain?: Terrain): boolean {
+/** No room for a mob here: off the map, in the water, or something solid in the way. */
+export function isBlocked(world: Pick<World, "terrain" | "solids">, x: number, z: number, pad = 0): boolean {
   if (Math.abs(x) > MAP_HALF - pad || Math.abs(z) > MAP_HALF - pad) return true;
-  if (terrain && kindAt(terrain, x, z) === Ground.Water) return true;
-  return buildings.some((b) => pointInRect(x, z, b.rect, pad));
+  if (kindAt(world.terrain, x, z) === Ground.Water) return true;
+  return world.solids.surfaceAt(x, z, pad) > heightAt(world.terrain, x, z) + SOLID_STEP;
 }
 
 /** The small hand-made test area used to approve the visual style. */

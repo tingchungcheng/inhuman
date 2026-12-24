@@ -37,6 +37,8 @@ export class GameAudio {
   private gemChain = 0;
   private gemT = 0;
   private dashT = 0;
+  private jumps = 0;
+  private grounded = true;
   private invulnT = 0;
   private casts: Record<string, number> = {};
   private pickups = new Map<number, PickupKind>();
@@ -56,6 +58,8 @@ export class GameAudio {
     this.kills = w.kills;
     this.xp = w.player.xp;
     this.dashT = this.invulnT = this.dangerT = this.gemChain = this.gemT = 0;
+    this.jumps = w.player.jumps;
+    this.grounded = true;
     this.casts = {};
     this.pickups.clear();
     this.pending = w.pending;
@@ -107,6 +111,10 @@ export class GameAudio {
     // ---- player
     if (pl.dashT > this.dashT) audio.play("dash", { vary: true });
     this.dashT = pl.dashT;
+    if (pl.jumps !== this.jumps) audio.play("swing", { rate: pl.airJumps < w.stats.jumps ? 1.7 : 1.45, gain: 0.55 });
+    this.jumps = pl.jumps;
+    if (pl.grounded && !this.grounded) audio.play("plop", { rate: 0.8, gain: 0.4 });
+    this.grounded = pl.grounded;
     if (pl.invulnT > this.invulnT) audio.play("hurt", { vary: true });
     this.invulnT = pl.invulnT;
     if (w.phase === "playing" && !paused && pl.hp > 0 && pl.hp < maxHpOf(w.stats) * 0.25 && w.time - this.dangerT > 1.1) {

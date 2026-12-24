@@ -35,7 +35,8 @@ export class Particles {
   private list: Particle[] = [];
   private tmp = new THREE.Color();
 
-  constructor(private groundAt: (x: number, z: number) => number) {}
+  constructor(/** Floor under a point; y picks the level (on top of a car, or beside it). */
+    private groundAt: (x: number, z: number, y?: number) => number) {}
 
   clear(): void {
     this.list.length = 0;
@@ -78,11 +79,11 @@ export class Particles {
         color: col,
       });
     }
-    this.dust(x, z, 6, 0.9 * scale, "#cdbfa8");
+    this.dust(x, z, 6, 0.9 * scale, "#cdbfa8", y);
   }
 
-  dust(x: number, z: number, n = 3, spread = 0.4, color = "#d8ccb6"): void {
-    const g = this.groundAt(x, z);
+  dust(x: number, z: number, n = 3, spread = 0.4, color = "#d8ccb6", y?: number): void {
+    const g = this.groundAt(x, z, y);
     const c = new THREE.Color(color);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -95,8 +96,8 @@ export class Particles {
   }
 
   /** Flat mark left on the ground (splat, scorch). */
-  decal(x: number, z: number, radius: number, color: string, life = 9): void {
-    const g = this.groundAt(x, z);
+  decal(x: number, z: number, radius: number, color: string, life = 9, y?: number): void {
+    const g = this.groundAt(x, z, y);
     const c = new THREE.Color(color);
     const n = 4 + Math.floor(radius * 6);
     for (let i = 0; i < n; i++) {
@@ -109,8 +110,8 @@ export class Particles {
     }
   }
 
-  explosion(x: number, z: number, radius: number, color: string): void {
-    const g = this.groundAt(x, z);
+  explosion(x: number, z: number, radius: number, color: string, y?: number): void {
+    const g = y ?? this.groundAt(x, z);
     const c = new THREE.Color(color);
     for (let i = 0; i < 18; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -122,8 +123,9 @@ export class Particles {
         color: Math.random() < 0.5 ? c : new THREE.Color("#ffd27a"),
       });
     }
-    this.dust(x, z, 8, radius * 0.7, "#6b6460");
-    this.decal(x, z, radius * 0.6, "#2b2622", 6);
+    if (g - this.groundAt(x, z, g) > 0.5) return; // burst in the air: nothing to scorch
+    this.dust(x, z, 8, radius * 0.7, "#6b6460", y);
+    this.decal(x, z, radius * 0.6, "#2b2622", 6, y);
   }
 
   update(dt: number): void {
@@ -149,7 +151,7 @@ export class Particles {
           p.z += p.vz * dt;
           p.rx += p.spin * dt;
           p.rz += p.spin * 0.7 * dt;
-          const g = this.groundAt(p.x, p.z) + p.size / 2;
+          const g = this.groundAt(p.x, p.z, p.y) + p.size / 2;
           if (p.y < g) {
             p.y = g;
             if (Math.abs(p.vy) < 1.6) {

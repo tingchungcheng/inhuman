@@ -11,7 +11,10 @@ export type StatKey =
   | "magnet" // 拾取范围
   | "amount" // 额外弹数
   | "xpGain" // 经验加成 (%)
-  | "dashCd"; // 冲刺冷却 (%)
+  | "dashCd" // 冲刺冷却 (%)
+  | "dashLen" // 冲刺距离 (%)
+  | "jumps" // 空中额外跳跃次数
+  | "jumpH"; // 跳跃高度 (%)
 
 export type Stats = Record<StatKey, number>;
 
@@ -27,6 +30,9 @@ export const STAT_LABELS: Record<StatKey, string> = {
   amount: "弹数",
   xpGain: "经验%",
   dashCd: "冲刺冷却%",
+  dashLen: "冲刺距离%",
+  jumps: "空中跳跃",
+  jumpH: "跳跃高度%",
 };
 
 /** Qualitative changes ("质变") granted by items. */
@@ -37,7 +43,8 @@ export type ItemFlag =
   | "thorns" // contact damage is reflected
   | "lifesteal" // heal on kill
   | "critExplode" // critical hits explode
-  | "dashNova"; // dashing releases a damaging shockwave
+  | "dashNova" // dashing releases a damaging shockwave
+  | "landNova"; // landing from a height releases a damaging shockwave
 
 export interface ItemDef {
   id: string;
@@ -107,6 +114,9 @@ export type EnemyBehavior =
   | "shooter" // keeps distance and fires aimed fans
   | "caster" // fires radial bursts
   | "splitter" // splits on death
+  | "diver" // flies: hovers, then rams the player
+  | "strafer" // flies: circles at a distance and shoots
+  | "bomber" // flies: hangs above the player and drops bombs
   | "boss";
 
 export interface EnemyDef {
@@ -122,6 +132,10 @@ export interface EnemyDef {
   /** Text used for the enemy's bullets. */
   bulletGlyph?: string;
   splitInto?: string;
+  /** Hover height above whatever is below. Only mobs with this can fly; the rest stay on the ground. */
+  hover?: number;
+  /** Only appears in the cat stage. */
+  catOnly?: boolean;
   /** Minute this enemy starts appearing in the normal spawn mix. */
   fromMinute: number;
   weight: number;

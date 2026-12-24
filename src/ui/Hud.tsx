@@ -109,7 +109,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             {!ui.red.passive && ui.red.cd <= 0 && <span className="qready">{tr("按 Q！", "Press Q!")}</span>}
           </div>
         )}
-        <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Space)", "Dash (Space)")}>
+        <div className={`wslot dash ${ui.dashReady >= 1 ? "ready" : ""}`} title={tr("冲刺 (Shift)", "Dash (Shift)")}>
           <span className="dashfill" style={{ height: `${Math.min(1, ui.dashReady) * 100}%` }} />»
         </div>
       </div>

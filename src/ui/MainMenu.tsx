@@ -255,7 +255,8 @@ function HowTo() {
     <div className="howto">
       <div className="keys">
         <div className="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>{tr("移动（按屏幕方向）", "Move (screen directions)")}</span></div>
-        <div className="info"><kbd>Space</kbd> / <kbd>Shift</kbd> <span>{tr("冲刺，短暂无敌", "Dash, briefly invincible")}</span></div>
+        <div className="info"><kbd>Space</kbd> <span>{tr("跳跃，可以跳上车、栏杆和屋顶", "Jump, onto cars, fences and roofs")}</span></div>
+        <div className="info"><kbd>Shift</kbd> <span>{tr("冲刺，短暂无敌，有冷却", "Dash: briefly invincible, on a cooldown")}</span></div>
         <div className="info"><kbd>1</kbd>–<kbd>4</kbd> <span>{tr("快速选择卡片", "Pick a card")}</span></div>
         <div className="info"><kbd>M</kbd> <span>{tr("打开大地图，看地形和事件", "Open the map: terrain and events")}</span></div>
         <div className="info"><kbd>Esc</kbd> <span>{tr("暂停、属性和道具", "Pause, stats and items")}</span></div>
@@ -264,6 +265,7 @@ function HowTo() {
         <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
         <li>{tr("道具最多 10 个，每个都有取舍。满了要丢一个才能拿新的。", "Up to 10 items, each with a trade-off. When full, drop one to take another.")}</li>
         <li>{tr("走近地图上标着「❗」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked ❗ to trigger an event: choices bring rewards or trouble. The minimap points to them.")}</li>
+        <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>
         <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。8 分钟时 Boss 登场。", "Timed missions, elites and stairs between levels change the fight. The boss arrives at 8:00.")}</li>
       </ul>
     </div>
@@ -309,6 +311,7 @@ function Codex() {
               <b>{enemyName(e)}</b>
               <small>
                 HP {e.hp} · {tr("速度", "Speed")} {e.speed}
+                {e.hover !== undefined && ` · ${tr("会飞", "flies")}`}
               </small>
             </div>
           ))}

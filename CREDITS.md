@@ -89,6 +89,14 @@ Used inside the powers (`src/assets/red/sprites/`, `src/assets/red-gaze.webp`), 
 | meme15 | https://media.tenor.com/EGUX1i2lR6AAAAAl/grumpy-snackcat.webp |
 | ../red-gaze.webp (background removed with rembg) | https://tenor.com/view/cats-stupid-images-gif-4063445784772477156 |
 
+Flying cat mobs (`src/assets/mobs/`, backgrounds removed with rembg, flame and propeller kept by colour):
+
+| File | Source |
+|---|---|
+| rocketcat | https://tenor.com/view/cat-fly-rocket-cat-fly-rocket-planet-gif-796225941907726135 |
+| pilotcat | https://tenor.com/view/cat-pilot-plane-gif-12937843866617883977 |
+| helicat | https://tenor.com/view/helicopter-cat-wunkus-silly-cat-gif-15459501743584172385 |
+
 ## Music and sound effects (src/assets/audio/)
 
 All songs and effects are original to this project, written in `scripts/audio/`. The "normal" versions are played with instruments from the FluidR3 GM soundfont by Frank Wen (MIT license).

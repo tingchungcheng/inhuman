@@ -3,7 +3,7 @@ import { createWorld } from "../src/game/simulation/world";
 import { EVENTS } from "../src/game/content/events";
 import { rectsOverlap } from "../src/game/core/math";
 import { Ground, canStep, heightAt, kindAt, regionAt } from "../src/game/simulation/terrain";
-import { moveGround, waypoint } from "../src/game/simulation/movement";
+import { walkTo } from "./helpers";
 import { LEVEL } from "../src/game/simulation/district";
 
 describe("KL City District map", () => {
@@ -32,13 +32,7 @@ describe("KL City District map", () => {
       for (const r of p.ramps) {
         expect(canStep(t, r.bx, r.bz, r.bx, r.bz)).toBe(true);
         const m = { x: r.bx, z: r.bz };
-        for (let i = 0; i < 600 && regionAt(t, m.x, m.z) !== p.id; i++) {
-          const wp = waypoint(t, m.x, m.z, r.tx, r.tz);
-          const dx = wp.x - m.x;
-          const dz = wp.z - m.z;
-          const d = Math.hypot(dx, dz) || 1;
-          moveGround(t, m, (dx / d) * 0.05, (dz / d) * 0.05);
-        }
+        walkTo(w, m, { x: r.tx, z: r.tz }, 600, () => regionAt(t, m.x, m.z) === p.id);
         expect(regionAt(t, m.x, m.z)).toBe(p.id);
       }
     }

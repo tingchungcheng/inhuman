@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createWorld } from "../src/game/simulation/world";
 import { EVENTS } from "../src/game/content/events";
 import { Ground, canStep, heightAt, kindAt, regionAt } from "../src/game/simulation/terrain";
-import { moveGround, waypoint } from "../src/game/simulation/movement";
+import { walkTo } from "./helpers";
 
 describe("terrain", () => {
   const w = createWorld(777, EVENTS);
@@ -26,13 +26,7 @@ describe("terrain", () => {
 
     const r = p.ramps[0]!;
     const m = { x: r.bx, z: r.bz };
-    for (let i = 0; i < 400; i++) {
-      const wp = waypoint(t, m.x, m.z, r.tx, r.tz);
-      const dx = wp.x - m.x;
-      const dz = wp.z - m.z;
-      const d = Math.hypot(dx, dz) || 1;
-      moveGround(t, m, (dx / d) * 0.05, (dz / d) * 0.05);
-    }
+    walkTo(w, m, { x: r.tx, z: r.tz }, 400);
     expect(regionAt(t, m.x, m.z)).toBe(p.id);
     expect(heightAt(t, m.x, m.z)).toBeCloseTo(p.height, 1);
   });
@@ -53,13 +47,7 @@ describe("terrain", () => {
     const target = { x: p.rect.x, z: p.rect.z };
     const e = { x: p.ramps[0]!.bx + 3, z: p.ramps[0]!.bz + 3 };
     if (!canStep(t, e.x, e.z, e.x, e.z)) return;
-    for (let i = 0; i < 3000 && regionAt(t, e.x, e.z) !== p.id; i++) {
-      const wp = waypoint(t, e.x, e.z, target.x, target.z);
-      const dx = wp.x - e.x;
-      const dz = wp.z - e.z;
-      const d = Math.hypot(dx, dz) || 1;
-      moveGround(t, e, (dx / d) * 0.05, (dz / d) * 0.05);
-    }
+    walkTo(w, e, target, 3000, () => regionAt(t, e.x, e.z) === p.id);
     expect(regionAt(t, e.x, e.z)).toBe(p.id);
   });
 });

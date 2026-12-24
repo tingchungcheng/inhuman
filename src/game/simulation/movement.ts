@@ -1,4 +1,6 @@
-import { canStep, regionAt, type Terrain } from "./terrain";
+import type { Enemy, World } from "./types";
+import { SOLID_STEP } from "./solids";
+import { canStep, heightAt, type Terrain } from "./terrain";
 
 interface Mover {
   x: number;
@@ -30,35 +32,13 @@ export function moveGround(t: Terrain, m: Mover, dx: number, dz: number): boolea
   return moved;
 }
 
-/**
- * Where a ground enemy should walk to reach (px,pz): straight at it when both
- * are on the same level, otherwise via the nearest stairs.
- */
-export function waypoint(t: Terrain, ex: number, ez: number, px: number, pz: number): { x: number; z: number } {
-  const pr = regionAt(t, px, pz);
-  const er = regionAt(t, ex, ez);
-  if (pr === er || pr === -2 || er === -2) return { x: px, z: pz };
+/** Ground mobs stand on the terrain (stepping over kerbs and benches), never on cars or roofs. */
+export function groundUnder(world: World, x: number, z: number): number {
+  const g = heightAt(world.terrain, x, z);
+  return Math.max(g, world.solids.topUnder(x, z, 0.2, g + SOLID_STEP));
+}
 
-  // Leave the enemy's own plateau first, otherwise climb the player's.
-  const goingDown = er >= 0;
-  const plateau = t.plateaus[goingDown ? er : pr];
-  if (!plateau || plateau.ramps.length === 0) return { x: px, z: pz };
-  let best = plateau.ramps[0];
-  let bestD = Infinity;
-  for (const r of plateau.ramps) {
-    const sx = goingDown ? r.tx : r.bx;
-    const sz = goingDown ? r.tz : r.bz;
-    const d = Math.hypot(sx - ex, sz - ez) + Math.hypot((goingDown ? r.bx : r.tx) - px, (goingDown ? r.bz : r.tz) - pz) * 0.5;
-    if (d < bestD) {
-      bestD = d;
-      best = r;
-    }
-  }
-  if (!best) return { x: px, z: pz };
-  const sx = goingDown ? best.tx : best.bx;
-  const sz = goingDown ? best.tz : best.bz;
-  const ox = goingDown ? best.bx : best.tx;
-  const oz = goingDown ? best.bz : best.tz;
-  // Close to the entrance: walk through the stairs.
-  return Math.hypot(sx - ex, sz - ez) < 1.2 ? { x: ox, z: oz } : { x: sx, z: sz };
+/** Where something dropped by, or spawning as, this mob ends up. */
+export function surfaceBelow(world: World, e: Enemy): number {
+  return e.def.hover ? world.solids.surfaceAt(e.x, e.z) : groundUnder(world, e.x, e.z);
 }

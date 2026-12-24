@@ -2,6 +2,7 @@ import { tryNineLives } from "./red";
 import { addStyle, styleHit } from "./style";
 import { critChance, damageMult, hasFlag, maxHpOf } from "./stats";
 import { addEffect, nextId, spawnEnemy, toast } from "./entities";
+import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
 import { onEnemyKilled } from "./director";
 import { recordDamage, trainingRevive } from "./training";
@@ -60,6 +61,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
 
   if (world.effects.length < 300 && (crit || dmg >= 1)) {
     addEffect(world, "text", e.x + world.rng.range(-0.3, 0.3), e.z, 0.6, {
+      y: e.y,
       text: String(Math.round(dmg)),
       color: crit ? "#ffdd00" : "#ffffff",
       big: crit,
@@ -67,14 +69,14 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
   }
 
   if (crit && hasFlag(world, "critExplode")) {
-    explode(world, e.x, e.z, 1.6, baseDamage * 0.5, "#ffdd00");
+    explode(world, e.x, e.z, 1.6, baseDamage * 0.5, "#ffdd00", e.y);
   }
 
   if (e.hp <= 0) killEnemy(world, e);
 }
 
-export function explode(world: World, x: number, z: number, radius: number, damage: number, color: string): void {
-  addEffect(world, "explosion", x, z, 0.35, { radius, color });
+export function explode(world: World, x: number, z: number, radius: number, damage: number, color: string, y?: number): void {
+  addEffect(world, "explosion", x, z, 0.35, { radius, color, ...(y !== undefined ? { y } : {}) });
   const r2 = radius * radius;
   for (const e of world.enemies) {
     if (e.dead) continue;
@@ -92,20 +94,22 @@ export function killEnemy(world: World, e: Enemy): void {
   world.kills++;
   addStyle(world, e.boss ? 150 : e.elite ? 30 : 7);
 
+  // loot drops onto whatever is below
+  const y = surfaceBelow(world, e);
   // XP gem (the training ground drops nothing)
   if (e.xp > 0 && !world.training) {
-    world.gems.push({ id: nextId(world), x: e.x, z: e.z, value: e.xp, magnetized: false, dead: false });
+    world.gems.push({ id: nextId(world), x: e.x, y, z: e.z, value: e.xp, magnetized: false, dead: false });
   }
   // Rare heal drop
   if (world.training) {
     // no loot
   } else if (!e.elite && !e.boss && world.rng.chance(0.006)) {
-    world.pickups.push({ id: nextId(world), kind: "heal", x: e.x, z: e.z, dead: false });
+    world.pickups.push({ id: nextId(world), kind: "heal", x: e.x, y, z: e.z, dead: false });
   } else if (!e.elite && !e.boss && world.rng.chance(0.0015)) {
-    world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, z: e.z, dead: false });
+    world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, y, z: e.z, dead: false });
   }
   if (e.elite && !world.training) {
-    world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, z: e.z, dead: false });
+    world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, y, z: e.z, dead: false });
     toast(world, tr(`击败 ${e.label}！掉落宝箱`, `Defeated ${e.label}! Chest dropped`), "#ffd700");
   }
 
@@ -113,7 +117,7 @@ export function killEnemy(world: World, e: Enemy): void {
     world.player.hp = Math.min(maxHpOf(world.stats), world.player.hp + 0.6);
   }
   if (hasFlag(world, "explodeOnKill") && !e.boss) {
-    explode(world, e.x, e.z, 1.4 + e.radius, 6 + world.time / 20, "#ff9f1c");
+    explode(world, e.x, e.z, 1.4 + e.radius, 6 + world.time / 20, "#ff9f1c", e.y);
   }
   if (e.def.splitInto) {
     for (let i = 0; i < 2; i++) {

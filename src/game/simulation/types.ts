@@ -5,12 +5,18 @@ import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
 import type { BuildingStyle, EnemyDef, Stats, StatKey, EventDef } from "../content/types";
 import type { SpatialGrid } from "./grid";
+import type { FlowField } from "./flow";
+import type { Prop } from "./props";
+import type { SolidMap } from "./solids";
 import type { Terrain } from "./terrain";
 
 export interface InputState {
   moveX: number; // -1..1
   moveZ: number; // -1..1
+  /** Shift: a short invincible sprint, on a cooldown. */
   dash: boolean;
+  /** Space: jump, again in the air when an item allows it. */
+  jump?: boolean;
   /** Q: release the red (mythic) power when it is ready. */
   skill?: boolean;
 }
@@ -22,6 +28,27 @@ export interface Player {
   z: number;
   px: number;
   pz: number;
+  /** Height of the feet. */
+  y: number;
+  py: number;
+  vy: number;
+  grounded: boolean;
+  /** Height of whatever is right below. */
+  floorY: number;
+  /** Air jumps left before landing. */
+  airJumps: number;
+  /** Counts jumps, so sound and effects can tell a new one. */
+  jumps: number;
+  /** Time left in which a jump still counts after walking off an edge / before landing. */
+  coyoteT: number;
+  jumpBufT: number;
+  /** Highest point since leaving the ground. */
+  peakY: number;
+  /** Last dry place to stand, for climbing out of the water. */
+  safeX: number;
+  safeZ: number;
+  /** Seconds spent on top of something high, out of reach of ground mobs. */
+  perchT: number;
   radius: number;
   hp: number;
   facing: number; // radians, 0 = +x
@@ -52,6 +79,9 @@ export interface Enemy {
   z: number;
   px: number;
   pz: number;
+  /** Height of the feet; flying mobs hover. */
+  y: number;
+  py: number;
   hp: number;
   maxHp: number;
   speed: number;
@@ -92,6 +122,10 @@ export interface Shot {
   z: number;
   px: number;
   pz: number;
+  /** Height, and climb per second. */
+  y: number;
+  py: number;
+  vy: number;
   vx: number;
   vz: number;
   radius: number;
@@ -114,6 +148,9 @@ export interface Shot {
   tz: number;
   sx: number;
   sz: number;
+  /** Heights where a lobbed shot starts and lands. */
+  sy: number;
+  ty: number;
   zoneDuration: number;
   /** Enemy id -> time when it can be hit again. */
   hitCd: Map<number, number>;
@@ -127,8 +164,13 @@ export interface EnemyBullet {
   z: number;
   px: number;
   pz: number;
+  y: number;
+  py: number;
+  vy: number;
   vx: number;
   vz: number;
+  /** A dropped bomb: falls and bursts with this radius (0 = a normal bullet). */
+  blast: number;
   radius: number;
   damage: number;
   life: number;
@@ -159,6 +201,7 @@ export interface Gem {
   id: number;
   x: number;
   z: number;
+  y: number;
   value: number;
   magnetized: boolean;
   dead: boolean;
@@ -170,17 +213,20 @@ export interface Pickup {
   id: number;
   kind: PickupKind;
   x: number;
+  y: number;
   z: number;
   dead: boolean;
 }
 
-export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme";
+export type EffectKind = "ring" | "arc" | "beam" | "strike" | "text" | "explosion" | "dashline" | "meme" | "puff";
 
 export interface VisualEffect {
   id: number;
   kind: EffectKind;
   x: number;
   z: number;
+  /** Height of the base; the ground when missing. */
+  y?: number;
   x2: number;
   z2: number;
   radius: number;
@@ -309,6 +355,10 @@ export interface World {
   effects: VisualEffect[];
   terrain: Terrain;
   buildings: Building[];
+  /** Street furniture, and the solid shape of everything standing on the map. */
+  props: Prop[];
+  solids: SolidMap;
+  flow: FlowField;
   mapEvents: MapEvent[];
   mission: Mission | null;
   nextMissionT: number;

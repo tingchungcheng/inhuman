@@ -143,7 +143,7 @@ function throwMeme(world: World): void {
   const a = e ? Math.atan2(e.z - pl.z, e.x - pl.x) : world.rng.range(0, TAU);
   const d = Math.max(3.2, e ? Math.hypot(e.x - pl.x, e.z - pl.z) : world.rng.range(3.2, 9));
   if (e) hitEnemy(world, e, scaled(world, 22), { knockback: 1.5, fromX: pl.x, fromZ: pl.z });
-  addEffect(world, "meme", pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, 0.8, { text: `meme${world.rng.int(0, MEMES - 1)}`, radius: world.rng.range(1.5, 2.6), angle: world.rng.range(-0.5, 0.5) });
+  addEffect(world, "meme", pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, 0.8, { ...(e ? { y: e.y } : {}), text: `meme${world.rng.int(0, MEMES - 1)}`, radius: world.rng.range(1.5, 2.6), angle: world.rng.range(-0.5, 0.5) });
 }
 
 /** Is the red power ready to release with Q? */
@@ -170,13 +170,16 @@ export function redFreeze(world: World, dt: number): boolean {
   for (const e of world.enemies) {
     e.px = e.x;
     e.pz = e.z;
+    e.py = e.y;
   }
   for (const b of world.enemyBullets) {
     b.px = b.x;
     b.pz = b.z;
+    b.py = b.y;
   }
   world.player.px = world.player.x;
   world.player.pz = world.player.z;
+  world.player.py = world.player.y;
   if (r.windup > 0) return true;
   r.windup = 0;
   land(world, r.id);

@@ -2,7 +2,9 @@ import { MAX_WEAPON_LEVEL, WEAPON_BY_ID, weaponParamsAt } from "../content/weapo
 import type { WeaponDef, WeaponParams } from "../content/types";
 import { TAU, angleDiff } from "../core/math";
 import { areaMult, cooldownMult, hasFlag } from "./stats";
-import { addEffect, makeShot, nextId, toast } from "./entities";
+import { CHEST, addEffect, makeShot, nextId, toast } from "./entities";
+import { glide } from "./solids";
+import { heightAt } from "./terrain";
 import { explode, hitEnemy, hurtPlayer } from "./combat";
 import { getTheme } from "../content/theme";
 import type { Enemy, OwnedWeapon, Shot, World } from "./types";
@@ -40,11 +42,31 @@ export function nearestEnemy(world: World, x: number, z: number, maxR = 30, excl
   return best;
 }
 
-function enemiesWithin(world: World, x: number, z: number, r: number): Enemy[] {
+/** Like nearestEnemy, but prefers one that is not hiding behind a car or a wall. */
+function nearestInSight(world: World, x: number, y: number, z: number, maxR: number, exclude?: Set<number>): Enemy | null {
+  let best: Enemy | null = null;
+  let bestD = maxR * maxR;
+  for (const e of world.enemies) {
+    if (e.dead || exclude?.has(e.id)) continue;
+    const dx = e.x - x;
+    const dz = e.z - z;
+    const d = dx * dx + dz * dz;
+    if (d < bestD && world.solids.clear(x, y, z, e.x, e.y + CHEST, e.z)) {
+      bestD = d;
+      best = e;
+    }
+  }
+  return best ?? nearestEnemy(world, x, z, maxR, exclude);
+}
+
+/** Weapons reach this far up and down: a hovering mob, yes; the street from a rooftop, no. */
+const REACH = 2.7;
+
+function enemiesWithin(world: World, x: number, y: number, z: number, r: number, reach = REACH): Enemy[] {
   const out: Enemy[] = [];
   world.grid.query(x, z, r + 1.5, (i) => {
     const e = world.enemies[i];
-    if (!e || e.dead) return;
+    if (!e || e.dead || Math.abs(e.y - y) > reach) return;
     const dx = e.x - x;
     const dz = e.z - z;
     const rr = r + e.radius;
@@ -59,10 +81,14 @@ function randomEnemyNear(world: World, r: number): Enemy | null {
   return list.length ? world.rng.pick(list) : null;
 }
 
-function aimAngle(world: World): number {
+function aimAngle(world: World, t = aimTarget(world)): number {
   const p = world.player;
-  const t = nearestEnemy(world, p.x, p.z, 18);
   return t ? Math.atan2(t.z - p.z, t.x - p.x) : p.facing;
+}
+
+function aimTarget(world: World): Enemy | null {
+  const p = world.player;
+  return nearestInSight(world, p.x, p.y + CHEST, p.z, 18);
 }
 
 export function updateWeapons(world: World, dt: number): void {
@@ -96,7 +122,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       break;
     case "aura": {
       const dmg = p.awakened ? p.damage * 2 : p.damage;
-      for (const e of enemiesWithin(world, pl.x, pl.z, p.area)) {
+      for (const e of enemiesWithin(world, pl.x, pl.y, pl.z, p.area)) {
         hitEnemy(world, e, dmg, { slow: p.slow, slowDur: 0.6 });
       }
       break;
@@ -109,7 +135,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       const arc = fullCircle ? TAU : ((def.arcDeg ?? 90) * Math.PI) / 180;
       for (const dir of dirs) {
         addEffect(world, "arc", pl.x, pl.z, 0.18, { radius: p.area, angle: dir, arc, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
-        for (const e of enemiesWithin(world, pl.x, pl.z, p.area)) {
+        for (const e of enemiesWithin(world, pl.x, pl.y, pl.z, p.area)) {
           const a = Math.atan2(e.z - pl.z, e.x - pl.x);
           if (fullCircle || Math.abs(angleDiff(a, dir)) <= arc / 2 + 0.15) {
             const freeze = p.awakened && def.id === "aircond";
@@ -128,8 +154,8 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
       for (let i = 0; i < n; i++) {
         const t = randomEnemyNear(world, 13);
         if (!t) break;
-        addEffect(world, "strike", t.x, t.z, 0.4, { radius: p.area, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
-        for (const e of enemiesWithin(world, t.x, t.z, p.area)) hitEnemy(world, e, p.damage);
+        addEffect(world, "strike", t.x, t.z, 0.4, { y: t.y, radius: p.area, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
+        for (const e of enemiesWithin(world, t.x, t.y, t.z, p.area)) hitEnemy(world, e, p.damage);
       }
       break;
     }
@@ -150,6 +176,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
           sz: pl.z,
           tx,
           tz,
+          ty: t ? t.y : world.solids.floorAt(tx, tz, 0.1, pl.y),
           life: 0.7,
           damage: p.damage,
           explodeRadius: p.area,
@@ -176,6 +203,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
           sz: tz,
           tx,
           tz,
+          ty: t ? t.y : world.solids.surfaceAt(tx, tz),
           life: 0.55 + world.rng.range(0, 0.35),
           damage: p.damage,
           explodeRadius: p.area,
@@ -221,7 +249,7 @@ function fire(world: World, w: OwnedWeapon, def: WeaponDef, p: Effective): void 
         const z2 = pl.z + Math.sin(a) * p.area;
         addEffect(world, "beam", pl.x, pl.z, 0.25, { x2, z2, radius: width, color: weaponColor(def), text: weaponGlyph(def), weaponId: def.id });
         for (const e of world.enemies) {
-          if (e.dead) continue;
+          if (e.dead || Math.abs(e.y - pl.y) > REACH) continue;
           if (distToSegment(e.x, e.z, pl.x, pl.z, x2, z2) <= width + e.radius) {
             hitEnemy(world, e, p.damage, { knockback: p.knockback });
           }
@@ -312,6 +340,7 @@ function fireNova(world: World, def: WeaponDef, p: Effective): void {
 function fireProjectiles(world: World, def: WeaponDef, p: Effective): void {
   const pl = world.player;
   let angles: number[] = [];
+  let climb = 0;
   const n = p.count;
   if (def.aim === "radial") {
     const off = world.time * 0.7;
@@ -319,7 +348,10 @@ function fireProjectiles(world: World, def: WeaponDef, p: Effective): void {
   } else if (def.aim === "random") {
     for (let i = 0; i < n; i++) angles.push(world.rng.range(0, TAU));
   } else {
-    const base = def.aim === "facing" ? pl.facing : aimAngle(world);
+    const t = def.aim === "facing" ? null : aimTarget(world);
+    const base = def.aim === "facing" ? pl.facing : aimAngle(world, t);
+    // shoot up at things in the air and down from a roof
+    if (t) climb = (t.y - pl.y) / Math.max(1, Math.hypot(t.x - pl.x, t.z - pl.z));
     for (let i = 0; i < n; i++) angles.push(base + (i - (n - 1) / 2) * 0.16);
     if (p.awakened && def.id === "karaoke") angles = angles.concat(angles.map((a) => a + Math.PI));
   }
@@ -338,6 +370,7 @@ function fireProjectiles(world: World, def: WeaponDef, p: Effective): void {
       z: pl.z + Math.sin(a) * 0.4,
       vx: Math.cos(a) * p.speed,
       vz: Math.sin(a) * p.speed,
+      vy: climb * p.speed,
       radius: p.area,
       damage: p.damage,
       pierce,
@@ -408,6 +441,7 @@ export function updateShots(world: World, dt: number): void {
     if (s.dead) continue;
     s.px = s.x;
     s.pz = s.z;
+    s.py = s.y;
     s.life -= dt;
     const age = s.maxLife - s.life;
 
@@ -416,15 +450,17 @@ export function updateShots(world: World, dt: number): void {
         s.orbitAngle += s.orbitSpeed * dt;
         s.x = pl.x + Math.cos(s.orbitAngle) * s.orbitRadius;
         s.z = pl.z + Math.sin(s.orbitAngle) * s.orbitRadius;
+        s.y = pl.y + CHEST;
         break;
       case "lob":
       case "fall": {
         const t = Math.min(1, age / s.maxLife);
         s.x = s.sx + (s.tx - s.sx) * t;
         s.z = s.sz + (s.tz - s.sz) * t;
+        s.y = s.sy + (s.ty - s.sy) * t;
         if (s.life <= 0) {
           s.dead = true;
-          explode(world, s.tx, s.tz, s.explodeRadius, s.damage, s.color);
+          explode(world, s.tx, s.tz, s.explodeRadius, s.damage, s.color, s.ty);
           if (s.zoneDuration > 0) {
             world.zones.push({
               id: nextId(world),
@@ -449,7 +485,7 @@ export function updateShots(world: World, dt: number): void {
         s.radius = 0.5 + (s.explodeRadius - 0.5) * t;
         s.x = s.sx;
         s.z = s.sz;
-        for (const e of enemiesWithin(world, s.x, s.z, s.radius)) {
+        for (const e of enemiesWithin(world, s.x, s.y - CHEST, s.z, s.radius)) {
           if (s.hitCd.has(e.id)) continue;
           s.hitCd.set(e.id, Infinity);
           hitEnemy(world, e, s.damage, { knockback: s.knockback, fromX: s.x, fromZ: s.z });
@@ -465,13 +501,14 @@ export function updateShots(world: World, dt: number): void {
           const sp = Math.hypot(s.vx, s.vz);
           s.vx += ((dx / d) * sp * 1.15 - s.vx) * Math.min(1, dt * 6);
           s.vz += ((dz / d) * sp * 1.15 - s.vz) * Math.min(1, dt * 6);
+          s.y += (pl.y + CHEST - s.y) * Math.min(1, dt * 4);
           if (d < 0.8) s.dead = true;
         }
         s.x += s.vx * dt;
         s.z += s.vz * dt;
         break;
       case "homing": {
-        const t = nearestEnemy(world, s.x, s.z, 9, s.hitCd.size ? new Set(s.hitCd.keys()) : undefined);
+        const t = nearestInSight(world, s.x, s.y, s.z, 9, s.hitCd.size ? new Set(s.hitCd.keys()) : undefined);
         if (t) {
           const sp = Math.hypot(s.vx, s.vz);
           const dx = t.x - s.x;
@@ -479,14 +516,17 @@ export function updateShots(world: World, dt: number): void {
           const d = Math.hypot(dx, dz) || 1;
           s.vx += ((dx / d) * sp - s.vx) * Math.min(1, dt * 8);
           s.vz += ((dz / d) * sp - s.vz) * Math.min(1, dt * 8);
-        }
+          s.vy = ((t.y + CHEST - s.y) / Math.max(0.5, d)) * sp;
+        } else s.vy = 0;
         s.x += s.vx * dt;
         s.z += s.vz * dt;
+        s.y += s.vy * dt;
         break;
       }
       default:
         s.x += s.vx * dt;
         s.z += s.vz * dt;
+        s.y += s.vy * dt;
     }
 
     if (s.life <= 0) {
@@ -495,6 +535,12 @@ export function updateShots(world: World, dt: number): void {
     }
 
     collideShot(world, s);
+    // Things that fly straight hit cars, walls and cliffs. Sound waves, boomerangs and stampedes don't care.
+    if (!s.dead && (s.kind === "normal" || s.kind === "homing") && s.pierce < 50 && !glide(world.solids, s)) {
+      s.dead = true;
+      if (s.explodeRadius > 0) explode(world, s.px, s.pz, s.explodeRadius, s.damage * 0.7, s.color, s.y - CHEST);
+      else addEffect(world, "puff", s.px, s.pz, 0.2, { y: s.y, color: s.color });
+    }
   }
 }
 
@@ -502,7 +548,7 @@ function collideShot(world: World, s: Shot): void {
   world.grid.query(s.x, s.z, s.radius + 1.5, (i) => {
     if (s.dead) return;
     const e = world.enemies[i];
-    if (!e || e.dead) return;
+    if (!e || e.dead || Math.abs(e.y + CHEST - s.y) > REACH) return;
     const rr = s.radius + e.radius;
     const dx = e.x - s.x;
     const dz = e.z - s.z;
@@ -523,7 +569,7 @@ function collideShot(world: World, s: Shot): void {
     });
 
     if (s.explodeRadius > 0 && s.kind === "normal") {
-      explode(world, s.x, s.z, s.explodeRadius, s.damage * 0.7, s.color);
+      explode(world, s.x, s.z, s.explodeRadius, s.damage * 0.7, s.color, e.y);
       s.dead = true;
       return;
     }
@@ -535,6 +581,7 @@ function collideShot(world: World, s: Shot): void {
         const d = Math.hypot(next.x - s.x, next.z - s.z) || 1;
         s.vx = ((next.x - s.x) / d) * sp;
         s.vz = ((next.z - s.z) / d) * sp;
+        s.vy = ((next.y + CHEST - s.y) / Math.max(0.5, d)) * sp;
         s.life = Math.max(s.life, 1);
         return;
       }
@@ -557,7 +604,7 @@ export function updateZones(world: World, dt: number): void {
   for (const z of world.zones) {
     z.life -= dt;
     // stepping in your own litter box pile costs 1 HP, once per pile
-    if (z.poop && !z.hitPlayer && Math.hypot(pl.x - z.x, pl.z - z.z) < Math.max(0.5, z.radius * 0.45)) {
+    if (z.poop && !z.hitPlayer && pl.grounded && Math.hypot(pl.x - z.x, pl.z - z.z) < Math.max(0.5, z.radius * 0.45)) {
       if (hurtPlayer(world, 1)) {
         z.hitPlayer = true;
         toast(world, tr("踩到了……💩 -1", "Stepped in it... 💩 -1"), "#c08a4a");
@@ -566,7 +613,8 @@ export function updateZones(world: World, dt: number): void {
     z.tickT -= dt;
     if (z.tickT > 0) continue;
     z.tickT = z.interval;
-    for (const e of enemiesWithin(world, z.x, z.z, z.radius)) {
+    // puddles only bother those standing in them
+    for (const e of enemiesWithin(world, z.x, heightAt(world.terrain, z.x, z.z), z.z, z.radius, 1.2)) {
       hitEnemy(world, e, z.damage, { burn: z.burn, slow: z.slow, slowDur: 0.6 });
     }
   }
@@ -591,5 +639,24 @@ export function dashNova(world: World): void {
     pierce: 999,
     life: 0.35,
     knockback: 3,
+  });
+}
+
+/** Shockwave when landing from a height with Always Lands on Its Feet. */
+export function landNova(world: World, fall: number): void {
+  const pl = world.player;
+  const power = Math.min(3, fall / 1.7);
+  world.screenShake = Math.min(1, world.screenShake + 0.15 * power);
+  makeShot(world, {
+    weaponId: "landNova",
+    kind: "wave",
+    color: "#ffd23f",
+    x: pl.x,
+    z: pl.z,
+    explodeRadius: 1.8 + power * 0.9,
+    damage: (14 + world.time / 12) * power,
+    pierce: 999,
+    life: 0.3,
+    knockback: 2.5,
   });
 }

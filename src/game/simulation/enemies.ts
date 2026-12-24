@@ -1,11 +1,13 @@
-import { TAU, pointInRect, pushCircleOutOfRect } from "../core/math";
-import { addEffect, nextId, spawnEnemy } from "./entities";
+import { TAU } from "../core/math";
+import { CHEST, addEffect, nextId, spawnEnemy } from "./entities";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
 import { hasFlag } from "./stats";
 import { MAP_HALF } from "./mapgen";
-import { moveGround, waypoint } from "./movement";
+import { nextStep } from "./flow";
+import { groundUnder, moveGround } from "./movement";
+import { BODY_HEIGHT, SOLID_STEP, glide } from "./solids";
 import { DUMMY_TAG, recordDamage } from "./training";
-import { canStep } from "./terrain";
+import { canStep, heightAt } from "./terrain";
 import type { Enemy, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { enemyBullet } from "../../i18n/content";
@@ -13,18 +15,36 @@ import { getTheme } from "../content/theme";
 
 const BULLET_COLOR = "#ff3860";
 
-export function isFlying(e: Enemy): boolean {
-  return e.def.behavior === "swarm" || e.def.behavior === "boss";
-}
+export const isFlying = (e: Enemy): boolean => e.def.hover !== undefined;
+
+/** How far a mob on the ground can reach up at someone standing on a car or a fence. */
+const REACH_UP = 0.3;
+/** Climbing and sinking speed of flying mobs. */
+const CLIMB = 4.5;
+const DIVE_SPEED = 11;
+/** Bombs fall with this acceleration. */
+const BOMB_FALL = 9;
+const BOMB_BLAST = 1.3;
+
+const bodyHeight = (e: Enemy): number => (e.boss ? 3 : 0.55 + e.radius * 0.9);
 
 export function fireBullet(world: World, e: Enemy, angle: number, speed: number, glyph?: string): void {
   if (world.enemyBullets.length > 600) return;
+  // aim at the chest of someone standing where the player is; a jump goes over it
+  const p = world.player;
+  const y = e.y + (e.boss ? 1.4 : CHEST);
+  const dist = Math.max(2.5, Math.hypot(p.x - e.x, p.z - e.z));
+  const slope = Math.max(-0.7, Math.min(0.7, (p.floorY + CHEST - y) / dist));
   world.enemyBullets.push({
     id: nextId(world),
     x: e.x + Math.cos(angle) * e.radius,
     z: e.z + Math.sin(angle) * e.radius,
     px: e.x,
     pz: e.z,
+    y,
+    py: y,
+    vy: slope * speed,
+    blast: 0,
     vx: Math.cos(angle) * speed,
     vz: Math.sin(angle) * speed,
     radius: 0.28,
@@ -32,6 +52,29 @@ export function fireBullet(world: World, e: Enemy, angle: number, speed: number,
     life: 6,
     glyph: glyph ?? enemyBullet(e.def) ?? "•",
     color: e.boss ? "#ffd700" : BULLET_COLOR,
+    dead: false,
+  });
+}
+
+function dropBomb(world: World, e: Enemy): void {
+  if (world.enemyBullets.length > 600) return;
+  world.enemyBullets.push({
+    id: nextId(world),
+    x: e.x,
+    z: e.z,
+    px: e.x,
+    pz: e.z,
+    y: e.y,
+    py: e.y,
+    vy: 1,
+    vx: 0,
+    vz: 0,
+    blast: BOMB_BLAST,
+    radius: 0.3,
+    damage: e.damage,
+    life: 6,
+    glyph: enemyBullet(e.def) ?? "•",
+    color: "#ff7a1a",
     dead: false,
   });
 }
@@ -57,6 +100,7 @@ export function updateEnemies(world: World, dt: number): void {
     if (e.dead) continue;
     e.px = e.x;
     e.pz = e.z;
+    e.py = e.y;
     e.flashT = Math.max(0, e.flashT - dt);
     e.contactT = Math.max(0, e.contactT - dt);
     if (e.slowT > 0) {
@@ -84,8 +128,8 @@ export function updateEnemies(world: World, dt: number): void {
     const dz = p.z - e.z;
     const dist = Math.hypot(dx, dz) || 0.0001;
     const flying = isFlying(e);
-    // Ground units route around cliffs via stairs.
-    const wp = flying ? p : waypoint(world.terrain, e.x, e.z, p.x, p.z);
+    // Mobs on the ground walk round cars and buildings, and take the stairs.
+    const wp = flying || e.boss ? p : nextStep(world, e.x, e.z);
     const wdx = wp.x - e.x;
     const wdz = wp.z - e.z;
     const wd = Math.hypot(wdx, wdz) || 0.0001;
@@ -153,6 +197,55 @@ export function updateEnemies(world: World, dt: number): void {
           radial(world, e, e.elite ? 16 : 10, 4.2, world.rng.range(0, TAU));
         }
         break;
+      case "diver":
+        // hovers closer, points at you, then rams down in a straight line
+        e.stateT -= dt;
+        if (e.state === 0) {
+          if (dist < 4) vx = vz = 0;
+          if (e.stateT <= 0 && dist < 9) {
+            e.state = 1;
+            e.stateT = 0.75;
+            e.aimX = nx;
+            e.aimZ = nz;
+            addEffect(world, "dashline", e.x, e.z, 0.75, { y: p.floorY, x2: e.x + nx * 9, z2: e.z + nz * 9, color: "#ff3333", radius: e.radius });
+          }
+        } else if (e.state === 1) {
+          vx = vz = 0;
+          if (e.stateT <= 0) {
+            e.state = 2;
+            e.stateT = 0.85;
+          }
+        } else {
+          vx = e.aimX * DIVE_SPEED;
+          vz = e.aimZ * DIVE_SPEED;
+          if (e.stateT <= 0) {
+            e.state = 0;
+            e.stateT = world.rng.range(2, 3.2);
+          }
+        }
+        break;
+      case "strafer": {
+        // keeps flying circles around you
+        const side = e.id % 2 ? 1 : -1;
+        const pull = Math.max(-1, Math.min(1, (dist - 6.5) / 2));
+        vx = (nx * pull - nz * side * (1 - Math.abs(pull) * 0.6)) * speed;
+        vz = (nz * pull + nx * side * (1 - Math.abs(pull) * 0.6)) * speed;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && dist < 11) {
+          e.shootT = world.rng.range(2.2, 3) / (e.elite ? 1.6 : 1);
+          fan(world, e, e.elite ? 5 : 3, 0.3, 6.5);
+        }
+        break;
+      }
+      case "bomber":
+        // hangs over your head and drops things on it
+        if (dist < 0.6) vx = vz = 0;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && dist < 2.5) {
+          e.shootT = world.rng.range(1.5, 2.2) / (e.elite ? 1.6 : 1);
+          dropBomb(world, e);
+        }
+        break;
       case "boss":
         updateBoss(world, e, dt);
         break;
@@ -161,7 +254,7 @@ export function updateEnemies(world: World, dt: number): void {
     }
 
     // Knockback decays quickly.
-    if (flying) {
+    if (flying || e.boss) {
       e.x += (vx + e.kbX) * dt;
       e.z += (vz + e.kbZ) * dt;
     } else {
@@ -171,9 +264,19 @@ export function updateEnemies(world: World, dt: number): void {
     e.kbX *= decay;
     e.kbZ *= decay;
 
-    // Contact damage
-    const touch = e.radius + p.radius;
-    if (dist < touch) {
+    if (flying) {
+      // hover over whatever is below, and stay above a player on a roof
+      const diving = e.def.behavior === "diver" && e.state === 2;
+      const over = Math.max(world.solids.surfaceAt(e.x, e.z, e.radius + 0.5), p.floorY);
+      const want = diving ? p.floorY + 0.25 : over + (e.def.hover ?? 0);
+      const rate = (diving ? 6 : CLIMB) * dt;
+      e.y = Math.max(world.solids.floorAt(e.x, e.z, 0.1, e.y), e.y + Math.max(-rate, Math.min(rate, want - e.y)));
+    } else e.y = groundUnder(world, e.x, e.z);
+
+    // Contact damage: bodies have to overlap in height too, so you can jump over mobs
+    const perched = p.grounded && p.y > e.y + SOLID_STEP;
+    const touch = e.radius + p.radius + (perched ? 0.25 : 0);
+    if (dist < touch && p.y < e.y + bodyHeight(e) + (perched ? REACH_UP : 0) && e.y < p.y + BODY_HEIGHT) {
       if (hurtPlayer(world, e.damage) || thorns) {
         if (thorns && e.contactT <= 0) {
           e.contactT = 0.4;
@@ -236,6 +339,7 @@ function separateAndCollide(world: World): void {
       if (j <= i) return;
       const b = enemies[j];
       if (!b || b.dead) return;
+      if (Math.abs(a.y - b.y) > 1.2) return;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const rr = (a.radius + b.radius) * 0.9;
@@ -254,17 +358,12 @@ function separateAndCollide(world: World): void {
   }
   for (const e of enemies) {
     if (e.dead) continue;
-    for (const b of world.buildings) {
-      if (Math.abs(e.x - b.rect.x) > b.rect.w / 2 + e.radius + 0.1) continue;
-      if (Math.abs(e.z - b.rect.z) > b.rect.d / 2 + e.radius + 0.1) continue;
-      const fix = pushCircleOutOfRect(e.x, e.z, e.radius, b.rect);
-      if (fix) {
-        e.x = fix.x;
-        e.z = fix.z;
-      }
-    }
+    // Big mobs squeeze between parked cars; the boss wades through anything lower than a wall.
+    if (isFlying(e)) world.solids.pushOut(e, e.radius, e.y - 0.3, 1);
+    else if (e.boss) world.solids.pushOut(e, e.radius, heightAt(world.terrain, e.x, e.z) + 2.4, 1);
+    else world.solids.pushOut(e, Math.min(0.45, e.radius), heightAt(world.terrain, e.x, e.z));
     // Separation must not shove ground units up or down cliffs.
-    if (!isFlying(e) && !canStep(world.terrain, e.px, e.pz, e.x, e.z)) {
+    if (!isFlying(e) && !e.boss && !canStep(world.terrain, e.px, e.pz, e.x, e.z)) {
       const tx = e.x;
       const tz = e.z;
       e.x = e.px;
@@ -283,25 +382,35 @@ export function updateEnemyBullets(world: World, dt: number): void {
     if (b.dead) continue;
     b.px = b.x;
     b.pz = b.z;
+    b.py = b.y;
     b.x += b.vx * dt;
     b.z += b.vz * dt;
+    b.y += b.vy * dt;
     b.life -= dt;
     if (b.life <= 0 || Math.abs(b.x) > MAP_HALF || Math.abs(b.z) > MAP_HALF) {
       b.dead = true;
       continue;
     }
-    // Buildings give cover from enemy bullets.
-    for (const bd of world.buildings) {
-      if (pointInRect(b.x, b.z, bd.rect)) {
+    if (b.blast > 0) {
+      b.vy -= BOMB_FALL * dt;
+      const floor = world.solids.floorAt(b.x, b.z, 0.1, b.y);
+      if (b.y <= floor + 0.1) {
         b.dead = true;
-        break;
+        addEffect(world, "explosion", b.x, b.z, 0.35, { y: floor, radius: b.blast, color: b.color });
+        if (Math.hypot(p.x - b.x, p.z - b.z) < b.blast + p.radius * 0.5 && Math.abs(p.y - floor) < 1) hurtPlayer(world, b.damage);
       }
+      continue;
     }
-    if (b.dead) continue;
+    // Cars, walls, trunks and cliffs give cover.
+    if (!glide(world.solids, b)) {
+      b.dead = true;
+      addEffect(world, "puff", b.px, b.pz, 0.2, { y: b.y, color: b.color });
+      continue;
+    }
     const rr = b.radius + p.radius * 0.8;
     const dx = b.x - p.x;
     const dz = b.z - p.z;
-    if (dx * dx + dz * dz < rr * rr) {
+    if (dx * dx + dz * dz < rr * rr && b.y > p.y - 0.1 && b.y < p.y + BODY_HEIGHT) {
       if (hurtPlayer(world, b.damage)) b.dead = true;
     }
   }

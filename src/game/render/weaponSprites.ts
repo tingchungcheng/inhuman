@@ -38,6 +38,7 @@ interface Anim {
   /** GIF stickers are drawn a bit bigger than the pixel sprites. */
   scale: number;
   mirror?: THREE.Texture;
+  mirrorMaterial?: THREE.SpriteMaterial;
 }
 
 /** Billboard sprites that play a strip animation. One material per weapon. */
@@ -92,7 +93,7 @@ export class AnimSpritePool {
     }
   }
 
-  draw(id: string, x: number, y: number, z: number, size: number, rot = 0): boolean {
+  draw(id: string, x: number, y: number, z: number, size: number, flip = false): boolean {
     const a = this.anim(id);
     if (!a || !a.material.map) return false;
     let s = this.sprites[this.used];
@@ -103,12 +104,14 @@ export class AnimSpritePool {
       this.sprites.push(s);
     }
     this.used++;
-    s.material = a.material;
-    a.material.rotation = 0;
+    if (flip) {
+      const map = this.mirrored(a);
+      a.mirrorMaterial ??= new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.4, depthWrite: false });
+      s.material = a.mirrorMaterial;
+    } else s.material = a.material;
     s.visible = true;
     s.position.set(x, y, z);
     s.scale.set(size * a.scale, size * a.scale, 1);
-    void rot;
     return true;
   }
 
@@ -160,6 +163,7 @@ export class AnimSpritePool {
     for (const a of this.anims.values()) {
       a?.material.map?.dispose();
       a?.mirror?.dispose();
+      a?.mirrorMaterial?.dispose();
       a?.material.dispose();
     }
   }

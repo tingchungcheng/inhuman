@@ -1,7 +1,7 @@
-import { BOSS_ID, ENEMIES } from "../content/enemies";
+import { BOSS_ID } from "../content/enemies";
 import { TAU } from "../core/math";
 import { tr } from "../../i18n/lang";
-import { spawnElite, spawnPoint } from "./director";
+import { spawnElite, spawnPool, spawnPoint } from "./director";
 import { spawnEnemy, toast } from "./entities";
 import type { Loadout } from "./loadout";
 import { isBlocked } from "./mapgen";
@@ -113,7 +113,7 @@ function placeDummies(world: World): void {
     const r = i % 2 ? 5.5 : 3.2;
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
-    if (isBlocked(world.buildings, x, z, 0.8, world.terrain)) continue;
+    if (isBlocked(world, x, z, 0.8)) continue;
     const e = spawnEnemy(world, "basic", x, z, { label: tr("站桩黄瓜", "Dummy Cucumber"), tag: DUMMY_TAG });
     e.hp = e.maxHp = 1e9;
     // dummies never aim, so the aim point holds the spot they stand on
@@ -138,7 +138,7 @@ function spawnFoes(world: World, dt: number): void {
       if (alive.length >= CROWD || t.respawnT > 0) return;
       t.respawnT = 0.12;
       const pt = spawnPoint(world, 9, 14);
-      const id = world.rng.weighted(ENEMIES.filter((e) => e.weight > 0).map((e) => ({ item: e.id, weight: e.weight })));
+      const id = world.rng.weighted(spawnPool(99).map((e) => ({ item: e.id, weight: e.weight })));
       if (pt) spawnEnemy(world, id, pt.x, pt.z);
       return;
     }

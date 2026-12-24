@@ -6,6 +6,7 @@ import type { Enemy, VisualEffect, World } from "../simulation/types";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
 import { buildCity, grassUniforms, type CityVisual } from "./city";
+import { CHEST } from "../simulation/entities";
 import { Ground, heightAt, kindAt, type Terrain } from "../simulation/terrain";
 
 /** Visible floor: the ground, or the water surface over a river bed. */
@@ -146,14 +147,18 @@ export class GameRenderer {
   private events: EventStage;
   private city: CityVisual | null = null;
   private playerY = 0;
+  /** Height the camera follows: the floor under the player, so jumps don't shake the view. */
+  private floorY = 0;
+  private jumpsSeen = 0;
+  private wasGrounded = true;
   private builtFor: World | null = null;
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
   private mobSprites: AnimSpritePool;
   private redSprites: AnimSpritePool;
   /** Exploding shots seen last frame, to play a GIF burst where they land. */
-  private burstTrack = new Map<number, { w: string; x: number; z: number; frame: number }>();
-  private bursts: { w: string; x: number; z: number; t0: number }[] = [];
+  private burstTrack = new Map<number, { w: string; x: number; y: number; z: number; frame: number }>();
+  private bursts: { w: string; x: number; y: number; z: number; t0: number }[] = [];
   private burstFrame = 0;
   private popShown = new Map<string, { start: number; cast: number }>();
   private playerModel(): Model {
@@ -200,7 +205,7 @@ export class GameRenderer {
     this.chars = new CharacterBatch(this.dynamicGroup);
     this.glow = new GlowBatch(this.dynamicGroup, 5000, false);
     this.debris = new GlowBatch(this.dynamicGroup, 3000, true);
-    this.particles = new Particles((x, z) => this.groundY(x, z));
+    this.particles = new Particles((x, z, y) => this.groundY(x, z, y));
 
     this.events = new EventStage(this.dynamicGroup);
     this.flatPool = new MeshPool(this.dynamicGroup, this.circleGeom, 2);
@@ -246,8 +251,11 @@ export class GameRenderer {
   }
 
   private world: World | null = null;
-  private groundY(x: number, z: number): number {
-    return this.world ? surfaceAt(this.world.terrain, x, z) : 0;
+  /** The ground, or the top of whatever stands on it when y is up there. */
+  private groundY(x: number, z: number, y?: number): number {
+    if (!this.world) return 0;
+    const g = surfaceAt(this.world.terrain, x, z);
+    return y === undefined ? g : Math.max(g, this.world.solids.topUnder(x, z, 0.02, y + 0.15));
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -485,6 +493,8 @@ export class GameRenderer {
     if (this.builtFor !== world || this.builtLang !== getLang()) {
       this.buildStatic(world);
       this.builtFor = world;
+      this.playerY = this.floorY = world.player.y;
+      this.jumpsSeen = world.player.jumps;
       this.builtLang = getLang();
     }
     this.frameNo++;
@@ -499,15 +509,17 @@ export class GameRenderer {
     this.lastWall = wall;
     const simDt = world.phase === "playing" ? dt : 0;
 
-    const floor = gy(px, pz);
-    this.playerY += (floor - this.playerY) * 0.35;
+    // stairs are smoothed; jumps follow the simulation exactly
+    const feet = lerp(p.py, p.y, alpha);
+    this.playerY = p.grounded ? this.playerY + (feet - this.playerY) * 0.35 : feet;
+    this.floorY += ((p.grounded ? p.y : Math.min(p.floorY, p.y)) - this.floorY) * 0.2;
 
     // Camera follow with smoothing, clamped to the arena.
     const tx = Math.max(-MAP_HALF + 8, Math.min(MAP_HALF - 8, px));
     const tz = Math.max(-MAP_HALF + 6, Math.min(MAP_HALF - 6, pz));
     this.camTarget.x += (tx - this.camTarget.x) * 0.12;
     this.camTarget.z += (tz - this.camTarget.z) * 0.12;
-    this.camTarget.y += (this.playerY * 0.8 - this.camTarget.y) * 0.1;
+    this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
     const shake = world.screenShake * 0.2;
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
@@ -592,9 +604,9 @@ export class GameRenderer {
       this.tmpMatrix.setPosition(x, (y ?? gy(x, z)) + 0.03, z);
       this.shadows.setMatrixAt(shadowCount++, this.tmpMatrix);
     };
-    const flat = (m: THREE.Mesh, x: number, z: number, lift: number) => {
+    const flat = (m: THREE.Mesh, x: number, z: number, lift: number, y?: number) => {
       m.rotation.x = FLAT;
-      m.position.set(x, gy(x, z) + lift, z);
+      m.position.set(x, (y ?? gy(x, z)) + lift, z);
     };
 
     // ---------------------------------------------------------------- player
@@ -620,6 +632,15 @@ export class GameRenderer {
         pose.armL = -0.9;
         pose.armR = -0.9;
       }
+      if (!p.grounded) {
+        // arms up on the way up, legs tucked, reaching down before landing
+        const up = Math.max(-1, Math.min(1, p.vy / 6));
+        pose.armL = pose.armR = -1.6 - up * 0.9;
+        pose.legL = 0.5 + up * 0.5;
+        pose.legR = -0.3 - up * 0.6;
+        pose.lean = 0.1 + up * 0.12;
+        pose.bob = 0;
+      }
       if (p.dashT > 0) {
         pose.lean = 0.55;
         pose.armL = 1.1;
@@ -629,20 +650,31 @@ export class GameRenderer {
       }
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
       if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
-      addShadow(px, pz, 0.55, this.playerY);
+      // the shadow stays below, so you can see where you will land
+      const under = p.grounded ? this.playerY : p.floorY;
+      addShadow(px, pz, Math.max(0.3, 0.55 - (this.playerY - under) * 0.08), under);
+      if (!p.grounded) {
+        const mark = this.ringPool.draw("#ffffff", 0.35);
+        mark.scale.setScalar(0.42);
+        flat(mark, px, pz, 0.05, under);
+      }
+      if (p.jumps !== this.jumpsSeen) this.particles.dust(px, pz, 5, 0.35, "#e8dfcf", p.y);
+      this.jumpsSeen = p.jumps;
+      if (p.grounded && !this.wasGrounded) this.particles.dust(px, pz, 6, 0.45, "#e8dfcf", p.y);
+      this.wasGrounded = p.grounded;
       // dash afterimages and footstep dust
       if (p.dashT > 0) {
         for (let k = 1; k <= 3; k++) {
           this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
         }
-        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5");
+        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5", this.playerY);
       }
-      if (p.dashT > 0 && !this.wasDashing) this.particles.dust(px, pz, 6, 0.5);
+      if (p.dashT > 0 && !this.wasDashing) this.particles.dust(px, pz, 6, 0.5, undefined, this.playerY);
       this.wasDashing = p.dashT > 0;
       this.stepDist += moved;
-      if (this.stepDist > 0.85 && moving > 0.5) {
+      if (this.stepDist > 0.85 && moving > 0.5 && p.grounded) {
         this.stepDist = 0;
-        this.particles.dust(px - Math.cos(p.facing) * 0.2, pz - Math.sin(p.facing) * 0.2, 1, 0.15);
+        this.particles.dust(px - Math.cos(p.facing) * 0.2, pz - Math.sin(p.facing) * 0.2, 1, 0.15, undefined, this.playerY);
       }
     }
 
@@ -687,7 +719,7 @@ export class GameRenderer {
       this.tmpMatrix.makeRotationY(wall * 3 + g.id);
       const s = g.value >= 10 ? 1.5 : g.value >= 3 ? 1.15 : 0.85;
       this.tmpMatrix.scale(scaleV.set(s, s * 1.3, s));
-      this.tmpMatrix.setPosition(g.x, gy(g.x, g.z) + 0.3 + Math.sin(wall * 4 + g.id) * 0.06, g.z);
+      this.tmpMatrix.setPosition(g.x, g.y + 0.3 + Math.sin(wall * 4 + g.id) * 0.06, g.z);
       this.gems.setMatrixAt(gi, this.tmpMatrix);
       this.tmpColor.set(g.value >= 10 ? "#ff4fd8" : g.value >= 3 ? "#4fd1ff" : "#6dff8a");
       this.gems.setColorAt(gi, this.tmpColor);
@@ -701,9 +733,9 @@ export class GameRenderer {
     for (const k of world.pickups) {
       const m = PICKUP_MODELS[k.kind];
       if (!m) continue;
-      const y = gy(k.x, k.z) + 0.12 + Math.abs(Math.sin(wall * 3 + k.id)) * 0.15;
+      const y = k.y + 0.12 + Math.abs(Math.sin(wall * 3 + k.id)) * 0.15;
       this.chars.draw(m, restPose(), k.x, y, k.z, wall * 1.5 + k.id, k.kind === "chest" ? 1.1 : 0.9);
-      addShadow(k.x, k.z, 0.45);
+      addShadow(k.x, k.z, 0.45, k.y);
     }
 
     // ---------------------------------------------------------------- enemies
@@ -717,9 +749,9 @@ export class GameRenderer {
       const scale = base * (e.elite ? 1.25 : 1);
       let tr = this.tracks.get(e.id);
       if (!tr) {
-        tr = { facing: Math.atan2(p.z - z, p.x - x), phase: Math.random() * 6, lastX: x, lastZ: z, y: gy(x, z), flashT: 0, model, scale, seen: frame };
+        tr = { facing: Math.atan2(p.z - z, p.x - x), phase: Math.random() * 6, lastX: x, lastZ: z, y: e.y, flashT: 0, model, scale, seen: frame };
         this.tracks.set(e.id, tr);
-        this.particles.dust(x, z, 3, 0.4);
+        if (!e.def.hover) this.particles.dust(x, z, 3, 0.4);
       }
       const moved = Math.hypot(x - tr.lastX, z - tr.lastZ);
       const moving = Math.min(1, moved / Math.max(1e-4, dt) / 2);
@@ -727,7 +759,8 @@ export class GameRenderer {
       tr.lastX = x;
       tr.lastZ = z;
       tr.phase += moved * (model.hover ? 0 : 4.5);
-      tr.y += (gy(x, z) - tr.y) * 0.35;
+      const flies = e.def.hover !== undefined;
+      tr.y = flies ? lerp(e.py, e.y, alpha) + Math.sin(wall * 4 + e.id) * 0.12 : tr.y + (e.y - tr.y) * 0.35;
       tr.seen = frame;
       tr.scale = scale;
       // hit reaction: sparks thrown away from the player
@@ -772,16 +805,25 @@ export class GameRenderer {
       }
       // Some cat stage mobs are meme GIF stickers instead of voxel models.
       const gifSize = catSprites && !e.boss ? Math.max(1.5, model.height * scale * 1.7) : 0;
-      const hop = moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
-      const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1));
+      // the flying GIFs look to the left; the rocket also points along its dive
+      const goesRight = flies && (Math.cos(tr.facing) * Math.cos(CAMERA_YAW) - Math.sin(tr.facing) * Math.sin(CAMERA_YAW)) > 0.15 && e.def.id !== "helicat";
+      const hop = flies ? 0 : moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
+      const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1), goesRight);
       if (!isGif) this.chars.draw(model, pose, x, tr.y, z, tr.facing, scale, flash, tint, tintAmt, e.elite || e.boss ? ELITE_CROWN : undefined);
-      addShadow(x, z, Math.max(0.4, e.radius * 1.05), tr.y);
+      const below = flies ? world.solids.floorAt(x, z, 0.1, e.y) : tr.y;
+      addShadow(x, z, Math.max(0.4, e.radius * (flies ? 0.85 : 1.05)), below);
+      if (e.def.id === "helicat") {
+        // spinning blades on the helmet
+        const top = tr.y + (isGif ? gifSize * 0.9 : model.height * scale);
+        for (const k of [0, Math.PI / 2]) this.glow.box(x, top, z, gifSize * 0.62, 0.05, 0.11, "#ffd08a", wall * 26 + k, 0, 0, 0.9);
+      }
+      if (e.def.behavior === "diver" && e.state !== 0 && this.frameNo % 2 === 0) this.particles.sparks(x, tr.y + 0.5, z, -e.aimX, -e.aimZ, "#ff9f1a", 2, e.state === 2 ? 5 : 2);
       if (e.burnT > 0 && Math.random() < 0.15) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
 
       if (e.elite || e.boss) {
         const ring = this.ringPool.draw(e.boss ? "#ff3b3b" : "#ffd700", 0.7);
         ring.scale.setScalar(e.radius + 0.25);
-        flat(ring, x, z, 0.06);
+        flat(ring, x, z, 0.06, below);
         ring.rotation.z = wall * 2;
         const top = (isGif ? tr.y + gifSize + 0.15 : tr.y + model.height * scale) + 0.35;
         if (!e.boss) {
@@ -807,7 +849,7 @@ export class GameRenderer {
       const d = Math.hypot(dx, dz) || 1;
       if (d > 30) continue;
       this.particles.shatter(tr.lastX, tr.y, tr.lastZ, modelColors(tr.model), tr.scale, dx / d, dz / d, Math.round(10 + tr.scale * 8));
-      this.particles.decal(tr.lastX, tr.lastZ, 0.35 * tr.scale, "#5a2a2a", 7);
+      if (tr.y - gy(tr.lastX, tr.lastZ) < 0.5) this.particles.decal(tr.lastX, tr.lastZ, 0.35 * tr.scale, "#5a2a2a", 7);
     }
 
     // ---------------------------------------------------------------- player shots
@@ -815,15 +857,17 @@ export class GameRenderer {
     for (const s of world.shots) {
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
-      const base = gy(x, z);
+      const sy = lerp(s.py, s.y, alpha);
+      const base = sy - CHEST;
+      const under = world.solids.floorAt(x, z, 0.02, sy);
       if (catSprites && (s.kind === "lob" || s.kind === "fall" || s.explodeRadius > 0)) {
         const at = s.kind === "lob" || s.kind === "fall";
-        this.burstTrack.set(s.id, { w: s.weaponId, x: at ? s.tx : s.x, z: at ? s.tz : s.z, frame: bf });
+        this.burstTrack.set(s.id, { w: s.weaponId, x: at ? s.tx : s.x, y: at ? s.ty : base, z: at ? s.tz : s.z, frame: bf });
       }
       if (s.kind === "wave") {
         const ring = this.ringPool.draw(s.color, 0.8 * (s.life / s.maxLife) + 0.2);
         ring.scale.setScalar(s.radius);
-        flat(ring, s.x, s.z, 0.12);
+        flat(ring, s.x, s.z, 0.12, base);
         if (catSprites) this.weaponSprites.draw(s.weaponId, s.x, base + 1.7 + Math.abs(Math.sin(wall * 8)) * 0.4, s.z, 1.2);
         continue;
       }
@@ -835,18 +879,18 @@ export class GameRenderer {
         const y = base + 0.5 + Math.sin(t * Math.PI) * 3;
         const tgt = this.ringPool.draw("#ff4444", 0.6);
         tgt.scale.setScalar(s.explodeRadius);
-        flat(tgt, s.tx, s.tz, 0.07);
+        flat(tgt, s.tx, s.tz, 0.07, s.ty);
         if (catSprites && s.weaponId === "durian") this.sprites.draw(textMaterial("🍌", { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.7);
         else if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, 0.9))) this.debris.box(x, y, z, 0.32, 0.32, 0.32, s.color, wall * 6, wall * 5, 0);
-        addShadow(x, z, 0.3);
+        addShadow(x, z, 0.3, under);
         continue;
       }
       if (s.kind === "fall") {
         const t = 1 - s.life / s.maxLife;
-        const y = base + 0.4 + (1 - t) * 9;
+        const y = s.ty + 0.4 + (1 - t) * 9;
         const tgt = this.ringPool.draw("#ffffff", 0.5);
         tgt.scale.setScalar(s.explodeRadius * (0.4 + t * 0.6));
-        flat(tgt, s.tx, s.tz, 0.07);
+        flat(tgt, s.tx, s.tz, 0.07, s.ty);
         if (!(catSprites && this.weaponSprites.draw(s.weaponId, s.tx, y, s.tz, 1.3))) this.debris.box(s.tx, y, s.tz, 0.6, 0.6, 0.6, s.color, wall * 2, 0, 0);
         this.glow.box(s.tx, y + 0.6, s.tz, 0.08, 1.2, 0.08, "#ffffff", 0, 0, 0, 1);
         continue;
@@ -854,16 +898,16 @@ export class GameRenderer {
       if (s.kind === "orbit") {
         const y = this.playerY + 0.7;
         if (!(catSprites && this.weaponSprites.draw(s.weaponId, x, y, z, Math.max(0.8, r * 2.4)))) this.glow.box(x, y, z, r * 1.2, r * 1.2, r * 1.2, s.color, wall * 6, wall * 4, 0, 1.4);
-        addShadow(x, z, r);
+        addShadow(x, z, r, under);
         continue;
       }
-      const y = base + 0.65;
+      const y = sy + 0.1;
       const emoji = catSprites ? SMALL_SHOT[s.weaponId] : undefined;
       if (emoji) {
         const len = Math.max(r * 2, Math.min(1.1, sp * 0.06));
         this.glow.box(x - (s.vx / (sp || 1)) * len * 0.7, y, z - (s.vz / (sp || 1)) * len * 0.7, r * 0.3, r * 0.3, len, s.color, ang, 0, 0, 0.7);
         this.sprites.draw(textMaterial(emoji, { color: "#ffffff", size: 64, bold: false }), x, y, z, 0.62);
-        addShadow(x, z, 0.18);
+        addShadow(x, z, 0.18, under);
         continue;
       }
       const big = catSprites ? BIG_SHOT[s.weaponId] : undefined;
@@ -879,7 +923,7 @@ export class GameRenderer {
         this.glow.box(x, y, z, r, r, len, s.color, ang, 0, 0, 1.5);
         this.glow.box(x - (s.vx / (sp || 1)) * len * 0.8, y, z - (s.vz / (sp || 1)) * len * 0.8, r * 0.5, r * 0.5, len, s.color, ang, 0, 0, 0.8);
       }
-      addShadow(x, z, Math.max(0.15, r));
+      addShadow(x, z, Math.max(0.15, r), under);
     }
 
     if (catSprites) {
@@ -887,14 +931,14 @@ export class GameRenderer {
       for (const [id, t] of this.burstTrack) {
         if (t.frame === bf) continue;
         this.burstTrack.delete(id);
-        if (world.phase === "playing") this.bursts.push({ w: t.w, x: t.x, z: t.z, t0: wall });
+        if (world.phase === "playing") this.bursts.push({ w: t.w, x: t.x, y: t.y, z: t.z, t0: wall });
       }
       if (this.bursts.length > 24) this.bursts.splice(0, this.bursts.length - 24);
       this.bursts = this.bursts.filter((b) => wall - b.t0 < BURST_TIME);
       for (const b of this.bursts) {
         const k = (wall - b.t0) / BURST_TIME;
         const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : 1.2 + (k - 0.15) * 0.5;
-        this.weaponSprites.drawFaded(b.w, b.x, gy(b.x, b.z) + 1.3, b.z, 2.2 * pop, 1 - k * k);
+        this.weaponSprites.drawFaded(b.w, b.x, b.y + 1.3, b.z, 2.2 * pop, 1 - k * k);
       }
       // fast weapons: the GIF cat pops up beside the player when it fires
       const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
@@ -935,19 +979,32 @@ export class GameRenderer {
     for (const b of world.enemyBullets) {
       const x = lerp(b.px, b.x, alpha);
       const z = lerp(b.pz, b.z, alpha);
-      const y = gy(x, z) + 0.6;
+      const y = lerp(b.py, b.y, alpha);
       const s = Math.max(0.22, b.radius * 0.9);
+      const under = world.solids.floorAt(x, z, 0.02, y);
+      if (b.blast > 0) {
+        // falling hairball: the red circle shows where it will burst
+        const mark = this.ringPool.draw("#ff3b3b", 0.75);
+        mark.scale.setScalar(b.blast);
+        flat(mark, x, z, 0.08, under);
+        const fill = this.flatPool.draw("#ff3b3b", 0.22);
+        fill.scale.setScalar(b.blast * Math.max(0.15, 1 - (y - under) / 2.6));
+        flat(fill, x, z, 0.07, under);
+        this.debris.box(x, y, z, 0.38, 0.38, 0.38, "#8a5a32", wall * 7, wall * 5, 0);
+        this.debris.box(x, y, z, 0.3, 0.46, 0.3, "#b5814f", wall * 7 + 0.8, wall * 5, 0.8);
+        continue;
+      }
       this.glow.box(x, y, z, s, s, s, b.color, wall * 5 + b.id, wall * 3, 0.6, 1.5);
       this.glow.box(x, y, z, s * 0.55, s * 0.55, s * 0.55, "#ffffff", 0, 0, 0, 1.2);
       const sp = Math.hypot(b.vx, b.vz) || 1;
       this.glow.box(x - (b.vx / sp) * s, y, z - (b.vz / sp) * s, s * 0.5, s * 0.5, s * 0.5, b.color, 0, 0, 0, 0.7);
-      addShadow(x, z, s * 0.8);
+      addShadow(x, z, s * 0.8, under);
     }
 
     // ---------------------------------------------------------------- visual effects
     for (const fx of world.effects) {
       const t = 1 - fx.life / fx.maxLife;
-      const base = gy(fx.x, fx.z);
+      const base = fx.y ?? gy(fx.x, fx.z);
       const fresh = !this.seenFx.has(fx);
       if (fresh) this.seenFx.add(fx);
       if (catSprites && fx.weaponId) {
@@ -959,13 +1016,13 @@ export class GameRenderer {
       switch (fx.kind) {
         case "explosion":
         case "ring": {
-          if (fresh && fx.kind === "explosion") this.particles.explosion(fx.x, fx.z, fx.radius, fx.color);
+          if (fresh && fx.kind === "explosion") this.particles.explosion(fx.x, fx.z, fx.radius, fx.color, fx.y);
           const fill = this.flatPool.draw(fx.color, 0.45 * (1 - t));
           fill.scale.setScalar(fx.radius * (0.5 + t * 0.5));
-          flat(fill, fx.x, fx.z, 0.09);
+          flat(fill, fx.x, fx.z, 0.09, base);
           const ring = this.ringPool.draw("#ffffff", 0.85 * (1 - t));
           ring.scale.setScalar(fx.radius * (0.6 + t * 0.5));
-          flat(ring, fx.x, fx.z, 0.1);
+          flat(ring, fx.x, fx.z, 0.1, base);
           break;
         }
         case "arc": {
@@ -1011,11 +1068,11 @@ export class GameRenderer {
           this.glow.box(fx.x, base + 4, fx.z, 0.22 * (1 - t) + 0.05, 8, 0.22 * (1 - t) + 0.05, fx.color, 0, 0, 0, 1.6);
           const fill = this.flatPool.draw(fx.color, 0.4 * (1 - t));
           fill.scale.setScalar(fx.radius);
-          flat(fill, fx.x, fx.z, 0.09);
+          flat(fill, fx.x, fx.z, 0.09, base);
           if (fresh) {
             this.particles.sparks(fx.x, base + 0.2, fx.z, 1, 0, fx.color, 5, 5);
             this.particles.sparks(fx.x, base + 0.2, fx.z, -1, 0, "#ffffff", 5, 5);
-            this.particles.decal(fx.x, fx.z, fx.radius * 0.4, "#2b2622", 4);
+            if (base - gy(fx.x, fx.z) < 0.5) this.particles.decal(fx.x, fx.z, fx.radius * 0.4, "#2b2622", 4);
           }
           break;
         }
@@ -1039,6 +1096,10 @@ export class GameRenderer {
           this.redSprites.drawFaded(fx.text, lerp(from.x, fx.x, k), lerp(from.y, base + 1.1, k) + Math.sin(k * Math.PI) * 1.6, lerp(from.z, fx.z, k), size, hit < 0.6 ? 1 : 1 - (hit - 0.6) / 0.4, { rot: fx.angle + (1 - k) * 5 });
           break;
         }
+        case "puff":
+          // a shot or bullet stopped by something solid
+          if (fresh) this.particles.sparks(fx.x, base, fx.z, 0, 0, fx.color, 4, 2.5);
+          break;
         case "text": {
           const tm = textMaterial(fx.text, { color: fx.color, outline: "#000000", size: fx.big ? 56 : 40 });
           const h = (fx.big ? 0.62 : 0.34) * (t < 0.15 ? 0.6 + t * 2.6 : 1);

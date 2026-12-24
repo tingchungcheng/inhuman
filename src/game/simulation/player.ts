@@ -1,0 +1,181 @@
+import { hurtPlayer } from "./combat";
+import { addEffect, toast } from "./entities";
+import { MAP_HALF } from "./mapgen";
+import { frenzy } from "./red";
+import { BODY_HEIGHT, SOLID_STEP } from "./solids";
+import { GRAVITY, dashCooldown, dashTime, hasFlag, jumpSpeed, maxHpOf, moveSpeed, regenOf } from "./stats";
+import { styleDashStart } from "./style";
+import { Ground, STEP_HEIGHT, heightAt, kindAt } from "./terrain";
+import { dashNova, landNova } from "./weapons";
+import type { InputState, World } from "./types";
+import { tr } from "../../i18n/lang";
+
+/** Standing uses a slightly smaller circle than bumping, so nobody hangs in the air beside a box. */
+const FOOT = 0.9;
+const COYOTE = 0.1;
+const JUMP_BUFFER = 0.13;
+const DASH_SPEED = 3.2;
+/** Falling this far makes a landing count for "Always Lands on Its Feet". */
+const HEAVY_FALL = 1.4;
+/** This far above the terrain, ground mobs cannot reach you. */
+const PERCH = 1.6;
+
+/** Can the player's centre be at this spot with the feet at their current height? */
+function canEnter(world: World, x: number, z: number): boolean {
+  const p = world.player;
+  const t = world.terrain;
+  if (Math.abs(x) > MAP_HALF - p.radius || Math.abs(z) > MAP_HALF - p.radius) return false;
+  if (heightAt(t, x, z) > p.y + STEP_HEIGHT) return false;
+  // nobody walks into the water by accident, but you can jump over it, or walk on a pier
+  if (p.grounded && kindAt(t, x, z) === Ground.Water) return world.solids.topUnder(x, z, p.radius * FOOT, p.y + SOLID_STEP) > p.y - STEP_HEIGHT;
+  return true;
+}
+
+function moveAcross(world: World, dx: number, dz: number): void {
+  const p = world.player;
+  if (canEnter(world, p.x + dx, p.z + dz)) {
+    p.x += dx;
+    p.z += dz;
+  } else if (dx !== 0 && canEnter(world, p.x + dx, p.z)) p.x += dx;
+  else if (dz !== 0 && canEnter(world, p.x, p.z + dz)) p.z += dz;
+  const { x, z } = p;
+  if (world.solids.pushOut(p, p.radius, p.y) && !canEnter(world, p.x, p.z)) {
+    // squeezed between a wall and a cliff: stay where we were
+    p.x = p.px;
+    p.z = p.pz;
+    if (!canEnter(world, p.x, p.z)) {
+      p.x = x;
+      p.z = z;
+    }
+  }
+}
+
+function jump(world: World): void {
+  const p = world.player;
+  const ground = p.grounded || p.coyoteT > 0;
+  if (!ground) {
+    if (p.airJumps <= 0) return;
+    p.airJumps--;
+    addEffect(world, "ring", p.x, p.z, 0.3, { y: p.y, radius: 0.8, color: "#ffffff" });
+  }
+  p.vy = jumpSpeed(world.stats);
+  p.grounded = false;
+  p.coyoteT = p.jumpBufT = 0;
+  p.jumps++;
+}
+
+/** Cats hate water: a splash, a little damage, and back to the last dry spot. */
+function splash(world: World): void {
+  const p = world.player;
+  addEffect(world, "ring", p.x, p.z, 0.6, { y: p.y + 0.45, radius: 1.6, color: "#9fe7ff" });
+  hurtPlayer(world, 5);
+  p.x = p.px = p.safeX;
+  p.z = p.pz = p.safeZ;
+  p.y = p.py = p.peakY = world.solids.floorAt(p.x, p.z, p.radius * FOOT, heightAt(world.terrain, p.x, p.z));
+  p.vy = 0;
+  p.dashT = 0;
+  p.grounded = true;
+  toast(world, tr("掉水里了！猫最讨厌水", "Splash! Cats hate water"), "#9fe7ff");
+}
+
+function land(world: World): void {
+  const p = world.player;
+  const fall = p.peakY - p.y;
+  p.vy = 0;
+  p.grounded = true;
+  p.peakY = p.y;
+  if (fall >= HEAVY_FALL && hasFlag(world, "landNova")) landNova(world, fall);
+}
+
+function moveUpDown(world: World, dt: number): void {
+  const p = world.player;
+  const r = p.radius * FOOT;
+  p.floorY = world.solids.floorAt(p.x, p.z, r, p.y);
+  if (p.grounded) {
+    // follow stairs and kerbs; anything deeper is a drop
+    if (p.floorY >= p.y - STEP_HEIGHT) p.y = p.peakY = p.floorY;
+    else {
+      p.grounded = false;
+      p.vy = 0;
+      p.coyoteT = COYOTE;
+    }
+  } else if (p.dashT > 0) {
+    p.vy = 0; // dashing in the air goes straight
+  } else {
+    p.vy -= GRAVITY * dt;
+    let y = p.y + p.vy * dt;
+    if (p.vy > 0) {
+      const roof = world.solids.ceilingAt(p.x, p.z, r, p.y + BODY_HEIGHT * 0.8) - BODY_HEIGHT;
+      if (y > roof) {
+        y = Math.max(p.y, roof);
+        p.vy = 0;
+      }
+    }
+    p.y = y;
+    p.peakY = Math.max(p.peakY, y);
+    if (p.vy <= 0 && y <= p.floorY) {
+      p.y = p.floorY;
+      if (kindAt(world.terrain, p.x, p.z) === Ground.Water && p.y <= heightAt(world.terrain, p.x, p.z) + 0.01) splash(world);
+      else land(world);
+    }
+  }
+  if (p.grounded && kindAt(world.terrain, p.x, p.z) !== Ground.Water) {
+    p.safeX = p.x;
+    p.safeZ = p.z;
+  }
+}
+
+/** Puts the player somewhere, standing on the ground. */
+export function placePlayer(world: World, x: number, z: number): void {
+  const p = world.player;
+  p.x = p.px = p.safeX = x;
+  p.z = p.pz = p.safeZ = z;
+  p.y = p.py = p.floorY = p.peakY = world.solids.floorAt(x, z, p.radius * FOOT, heightAt(world.terrain, x, z));
+  p.vy = 0;
+  p.grounded = true;
+}
+
+export function updatePlayer(world: World, input: InputState, dt: number): void {
+  const p = world.player;
+  p.px = p.x;
+  p.pz = p.z;
+  p.py = p.y;
+  p.invulnT = Math.max(0, p.invulnT - dt);
+  p.attackT += dt;
+  p.hurtFlashT = Math.max(0, p.hurtFlashT - dt);
+  p.dashCdT = Math.max(0, p.dashCdT - dt);
+  p.coyoteT = Math.max(0, p.coyoteT - dt);
+  p.jumpBufT = Math.max(0, p.jumpBufT - dt);
+
+  let mx = input.moveX;
+  let mz = input.moveZ;
+  const m = Math.hypot(mx, mz);
+  if (m > 1) {
+    mx /= m;
+    mz /= m;
+  }
+  if (m > 0.1) p.facing = Math.atan2(mz, mx);
+
+  if (input.dash && p.dashCdT <= 0 && p.dashT <= 0) {
+    p.dashT = dashTime(world.stats);
+    styleDashStart(world);
+    p.dashCdT = dashCooldown(world.stats);
+    p.dashDirX = m > 0.1 ? mx / Math.min(1, m) : Math.cos(p.facing);
+    p.dashDirZ = m > 0.1 ? mz / Math.min(1, m) : Math.sin(p.facing);
+    dashNova(world);
+  }
+  if (p.grounded) p.airJumps = Math.max(0, Math.floor(world.stats.jumps));
+  if (input.jump) p.jumpBufT = JUMP_BUFFER;
+  if (p.jumpBufT > 0) jump(world);
+
+  const speed = moveSpeed(world.stats) * (frenzy(world) ? 1.4 : 1);
+  if (p.dashT > 0) {
+    p.dashT -= dt;
+    moveAcross(world, p.dashDirX * speed * DASH_SPEED * dt, p.dashDirZ * speed * DASH_SPEED * dt);
+  } else moveAcross(world, mx * speed * dt, mz * speed * dt);
+  moveUpDown(world, dt);
+  p.perchT = p.floorY > heightAt(world.terrain, p.x, p.z) + PERCH ? p.perchT + dt : 0;
+
+  const regen = regenOf(world.stats);
+  if (regen > 0) p.hp = Math.min(maxHpOf(world.stats), p.hp + regen * dt);
+}

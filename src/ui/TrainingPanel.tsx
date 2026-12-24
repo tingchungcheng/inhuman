@@ -119,7 +119,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
       const p = press.current;
       press.current = null;
       setDrag(null);
-      // give the keyboard back to the game, or Space (dash) would press the button again
+      // give the keyboard back to the game, or Space (jump) would press the button again
       (document.activeElement as HTMLElement | null)?.blur?.();
       if (!p?.moved) return;
       // a drag that ends on its own button would also click it

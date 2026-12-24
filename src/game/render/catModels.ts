@@ -226,6 +226,10 @@ export const CAT_ENEMY_MODELS: Record<string, Model> = {
     extras: [P("head", [0.04, 0.18, 0.02], [0.1, 0.25, 0.23], "#7a2a1a")] }), // scar
   headteacher: humanoid({ skin: "#f0c9a6", hair: "#4a3326", hairStyle: "long", top: "#7dd3fc", bottom: "#475569", shoes: "#f8fafc",
     extras: [P("armR", [0.2, 0.24, 0.06], [0, -0.42, 0.1], "#fef3c7"), P("armL", [0.14, 0.2, 0.14], [0, -0.44, 0.06], "#3fa7ff")] }), // towel + spray bottle
+  // drawn as GIF stickers; these models give their size and the colours they break into
+  helicat: catFolk({ fur: "#d98a45", belly: "#f2c48e", stripe: "#a8602a" }),
+  rocketcat: catFolk({ fur: "#5a514b", belly: "#f8fafc", stripe: "#2b2624" }),
+  pilotcat: catFolk({ fur: "#e6b98a", belly: "#f8fafc", stripe: "#3b82f6" }),
   boss: coat({ skin: "#e3b08a", hair: "#d1d5db", hairStyle: "slick", wide: 1.35, glasses: "#111827",
     extras: [
       P("head", [0.16, 0.16, 0.03], [0, 0.48, 0.2], "#e5e7eb"), // head mirror

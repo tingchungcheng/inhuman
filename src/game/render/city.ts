@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Random } from "../core/Random";
 import { Ground, type RoadSeg, type Terrain } from "../simulation/terrain";
+import { CLIMB_SIZE, type Prop } from "../simulation/props";
 import type { Building, World } from "../simulation/types";
 import { VoxelBuilder } from "./voxelBuilder";
 import { FONT_STACK } from "./textSprites";
@@ -714,8 +715,7 @@ function buildingSign(b: Building): THREE.Mesh | null {
 
 // ------------------------------------------------------------ props
 
-function rainTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random): void {
-  const h = rng.range(1.4, 2.0);
+function rainTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random, h: number): void {
   vb.box(x, y, z, 0.3, h, 0.3, "#5b4331");
   const greens = ["#2f6b34", "#3a7d3a", "#4d8f3f", "#2a5e30"];
   for (let k = 0; k < 6; k++) {
@@ -724,8 +724,7 @@ function rainTree(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random
   }
 }
 
-function palm(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random): void {
-  const segs = rng.int(6, 8);
+function palm(vb: VoxelBuilder, x: number, y: number, z: number, rng: Random, segs: number): void {
   let px = x;
   let pz = z;
   const lean = rng.range(0, Math.PI * 2);
@@ -816,8 +815,11 @@ function trafficLight(vb: VoxelBuilder, glow: VoxelBuilder, x: number, y: number
   vb.box(x, y + 1.05, z, 0.2, 0.26, 0.2, "#facc15", 0, 0);
 }
 
-/** Hand-placed props for the KL City District map. */
-function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, group: THREE.Group, disposables: { dispose: () => void }[], rng: Random): void {
+/**
+ * Fixed landmarks of the KL City District map. Their hitboxes are in
+ * simulation/props.ts (districtLandmarks): move both together.
+ */
+function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, group: THREE.Group, disposables: { dispose: () => void }[]): void {
   const t = world.terrain;
   const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
   const addSign = (m: THREE.Mesh) => {
@@ -826,29 +828,13 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   };
   const pole = (x: number, z: number, h: number) => props.box(x, H(x, z), z, 0.1, h, 0.1, "#9ca3af", 0, 0);
 
-  // Central plaza: trees in the corner planters, benches facing the fountain, lamps
-  for (const [x, z] of [[-8.5, -2.5], [9.5, -2.5], [-8.5, 10.5], [9.5, 10.5]] as const) bigTree(props, x, H(x, z), z, rng, 0.85, rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
+  // Central plaza: benches facing the fountain
   for (const [x, z, rot] of [[0.5, -1.2, 0], [0.5, 8.2, 0], [-4.4, 3.5, Math.PI / 2], [5.4, 3.5, Math.PI / 2]] as const) {
     props.box(x, H(x, z), z, 1.6, 0.3, 0.5, "#8b5a2b", rot, 0.03);
     props.box(x, H(x, z) + 0.3, z, 1.6, 0.06, 0.5, "#a16a35", rot, 0.03);
   }
-  for (const [x, z] of [[-5, -3], [6, -3], [-5, 10], [6, 10]] as const) streetLamp(props, glow, x, H(x, z), z, 0, 0);
-  for (let k = 0; k < 6; k++) {
-    const x = rng.range(-9, 10);
-    const z = rng.range(-4, 11);
-    if (Math.hypot(x - 0.5, z - 3.5) < 4 || hidesEvent(world, x, z)) continue;
-    props.box(x, H(x, z), z, 0.3, 0.5, 0.3, "#f97316", 0, 0.05); // traffic cones
-    props.box(x, H(x, z) + 0.5, z, 0.12, 0.12, 0.12, "#f8fafc", 0, 0);
-  }
-
-  // Parking deck: rows of parked cars, boom gate, P sign
+  // Parking deck: bay lines, boom gate, P sign
   const deckY = LEVEL_TOP(t);
-  for (const z of [-31.5, -24.5]) {
-    for (let x = -35; x <= -21; x += 2.3) {
-      if (rng.chance(0.3)) continue;
-      car(props, glow, x, deckY, z, z < -28 ? 0 : Math.PI, rng);
-    }
-  }
   for (let x = -36; x <= -20; x += 2.3) props.box(x - 1.15, deckY, -28, 0.08, 0.02, 4.5, "#f8fafc", 0, 0);
   props.box(-19.6, deckY, -22.8, 0.3, 1.0, 0.3, "#facc15", 0, 0);
   props.box(-19.6, deckY + 0.9, -21.6, 0.12, 0.12, 2.4, "#ef4444", 0, 0);
@@ -868,23 +854,16 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   }
   for (const x of [-6, 7]) props.box(x, 0, -21, 1.0, by + 0.4, 0.3, "#facc15", 0, 0); // hazard posts
 
-  // Riverside park: trees, a few pink ones, benches, a small pier
-  for (let k = 0; k < 9; k++) {
-    const x = rng.range(-38, -23);
-    const z = rng.range(14, 28);
-    if (H(x, z) > -0.5 || t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] !== Ground.Grass) continue;
-    if (hidesEvent(world, x, z, 2.6)) continue;
-    bigTree(props, x, H(x, z), z, rng, rng.range(0.75, 1.05), rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
-  }
+  // Riverside park: bench, a small pier
   props.box(-27, H(-27, 27.5), 27.5, 1.6, 0.3, 0.5, "#8b5a2b", 0, 0.03);
   props.box(-25, -1.1, 31.5, 2.2, 0.15, 3.5, "#9a6b3f", 0, 0.05); // pier
 
-  // Construction site: pipes, excavator, crates, cones and a barrier on the rim
+  // Construction site: pipes, excavator and a barrier on the rim
   const g = (x: number, z: number) => H(x, z);
   for (let k = 0; k < 3; k++) {
     const x = 22 + k * 1.1;
-    props.box(x, g(x, 32), 32, 1.0, 1.0, 2.6, "#7b8088", 0, 0.03);
-    props.box(x, g(x, 32) + 0.2, 32, 0.6, 0.6, 2.62, "#2b2e33", 0, 0);
+    props.box(x, g(x, 33.6), 33.6, 1.0, 1.0, 2.6, "#7b8088", 0, 0.03);
+    props.box(x, g(x, 33.6) + 0.2, 33.6, 0.6, 0.6, 2.62, "#2b2e33", 0, 0);
   }
   const ex = 27;
   const ez = 25;
@@ -896,15 +875,6 @@ function districtProps(world: World, props: VoxelBuilder, glow: VoxelBuilder, gr
   props.box(ex + 1.4, ey + 1.7, ez, 1.8, 0.25, 0.3, "#eab308", 0, 0);
   props.box(ex + 2.4, ey + 0.6, ez, 0.3, 1.6, 0.3, "#eab308", 0, 0);
   props.box(ex + 2.5, ey, ez, 0.8, 0.5, 0.7, "#57534e", 0, 0);
-  for (let k = 0; k < 7; k++) {
-    const x = rng.range(20, 37);
-    const z = rng.range(20, 35);
-    if (hidesEvent(world, x, z, 2.1)) continue;
-    if (Math.abs(x - 34) < 4.5 && Math.abs(z - 30) < 4) continue;
-    if (Math.abs(x - ex - 1) < 3 && Math.abs(z - ez) < 2) continue;
-    const h = rng.int(1, 3);
-    for (let s = 0; s < h; s++) props.box(x, g(x, z) + s * 0.8, z, 0.8, 0.8, 0.8, s % 2 ? "#a16207" : "#b45309", rng.range(-0.2, 0.2), 0.06);
-  }
   props.box(31, g(31, 35), 35, 2.4, 1.0, 1.6, "#2563eb", 0, 0.04); // blue tarp pile
   for (let x = 18.5; x < 40; x += 1) {
     if (Math.abs(x - 27.5) < 2) continue;
@@ -942,7 +912,7 @@ function LEVEL_TOP(t: Terrain): number {
   return t.plateaus[0]?.height ?? 2.55;
 }
 
-/** The hand-made props of the visual test area. */
+/** The hand-made props of the training ground. Hitboxes: protoLandmarks in simulation/props.ts. */
 function protoProps(t: Terrain, props: VoxelBuilder, glow: VoxelBuilder, group: THREE.Group, disposables: { dispose: () => void }[], rng: Random): void {
   const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
   const rx = (t.roadsX[0] ?? 0) + 0.5;
@@ -995,22 +965,56 @@ function protoProps(t: Terrain, props: VoxelBuilder, glow: VoxelBuilder, group: 
   for (const wx of [-0.45, 0.5]) props.box(mx + wx, my, mz, 0.36, 0.36, 0.1, "#111827", 0, 0);
 }
 
-function canPlaceProp(t: Terrain, buildings: readonly Building[], x: number, z: number, kinds: Ground[]): boolean {
-  if (Math.abs(x) > t.half - 1 || Math.abs(z) > t.half - 1) return false;
-  const k = t.kind[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] as Ground;
-  if (!kinds.includes(k)) return false;
-  return !buildings.some((b) => Math.abs(x - b.rect.x) < b.rect.w / 2 + 0.8 && Math.abs(z - b.rect.z) < b.rect.d / 2 + 0.8);
+/** Draws one piece of street furniture laid out by simulation/props.ts. */
+function drawProp(p: Prop, vb: VoxelBuilder, glow: VoxelBuilder): void {
+  const { x, y, z, size } = p;
+  const rng = new Random(p.seed);
+  switch (p.kind) {
+    case "car":
+      return car(vb, glow, x, y, z, p.rot, rng);
+    case "tree":
+      return bigTree(vb, x, y, z, rng, size, rng.chance(0.3) ? TREE_PINK : TREE_GREEN);
+    case "rainTree":
+      return rainTree(vb, x, y, z, rng, size);
+    case "palm":
+      return palm(vb, x, y, z, rng, size);
+    case "bush":
+      return vb.box(x, y, z, 0.9, 0.5, 0.9, "#3f7d33", 0, 0.1);
+    case "lamp":
+      return streetLamp(vb, glow, x, y, z, p.dirX, p.dirZ);
+    case "cone":
+      vb.box(x, y, z, 0.3, 0.5, 0.3, "#f97316", 0, 0.05);
+      return vb.box(x, y + 0.5, z, 0.12, 0.12, 0.12, "#f8fafc", 0, 0);
+    case "crates":
+      for (let s = 0; s < size; s++) vb.box(x, y + s * 0.8, z, 0.8, 0.8, 0.8, s % 2 ? "#a16207" : "#b45309", rng.range(-0.1, 0.1), 0.06);
+      return;
+    case "climb":
+      return climbBlock(vb, x, y, z, size);
+    case "rail":
+      vb.box(x, y, z, p.dirX ? 1 : 0.08, 0.45, p.dirX ? 0.08 : 1, "#cbd5e1", 0, 0);
+      return vb.box(x, y, z, 0.1, 0.5, 0.1, "#94a3b8", 0, 0);
+  }
 }
 
-/** Keep trees and clutter off event props, and out of the camera's view of them. */
-function hidesEvent(world: World, x: number, z: number, r = 1.9): boolean {
-  // a tree up to 3 units towards the camera (yaw 40°) would cover the prop
-  const cx = 0.643;
-  const cz = 0.766;
-  return world.mapEvents.some((e) => {
-    const along = Math.max(0, Math.min(3, (x - e.x) * cx + (z - e.z) * cz));
-    return Math.hypot(x - e.x - cx * along, z - e.z - cz * along) < r;
-  });
+/** A tower of giant parcels with a cushion on top: steps for jumping onto roofs. */
+function climbBlock(vb: VoxelBuilder, x: number, y: number, z: number, h: number): void {
+  const w = CLIMB_SIZE;
+  const n = Math.max(1, Math.round((h - 0.15) / 1.25));
+  const each = (h - 0.15) / n;
+  for (let k = 0; k < n; k++) {
+    const by = y + k * each;
+    vb.box(x, by, z, w, each - 0.05, w, k % 2 ? "#c08a4e" : "#d19a5b", 0, 0.02);
+    vb.box(x, by + each - 0.05, z, w - 0.08, 0.05, w - 0.08, "#8a5f33", 0, 0);
+    // packing tape and a paw stamp on the two sides the camera sees
+    vb.box(x, by + 0.02, z, 0.22, each - 0.08, w + 0.02, "#ecd29a", 0, 0);
+    vb.box(x, by + 0.02, z, w + 0.02, each - 0.08, 0.22, "#ecd29a", 0, 0);
+    const py = by + each * 0.35;
+    for (const [u, v, s] of [[0.38, 0, 0.18], [0.27, 0.2, 0.08], [0.38, 0.24, 0.08], [0.49, 0.2, 0.08]] as const) {
+      vb.box(x + u, py + v, z + w / 2 + 0.01, s, s, 0.02, "#5b3b1e", 0, 0);
+      vb.box(x + w / 2 + 0.01, py + v, z - u, 0.02, s, s, "#5b3b1e", 0, 0);
+    }
+  }
+  vb.box(x, y + h - 0.15, z, w + 0.06, 0.15, w + 0.06, "#ffd23f", 0, 0.02);
 }
 
 // ------------------------------------------------------------ main
@@ -1072,97 +1076,16 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   // Props
   const props = new VoxelBuilder(() => rng.next());
   const glow = new VoxelBuilder(() => rng.next());
-  const H = (x: number, z: number) => t.height[Math.floor(z + t.half) * t.size + Math.floor(x + t.half)] ?? 0;
   const proto = world.mode === "proto";
   if (proto) protoProps(t, props, glow, group, disposables, rng);
   const district = world.mode === "city";
-  if (district) districtProps(world, props, glow, group, disposables, rng);
-  for (let i = 0; i < (proto ? 0 : 260); i++) {
-    const x = rng.range(-t.half + 1, t.half - 1);
-    const z = rng.range(-t.half + 1, t.half - 1);
-    if (!canPlaceProp(t, world.buildings, x, z, [Ground.Grass])) continue;
-    if (Math.hypot(x, z) < 7 || hidesEvent(world, x, z, 2.4)) continue;
-    if (rng.chance(0.5)) palm(props, x, H(x, z), z, rng);
-    else if (rng.chance(0.7)) rainTree(props, x, H(x, z), z, rng);
-    else {
-      // bush / planter
-      props.box(x, H(x, z), z, 0.9, 0.5, 0.9, "#3f7d33", 0, 0.1);
-    }
-  }
-  // Street lamps along every road segment, cars parked or stuck in the jam
-  for (const r of t.roads) {
-    for (let a = r.a + 3; a < r.b - 2; a += 7) {
-      for (const side of [-1, 1]) {
-        const off = r.c + 0.5 + side * 3.1;
-        const x = r.dir === "v" ? off : a;
-        const z = r.dir === "v" ? a : off;
-        if (canPlaceProp(t, world.buildings, x, z, [Ground.Paving, Ground.Grass, Ground.Sidewalk]) && !hidesEvent(world, x, z)) {
-          streetLamp(props, glow, x, H(x, z), z, r.dir === "v" ? -side : 0, r.dir === "v" ? 0 : -side);
-        }
-      }
-    }
-  }
-  for (let i = 0; i < (proto ? 0 : 18); i++) {
-    const r = rng.pick(t.roads);
-    const along = rng.range(r.a + 3, r.b - 3);
-    const lane = rng.pick([-1.2, 1.2]);
-    const vertical = r.dir === "v";
-    const x = vertical ? r.c + 0.5 + lane : along;
-    const z = vertical ? along : r.c + 0.5 + lane;
-    if (Math.hypot(x - world.player.x, z - world.player.z) < 8) continue;
-    if (!canPlaceProp(t, world.buildings, x, z, [Ground.Road])) continue;
-    if (t.roads.filter((q) => onSeg(q, Math.floor(x), Math.floor(z))).length > 1) continue; // keep junctions clear
-    const rot = vertical ? (lane > 0 ? 0 : Math.PI) : lane > 0 ? Math.PI / 2 : -Math.PI / 2;
-    car(props, glow, x, 0, z, rot, rng);
-  }
-  // Bridge railings
-  for (let cz = 0; cz < t.size; cz++) for (let cx = 0; cx < t.size; cx++) {
-    const i = cz * t.size + cx;
-    if (t.kind[i] !== Ground.Bridge) continue;
-    const n = t.kind[i - t.size];
-    const s = t.kind[i + t.size];
-    const x = cx - t.half + 0.5;
-    const z = cz - t.half + 0.5;
-    const wl = (k: number | undefined) => k === Ground.Water || k === Ground.Dirt;
-    if (wl(t.kind[i - 1]) || wl(t.kind[i + 1])) props.box(x + (wl(t.kind[i - 1]) ? -0.45 : 0.45), 0.3, z, 0.1, 0.5, 1, "#cbd5e1", 0, 0);
-    void n;
-    void s;
-  }
-  // Railings along every drop: on top of raised decks, and on the rim of sunken areas.
-  const Hc = (x: number, z: number) => {
-    const cx = Math.floor(x + t.half);
-    const cz = Math.floor(z + t.half);
-    return cx < 0 || cz < 0 || cx >= t.size || cz >= t.size ? -9 : (t.height[cz * t.size + cx] ?? 0);
-  };
-  const railAt = (x: number, z: number, ox: number, oz: number, along: "x" | "z") => {
-    const here = Hc(x, z);
-    const out = Hc(x + ox, z + oz);
-    if (here - out < 0.6 || !canPlaceRail(t, x, z) || !canPlaceRail(t, x + ox, z + oz)) return;
-    props.box(x, here, z, along === "x" ? 1 : 0.08, 0.45, along === "x" ? 0.08 : 1, "#cbd5e1", 0, 0);
-    props.box(x, here, z, 0.1, 0.5, 0.1, "#94a3b8", 0, 0);
-  };
-  for (const p of t.plateaus) {
-    const r = p.rect;
-    const sunk = p.height < 0;
-    const e = sunk ? -0.5 : 0.5; // rim cell: outside for pits, inside for decks
-    const x0 = r.x - r.w / 2;
-    const x1 = r.x + r.w / 2;
-    const z0 = r.z - r.d / 2;
-    const z1 = r.z + r.d / 2;
-    for (let x = x0 + 0.5; x < x1; x += 1) {
-      railAt(x, z0 + e, 0, sunk ? 1 : -1, "x");
-      railAt(x, z1 - e, 0, sunk ? -1 : 1, "x");
-    }
-    for (let z = z0 + 0.5; z < z1; z += 1) {
-      railAt(x0 + e, z, sunk ? 1 : -1, 0, "z");
-      railAt(x1 - e, z, sunk ? -1 : 1, 0, "z");
-    }
-    if (!district) {
-      // a kiosk / shelter roof on the deck
-      props.box(r.x, p.height, r.z, 0.2, 2.2, 0.2, "#64748b");
-      props.box(r.x, p.height + 2.2, r.z, 3, 0.15, 2, "#0ea5e9");
-      glow.box(r.x, p.height + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
-    }
+  if (district) districtProps(world, props, glow, group, disposables);
+  for (const p of world.props) drawProp(p, props, glow);
+  if (world.mode === "random") for (const { rect: r, height } of t.plateaus) {
+    // a kiosk / shelter roof on the deck
+    props.box(r.x, height, r.z, 0.2, 2.2, 0.2, "#64748b");
+    props.box(r.x, height + 2.2, r.z, 3, 0.15, 2, "#0ea5e9");
+    glow.box(r.x, height + 2.05, r.z, 2.6, 0.06, 1.6, "#e0f2fe", 0, 0);
   }
 
   const propGeo = props.build();
@@ -1274,17 +1197,6 @@ function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): TH
   });
   mesh.receiveShadow = true;
   return mesh;
-}
-
-function canPlaceRail(t: Terrain, x: number, z: number): boolean {
-  // Skip rail where stairs meet the deck edge.
-  for (const [dx, dz] of [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const) {
-    const cx = Math.floor(x + dx + t.half);
-    const cz = Math.floor(z + dz + t.half);
-    if (cx < 0 || cz < 0 || cx >= t.size || cz >= t.size) continue;
-    if (t.kind[cz * t.size + cx] === Ground.Stairs) return false;
-  }
-  return true;
 }
 
 function buildSkyline(

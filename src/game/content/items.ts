@@ -25,6 +25,12 @@ export const ITEMS: ItemDef[] = [
   { id: "4d_ticket", name: "中奖的 4D 票", desc: "暴击会爆炸", stats: { luk: 4 }, flags: ["critExplode"] },
   { id: "grab_helmet", name: "Grab 安全帽", desc: "冲刺时放出冲击波", stats: { def: 1, dex: -1 }, flags: ["dashNova"] },
   { id: "teh_tarik", name: "一杯拉茶", desc: "力气变大", stats: { str: 4, int: -1 } },
+  // movement
+  { id: "spring_paws", name: "弹簧鞋", desc: "空中能再跳一次，但手会抖", stats: { jumps: 1, str: -1 } },
+  { id: "cat_tree", name: "蹦床", desc: "跳得高很多", stats: { jumpH: 45, dex: -1 } },
+  { id: "box_wings", name: "纸箱翅膀", desc: "空中能再跳两次，但很不结实", stats: { jumps: 2, def: -2 } },
+  { id: "turbo_slide", name: "刚拖好的地板", desc: "冲刺滑得更远，但要多花点时间站稳", stats: { dashLen: 60, dashCd: 15 } },
+  { id: "nine_landing", name: "重重落地", desc: "从高处落地时放出冲击波，越高越痛", stats: { agi: -1 }, flags: ["landNova"] },
 ];
 
 export const ITEM_BY_ID: Record<string, ItemDef> = Object.fromEntries(

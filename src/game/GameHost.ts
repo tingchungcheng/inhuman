@@ -1,5 +1,6 @@
 import { RED_BY_ID } from "./content/rarity";
 import { styleCoins } from "./simulation/style";
+import { placePlayer } from "./simulation/player";
 import { releaseRed } from "./simulation/red";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
@@ -256,8 +257,7 @@ export class GameHost {
   private setupDemo(): void {
     const w = this.world;
     // start in the central plaza with a flashy loadout
-    w.player.x = w.player.px = -3;
-    w.player.z = w.player.pz = 8;
+    placePlayer(w, -3, 8);
     w.pending = null;
     w.phase = "playing";
     w.weapons = ["rotan", "belt", "goodmorning", "boleh"].map((id) => ({ id, level: 4, cooldownT: 0, extraT: 0 }));
@@ -279,7 +279,7 @@ export class GameHost {
       tg.z = s[1];
       tg.t = 6;
     }
-    this.scriptedInput = { moveX: d > 0.01 ? (dx / d) * 0.7 : 0, moveZ: d > 0.01 ? (dz / d) * 0.7 : 0, dash: Math.random() < 0.004 };
+    this.scriptedInput = { moveX: d > 0.01 ? (dx / d) * 0.7 : 0, moveZ: d > 0.01 ? (dz / d) * 0.7 : 0, dash: Math.random() < 0.004, jump: Math.random() < 0.008 };
     w.player.hp = maxHpOf(w.stats);
     w.mapEvents.forEach((e) => (e.used = true));
     if (w.pending) {
@@ -315,7 +315,7 @@ export class GameHost {
       if (steps >= 6) this.acc = 0;
     } else {
       this.acc = 0;
-      this.input.read(); // drain queued dash presses
+      this.input.read(); // drain queued key presses
     }
 
     if (!this.settings.screenShake) this.world.screenShake = 0;

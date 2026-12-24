@@ -4,6 +4,7 @@ import { spawnEnemy, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
 import { updateTraining } from "./training";
+import type { EnemyDef } from "../content/types";
 import type { Enemy, Mission, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { enemyName } from "../../i18n/content";
@@ -19,14 +20,19 @@ export function spawnPoint(world: World, minR: number, maxR: number): { x: numbe
     const r = world.rng.range(minR, maxR);
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
-    if (!isBlocked(world.buildings, x, z, 0.8, world.terrain)) return { x, z };
+    if (!isBlocked(world, x, z, 0.8)) return { x, z };
   }
   return null;
 }
 
+/** Mobs of this stage that show up by now. */
+export function spawnPool(minute: number): EnemyDef[] {
+  return ENEMIES.filter((e) => e.weight > 0 && e.fromMinute <= minute && (!e.catOnly || getTheme() === "cat"));
+}
+
 function pickEnemyType(world: World): string {
   const minute = world.time / 60;
-  const pool = ENEMIES.filter((e) => e.weight > 0 && e.fromMinute <= minute).map((e) => ({
+  const pool = spawnPool(minute).map((e) => ({
     item: e.id,
     // Older enemy types fade a little so the mix changes over time.
     weight: e.weight * (e.id === "basic" ? Math.max(0.35, 1 - minute * 0.08) : 1),
@@ -40,7 +46,7 @@ export function spawnElite(world: World, defId?: string, label?: string, tag?: s
   const minute = world.time / 60;
   const id =
     defId ??
-    world.rng.pick(ENEMIES.filter((e) => e.weight > 0 && e.fromMinute <= Math.max(1, minute)).map((e) => e.id));
+    world.rng.pick(spawnPool(Math.max(1, minute)).map((e) => e.id));
   const opts: { elite: boolean; label?: string; tag?: string } = { elite: true };
   if (label) opts.label = label;
   if (tag) opts.tag = tag;
@@ -55,7 +61,7 @@ export function spawnSwarm(world: World, defId: string, count: number): void {
     const r = 15 + world.rng.range(-1, 1);
     const x = p.x + Math.cos(a) * r;
     const z = p.z + Math.sin(a) * r;
-    if (!isBlocked(world.buildings, x, z, 0.5, world.terrain)) spawnEnemy(world, defId, x, z);
+    if (!isBlocked(world, x, z, 0.5)) spawnEnemy(world, defId, x, z);
   }
 }
 
@@ -96,6 +102,14 @@ export function updateDirector(world: World, dt: number): void {
       const pt = spawnPoint(world, 16, 20);
       if (pt) spawnEnemy(world, pickEnemyType(world), pt.x, pt.z);
     }
+  }
+
+  // Nobody on the ground can reach a rooftop, so camping there calls in the air force
+  const perch = world.player.perchT;
+  if (perch > 4 && Math.floor(perch / 2.2) > Math.floor((perch - dt) / 2.2) && alive < maxAlive) {
+    const flyers = spawnPool(99).filter((e) => e.hover);
+    const pt = flyers.length ? spawnPoint(world, 13, 16) : null;
+    if (pt) spawnEnemy(world, world.rng.pick(flyers).id, pt.x, pt.z);
   }
 
   // Minute-mark swarms

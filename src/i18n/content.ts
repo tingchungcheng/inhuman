@@ -62,6 +62,11 @@ export const ITEM_EN: Record<string, { name: string; desc: string }> = {
   "4d_ticket": { name: "Winning 4D Ticket", desc: "Critical hits explode" },
   grab_helmet: { name: "Grab Helmet", desc: "Dashing releases a shockwave" },
   teh_tarik: { name: "Cup of Teh Tarik", desc: "Stronger arms" },
+  spring_paws: { name: "Spring Shoes", desc: "One more jump in the air, but shaky aim" },
+  cat_tree: { name: "Trampoline", desc: "Jump much higher" },
+  box_wings: { name: "Cardboard Wings", desc: "Two more jumps in the air. Not very sturdy" },
+  turbo_slide: { name: "Freshly Mopped Floor", desc: "Dashes slide much further, but it takes a while to get up" },
+  nine_landing: { name: "Heavy Landing", desc: "Landing from a height releases a shockwave. The higher, the harder" },
 };
 
 export const ENEMY_EN: Record<string, string> = {
@@ -77,6 +82,9 @@ export const ENEMY_EN: Record<string, string> = {
   sister: "Sister",
   headteacher: "Head Tutor",
   boss: "Big Boss",
+  rocketcat: "To-The-Moon Cat",
+  pilotcat: "Captain No-Licence",
+  helicat: "Helicopter Wunkus",
 };
 
 export const STAT_LABELS_EN: Record<StatKey, string> = {
@@ -91,6 +99,9 @@ export const STAT_LABELS_EN: Record<StatKey, string> = {
   amount: "Projectiles",
   xpGain: "XP %",
   dashCd: "Dash cooldown %",
+  dashLen: "Dash distance %",
+  jumps: "Air jumps",
+  jumpH: "Jump height %",
 };
 
 const en = () => getLang() === "en";
@@ -147,6 +158,12 @@ export function statEffectText(k: StatKey, v: number): string {
       return tr(`经验获得 ${pct(v)}`, `XP gain ${pct(v)}`);
     case "dashCd":
       return tr(`冲刺冷却 ${pct(v)}`, `Dash cooldown ${pct(v)}`);
+    case "dashLen":
+      return tr(`冲刺距离 ${pct(v)}`, `Dash distance ${pct(v)}`);
+    case "jumps":
+      return tr(`空中可以多跳 ${v} 次`, v === 1 ? "1 extra jump in the air" : `${v} extra jumps in the air`);
+    case "jumpH":
+      return tr(`跳跃高度 ${pct(v)}`, `Jump height ${pct(v)}`);
     default:
       return `${statLabel(k)} ${num(v)}`;
   }

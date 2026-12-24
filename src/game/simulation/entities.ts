@@ -1,7 +1,11 @@
 import { ENEMY_BY_ID } from "../content/enemies";
+import { surfaceBelow } from "./movement";
 import type { EffectKind, Enemy, Shot, VisualEffect, World } from "./types";
 import { tr } from "../../i18n/lang";
 import { enemyName } from "../../i18n/content";
+
+/** Shots and bullets fly this high above the feet of whoever fires them. */
+export const CHEST = 0.55;
 
 export function nextId(world: World): number {
   return world.nextId++;
@@ -31,6 +35,7 @@ export function addEffect(
     life,
     maxLife: life,
     big: opts.big ?? false,
+    ...(opts.y !== undefined ? { y: opts.y } : {}),
     ...(opts.weaponId ? { weaponId: opts.weaponId } : {}),
   });
 }
@@ -67,6 +72,8 @@ export function spawnEnemy(
     z,
     px: x,
     pz: z,
+    y: 0,
+    py: 0,
     hp,
     maxHp: hp,
     speed: def.speed * (elite ? 1.1 : 1),
@@ -92,12 +99,14 @@ export function spawnEnemy(
     contactT: 0,
     dead: false,
   };
+  e.y = e.py = surfaceBelow(world, e);
   if (opts.tag) e.tag = opts.tag;
   world.enemies.push(e);
   return e;
 }
 
 export function makeShot(world: World, init: Partial<Shot> & Pick<Shot, "weaponId" | "x" | "z">): Shot {
+  const y = init.y ?? world.player.y + CHEST;
   const s: Shot = {
     id: nextId(world),
     kind: "normal",
@@ -105,6 +114,9 @@ export function makeShot(world: World, init: Partial<Shot> & Pick<Shot, "weaponI
     color: "#ffffff",
     px: init.x,
     pz: init.z,
+    y,
+    py: y,
+    vy: 0,
     vx: 0,
     vz: 0,
     radius: 0.4,
@@ -125,6 +137,8 @@ export function makeShot(world: World, init: Partial<Shot> & Pick<Shot, "weaponI
     tz: 0,
     sx: init.x,
     sz: init.z,
+    sy: y,
+    ty: y,
     zoneDuration: 0,
     hitCd: new Map(),
     hitInterval: Infinity,

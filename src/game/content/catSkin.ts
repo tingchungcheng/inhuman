@@ -72,6 +72,11 @@ export const CAT_ITEMS: Record<string, CatItem> = {
   "4d_ticket": { alias: "toe_beans", name: t("爆炸肉垫", "Explosive Toe Beans"), desc: t("暴击会爆炸", "Critical hits explode") },
   grab_helmet: { alias: "bell_collar", name: t("铃铛项圈", "Bell Collar"), desc: t("冲刺时铃铛放出冲击波", "Dashing rings out a shockwave") },
   teh_tarik: { alias: "chonk", name: t("胖橘之力", "Chonk Power"), desc: t("力气变大", "Stronger paws") },
+  spring_paws: { alias: "spring_paws", name: t("弹簧爪子", "Spring Paws"), desc: t("空中能再跳一次，但爪子会抖", "One more jump in the air, but shaky paws") },
+  cat_tree: { alias: "cat_tree", name: t("豪华猫爬架", "Deluxe Cat Tree"), desc: t("天天练跳高，跳得高很多", "Trained on the top shelf: jump much higher") },
+  box_wings: { alias: "box_wings", name: t("纸箱翅膀", "Cardboard Wings"), desc: t("空中能再跳两次，但很不结实", "Two more jumps in the air. Not very sturdy") },
+  turbo_slide: { alias: "turbo_slide", name: t("刚拖好的地板", "Freshly Mopped Floor"), desc: t("冲刺滑得更远，但要多花点时间站稳", "Dashes slide much further, but it takes a while to get up") },
+  nine_landing: { alias: "nine_landing", name: t("永远四脚着地", "Always Lands on Its Feet"), desc: t("从高处落地时放出冲击波，越高越痛", "Landing from a height releases a shockwave. The higher, the harder") },
 };
 
 export const CAT_ENEMIES: Record<string, CatEnemy> = {
@@ -86,6 +91,9 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
   ahlong: { alias: "big_dog", name: t("健身房狗哥", "Swole Doge"), color: "#5b4636" },
   sister: { alias: "alley_boss", name: t("巷口大哥橘猫", "Alley Boss Orange"), color: "#ff8c1a" },
   headteacher: { alias: "owner", name: t("铲屎官", "The Human"), bullet: t("洗澡", "Bath"), color: "#4fc3f7" },
+  helicat: { alias: "helicopter_cat", name: t("直升机 Wunkus", "Helicopter Wunkus"), bullet: t("毛球", "Hairball"), color: "#ff9f43" },
+  rocketcat: { alias: "rocket_cat", name: t("冲向月球喵", "To-The-Moon Cat"), color: "#ff6b3d" },
+  pilotcat: { alias: "pilot_cat", name: t("无证机长", "Captain No-Licence"), bullet: t("鱼干", "Snack"), color: "#4aa8ff" },
   boss: { alias: "chief_vet", name: t("动物医院院长", "Chief Vet"), bullet: t("疫苗", "Vaccine"), color: "#ffd700" },
 };
 
@@ -98,4 +106,5 @@ export const CAT_ITEM_ICON: Record<string, string> = {
   nasi_lemak: "🥣", milo_ice: "🌿", milo_hot: "💻", milo_dino: "🍡", kopi_o: "🌙", roti_canai: "🐾", sister_key: "🪟",
   sambal_jar: "🔥", aircond: "🧊", firecracker: "⚡", durian_shell: "📣", ang_pao: "🪙", double_sugar: "🐈", chicken_rice: "🐟",
   ai_filter: "📷", food_poison: "🌱", tuition_book: "🐦", shopee_magnet: "🥫", "4d_ticket": "💥", grab_helmet: "🔔", teh_tarik: "🍊",
+  spring_paws: "🦘", cat_tree: "🪜", box_wings: "📦", turbo_slide: "🧽", nine_landing: "🐾",
 };

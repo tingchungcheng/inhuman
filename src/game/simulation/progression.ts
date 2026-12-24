@@ -206,6 +206,7 @@ export function updatePickups(world: World, dt: number): void {
     const d = Math.hypot(dx, dz);
     if (d < mag) g.magnetized = true;
     if (g.magnetized) {
+      g.y += (p.y - g.y) * Math.min(1, dt * 10);
       const sp = 16 * dt;
       g.x += (dx / (d || 1)) * Math.min(sp, d);
       g.z += (dz / (d || 1)) * Math.min(sp, d);

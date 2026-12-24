@@ -43,7 +43,7 @@ function botInput(world: World): InputState {
   fx += -p.x * 0.004;
   fz += -p.z * 0.004;
   const m = Math.hypot(fx, fz) || 1;
-  return { moveX: fx / m, moveZ: fz / m, dash: world.tick % 150 === 0 };
+  return { moveX: fx / m, moveZ: fz / m, dash: world.tick % 150 === 0, jump: m > 0.4 && world.tick % 50 === 0 };
 }
 
 function run(seed: number, seconds: number): World {
