@@ -18,7 +18,9 @@ import { Particles } from "./particles";
 import { getLang } from "../../i18n/lang";
 import { enemyColor, eventMapLabel } from "../../i18n/content";
 import { getTheme } from "../content/theme";
-import { getPlayerAvatar } from "./avatar";
+import { getPlayerAvatar, getPlayerProfile } from "./avatar";
+import { HdCat } from "./hdCat";
+import { hdFurFor } from "./hdHero";
 import { AnimSpritePool, mobStripUrl } from "./weaponSprites";
 import { CAT_ENEMY_MODELS, CAT_PLAYER_MODEL, RAT_MODEL } from "./catModels";
 const KL_MODELS: Record<string, Model> = { ...ENEMY_MODELS, mosquito: RAT_MODEL };
@@ -29,6 +31,9 @@ export type RenderMode = "pixel" | "3d";
 /** Camera: orthographic three-quarter view. Yaw turns the city so two facades show. */
 export const CAMERA_YAW = (40 * Math.PI) / 180;
 const CAMERA_PITCH = (52 * Math.PI) / 180;
+/** Full 3D looks through a real lens from a little lower, so near things are bigger and walls converge. */
+const PITCH_3D = (44 * Math.PI) / 180;
+const FOV_3D = 30;
 const CAM_DIST = 60;
 const VIEW_H = 13; // world units visible vertically
 const NEAR = 1;
@@ -44,11 +49,12 @@ const POPUP_GAP: Record<string, number> = { chalk: 2.6, goodmorning: 2.2, lotter
 const BIG_SHOT: Record<string, number> = { karaoke: 2, hanger: 1.6 };
 const BURST_TIME = 0.85;
 const FLAT = -Math.PI / 2;
-const CAM_DIR = new THREE.Vector3(
-  Math.sin(CAMERA_YAW) * Math.cos(CAMERA_PITCH),
-  Math.sin(CAMERA_PITCH),
-  Math.cos(CAMERA_YAW) * Math.cos(CAMERA_PITCH),
-);
+const camDir = (pitch: number) =>
+  new THREE.Vector3(Math.sin(CAMERA_YAW) * Math.cos(pitch), Math.sin(pitch), Math.cos(CAMERA_YAW) * Math.cos(pitch));
+const CAM_DIR_PIXEL = camDir(CAMERA_PITCH);
+const CAM_DIR_3D = camDir(PITCH_3D);
+/** Far enough that the lens shows VIEW_H world units at the player, same as the pixel view. */
+const CAM_DIST_3D = VIEW_H / 2 / Math.tan((FOV_3D * Math.PI) / 360);
 /** Sun from the upper left of the screen: lit roofs, mid fronts, darker sides. */
 const SUN_OFFSET = new THREE.Vector3(-16, 30, 9);
 
@@ -96,7 +102,7 @@ function modelColors(m: Model): string[] {
  * Three.js presentation adapter. Reads the simulation's world state and never
  * writes to it. Pixel 2.5D renders the 3D scene into a low-resolution target
  * and upscales it with nearest-neighbour filtering; Full 3D renders at native
- * resolution with anti-aliasing and soft shadows.
+ * resolution through a perspective lens, with a sculpted cat as the player.
  */
 export class GameRenderer {
   mode: RenderMode;
@@ -104,7 +110,14 @@ export class GameRenderer {
   renderer!: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   private labelScene = new THREE.Scene();
-  readonly camera: THREE.OrthographicCamera;
+  private ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
+  private lens = new THREE.PerspectiveCamera(FOV_3D, 1, NEAR, FAR);
+  private fog = new THREE.Fog("#a9c4dc", 70, 140);
+  /** Sculpted player for Full 3D; stands in for the voxel cat once it has loaded. */
+  private hdCat: HdCat | null = null;
+  get camera(): THREE.OrthographicCamera | THREE.PerspectiveCamera {
+    return this.mode === "3d" ? this.lens : this.ortho;
+  }
   private container: HTMLElement;
   private width = 1;
   private height = 1;
@@ -160,10 +173,9 @@ export class GameRenderer {
     this.container = container;
     this.mode = mode;
     this.pixelScale = pixelScale;
-    this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, NEAR, FAR);
     // Bright tropical afternoon, warm sun, cool sky bounce.
     this.scene.background = new THREE.Color("#8fb8d8");
-    this.scene.fog = new THREE.Fog("#a9c4dc", 70, 140);
+    this.scene.fog = this.fog;
 
     const hemi = new THREE.HemisphereLight("#d6e6ff", "#7a6a58", 1.35);
     this.scene.add(hemi);
@@ -257,6 +269,16 @@ export class GameRenderer {
     canvas.style.display = "block";
     canvas.style.imageRendering = this.mode === "pixel" ? "pixelated" : "auto";
     this.container.prepend(canvas);
+    // the lens stands closer than the pixel camera, so the haze starts closer too
+    this.fog.near = aa ? CAM_DIST_3D + 12 : 70;
+    this.fog.far = aa ? CAM_DIST_3D + 75 : 140;
+    this.hdCat?.dispose();
+    this.hdCat = null;
+    if (aa) {
+      this.hdCat = new HdCat(6);
+      this.dynamicGroup.add(this.hdCat.group);
+      this.hdCat.setEnvironment(this.renderer);
+    }
     this.applySize();
   }
 
@@ -283,11 +305,13 @@ export class GameRenderer {
 
   private applySize(): void {
     const aspect = this.width / this.height;
-    this.camera.left = (-VIEW_H * aspect) / 2;
-    this.camera.right = (VIEW_H * aspect) / 2;
-    this.camera.top = VIEW_H / 2;
-    this.camera.bottom = -VIEW_H / 2;
-    this.camera.updateProjectionMatrix();
+    this.ortho.left = (-VIEW_H * aspect) / 2;
+    this.ortho.right = (VIEW_H * aspect) / 2;
+    this.ortho.top = VIEW_H / 2;
+    this.ortho.bottom = -VIEW_H / 2;
+    this.ortho.updateProjectionMatrix();
+    this.lens.aspect = aspect;
+    this.lens.updateProjectionMatrix();
     if (this.mode === "pixel") {
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(this.width, this.height, false);
@@ -324,6 +348,7 @@ export class GameRenderer {
     this.renderer.domElement.remove();
     this.renderer.dispose();
     this.pipeline.dispose();
+    this.hdCat?.dispose();
     this.city?.dispose();
     this.chars.dispose();
     this.glow.dispose();
@@ -445,7 +470,9 @@ export class GameRenderer {
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = this.camTarget;
-    this.camera.position.set(ct.x + CAM_DIR.x * CAM_DIST + sx, ct.y + CAM_DIR.y * CAM_DIST, ct.z + CAM_DIR.z * CAM_DIST + sz);
+    const CAM_DIR = this.mode === "3d" ? CAM_DIR_3D : CAM_DIR_PIXEL;
+    const camDist = this.mode === "3d" ? CAM_DIST_3D : CAM_DIST;
+    this.camera.position.set(ct.x + CAM_DIR.x * camDist + sx, ct.y + CAM_DIR.y * camDist, ct.z + CAM_DIR.z * camDist + sz);
     this.camera.lookAt(ct.x + sx, ct.y, ct.z + sz);
     if (this.mode === "pixel") {
       // Snap the camera to whole low-res pixels so static voxels never shimmer.
@@ -576,11 +603,21 @@ export class GameRenderer {
         pose.legR = 0.6;
       }
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
+      const fur = this.hdCat?.ready ? hdFurFor(getPlayerProfile(), getTheme()) : null;
+      const hd = fur ? this.hdCat : null;
+      if (hd && fur) {
+        hd.setColors(fur);
+        hd.update(pose, { phase: tr.phase, moving, time: wall }, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.6 : 0);
+        if (p.dashT > 0) hd.showGhosts(-p.dashDirX, -p.dashDirZ);
+        if (blink) hd.group.visible = false;
+      } else {
+        this.hdCat?.hide();
+        if (!blink) this.chars.draw(this.playerModel(), pose, px, this.playerY, pz, tr.facing, tr.scale, p.hurtFlashT > 0 ? 0.7 : 0);
+      }
       addShadow(px, pz, 0.55, this.playerY);
       // dash afterimages and footstep dust
       if (p.dashT > 0) {
-        for (let k = 1; k <= 3; k++) {
+        for (let k = 1; k <= 3 && !hd; k++) {
           this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale, 0, "#7dd3fc", 0.75);
         }
         if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5");

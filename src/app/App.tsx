@@ -44,7 +44,7 @@ export function App() {
   const [store, setStore] = useState<ProfileStore>(() => {
     const st = loadProfiles();
     const a = activeProfile(st);
-    if (a) setPlayerAvatar(buildAvatar(a));
+    if (a) setPlayerAvatar(buildAvatar(a), a);
     return st;
   });
   const profile = activeProfile(store);
