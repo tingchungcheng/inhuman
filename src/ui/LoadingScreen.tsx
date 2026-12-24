@@ -7,8 +7,6 @@ const TIPS: [string, string][] = [
   ["正在说服鳄鱼不要咬人……", "Convincing the croc not to bite..."],
   ["正在把黄瓜藏在你身后……", "Hiding cucumbers behind you..."],
   ["正在把桌上的东西推下去……", "Knocking things off the table..."],
-  ["咖啡店阿伯正在泡 kopi……", "Kopitiam Uncle is making kopi..."],
-  ["正在数 Tikus……", "Counting the tikus..."],
   ["正在充电激光笔……", "Charging the laser pointer..."],
   ["猴子在偷你的香蕉……", "A monkey is stealing your banana..."],
   ["正在加载不是人类的东西……", "Loading inhuman things..."],
