@@ -94,7 +94,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       <div className="hud2-center">
         <div className="h2-time">{fmtTime(ui.time)}</div>
-        <div className="h2-chips">
+        <div className={`h2-chips ${ui.hunt ? "hunting" : ""}`}>
           <span className="chip kills"><Ico n="skull" /> {ui.kills}</span>
           {ui.training && (
             <span className="chip dps">
