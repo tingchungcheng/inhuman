@@ -123,7 +123,7 @@ flowchart TD
 | `inhuman.meta.v1` | 金币、等级、亲密度、解锁 |
 | `inhuman.profiles.v1` | 创建的角色 |
 | `inhuman.training.v1` | 训练场的搭配 |
-| `kl-meme-mayhem.settings.v1` | 语言、画面、音量（沿用旧名字，改名会让现有设置失效） |
+| `inhuman.settings.v1` | 语言、画面、音量 |
 
 ## 常用命令
 

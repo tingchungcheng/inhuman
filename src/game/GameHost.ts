@@ -99,12 +99,14 @@ function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
   return { loadout: DEFAULT_LOADOUT, options: DEFAULT_TRAINING };
 }
 
-const SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
+const SETTINGS_KEY = "inhuman.settings.v1";
+/** Key from before the game was renamed; still read so existing settings carry over. */
+const OLD_SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
   const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5 };
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY);
     if (!raw) {
       setLang(fallback.lang);
       return fallback;
