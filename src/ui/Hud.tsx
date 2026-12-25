@@ -79,17 +79,21 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
+          <Ico n="level_badge" />
           <small>Lv</small>
           <b>{ui.level}</b>
         </div>
         <div className="h2-bars">
           <div className={`h2-hp ${hpPct < 30 ? "low" : ui.hp > ui.maxHp + 0.5 ? "over" : ""}`}>
-            <div className="lag" style={{ width: `${hpPct}%` }} />
-            <div className="fill" style={{ width: `${hpPct}%` }} />
             <Ico n="stat_vit" />
-            <span className="txt">{Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}</span>
+            <div className="gbar">
+              {/* in steps: every change restarts the delay, so slow healing would hold it back forever */}
+              <div className="lag" style={{ width: `${Math.floor(hpPct / 4) * 4}%` }} />
+              <div className="fill" style={{ width: `${hpPct}%` }} />
+              <span className="txt">{Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}</span>
+            </div>
           </div>
-          <div className="h2-xp">
+          <div className="h2-xp gbar">
             <div className="fill" style={{ width: `${xpPct}%` }} />
           </div>
         </div>
@@ -155,7 +159,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.boss && (
         <div className="bossbar">
           <div className="name">{ui.boss.label}</div>
-          <div className="bar">
+          <div className="bar gbar">
             <div className="fill" style={{ width: `${(ui.boss.hp / ui.boss.maxHp) * 100}%` }} />
             {ui.boss.gates.map((at) => <i key={at} style={{ left: `${at * 100}%` }} />)}
           </div>
@@ -166,7 +170,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.mission && !ui.boss && (
         <div className="mission">
           <div className="title"><Ico n="list" /> {ui.mission.title()}</div>
-          <div className="bar">
+          <div className="bar gbar">
             <div className="fill" style={{ width: `${Math.min(100, (ui.mission.progress / ui.mission.goal) * 100)}%` }} />
           </div>
           <div className="small">

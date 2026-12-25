@@ -65,10 +65,9 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .sheet { border-radius: 16px; box-shadow: 0 0 0 4px #fff, 0 12px 30px 2px #0009; }
   .sheet h2 { font-size: 20px; }
   .hud2 { top: 8px; left: 8px; }
-  .h2-lv { width: 46px; height: 46px; } .h2-lv b { font-size: 18px; } .h2-lv small { font-size: 9px; }
-  .h2-bars { padding: 5px 9px 5px 16px; gap: 4px; }
-  .h2-hp, .h2-xp { width: 138px; }
-  .h2-hp { height: 18px; } .h2-hp .txt { line-height: 18px; } .h2-hp .gi { top: -1px; }
+  .h2-lv { width: 54px; height: 54px; padding-top: 7px; } .h2-lv b { font-size: 19px; } .h2-lv small { font-size: 9px; }
+  .h2-bars { --w: 122px; margin-left: 0; } .h2-hp .gi { width: 32px; height: 32px; }
+  .h2-hp .gbar { height: 23px; } .h2-hp .txt { font-size: 12px; right: 8px; } .h2-xp.gbar { height: 13px; margin-top: 1px; }
   .minimap { top: 6px; right: 6px; }
   .minimap canvas { width: 104px; height: 104px; }
   .mm-target { max-width: 120px; font-size: 11px; padding: 2px 7px; }
@@ -101,7 +100,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 /* ---------- phone held upright ---------- */
 @media (max-width: 600px) {
   /* top left column: health, time, weapons */
-  .hud2-center, .training.open .hud2-center { top: 62px; left: 10px; transform: none; display: flex; align-items: center; gap: 8px; }
+  .hud2-center, .training.open .hud2-center { top: 67px; left: 10px; transform: none; display: flex; align-items: center; gap: 8px; }
   .h2-chips { justify-content: flex-start; flex-wrap: wrap; }
   .touch .hud-weapons { top: 98px; bottom: auto; left: 8px; transform: none; }
   .bondlist { justify-content: flex-start; }
