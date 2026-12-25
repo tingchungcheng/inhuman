@@ -3,7 +3,7 @@ import type { GameHost } from "../game/GameHost";
 import { DRILL, MANAGER_ASKS, MORPH_NAME, OFFERS } from "../game/content/bossLines";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { sceneShot } from "../game/sceneShot";
-import { HUG_TIME, MORPH_ON, SCENE_IN, sceneLine, type BossScene, type QteKey } from "../game/simulation/bossScenes";
+import { HUG_TIME, MORPH_ON, QTE_COST, SCENE_IN, sceneLine, type BossScene, type QteKey } from "../game/simulation/bossScenes";
 import { enemyColor, enemyName } from "../i18n/content";
 import { tr } from "../i18n/lang";
 import { Btn, OptionList } from "./Button";
@@ -212,6 +212,7 @@ function Drill({ s, host }: { s: BossScene; host: GameHost }) {
                 {(touch || k !== "skill") && <small>{touch ? tr(CAP[k].zh, CAP[k].en) : CAP[k].key}</small>}
               </div>
               {i < now && <em><Ico n={s.hits[i] ? "right" : "wrong"} s={30} /></em>}
+              {i < now && !s.hits[i] && <u>-{Math.round(QTE_COST[s.hits.slice(0, i).filter((h) => !h).length]! * 100)}%</u>}
             </div>
           );
         })}

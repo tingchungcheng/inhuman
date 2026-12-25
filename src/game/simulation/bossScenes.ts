@@ -63,6 +63,8 @@ export const QTE_KEYS = 5;
 const QTE_LIMIT = [1.3, 1.1, 0.95];
 const QTE_TOUCH = 1.25;
 const QTE_GAP = 0.16;
+/** Share of max HP that the first, second, ... wrong key of a set costs: each one hurts more than the last. */
+export const QTE_COST = [0.05, 0.08, 0.11, 0.14, 0.17];
 export const TALK_LIMIT = 25;
 /** Share of the coins earned in this run that a wrong answer costs. */
 const TALK_COST = 0.25;
@@ -254,7 +256,7 @@ function finish(world: World, s: BossScene): void {
         hitEnemy(world, e, e.maxHp * 0.03, { raw: true });
         stunBoss(world, e, REWARD_STUN);
       } else {
-        drain(world, missed * 0.05);
+        drain(world, QTE_COST.slice(0, missed).reduce((a, b) => a + b, 0));
         if (missed >= 3) away(12, 10);
       }
       break;

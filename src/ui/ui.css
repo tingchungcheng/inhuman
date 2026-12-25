@@ -607,7 +607,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .bs-key.k-dash .face { background: #9be7ff; } .bs-key.k-jump .face { background: var(--yellow); } .bs-key.k-skill .face { background: #ff9aa8; }
 .bs-key.now { transform: scale(1.45) translateY(-8px); z-index: 1; margin: 0 34px; }
 .bs-key.now::before { content: ""; position: absolute; inset: -15px; z-index: -1; border-radius: 28px; background: conic-gradient(#fff var(--left), #1d1530aa 0); }
-.bs-key.ok { opacity: 0.95; filter: saturate(0.6); } .bs-key.bad { transform: rotate(-9deg) translateY(8px); filter: grayscale(1); }
+.bs-key.ok { opacity: 0.95; filter: saturate(0.6); } .bs-key.bad { transform: rotate(-9deg) translateY(8px); } .bs-key.bad .face { filter: grayscale(1); }
+.bs-key u { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); font-size: 26px; font-weight: 900; line-height: 1; text-decoration: none; color: var(--red); -webkit-text-stroke: 5px #fff; paint-order: stroke fill; animation: vnStamp 0.3s backwards; }
 .bs-key em { position: absolute; right: -14px; top: -16px; animation: vnStamp 0.3s backwards; }
 .bs-pads { position: absolute; left: 0; right: 0; bottom: calc(12px + var(--sb)); display: flex; justify-content: center; gap: 16px; }
 .hud .bs-pad.btn { flex-direction: column; gap: 0; width: 96px; height: 96px; padding: 0; border-radius: 50%; font-weight: 900; touch-action: none; }

@@ -8,6 +8,7 @@ import { PLANS } from "../src/game/simulation/bosses";
 import { COPY_HP, COPY_LOOK, makeCopy } from "../src/game/simulation/bosses/copies";
 import { GATES, STUN_DAMAGE, stunBoss } from "../src/game/simulation/bosses/kit";
 import { BONDS, answerScene, coinsEarned, nextLine, type SceneKind } from "../src/game/simulation/bossScenes";
+import { maxHpOf } from "../src/game/simulation/stats";
 import { startStage } from "../src/game/simulation/campaign";
 import { hitEnemy } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
@@ -133,14 +134,14 @@ describe("gates", () => {
 });
 
 describe("the Shiba's drill", () => {
-  const play = (good: boolean) => {
+  const play = (good: boolean, wrong = 5) => {
     const { w, e, p } = fight("b_shiba");
     const s = toScene(w, e, "qte");
     expect(s.keys).toHaveLength(5);
     const hp = p.hp;
     for (let i = 0; i < 60 * 20 && w.phase === "scene"; i++) {
       const want = s.keys[s.hits.length];
-      const press = good ? want : want === "dash" ? "jump" : "dash";
+      const press = good || s.hits.length >= wrong ? want : want === "dash" ? "jump" : "dash";
       step(w, s.step === 1 && want ? { ...idle, [press!]: true } : idle);
     }
     return { w, e, p, s, hp };
@@ -155,6 +156,14 @@ describe("the Shiba's drill", () => {
     expect(p.hp).toBeLessThan(hp);
     expect(p.flung).not.toBeNull();
     expect(w.phase).toBe("playing");
+  });
+  it("costs more HP with every wrong key, and each one hurts more than the last", () => {
+    const cost = [1, 2, 3, 4, 5].map((n) => {
+      const { w, p, hp } = play(false, n);
+      return (hp - p.hp) / maxHpOf(w.stats);
+    });
+    [0.05, 0.13, 0.24, 0.38, 0.55].forEach((want, i) => expect(cost[i]).toBeCloseTo(want, 1));
+    cost.slice(1).forEach((c, i) => expect(c - cost[i]!).toBeGreaterThan(i ? cost[i]! - cost[i - 1]! : cost[0]!));
   });
   it("comes three times in one fight, five keys each, however hard he is hit", () => {
     const { w, e } = fight("b_shiba");
