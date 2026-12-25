@@ -212,7 +212,6 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           victory={ui.phase === "victory" && !ui.soldOut}
           catTheme={getTheme() === "cat"}
           {...(ui.stage && ui.phase === "victory" ? { headline: tr(`${CAMPAIGN.length} 关，一套打到底！`, `${CAMPAIGN.length} levels, one build!`) } : {})}
-          {...(ui.stage && ui.phase === "gameover" && ui.savedAt ? { retryFrom: ui.savedAt, onRetry: () => wipeTo(() => host.retry()) } : {})}
           time={ui.totalTime}
           kills={ui.kills}
           runLevel={ui.level}

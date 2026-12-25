@@ -6,7 +6,7 @@ import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
 import { Ico, Rich } from "./Ico";
 import { sfx } from "./sfx";
-import { Btn, ConfirmBtn, RedDot } from "./Button";
+import { Btn, RedDot } from "./Button";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -34,9 +34,6 @@ export function Results(props: {
   bestStyle?: number;
   weapons: string;
   result: RunResult | null;
-  /** After losing: the level a saved run goes on from. */
-  retryFrom?: string;
-  onRetry?: () => void;
   onAgain: () => void;
   onSameSeed: () => void;
   onMenu: () => void;
@@ -231,17 +228,8 @@ export function Results(props: {
         )}
 
         <div className={`res-btns ${step >= lastStep ? "on" : ""}`} onClick={(e) => e.stopPropagation()}>
-          {props.retryFrom ? (
-            <>
-              <Btn variant="main" size="lg" sound="start" onClick={props.onRetry}>{tr(`从 ${props.retryFrom} 继续`, `Go on from ${props.retryFrom}`)}</Btn>
-              <ConfirmBtn sound="start" ask={tr("放弃这局，从头来？", "Give up this run?")} onClick={props.onAgain}>{tr("重新开始", "Restart")}</ConfirmBtn>
-            </>
-          ) : (
-            <>
-              <Btn variant="main" size="lg" sound="start" onClick={props.onAgain}>{tr("再来一局", "Play again")}</Btn>
-              <Btn sound="start" onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</Btn>
-            </>
-          )}
+          <Btn variant="main" size="lg" sound="start" onClick={props.onAgain}>{tr("再来一局", "Play again")}</Btn>
+          <Btn sound="start" onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</Btn>
           <Btn sound="back" onClick={props.onMenu}>{tr("回主菜单", "Main menu")}</Btn>
         </div>
         {step < lastStep && <div className="res-skip">{tr("点击跳过", "Click to skip")}</div>}

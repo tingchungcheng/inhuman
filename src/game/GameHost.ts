@@ -67,8 +67,6 @@ export interface UiState {
   hunt: { kills: number; of: number } | null;
   /** Seconds until the open portal pulls the player in. */
   portalIn: number | null;
-  /** The level a lost run goes on from, like "2-1"; null = from the start. */
-  savedAt: string | null;
   /** Item slots. */
   bag: number;
   /** Campaign level being played. */
@@ -314,10 +312,10 @@ export class GameHost {
     const { meta, result } = applyRun(loadMeta(), sum, this.save?.banked, over);
     saveMeta(meta);
     this.result = result;
-    if (w.phase === "victory") {
-      this.save = null;
+    if (over) {
+      this.save = null; // won or dead, there is nothing left to go on with
       if (this.keepsRun) clearRun();
-    } else if (!over) {
+    } else {
       this.save = { carry: packUp(w, Math.floor(Math.random() * 1e9)), banked: { sum, result } };
       if (this.keepsRun) saveRun(this.save);
     }
@@ -610,7 +608,6 @@ export class GameHost {
       bossTime: BOSS_TIME,
       hunt: w.stage && !w.bossSpawned ? { kills: Math.min(w.kills - w.pastKills, bossKills(w.stage)), of: bossKills(w.stage) } : null,
       portalIn: w.portal ? Math.max(0, w.portal.pullAt - w.time) : null,
-      savedAt: this.save && this.save.carry.to,
       bag: bagSize(w),
       stage: w.stage,
       totalTime: w.pastTime + w.time,
@@ -712,12 +709,6 @@ export class GameHost {
     this.setupTraining();
     if (this.demo) this.setupDemo();
     this.publish();
-  }
-
-  /** After losing: back to the start of this level, as the player entered it. */
-  retry(): void {
-    if (this.save) this.enter(this.save);
-    else this.restart();
   }
 
   private reset(world: World): void {

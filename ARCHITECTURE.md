@@ -119,7 +119,7 @@ flowchart TD
 - 关卡表是 `stages.ts`。整个战役是一局：从 1-1 开始，武器、道具、等级和数值一路带到最后一关（`campaign.ts` 的 `packUp` / `unpack`）。
 - 每关打够 `bossKills` 只怪 Boss 就登场，最迟 7 分钟。Boss 倒下后开传送门（`director.ts`），玩家自己走进去，或到 7 分钟被吸进去。
 - 难度和 Boss 血量看的是这一关在整局里排第几（`orderOf`），所以加进第 3、5 大关时后面的关会自动往后排。背包格数和武器等级上限每个大关增加（`limits.ts`）。
-- 每次进传送门就存档并发放奖励（`runSave.ts`、`GameHost.bankRun`）。打输可以从这一关的开头再来；通关或重新开始会清掉存档。把 `phase` 设成 `victory` 就算整局结束。
+- 每次进传送门就存档并发放奖励（`runSave.ts`、`GameHost.bankRun`）。死亡、通关或重新开始都会清掉存档：死了整局就结束，直接进结算。把 `phase` 设成 `victory` 就算整局结束。
 - 道具和数值分开：道具（`items.ts`，效果状态在 `simulation/gear.ts`）只改变玩法、格数有限；数值（`progression.ts` 的 `STAT_PICKS`，公式在 `stats.ts`）靠升级、没有上限。类型 `GearKey` 不让道具加数值。
 - 地图由 `stageMaps.ts` 生成：地形固定，从 10 个特色建筑里抽 6 到 8 个放到空地上，事件总数固定、内容随机。
 - 新建筑和小物件是一份方块清单（`blueprints.ts`、`propSketches.ts`），画面和碰撞都从同一份清单来，不会对不上。
