@@ -21,7 +21,7 @@ const sessions = new WeakMap<object, Session>();
 /** Fast tapping must not close the result by accident. */
 const RESULT_LOCK_MS = 900;
 
-function howTo(id: MiniGame["id"], touch: boolean, target: number): string {
+function howTo(id: MiniGame["id"], touch: boolean): string {
   if (id === "gate")
     return touch
       ? tr(`有人走进黄格时点一下，不是人就别点。${GATE_TOTAL} 个里对 ${GATE_NEED} 个过关。`, `Tap when a person is on the yellow spot. Leave the others. ${GATE_NEED} of ${GATE_TOTAL} right to pass.`)
@@ -29,8 +29,8 @@ function howTo(id: MiniGame["id"], touch: boolean, target: number): string {
   if (id === "tea")
     return touch ? tr("手指左右滑，杯子跟着走。", "Slide your finger and the cup follows.") : tr("用鼠标或 A / D 移动杯子。", "Move the cup with the mouse or A / D.");
   return touch
-    ? tr(`${CONE_SECONDS} 秒内点 ${target} 下，两只手一起上。`, `Tap ${target} times in ${CONE_SECONDS} seconds. Use both hands.`)
-    : tr(`${CONE_SECONDS} 秒内点击或按空格 ${target} 下。`, `Click or press Space ${target} times in ${CONE_SECONDS} seconds.`);
+    ? tr(`${CONE_SECONDS} 秒内拼命点，推到 100%。两只手一起上。`, `Tap like mad: push it to 100% in ${CONE_SECONDS} seconds. Use both hands.`)
+    : tr(`${CONE_SECONDS} 秒内拼命点击或按空格，推到 100%。`, `Click or press Space like mad: push it to 100% in ${CONE_SECONDS} seconds.`);
 }
 
 export function MiniGameModal(props: { subject: object; def: EventDef; level: number; onDone: (option: number) => void }) {
@@ -186,7 +186,7 @@ export function MiniGameModal(props: { subject: object; def: EventDef; level: nu
           <p className="mg-how">
             {eventQuestion(def)}
             <br />
-            <span>{howTo(id, touch, g instanceof ConeGame ? g.target : 0)}</span>
+            <span>{howTo(id, touch)}</span>
           </p>
         ) : (
           <Meter g={g} />
@@ -217,7 +217,7 @@ function Meter({ g }: { g: MiniGame }) {
     );
   if (g instanceof TeaGame)
     return <Bars value={g.fill} goal={TEA_NEED} left={`${Math.floor(g.fill * 100)}% / ${TEA_NEED * 100}%`} time={1 - g.t / TEA_SECONDS} seconds={TEA_SECONDS} />;
-  if (g instanceof ConeGame) return <Bars value={g.clicks / g.target} left={`${g.clicks} / ${g.target}`} time={1 - g.t / CONE_SECONDS} seconds={CONE_SECONDS} />;
+  if (g instanceof ConeGame) return <Bars value={g.clicks / g.target} left={`${Math.floor((g.clicks / g.target) * 100)}%`} time={1 - g.t / CONE_SECONDS} seconds={CONE_SECONDS} />;
   return null;
 }
 
