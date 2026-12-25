@@ -1,7 +1,6 @@
 import type { Theme } from "../game/content/theme";
 import type { PickupKind, World } from "../game/simulation/types";
 import { maxHpOf } from "../game/simulation/stats";
-import { GOD_LAND, GOD_SKY } from "../game/descent";
 import { filmTime } from "../game/simulation/red";
 import { BIND_ON, MORPH_ON } from "../game/simulation/bossScenes";
 import { tutorialFoe } from "../game/simulation/tutorial";
@@ -56,8 +55,7 @@ export class GameAudio {
   private dangerT = 0;
   private scene: { id: number; step: number; hits: number; out: boolean } | null = null;
   private flung = false;
-  private filmT: number | null = null;
-  private nukeT: number | null = null;
+  private blast = false;
 
   constructor(private theme: Theme) {}
 
@@ -110,7 +108,7 @@ export class GameAudio {
     audio.setMuffled(paused || (w.phase === "choice" && !story) || w.scene?.kind === "talk" || w.scene?.kind === "offer" || filmTime(w) !== null || (w.red?.id === "zawarudo" && w.red.activeT > 0));
 
     this.updateScene(w);
-    this.updateFilm(w);
+    this.updateFilm(w, paused);
     if (!!pl.flung !== this.flung) {
       this.flung = !!pl.flung;
       if (this.flung) audio.play("launch", { rate: 0.6, gain: 1.6 });
@@ -202,33 +200,13 @@ export class GameAudio {
     else audio.play("plop", { vary: true, gain: 0.8 });
   }
 
-  /** The Cat God's film: rumble, the fall, the landing, its name. */
-  private updateFilm(w: World): void {
+  /** The Cat God's film has one piece of music, written to its timing (scripts/audio/render_sfx.py), then the blast. */
+  private updateFilm(w: World, paused: boolean): void {
     const t = filmTime(w);
-    const was = this.filmT;
-    this.filmT = t;
-    const n = w.red?.nuke?.t ?? null;
-    const nWas = this.nukeT;
-    this.nukeT = n;
-    if (n !== null) {
-      const boom = (s: number) => n >= s && (nWas === null || nWas < s);
-      if (boom(0)) {
-        audio.play("explode", { rate: 0.35, gain: 2 });
-        audio.play("mythic", { rate: 0.6 });
-      }
-      for (const s of [0.25, 0.6, 1.1]) if (boom(s)) audio.play("explode", { rate: 0.45 - s * 0.1, gain: 1.5 - s * 0.6 });
-    }
-    if (t === null) return;
-    const at = (s: number) => t >= s && (was === null ? s <= 0.05 : was < s);
-    if (at(0)) audio.play("warning", { rate: 0.6, gain: 0.8 });
-    if (at(GOD_SKY)) audio.play("launch", { rate: 0.45, gain: 1.6 });
-    if (at(GOD_LAND - 0.9)) audio.play("launch", { rate: 0.7, gain: 1.6 });
-    for (let i = 0; i < 4; i++) if (at(GOD_LAND + 0.3 + i * 0.13)) audio.play("strike", { rate: 0.7 + i * 0.1 });
-    if (at(GOD_LAND)) {
-      audio.play("explode", { rate: 0.5, gain: 1.8 });
-      audio.play("mythic", { rate: 0.8 });
-    }
-    if (at(GOD_LAND + 1)) audio.play("meow", { rate: 0.45, gain: 1.5 });
+    audio.cue(t !== null && !paused ? "descend" : null, t ?? 0);
+    const blast = !!w.red?.nuke;
+    if (blast && !this.blast) audio.play("nuke");
+    this.blast = blast;
   }
 
   /** Boss moments: the camera, the parts of the talk, the engine. */
