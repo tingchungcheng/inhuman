@@ -40,7 +40,7 @@ import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
 import { sceneShot } from "../sceneShot";
 import { GOD_LAND, GOD_SKY } from "../descent";
-import { filmTime, NUKE_TIME, nukeRadius } from "../simulation/red";
+import { filmTime, NUKE_TIME, nukeRadius, SHIBA_RANGE } from "../simulation/red";
 import { drawGodFilm, drawNuke, godCam, nukeCam } from "./catGod";
 import { copyWeapon } from "../simulation/bosses/copies";
 import { BIND_ON, MORPH_ON, bondOf, sceneBoss } from "../simulation/bossScenes";
@@ -145,6 +145,9 @@ const reachOf = (m: Model) => Math.max(...m.parts.map((p) => Math.hypot(m.joints
 function modelColors(m: Model): string[] {
   return m.parts.filter((p) => p.s[0] * p.s[1] * p.s[2] > 0.004).map((p) => p.c);
 }
+
+/** The bands of the rocket Shiba's rainbow, outside first (also in scripts/shiba_sprites.py). */
+const RAINBOW = ["#ff4d5e", "#ff9b42", "#ffd23f", "#5ccf6a", "#4aa8ff", "#b388ff"];
 
 /**
  * Three.js presentation adapter. Reads the simulation's world state and never
@@ -868,16 +871,26 @@ export class GameRenderer {
     if (r.id === "shiba") {
       const R = 5.2;
       const y = this.playerY + 1;
-      const bands = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
       for (const half of [0, Math.PI]) {
         const a = r.angle + half;
-        // striped exhaust along the path already flown
+        // the cannon: six flat bands side by side, in blocks that hop from side to side
+        const wide = 0.52 * Math.min(1, r.activeT / 0.25);
+        const [ux, uz] = [Math.cos(a), Math.sin(a)];
+        for (let i = 0; i < SHIBA_RANGE / 2; i++) {
+          const d = i * 2 + 1.8;
+          const hop = ((i + Math.floor(wall * 12)) % 2) * 0.22 - 0.11;
+          RAINBOW.forEach((c, k) => {
+            const off = (2.5 - k) * wide + hop;
+            this.glow.box(px + ux * d - uz * off, this.playerY + 0.5, pz + uz * d + ux * off, 2, 0.2, wide, c, -a, 0, 0, 1.1);
+          });
+        }
+        // rainbow along the path already flown
         for (let i = 1; i <= 16; i++) {
           const b = a - i * 0.085;
-          bands.forEach((c, k) => {
-            const rr = R + (2 - k) * 0.3;
+          RAINBOW.forEach((c, k) => {
+            const rr = R + (2.5 - k) * 0.27;
             const wave = Math.sin(wall * 14 + i * 1.3) * 0.08;
-            this.glow.box(px + Math.cos(b) * rr, y + wave, pz + Math.sin(b) * rr, 0.3, 0.12, R * 0.09, c, -b, 0, 0, 1.3 - i * 0.05);
+            this.glow.box(px + Math.cos(b) * rr, y + wave, pz + Math.sin(b) * rr, 0.27, 0.12, R * 0.09, c, -b, 0, 0, 1.3 - i * 0.05);
           });
         }
         // flying direction decides which way the dog faces

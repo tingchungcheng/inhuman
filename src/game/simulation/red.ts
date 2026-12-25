@@ -19,8 +19,7 @@ export const WINDUP = 0.8;
 const windupOf = (id: string): number => (id === "catgod" ? GOD_TOTAL : WINDUP);
 /** Seconds into that film, or null when it is not on. */
 export const filmTime = (world: World): number | null => (world.red?.id === "catgod" && world.red.windup > 0 ? GOD_TOTAL - world.red.windup : null);
-const STRIPES = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
-const SHIBA_RANGE = 16;
+export const SHIBA_RANGE = 16;
 const SHIBA_TIME = 2.2;
 /** Cat God: one blast behind the player that runs out over the whole map. */
 export const NUKE_TIME = 3;
@@ -74,12 +73,6 @@ export function updateRed(world: World, dt: number): void {
         if (d > SHIBA_RANGE) continue;
         if (onBeam(Math.atan2(e.z - pl.z, e.x - pl.x))) hitEnemy(world, e, scaled(world, 70), { knockback: 3, fromX: pl.x, fromZ: pl.z });
       }
-      STRIPES.forEach((c, k) => {
-        for (const side of [0, Math.PI]) {
-          const a = r.angle + side - k * 0.035;
-          addEffect(world, "beam", pl.x, pl.z, 0.18, { x2: pl.x + Math.cos(a) * SHIBA_RANGE, z2: pl.z + Math.sin(a) * SHIBA_RANGE, color: c, radius: 1.6 });
-        }
-      });
     }
     if (r.nuke) updateNuke(world, r.nuke, dt);
     if (r.id === "catnip") {

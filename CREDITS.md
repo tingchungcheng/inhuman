@@ -55,7 +55,7 @@ Cut out with `REMBG_MODEL=birefnet-general-lite python3 scripts/cutout_gifs.py` 
 
 ## Red power stickers (src/assets/red/)
 
-`shiba` (rocket Shiba, sticker and sprite) is our own drawing, made by `scripts/shiba_sprites.py`. The flat creatures of map events (`src/assets/events/`) are our own too, made by `scripts/event_sprites.py`.
+`shiba` (rocket Shiba with its rainbow, sticker and sprite) is our own drawing, made by `scripts/shiba_sprites.py`. The flat creatures of map events (`src/assets/events/`) are our own too, made by `scripts/event_sprites.py`.
 
 Transparent stickers from Tenor, cropped and resized.
 
