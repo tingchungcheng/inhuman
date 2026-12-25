@@ -138,6 +138,8 @@ export interface Enemy {
   stateT: number;
   aimX: number;
   aimZ: number;
+  /** Chargers only: how far this charge goes. */
+  reach?: number;
   shootT: number;
   patternT: number;
   wiggle: number;

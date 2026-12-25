@@ -6,7 +6,7 @@ import { OFFERS } from "../src/game/content/bossLines";
 import { setTheme } from "../src/game/content/theme";
 import { PLANS } from "../src/game/simulation/bosses";
 import { COPY_HP, COPY_LOOK, makeCopy } from "../src/game/simulation/bosses/copies";
-import { GATES, STUN_DAMAGE, stunBoss } from "../src/game/simulation/bosses/kit";
+import { GATES, STUN_DAMAGE, newAi, stunBoss } from "../src/game/simulation/bosses/kit";
 import { BONDS, answerScene, coinsEarned, nextLine, type SceneKind } from "../src/game/simulation/bossScenes";
 import { maxHpOf } from "../src/game/simulation/stats";
 import { startStage } from "../src/game/simulation/campaign";
@@ -176,6 +176,47 @@ describe("the Shiba's drill", () => {
       finish(w);
     }
     expect(sets).toEqual([0, 1, 2]);
+  });
+});
+
+describe("charges reach the player", () => {
+  /** How near the attacker comes to the spot where the player stood when it took aim. */
+  const nearest = (w: World, e: ReturnType<typeof fight>["e"], x: number, z: number) => {
+    let near = Infinity;
+    run(w, 3, () => {
+      w.player.hp = 100;
+      // only while it charges: walking up afterwards does not count
+      if (e.boss ? e.ai!.move === "rush" : e.state === 2) near = Math.min(near, Math.hypot(e.x - x, e.z - z));
+      else if (near < Infinity) x = Infinity; // one charge is enough
+    });
+    return near;
+  };
+  const open = () => {
+    const { w, e, p } = fight("b_shiba");
+    w.terrain.walls = [];
+    return { w, e, p };
+  };
+  it("the muscle Shiba's shoulder charge, from any distance it may start at", () => {
+    for (const d of [4, 9, 13, 17]) {
+      const { w, e, p } = open();
+      Object.assign(e, { x: p.x + d, z: p.z });
+      Object.assign(e.ai ??= newAi(0), { move: "rush", t: 0, was: 0, reach: 1 });
+      expect(nearest(w, e, p.x, p.z), `from ${d}`).toBeLessThan(1);
+    }
+  });
+  it("the small Shiba, from the edge of its range too", () => {
+    let charged = 0;
+    for (const d of [3, 6, 9.5]) {
+      const { w, e: boss, p } = open();
+      boss.dead = true;
+      const e = spawnEnemy(w, "rempit", p.x + d, p.z);
+      Object.assign(e, { state: 0, stateT: 0 });
+      step(w, idle);
+      if (e.state !== 1) continue; // something stands between them: no charge
+      charged++;
+      expect(nearest(w, e, p.x, p.z), `from ${d}`).toBeLessThan(1);
+    }
+    expect(charged).toBe(3);
   });
 });
 

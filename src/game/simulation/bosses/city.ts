@@ -118,13 +118,20 @@ export const shiba: Plan = {
       },
     },
     rush: {
-      name: { zh: "肩膀冲撞！", en: "Shoulder charge!" }, weight: 2, time: 1.5,
+      name: { zh: "肩膀冲撞！", en: "Shoulder charge!" }, weight: 2, time: (b) => (b.ai.reach > 0 ? 3 : 0),
       run: (b) => {
-        const { ai } = b;
+        const { ai, e } = b;
+        if (b.at(0)) {
+          // always through the spot where the player is now, however far away
+          ai.reach = Math.max(8, b.dist + 3);
+          b.takeAim(ai.reach, 0.55);
+          Object.assign(ai, { x: e.x, z: e.z });
+        }
         ai.pose = ai.t < 0.55 ? "aim" : "charge";
-        if (b.at(0)) b.takeAim(8, 0.55);
-        if (b.between(0.55, 1.25)) b.run(ai.dx, ai.dz, 12);
-        if (b.at(1.25)) b.wave("shock", 8, 7, 0.5);
+        if (ai.t < 0.55) return;
+        if (Math.hypot(e.x - ai.x, e.z - ai.z) < ai.reach && !(ai.blocked && ai.t > 0.65)) return b.run(ai.dx, ai.dz, 14);
+        ai.reach = 0;
+        b.wave("shock", 8, 7, 0.5);
       },
     },
     helpers: {

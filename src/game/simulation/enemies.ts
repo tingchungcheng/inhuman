@@ -120,6 +120,10 @@ function touchesPlayer(world: World, e: Enemy, dist: number): boolean {
   return dist < reach + (perched ? 0.25 : 0) && p.y < e.y + bodyHeight(e) + (perched ? REACH_UP : 0) && e.y < p.y + BODY_HEIGHT;
 }
 
+/** A charge is this many times faster than walking, and ends this far behind the player's spot. */
+const CHARGE_SPEED = 6;
+const CHARGE_PAST = 2.5;
+
 export function updateEnemies(world: World, dt: number): void {
   const p = world.player;
   const thorns = flagCount(world, "thorns");
@@ -179,23 +183,25 @@ export function updateEnemies(world: World, dt: number): void {
       case "charger":
         e.stateT -= dt;
         if (e.state === 0) {
-          if (e.stateT <= 0 && dist < 10) {
+          // only with a clear way, and always far enough to run through the spot where the player is now
+          if (e.stateT <= 0 && dist < 10 && wp === p) {
             e.state = 1;
             e.stateT = 0.7;
+            e.reach = Math.max(6, dist + CHARGE_PAST);
             e.aimX = nx;
             e.aimZ = nz;
-            addEffect(world, "dashline", e.x, e.z, 0.7, { x2: e.x + nx * 8, z2: e.z + nz * 8, color: "#ff3333", radius: e.radius });
+            addEffect(world, "dashline", e.x, e.z, 0.7, { x2: e.x + nx * e.reach, z2: e.z + nz * e.reach, color: "#ff3333", radius: e.radius });
           }
         } else if (e.state === 1) {
           vx = 0;
           vz = 0;
           if (e.stateT <= 0) {
             e.state = 2;
-            e.stateT = 0.45;
+            e.stateT = (e.reach ?? 6) / (e.speed * CHARGE_SPEED);
           }
         } else {
-          vx = e.aimX * e.speed * 6;
-          vz = e.aimZ * e.speed * 6;
+          vx = e.aimX * e.speed * CHARGE_SPEED;
+          vz = e.aimZ * e.speed * CHARGE_SPEED;
           if (e.stateT <= 0) {
             e.state = 0;
             e.stateT = world.rng.range(2.5, 4);

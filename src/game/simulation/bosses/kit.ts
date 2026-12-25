@@ -44,6 +44,8 @@ export interface BossAi {
   /** Direction and spot a move works with. */
   dx: number;
   dz: number;
+  /** How far a charge still goes; 0 = it is over. */
+  reach: number;
   x: number;
   z: number;
   /** Speed asked for in the last step, and where it started. */
@@ -56,7 +58,7 @@ export interface BossAi {
 
 export const newAi = (rest: number): BossAi => ({
   move: null, t: 0, was: 0, rest, last: null, count: 0, gate: 0, due: false, stun: 0, fury: 0, farT: 0, face: 0, pose: "", lift: 0, roll: 0,
-  hidden: false, dx: 1, dz: 0, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
+  hidden: false, dx: 1, dz: 0, reach: 0, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
 });
 
 export interface Move {
