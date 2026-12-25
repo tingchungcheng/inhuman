@@ -1,5 +1,6 @@
 import { TAU } from "../../core/math";
-import { addEffect, spawnEnemy } from "../entities";
+import { spawnEnemy } from "../entities";
+import { makeCopy } from "./copies";
 import { GATES, type Boss, type Plan } from "./kit";
 
 /** Bosses of the office. */
@@ -79,7 +80,7 @@ export const manager: Plan = {
   gates: GATES.b_manager!,
   moves: {
     deadline: {
-      name: { zh: "死线到了！", en: "Deadline!" }, weight: 3, time: (b) => (b.angry ? 3 : 2.3),
+      name: { zh: "Deadline 到了！", en: "Deadline!" }, weight: 3, time: (b) => (b.angry ? 3 : 2.3),
       run: (b) => {
         b.ai.pose = "aim";
         if (b.every(0.6, 0.2, b.angry ? 2.5 : 1.8)) b.circle(b.p.x, b.p.z, 1.9, 1.5, "deadline", 1, { follow: 0.5 });
@@ -171,9 +172,6 @@ export function printCopies(b: { world: Boss["world"]; e: Boss["e"] }, label: ()
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU + 0.5;
     const c = spawnEnemy(world, "ox", e.x + Math.cos(a) * 2.2, e.z + Math.sin(a) * 2.2, { label });
-    c.form = "copy";
-    c.speed = 3.4;
-    c.hp = c.maxHp = c.hp * 3;
-    addEffect(world, "burst", c.x, c.z, 0.4, { radius: 1, text: "paper" });
+    makeCopy(world, e, c, i);
   }
 }

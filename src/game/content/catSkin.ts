@@ -108,7 +108,7 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
   hornbill: { alias: "hornbill", name: t("头盔犀鸟", "Helmet Hornbill"), bullet: t("果核", "Pit"), color: "#ffb02e" },
   ox: { alias: "ox", name: t("打工牛", "Overtime Ox"), color: "#8d6e5a" },
   clock: { alias: "clock", name: t("周一闹钟", "Monday Alarm"), color: "#ff5252" },
-  horse: { alias: "horse", name: t("赶工马", "Deadline Horse"), color: "#b5713c" },
+  horse: { alias: "horse", name: t("赶 Deadline 的马", "Deadline Horse"), color: "#b5713c" },
   email: { alias: "email", name: t("99+ 未读邮件", "99+ Unread Emails"), bullet: t("附件", "Attachment"), color: "#f5f0e1" },
   laptop: { alias: "laptop", name: t("蓝屏电脑", "Blue-Screen Laptop"), bullet: t("错误", "Error"), color: "#2f7df6" },
   printer: { alias: "printer", name: t("卡纸打印机", "Paper-Jam Printer"), bullet: t("卡纸", "Jam"), color: "#cfd6de" },

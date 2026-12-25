@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from icons import CRM, CYA, E, GRY, INK, L, P, PNK2, R, RED, RED2, SIL, WHI, YEL
+from pixelart import CRM, CYA, E, GRY, INK, L, P, PNK2, R, RED, RED2, SIL, WHI, YEL
 from pixelart import moved, raster
 
 RED_DIR = Path(__file__).resolve().parent.parent / "src" / "assets" / "red"

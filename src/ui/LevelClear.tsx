@@ -19,7 +19,7 @@ export function LevelClear({ stage, onNext, onMenu }: { stage: StageRef; onNext:
         {next.stage !== stage.stage && (
           <div className="lvclear-gain">
             <span className="chip"><Ico n="gift" /> {tr(`道具格 +${BAG_PER_STAGE}`, `Item slots +${BAG_PER_STAGE}`)}</span>
-            <span className="chip"><Ico n="star" /> {tr(`武器上限 +${WEAPON_LEVELS_PER_STAGE} 级`, `Weapon limit +${WEAPON_LEVELS_PER_STAGE}`)}</span>
+            <span className="chip"><Ico n="stat_level" /> {tr(`武器上限 +${WEAPON_LEVELS_PER_STAGE} 级`, `Weapon limit +${WEAPON_LEVELS_PER_STAGE}`)}</span>
           </div>
         )}
         <div className="lvclear-btns">

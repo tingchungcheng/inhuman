@@ -80,7 +80,7 @@ flowchart TD
 | `src/game/GameHost.ts` | 主循环，连接规则、画面、声音和界面 | 改流程 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
-| `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（像素、高清两套，跟着画面模式切换），代替 emoji | 加图标：在 `ICONS` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
+| `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（一套，像素和 3D 共用；数值是彩色按键，其他是猫脸贴纸），代替 emoji | 加图标：在 `icons()` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
 | `src/ui/avatarPhoto.ts` | 角色和装扮的图片，直接拍 3D 模型 | 新装扮不用画图 |
 | `src/ui/wipe.ts`、`src/ui/iconArt.ts` | 图标转场和加载画面用的图标 | 加新画面（用 `wipeTo()` 切换）、改图标（和 `docs/icon.svg` 一起改） |
 | `src/audio/` | 声音播放 | 改音量、触发时机 |
@@ -126,8 +126,9 @@ flowchart TD
 - 每个大关的地面、天空、水和灯光颜色在 `biomes.ts`。
 - 图鉴的敌人、建筑图片是用游戏里的模型现场拍的，不用另外画。各大关的截图在 `src/assets/stages/`。
 - 大关专属事件在 `content/events_cat.txt` 里写 `关卡: 1`。
-- 每个 Boss 的打法在 `simulation/bosses/`：`city.ts`、`forest.ts`、`office.ts` 是招式表，`kit.ts` 是共用工具，`GATES` 是血量到多少触发专属玩法。地上的预警和攻击是 `hazards.ts`，画法在 `render/bossFx.ts`（用 `look` 对应）。
-- 专属玩法（QTE、IQ 题、收买、拥抱、头套、变身、扫描）时 `world.phase` 是 `"scene"`：规则在 `bossScenes.ts`，镜头在 `game/sceneShot.ts`，文字和按键在 `ui/BossScene.tsx`。台词改 `content/bossLines.ts`，主管的题库改 `content/iq_manager.txt`。
+- 教学关：步骤和文字在 `simulation/tutorial.ts`（`TUTORIAL_STEPS`，`card` 会停下来等玩家，`do` 等玩家做到），固定地点和事件在 `content/tutorial.ts`，聚光灯、任务条和箭头在 `ui/Tutorial.tsx`。教学 Boss `b_tutor` 只在这里出现（`bosses/tutor.ts`）。改了操作或界面的 class 名，要顺手看教学关还指得对不对（步骤里的 `spot`）。
+- 每个 Boss 的打法在 `simulation/bosses/`：`city.ts`、`forest.ts`、`office.ts` 是招式表，`kit.ts` 是共用工具，`GATES` 是血量到多少触发专属玩法。地上的预警和攻击是 `hazards.ts`，画法在 `render/bossFx.ts`（用 `look` 对应）。打印机的复印件在 `copies.ts`：轮流用玩家手上的武器。
+- 专属玩法（QTE、IQ 题、收买、拥抱、院长的束缚（`player.bonds`）、变身、扫描）时 `world.phase` 是 `"scene"`：规则在 `bossScenes.ts`，镜头在 `game/sceneShot.ts`，文字和按键在 `ui/BossScene.tsx`。台词改 `content/bossLines.ts`，主管的题库改 `content/iq_manager.txt`。
 - 被大老板收买：`world.soldOut` 为真，算结束但不算赢，`applyRun` 会让一只猫的好感下降；领过的好感奖励不能再领。
 - 办公室的墙是 `terrain.walls`：任何高度都挡人和子弹，会飞的除外。Boss 和小怪一样会找路（`tests/bossWay.test.ts`）。
 - 背景里会动、但不是敌人的东西（鳄鱼、小船、鸟、扫地机器人上的猫）在 `render/ambience.ts`，其中河里的鳄鱼和船能把人弹起来，位置由游戏时间算出（`simulation/floats.ts`），天空和太阳在 `render/skyBackdrop.ts`。西马都市的太阳会在 4 分钟里慢慢落下（`biomes.ts` 的 `evening`）。

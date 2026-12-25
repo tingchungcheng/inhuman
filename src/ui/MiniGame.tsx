@@ -227,7 +227,7 @@ function Bars(p: { value: number; goal?: number; left: string; time: number; sec
     <div className="mg-bars">
       <b>{p.left}</b>
       <div className="mg-bar"><i style={{ width: `${p.value * 100}%` }} />{p.goal && <u style={{ left: `${p.goal * 100}%` }} />}</div>
-      <b><Ico n="clock" /> {(time * p.seconds).toFixed(1)}</b>
+      <b><Ico n="stat_time" /> {(time * p.seconds).toFixed(1)}</b>
       <div className="mg-bar time"><i style={{ width: `${time * 100}%` }} /></div>
     </div>
   );

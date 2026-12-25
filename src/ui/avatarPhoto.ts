@@ -12,8 +12,7 @@ type Wear = Pick<Profile, "species" | "color" | "hat" | "eyes" | "outfit" | "ext
 /** Nearly from the front, so the face shows. */
 const VIEW = new THREE.Vector3(0.4, 0.22, 1).normalize();
 const INK = "#1d1530";
-/** Picture size per look: pixel pictures are shown at 1x or 2x of this. */
-const SIZE: Record<Look, number> = { pixel: 30, hd: 180 };
+const SIZE = 180;
 const CROPS: Record<Crop, (r: Role) => boolean> = {
   head: (r) => r === "head",
   clothes: (r) => r !== "head",
@@ -27,9 +26,8 @@ const FROM_BEHIND = new Set(["cape", "rider"]);
 const shots = new Map<string, string>();
 
 /** Dark sticker outline like the drawn icons have. */
-export function outlined(photo: HTMLCanvasElement, look: Look): HTMLCanvasElement {
+export function outlined(photo: HTMLCanvasElement, look: Look, colour = INK, edge = look === "pixel" ? 1 : 7): HTMLCanvasElement {
   const n = photo.width;
-  const edge = look === "pixel" ? 1 : 7;
   const make = () => {
     const c = document.createElement("canvas");
     c.width = c.height = n;
@@ -38,7 +36,7 @@ export function outlined(photo: HTMLCanvasElement, look: Look): HTMLCanvasElemen
   const shade = make();
   shade.drawImage(photo, 0, 0);
   shade.globalCompositeOperation = "source-in";
-  shade.fillStyle = INK;
+  shade.fillStyle = colour;
   shade.fillRect(0, 0, n, n);
   const out = make();
   const steps = look === "pixel" ? 4 : 24;
@@ -50,13 +48,18 @@ export function outlined(photo: HTMLCanvasElement, look: Look): HTMLCanvasElemen
   return out.canvas;
 }
 
-function photo(wear: Wear, crop: Crop, look: Look, behind = false): string | undefined {
-  const key = [look, crop, wear.species, wear.color, wear.hat, wear.eyes, wear.outfit, wear.extra].join("|");
+/** The white sticker edge of the drawn icons, around the dark one. */
+function sticker(photo: HTMLCanvasElement): HTMLCanvasElement {
+  return outlined(outlined(photo, "hd"), "hd", "#fff", 6);
+}
+
+function photo(wear: Wear, crop: Crop, behind = false): string | undefined {
+  const key = [crop, wear.species, wear.color, wear.hat, wear.eyes, wear.outfit, wear.extra].join("|");
   const hit = shots.get(key);
   if (hit) return hit;
   const all = buildAvatar({ ...defaultProfile(), ...wear });
   const model: Model = { ...all, parts: all.parts.filter((p) => CROPS[crop](p.role)) };
-  const style = { size: SIZE[look], smooth: look === "hd", view: VIEW, margin: 0.1, finish: (c: HTMLCanvasElement) => outlined(c, look).toDataURL() };
+  const style = { size: SIZE, smooth: true, view: VIEW, margin: 0.1, finish: (c: HTMLCanvasElement) => sticker(c).toDataURL() };
   const url = photograph([subject(key, model, behind ? Math.PI : 0)], style).get(key);
   if (url) shots.set(key, url);
   return url;
@@ -65,13 +68,13 @@ function photo(wear: Wear, crop: Crop, look: Look, behind = false): string | und
 const PLAIN: Wear = { species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" };
 
 /** Head of a character with everything it wears on it. */
-export const headPhoto = (p: Wear, look: Look) => photo({ ...p, outfit: "none", extra: EXTRA_CROP[p.extra] ? "none" : p.extra }, "head", look);
+export const headPhoto = (p: Wear) => photo({ ...p, outfit: "none", extra: EXTRA_CROP[p.extra] ? "none" : p.extra }, "head");
 
 /** Picture of a decoration, "slot:id", photographed on a plain cat. */
-export function decoPhoto(id: string, look: Look): string | undefined {
+export function decoPhoto(id: string): string | undefined {
   const [slot = "", key = ""] = id.split(":");
-  if (key === "none") return iconUrl("none", look);
-  if (slot === "species") return photo({ ...PLAIN, species: key as Wear["species"] }, "head", look);
+  if (key === "none") return iconUrl("none");
+  if (slot === "species") return photo({ ...PLAIN, species: key as Wear["species"] }, "head");
   const crop = slot === "outfit" ? "clothes" : slot === "extra" ? (EXTRA_CROP[key] ?? "head") : "head";
-  return photo({ ...PLAIN, [slot]: key }, crop, look, slot === "outfit" && FROM_BEHIND.has(key));
+  return photo({ ...PLAIN, [slot]: key }, crop, slot === "outfit" && FROM_BEHIND.has(key));
 }

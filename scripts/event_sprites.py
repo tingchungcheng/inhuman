@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from icons import CRM, E, GRN, GRN2, GRY, INK, L, ORA, ORA2, P, PNK, PNK2, R, SIL, WHI
+from pixelart import CRM, E, GRN, GRN2, GRY, INK, L, ORA, ORA2, P, PNK, PNK2, R, SIL, WHI
 from pixelart import raster
 
 OUT = Path(__file__).resolve().parent.parent / "src" / "assets" / "events"

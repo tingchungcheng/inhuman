@@ -109,7 +109,7 @@ export function loadArt(id: MiniGame["id"], look: Look): Art {
       return { steps, shadows: [tinted(steps[0], INK), tinted(steps[1], INK)] };
     }) : [])) as [Figure[], Figure[]];
   let star: HTMLImageElement | null = null;
-  const url = iconUrl("star", look);
+  const url = iconUrl("star");
   if (url) (star = new Image()).src = url;
   const art: Art = {
     look,

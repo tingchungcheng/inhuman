@@ -1,7 +1,7 @@
 import type { Theme } from "../game/content/theme";
 import type { PickupKind, World } from "../game/simulation/types";
 import { maxHpOf } from "../game/simulation/stats";
-import { CONE_ON, MORPH_ON } from "../game/simulation/bossScenes";
+import { BIND_ON, MORPH_ON } from "../game/simulation/bossScenes";
 import { tutorialFoe } from "../game/simulation/tutorial";
 import { audio, type MusicId } from "./engine";
 
@@ -217,7 +217,7 @@ export class GameAudio {
         if (s.kind === "qte" && s.hits.every(Boolean)) audio.play("success");
         if (s.kind === "hug") audio.play(s.meter >= 1 ? "success" : "fail");
       }
-      if (s.kind === "cone" && this.sceneT < CONE_ON && s.t >= CONE_ON) audio.play("plop", { rate: 0.6, gain: 1.6 });
+      if (s.kind === "bind" && this.sceneT < BIND_ON && s.t >= BIND_ON) audio.play("plop", { rate: 0.6, gain: 1.6 });
       if (s.kind === "morph" && this.sceneT < MORPH_ON && s.t >= MORPH_ON) {
         audio.play("explode", { rate: 0.6, gain: 1.8 });
         audio.play("mythic", { rate: 0.7 });

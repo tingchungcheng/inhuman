@@ -106,6 +106,13 @@ export function TouchControls({ ui, host, active }: { ui: UiState; host: GameHos
           <div className="tc-knob" ref={knob} />
         </div>
       </div>
+      {!red && (
+        // a boss may ask for this key, so it is always in its place
+        <Btn sound="none" className="tc-btn tc-red none" aria-label={tr("大招（还没有红色能力）", "Power (no red power yet)")} aria-disabled onPointerDown={press("skill")}>
+          <b className="q">Q</b>
+          <span>{tr("大招", "Power")}</span>
+        </Btn>
+      )}
       {red && (
         <Btn sound="none" className={`tc-btn tc-red ${redReady ? "ready" : ""} ${red.passive ? "passive" : ""}`} style={turn(1 - red.cd / red.max)} aria-label={redName(red.id)} aria-disabled={red.passive || !redReady} onPointerDown={press("skill")}>
           <RedSticker id={red.id} />

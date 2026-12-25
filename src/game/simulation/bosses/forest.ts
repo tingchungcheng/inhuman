@@ -5,6 +5,11 @@ import { GATES, type Plan } from "./kit";
 
 /** Bosses of the rainforest. */
 
+/** The vacuum cleaner starts to pull after this long. It can be outrun, but only straight away from it. */
+const VACUUM_ON = 0.8;
+const VACUUM_PULL = 3.4;
+const VACUUM_REACH = 11;
+
 /** Loves you too much: always close, always reaching for a hug. */
 export const owner: Plan = {
   rest: (b) => (b.angry ? 0.6 : 1),
@@ -14,7 +19,7 @@ export const owner: Plan = {
   },
   touch: (b) => {
     const { ai, world, p, e } = b;
-    if (ai.move !== "hug" || ai.t < 0.6) return false;
+    if (!(ai.move === "hug" && ai.t > 0.6) && !(ai.move === "vacuum" && ai.t > VACUUM_ON)) return false;
     if (p.invulnT > 0 || p.dashT > 0 || !p.grounded) return true; // jumped clear
     startScene(world, "hug", e);
     return true;
@@ -55,6 +60,41 @@ export const owner: Plan = {
       run: (b) => {
         b.ai.pose = "raise";
         if (b.every(0.4, 0.5, 1.2)) b.ring(b.angry ? 10 : 8, 2.4, "bubble", b.ai.t * 3, { radius: 0.6, slow: 0.5, life: 5 });
+      },
+    },
+    vacuum: {
+      name: { zh: "吸尘器，启动！", en: "Vacuum cleaner, on!" }, weight: 2, time: 3.4,
+      run: (b) => {
+        const { ai, p, e } = b;
+        ai.pose = "aim";
+        if (!b.between(VACUUM_ON, 3.2)) return;
+        // everything comes closer, and whoever arrives gets a hug
+        const k = Math.max(0, 1 - b.dist / VACUUM_REACH);
+        if (k <= 0 || p.y > e.y + 3) return;
+        const pull = VACUUM_PULL * (0.55 + k * 0.6) * (b.angry ? 1.15 : 1);
+        p.pull = { x: -Math.cos(b.aim) * pull, z: -Math.sin(b.aim) * pull };
+      },
+    },
+    laser: {
+      name: { zh: "看，红点！抓呀！", en: "Look, the red dot! Catch it!" }, weight: 2, time: (b) => (b.angry ? 4 : 3.1),
+      run: (b) => {
+        b.ai.pose = "aim";
+        // the dot runs after the player, stops, and a big hand comes down to pet it
+        if (b.every(0.85, 0.3, b.angry ? 3 : 2.1)) {
+          const at = b.near(b.p.x, b.p.z, 1.5, 3);
+          b.circle(at.x, at.z, 1.5, 1.05, "pet", 0.9, { follow: 0.4 });
+        }
+      },
+    },
+    photo: {
+      name: { zh: "看镜头！笑一个！", en: "Look here! Smile!" }, weight: 2, time: (b) => (b.angry ? 2.9 : 1.7),
+      run: (b) => {
+        const { e } = b;
+        b.ai.pose = "raise";
+        if (!b.every(1.2, 0.2, b.angry ? 1.6 : 0.6)) return;
+        const a = b.aim;
+        // the flash fills a wide strip; after it the player sees stars and walks slowly
+        b.line(e.x + Math.cos(a) * 6.5, e.z + Math.sin(a) * 6.5, a, 11, 1.9, 1, "photo", 0.7, { hold: 0.5, slow: 0.55 });
       },
     },
     helpers: {

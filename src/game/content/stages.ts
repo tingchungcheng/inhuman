@@ -217,6 +217,6 @@ export const BOSS_KITS: Record<string, BossKit> = {
   b_ceo: {
     arrive: t("{warn} 大老板来了：“公司就像一个家。”", "{warn} The Big Boss arrives: “We are a family here.”"),
     minion: "horse",
-    minionName: t("赶死线的马", "Deadline Horse"),
+    minionName: t("赶 Deadline 的马", "Deadline Horse"),
   },
 };

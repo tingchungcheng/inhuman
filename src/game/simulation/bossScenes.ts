@@ -1,4 +1,4 @@
-import { CEO_REFUSED, CEO_SOLD, CONE, DRILL, DRILL_BAD, DRILL_OK, DRILL_PERFECT, HUG, HUG_FREE, HUG_KISSED, MANAGER_ASKS, MANAGER_LATE, MANAGER_RIGHT, MANAGER_WRONG, MORPH, OFFERS, SCAN } from "../content/bossLines";
+import { BIND_LINES, CEO_REFUSED, CEO_SOLD, DRILL, DRILL_BAD, DRILL_OK, DRILL_PERFECT, HUG, HUG_FREE, HUG_KISSED, MANAGER_ASKS, MANAGER_LATE, MANAGER_RIGHT, MANAGER_WRONG, MORPH, OFFERS, SCAN } from "../content/bossLines";
 import { IQ, type IqItem } from "../content/iq";
 import type { Bilingual } from "../content/types";
 import { TAU } from "../core/math";
@@ -11,7 +11,7 @@ import { isBlocked } from "./mapgen";
 import { groundUnder } from "./movement";
 import { launch } from "./player";
 import { maxHpOf } from "./stats";
-import type { Enemy, InputState, World } from "./types";
+import type { BondId, Enemy, InputState, World } from "./types";
 
 /**
  * Moments where a boss stops the fight: the Shiba's drill, the Manager's quiz,
@@ -19,7 +19,7 @@ import type { Enemy, InputState, World } from "./types";
  * and only what is in here moves. The camera is in ../sceneShot.ts, the text
  * and buttons in ui/BossScene.tsx.
  */
-export type SceneKind = "qte" | "talk" | "offer" | "hug" | "cone" | "morph" | "scan";
+export type SceneKind = "qte" | "talk" | "offer" | "hug" | "bind" | "morph" | "scan";
 export type QteKey = "dash" | "jump" | "skill";
 const KEYS: readonly QteKey[] = ["dash", "jump", "skill"];
 
@@ -39,7 +39,7 @@ export interface BossScene {
   /** Seconds left for the player's turn, and all of them. */
   left: number;
   limit: number;
-  // the Shiba's drill
+  // the Shiba's drill; for a hug the one key that helps
   keys: QteKey[];
   hits: boolean[];
   // quiz and offers
@@ -69,11 +69,15 @@ const TALK_COST = 0.25;
 export const HUG_TIME = 3.4;
 const HUG_PUSH = 0.12;
 const HUG_SAG = 0.2;
-export const CONE_TIME = 9;
+/** The wrong key costs this much. */
+const HUG_SLIP = 0.05;
+/** What the vet puts on the player, phase by phase. */
+export const BONDS: readonly BondId[] = ["cone", "numb", "wrap"];
+export const bondOf = (s: BossScene): BondId => BONDS[Math.min(s.round, BONDS.length - 1)]!;
 /** Scenes that play by themselves, and how long. */
-const AUTO: Partial<Record<SceneKind, number>> = { cone: 2.1, morph: 3.8, scan: 2.4 };
-/** Seconds into the scene when the cone is on, and when the wheels are. */
-export const CONE_ON = 1.05;
+const AUTO: Partial<Record<SceneKind, number>> = { bind: 2.6, morph: 3.8, scan: 2.4 };
+/** Seconds into the scene when the bond is on, and when the wheels are. */
+export const BIND_ON = 1.05;
 export const MORPH_ON = 1.8;
 /** Auto scenes can be skipped after this. */
 const SKIP_FROM = 0.8;
@@ -106,8 +110,8 @@ export function sceneLine(s: BossScene): Bilingual | null {
     }
     case "hug":
       return s.step < 2 ? HUG : s.meter >= 1 ? HUG_FREE : HUG_KISSED;
-    case "cone":
-      return CONE;
+    case "bind":
+      return BIND_LINES[bondOf(s)];
     case "morph":
       return MORPH;
     case "scan":
@@ -148,7 +152,11 @@ export function startScene(world: World, kind: SceneKind, e: Enemy): void {
     for (let i = 0; i < QTE_KEYS; i++) s.keys.push(world.rng.pick(i && s.keys[i - 1] === s.keys[i - 2] ? KEYS.filter((k) => k !== s.keys[i - 1]) : KEYS));
     bringTogether(world, e, 2.6);
   }
-  if (kind === "hug") bringTogether(world, e, 1.35);
+  if (kind === "hug") {
+    // a different key every time
+    s.keys = [world.rng.pick(KEYS)];
+    bringTogether(world, e, 1.35);
+  }
   if (kind === "talk") {
     // four different questions in one fight, without keeping a list: walk on from a random place
     ai.x = round === 0 ? world.rng.int(0, IQ.length - 1) : ai.x;
@@ -256,8 +264,8 @@ function finish(world: World, s: BossScene): void {
       else drain(world, 0.15);
       away(6, 6);
       break;
-    case "cone":
-      p.coneT = CONE_TIME;
+    case "bind":
+      if (!p.bonds.includes(bondOf(s))) p.bonds.push(bondOf(s));
       break;
     case "morph":
       e.form = "car";
@@ -327,10 +335,10 @@ function stepHug(world: World, s: BossScene, input: InputState, dt: number): voi
     if (s.stepT > 0.9) leave(s);
     return;
   }
-  if (input.jump || input.dash || input.skill) {
+  if (input[s.keys[0]!]) {
     s.meter += HUG_PUSH;
     world.screenShake = 0.4;
-  }
+  } else if (KEYS.some((k) => input[k])) s.meter -= HUG_SLIP;
   s.meter = Math.max(0, s.meter - HUG_SAG * dt);
   if (s.meter >= 1) s.meter = 1;
   if (s.meter >= 1 || s.left <= 0) go(s, 2);

@@ -18,6 +18,7 @@ import { tr } from "../i18n/lang";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { CAMPAIGN, levelDef, levelTag } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
+import { BOND_NAMES } from "../game/content/bossLines";
 import { BossIntro } from "./BossIntro";
 import { BossSceneView, ConeView } from "./BossScene";
 import { textEms } from "./textEms";
@@ -75,7 +76,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) ? "cine" : ""}`}>
-      {ui.cone && <ConeView host={host} />}
+      {ui.bonds.includes("cone") && !ui.scene && ui.phase === "playing" && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
@@ -86,7 +87,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           <div className={`h2-hp ${hpPct < 30 ? "low" : ui.hp > ui.maxHp + 0.5 ? "over" : ""}`}>
             <div className="lag" style={{ width: `${hpPct}%` }} />
             <div className="fill" style={{ width: `${hpPct}%` }} />
-            <Ico n="heart" />
+            <Ico n="stat_vit" />
             <span className="txt">{Math.ceil(ui.hp)} / {Math.round(ui.maxHp)}</span>
           </div>
           <div className="h2-xp">
@@ -98,7 +99,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       <div className="hud2-center">
         <div className="h2-time">{fmtTime(ui.time)}</div>
         <div className={`h2-chips ${ui.hunt ? "hunting" : ""}`}>
-          <span className="chip kills"><Ico n="skull" /> {ui.kills}</span>
+          <span className="chip kills"><Ico n="stat_kills" /> {ui.kills}</span>
           {ui.training && (
             <span className="chip dps">
               {tr("每秒伤害", "Damage/s")} {Math.round(ui.training.dps).toLocaleString()} · {tr("最高", "best")} {Math.round(ui.training.best).toLocaleString()}
@@ -159,6 +160,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             <div className="fill" style={{ width: `${(ui.boss.hp / ui.boss.maxHp) * 100}%` }} />
             {ui.boss.gates.map((at) => <i key={at} style={{ left: `${at * 100}%` }} />)}
           </div>
+          {ui.bonds.length > 0 && <div className="bondlist">{ui.bonds.map((b) => <span key={b}>{tr(BOND_NAMES[b].zh, BOND_NAMES[b].en)}</span>)}</div>}
         </div>
       )}
 
@@ -336,21 +338,20 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
   const { ui, host } = props;
   const [extra, setExtra] = useState<null | "settings" | "howto">(null);
   const flip = (x: "settings" | "howto") => setExtra((v) => (v === x ? null : x));
-  const now = (k: StatKey) => statNow(k, ui.stats);
-  const rows: [string, string, string][] = [
-    ["sword", tr("伤害", "Damage"), now("str")],
-    ["bolt", tr("攻击速度", "Attack speed"), now("dex")],
-    ["range", tr("攻击范围", "Attack area"), now("int")],
-    ["spark", tr("暴击率", "Crit chance"), now("luk")],
-    ["shoe", tr("移动速度", "Move speed"), now("agi")],
-    ["heart", tr("最大生命", "Max HP"), now("vit")],
-    ["shield", tr("受到的伤害", "Damage taken"), now("def")],
-    ["plus", tr("每秒回血", "Regen per second"), now("regen")],
-    ["tongue", tr("打中敌人回血", "Heal on hit"), now("atkHeal")],
-    ["skull", tr("击败敌人回血", "Heal on kill"), now("killHeal")],
-    ["bandage", tr("每次回血多回", "Extra per heal"), now("healPlus")],
-    ["magnet", tr("拾取范围", "Pickup range"), now("magnet")],
-    ["star", tr("经验获得", "XP gain"), now("xpGain")],
+  const rows: [StatKey, string][] = [
+    ["str", tr("伤害", "Damage")],
+    ["dex", tr("攻击速度", "Attack speed")],
+    ["int", tr("攻击范围", "Attack area")],
+    ["luk", tr("暴击率", "Crit chance")],
+    ["agi", tr("移动速度", "Move speed")],
+    ["vit", tr("最大生命", "Max HP")],
+    ["def", tr("受到的伤害", "Damage taken")],
+    ["regen", tr("每秒回血", "Regen per second")],
+    ["atkHeal", tr("打中敌人回血", "Heal on hit")],
+    ["killHeal", tr("击败敌人回血", "Heal on kill")],
+    ["healPlus", tr("每次回血多回", "Extra per heal")],
+    ["magnet", tr("拾取范围", "Pickup range")],
+    ["xpGain", tr("经验获得", "XP gain")],
   ];
   return (
     <div className="pause2">
@@ -358,7 +359,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
         <div className="p2-head">
           <div>
             <div className="kicker">{tr("暂停中", "PAUSED")}</div>
-            <h2>{ui.stage ? `${levelTag(ui.stage)} · ` : ""}{fmtTime(ui.time)} · <Ico n="skull" /> {ui.kills} · Lv {ui.level}</h2>
+            <h2>{ui.stage ? `${levelTag(ui.stage)} · ` : ""}{fmtTime(ui.time)} · <Ico n="stat_kills" /> {ui.kills} · Lv {ui.level}</h2>
           </div>
           <Btn variant="main" size="lg" sound="back" onClick={() => host.setPaused(false)}><Ico n="play" /> {tr("继续", "Resume")}</Btn>
         </div>
@@ -366,11 +367,11 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
           <section>
             <h3>{tr("你的能力", "Your stats")}</h3>
             <div className="p2-stats">
-              {rows.map(([ic, k, v]) => (
+              {rows.map(([k, name]) => (
                 <div key={k} className="info">
-                  <Ico n={ic} />
-                  <span className="k">{k}</span>
-                  <b>{v}</b>
+                  <Ico n={`stat_${k}`} />
+                  <span className="k">{name}</span>
+                  <b>{statNow(k, ui.stats)}</b>
                 </div>
               ))}
             </div>
@@ -502,6 +503,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                   <CardTop rarity={o.rarity ?? "blue"} n={i + 1} />
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
                   {o.kind === "red" && <div className="red-icon"><RedSticker id={o.id} /></div>}
+                  {o.kind === "stat" && <Ico n={`stat_${o.id}`} s={60} className="cardgif" />}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
                   {o.kind === "stat" && <div className="statline">{statStep(o.id as StatKey, o.v ?? 0, ui.stats)}</div>}
@@ -510,7 +512,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               );
             })}
           </div>
-          {!first && <div className="small"><Ico n="heart" /> {tr(`升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
+          {!first && <div className="small"><Ico n="stat_vit" /> {tr(`升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
               {tr(`武器槽 ${ui.weapons.length}/${MAX_WEAPONS}，选满后只能升级已有武器`, `Weapon slots ${ui.weapons.length}/${MAX_WEAPONS}. When full you can only upgrade`)}

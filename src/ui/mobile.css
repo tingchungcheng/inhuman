@@ -48,6 +48,8 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 .tc-red .red-sticker { width: 50px; height: 42px; }
 .tc-red b, .tc-dash b { position: absolute; top: 14px; font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 .tc-red span { padding: 2px 7px; color: #fff; background: var(--red); border-radius: 7px; }
+.hud .tc-red.none.btn { --face: #b9bcc4; --lip: #8b8f99; color: #5d626d; } .tc-red.none::before { background: #1d153088; } .tc-red.none span { background: #6b7280; }
+.tc-red.none b.q { position: static; color: inherit; font-size: 30px; line-height: 38px; -webkit-text-stroke: 0; }
 .tc-red.ready:not(.passive)::before { animation: tcReady 0.7s ease-in-out infinite alternate; }
 @keyframes tcReady { to { transform: scale(1.12); box-shadow: 0 0 22px #ff3b3b; } }
 
@@ -102,6 +104,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .hud2-center, .training.open .hud2-center { top: 62px; left: 10px; transform: none; display: flex; align-items: center; gap: 8px; }
   .h2-chips { justify-content: flex-start; flex-wrap: wrap; }
   .touch .hud-weapons { top: 98px; bottom: auto; left: 8px; transform: none; }
+  .bondlist { justify-content: flex-start; }
   .touch .wslot { width: 34px !important; height: 34px !important; }
   .mission, .bossbar { top: 144px; left: 8px; transform: none; }
   .touch .chatlog { top: 214px; bottom: auto; left: 10px; width: 66vw; }
@@ -198,7 +201,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .menu-nav .mbtn.main { padding: 6px 14px 11px 10px; } .mbtn.main .mico { width: 38px; height: 38px; } .mbtn.main .mtxt b { font-size: 19px; }
   .menu-nav .mbtn { grid-column: span 4; min-height: 0; padding-top: 4px; padding-bottom: 8px; }
   .menu-nav .mbtn.small { grid-column: span 1; padding: 4px 4px 9px; }
-  .mbtn .mico { width: 30px; height: 30px; }
+  .mbtn .mico, .mbtn .mico .gi { width: 30px; height: 30px; }
   .mbtn.btn.focus, .mbtn.btn.focus:hover { transform: none; }
   .maincats { display: none; }
 
@@ -274,6 +277,8 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 
 /* boss moments (BossScene.tsx) */
 .touch .bs-keys { bottom: calc(10% + var(--sb) + 112px); }
+.touch .bs-mash { bottom: calc(10% + var(--sb) + 90px); column-gap: 24px; } .touch .bs-mash .bs-key { width: 58px; height: 58px; }
+.touch .bondlist { gap: 4px; } .touch .bondlist span { padding: 0 6px 1px; font-size: 11px; }
 @media (max-width: 600px) {
   .bs-choices { width: 100%; }
   .bs-low { bottom: calc(10% + 8px); gap: 18px; }
@@ -313,5 +318,5 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .tut-card.hint > img { display: none; }
   .tut-card.hint .tut-words { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; }
   .tut-card.hint h2 { font-size: 15px; white-space: nowrap; } .tut-card.hint p { font-size: 12.5px; line-height: 1.25; }
-  .hud:has(.tut-card.hint) .overlay { padding-bottom: calc(62px + var(--sb)); }
+  .game-root:has(.tut-card.hint) .hud .overlay { padding-bottom: calc(62px + var(--sb)); }
 }

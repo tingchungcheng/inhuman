@@ -1,3 +1,4 @@
+import { FREED } from "../content/bossLines";
 import { hurtPlayer } from "./combat";
 import { bounceOnFloat } from "./floats";
 import { updateHealing } from "./heal";
@@ -18,6 +19,9 @@ const AIR_STEER = 0.3;
 
 /** Standing uses a slightly smaller circle than bumping, so nobody hangs in the air beside a box. */
 const FOOT = 0.9;
+/** The vet ties the player up; wrapped in a blanket it goes at this share of the usual speed. */
+const BINDER = "boss";
+const WRAP_SPEED = 0.82;
 const COYOTE = 0.1;
 const JUMP_BUFFER = 0.13;
 const DASH_SPEED = 3.2;
@@ -196,10 +200,16 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   p.jumpBufT = Math.max(0, p.jumpBufT - dt);
   p.slowT = Math.max(0, p.slowT - dt);
   if (p.slowT <= 0) p.slowAmt = 0;
-  p.coneT = Math.max(0, p.coneT - dt);
+  const pull = p.pull;
+  p.pull = null;
+  if (p.bonds.length && !world.enemies.some((e) => e.def.id === BINDER && !e.dead)) {
+    p.bonds = [];
+    toast(world, tr(FREED.zh, FREED.en), "#b5f2c0");
+  }
 
-  let mx = input.moveX;
-  let mz = input.moveZ;
+  const way = p.bonds.includes("numb") ? -1 : 1;
+  let mx = input.moveX * way;
+  let mz = input.moveZ * way;
   const m = Math.hypot(mx, mz);
   if (m > 1) {
     mx /= m;
@@ -207,7 +217,8 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   }
   if (m > 0.1) p.facing = Math.atan2(mz, mx);
 
-  if (input.dash && p.dashes > 0 && p.dashT <= 0) {
+  const wrapped = p.bonds.includes("wrap");
+  if (input.dash && p.dashes > 0 && p.dashT <= 0 && !wrapped) {
     p.dashes--;
     world.gear.rammed.clear();
     p.dashT = dashTime(world.stats);
@@ -225,14 +236,14 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
   if (input.jump) p.jumpBufT = JUMP_BUFFER;
   if (p.jumpBufT > 0) jump(world);
 
-  const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1) * (1 - p.slowAmt);
+  const speed = moveSpeed(world.stats) * runHaste(world) * (frenzy(world) ? 1.4 : 1) * (1 - p.slowAmt) * (wrapped ? WRAP_SPEED : 1);
   if (p.dashT > 0) {
     p.dashT -= dt;
     const slip = p.dashT <= 0 ? slipTime(flagCount(world, "slip")) : 0;
     if (slip > 0) p.invulnT = Math.max(p.invulnT, slip);
     moveAcross(world, p.dashDirX * speed * DASH_SPEED * dt, p.dashDirZ * speed * DASH_SPEED * dt);
   } else if (p.flung) moveAcross(world, (p.flung.vx + mx * speed * AIR_STEER) * dt, (p.flung.vz + mz * speed * AIR_STEER) * dt);
-  else moveAcross(world, mx * speed * dt, mz * speed * dt);
+  else moveAcross(world, (mx * speed + (pull?.x ?? 0)) * dt, (mz * speed + (pull?.z ?? 0)) * dt);
   moveUpDown(world, !!input.jumpHeld, dt);
   p.perchT = p.floorY > heightAt(world.terrain, p.x, p.z) + PERCH ? p.perchT + dt : 0;
 

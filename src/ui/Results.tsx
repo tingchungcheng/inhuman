@@ -139,11 +139,11 @@ export function Results(props: {
 
         {step >= 1 && (
           <div className={`res-stats ${(props.bestStyle ?? -1) >= 0 ? "four" : ""}`}>
-            <div className="info"><Ico n="clock" s={30} /><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
-            <div className="info"><Ico n="skull" s={30} /><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
-            <div className="info"><Ico n="star" s={30} /><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
+            <div className="info"><Ico n="stat_time" s={30} /><b>{fmtTime(props.time)}</b><small>{tr("存活", "Survived")}</small></div>
+            <div className="info"><Ico n="stat_kills" s={30} /><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
+            <div className="info"><Ico n="stat_level" s={30} /><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
             {(props.bestStyle ?? -1) >= 0 && (
-              <div className={`info res-style r${props.bestStyle}`}><Ico n="flame" s={30} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+              <div className={`info res-style r${props.bestStyle}`}><Ico n="stat_style" s={30} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
             )}
           </div>
         )}

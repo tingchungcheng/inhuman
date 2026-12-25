@@ -113,7 +113,7 @@ function drawLive(g: Ctx, w: World, at: (x: number, z: number) => { x: number; y
   }
   for (const k of w.pickups) {
     const p = at(k.x, k.z);
-    if (!k.dead && visible(p.x, p.y)) drawIcon(g, PICKUP_ICON[k.kind], p.x, p.y, 20);
+    if (!k.dead && visible(p.x, p.y)) drawIcon(g, PICKUP_ICON[k.kind], p.x, p.y, 24);
   }
   if (w.portal) {
     const p = at(w.portal.x, w.portal.z);
@@ -125,7 +125,7 @@ function drawLive(g: Ctx, w: World, at: (x: number, z: number) => { x: number; y
     if (!visible(p.x, p.y)) continue;
     const r = e.boss ? 10 : 7;
     dot(g, p.x, p.y, r, e.boss ? "#dd3340" : "#ff9f1a", "#fff", 2);
-    if (e.boss) drawIcon(g, "skull", p.x, p.y, 20);
+    if (e.boss) drawIcon(g, "skull", p.x, p.y, 24);
     else glyph(g, "!", p.x, p.y + 0.5, r * 1.4);
   }
 }

@@ -41,7 +41,7 @@ export function BossSceneView({ host, paused }: { host: GameHost; paused: boolea
   const talk = s.kind === "talk" || s.kind === "offer";
   return (
     <div className={`bscene bs-${s.kind} ${s.out !== null ? "leaving" : ""}`} style={{ "--boss": color, "--cat": color } as CSSProperties}>
-      {!talk && s.kind !== "scan" && s.kind !== "cone" && <Lines s={s} color={color} />}
+      {!talk && s.kind !== "scan" && s.kind !== "bind" && <Lines s={s} color={color} />}
       <div className="bi-bar top" />
       <div className="bi-bar bottom" />
       {s.out === null && s.t > SCENE_IN * 0.7 && (
@@ -132,7 +132,7 @@ function Talk({ s, host, name, paused }: { s: BossScene; host: GameHost; name: s
       </div>
       {quiz && asking && (
         <div className={`bs-clock ${s.left < 6 ? "low" : ""}`}>
-          <Ico n="clock" /> <b>{Math.ceil(s.left)}</b>
+          <Ico n="stat_time" /> <b>{Math.ceil(s.left)}</b>
           <i style={{ width: `${(s.left / s.limit) * 100}%` }} />
         </div>
       )}
@@ -177,14 +177,28 @@ const CAP: Record<QteKey, { key: string; zh: string; en: string }> = {
 };
 const Glyph = ({ k }: { k: QteKey }) => (k === "skill" ? <b>Q</b> : <svg viewBox="0 0 32 32" aria-hidden><path d={k === "dash" ? "M5 6l10 10L5 26M16 6l10 10-10 10" : "M6 17L16 7l10 10M16 8v18"} /></svg>);
 
-function Drill({ s, host }: { s: BossScene; host: GameHost }) {
-  const touch = useTouch();
-  const line = sceneLine(s)!;
-  const now = s.hits.length;
+/** The three buttons under the thumbs. `only`: the one that counts, the others fade. */
+function Pads({ host, only }: { host: GameHost; only?: QteKey }) {
   const press = (k: QteKey) => (e: ReactPointerEvent) => {
     e.preventDefault();
     host.press(k);
   };
+  return (
+    <div className="bs-pads">
+      {(["dash", "jump", "skill"] as const).map((k) => (
+        <Btn key={k} sound="none" variant={(only ?? "jump") === k ? "main" : "plain"} className={`bs-pad k-${k} ${only && only !== k ? "off" : ""}`} aria-label={tr(CAP[k].zh, CAP[k].en)} onPointerDown={press(k)}>
+          <Glyph k={k} />
+          <span>{tr(CAP[k].zh, CAP[k].en)}</span>
+        </Btn>
+      ))}
+    </div>
+  );
+}
+
+function Drill({ s, host }: { s: BossScene; host: GameHost }) {
+  const touch = useTouch();
+  const line = sceneLine(s)!;
+  const now = s.hits.length;
   return (
     <>
       <div className="bs-shout" key={s.step === 2 ? "end" : "go"}><span><b>{tr(`第 ${s.round + 1}/${DRILL.length} 组`, `Set ${s.round + 1}/${DRILL.length}`)}</b>{tr(line.zh, line.en)}</span></div>
@@ -202,16 +216,7 @@ function Drill({ s, host }: { s: BossScene; host: GameHost }) {
           );
         })}
       </div>
-      {touch && s.step < 2 && (
-        <div className="bs-pads">
-          {(["dash", "jump", "skill"] as const).map((k) => (
-            <Btn key={k} sound="none" variant={k === "jump" ? "main" : "plain"} className={`bs-pad k-${k}`} aria-label={tr(CAP[k].zh, CAP[k].en)} onPointerDown={press(k)}>
-              <Glyph k={k} />
-              <span>{tr(CAP[k].zh, CAP[k].en)}</span>
-            </Btn>
-          ))}
-        </div>
-      )}
+      {touch && s.step < 2 && <Pads host={host} />}
     </>
   );
 }
@@ -221,16 +226,18 @@ function Drill({ s, host }: { s: BossScene; host: GameHost }) {
 function Hug({ s, host }: { s: BossScene; host: GameHost }) {
   const touch = useTouch();
   const line = sceneLine(s)!;
+  const key = s.keys[0]!;
   return (
-    <div className="bs-hug" onPointerDown={() => host.press("jump")}>
+    <div className="bs-hug">
       <div className="bs-shout" key={s.step === 2 ? "end" : "go"}><span>{tr(line.zh, line.en)}</span></div>
       {s.step < 2 && (
         <div className="bs-mash">
-          <b>{touch ? tr("狂点屏幕挣脱！", "Tap like mad!") : tr("狂按空格挣脱！", "Mash Space!")}</b>
+          <b>{touch ? tr(`狂点「${CAP[key].zh}」挣脱！`, `Mash ${CAP[key].en}!`) : tr(`狂按 ${CAP[key].key} 挣脱！`, `Mash ${CAP[key].key}!`)}</b>
+          <div className={`bs-key now k-${key}`} style={{ "--left": `${s.step === 1 ? (s.left / HUG_TIME) * 360 : 360}deg` } as CSSProperties}><div className="face"><Glyph k={key} /></div></div>
           <div className="bs-meter"><i style={{ width: `${s.meter * 100}%` }} /></div>
-          <div className="bs-meter time"><i style={{ width: `${s.step === 1 ? (s.left / HUG_TIME) * 100 : 100}%` }} /></div>
         </div>
       )}
+      {touch && s.step < 2 && <Pads host={host} only={key} />}
     </div>
   );
 }
@@ -274,10 +281,8 @@ export function ConeView({ host }: { host: GameHost }) {
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const at = host.playerOnScreen();
-      const left = host.world.player.coneT;
       el.current?.style.setProperty("--x", `${at.x}px`);
       el.current?.style.setProperty("--y", `${at.y}px`);
-      el.current?.style.setProperty("--k", String(Math.max(0, Math.min(1, left / 1.2))));
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

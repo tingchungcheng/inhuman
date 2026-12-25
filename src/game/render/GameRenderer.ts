@@ -37,8 +37,9 @@ import { CAMERA_PITCH, CAMERA_YAW } from "./view";
 import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
 import { sceneShot } from "../sceneShot";
-import { CONE_ON, MORPH_ON, sceneBoss } from "../simulation/bossScenes";
-import { CONE_PARTS, drawBossShot, drawBurst, drawHazard, dressBoss, poseBoss, type FxKit } from "./bossFx";
+import { copyWeapon } from "../simulation/bosses/copies";
+import { BIND_ON, MORPH_ON, bondOf, sceneBoss } from "../simulation/bossScenes";
+import { bondParts, drawBossShot, drawBurst, drawHazard, drawNeedle, drawNumb, dressBoss, poseBoss, type FxKit } from "./bossFx";
 import { SHOT_LAND, SHOT_TOTAL, shotCloseness, shotDrop, shotFocus, type BossShot } from "../bossShot";
 
 export type RenderMode = "pixel" | "3d";
@@ -695,6 +696,10 @@ export class GameRenderer {
     pose.legR = 0.2;
   }
 
+  private fxKit(wall: number): FxKit {
+    return { glow: this.glow, solid: this.debris, flat: this.flatPool, ring: this.ringPool, plane: this.planeGeom, particles: this.particles, cats: this.weaponSprites, wall, groundY: (x, z, y) => this.groundY(x, z, y) };
+  }
+
   /** What a boss does with its body while its moment plays. */
   private actScene(pose: Pose, e: Enemy, s: NonNullable<World["scene"]>, wall: number, x: number, z: number): void {
     switch (s.kind) {
@@ -729,7 +734,7 @@ export class GameRenderer {
         pose.armL = pose.armR = s.step < 2 ? -1.6 : -2.6;
         pose.roll = Math.sin(wall * 6) * 0.12;
         break;
-      case "cone":
+      case "bind":
         pose.armL = pose.armR = s.t < 0.75 ? -1.3 : -2.4;
         break;
       case "morph": {
@@ -1035,7 +1040,7 @@ export class GameRenderer {
           pose.armL = pose.armR = -2.5;
           pose.roll = Math.sin(wall * 22) * 0.15 * act.meter;
         }
-        if (act.kind === "talk" || act.kind === "offer" || act.kind === "cone") {
+        if (act.kind === "talk" || act.kind === "offer" || act.kind === "bind") {
           pose.head = 0.35;
           pose.lean = 0.12;
           pose.armL = pose.armR = 0.05;
@@ -1082,10 +1087,27 @@ export class GameRenderer {
       }
       const body = bodyScale(world);
       const blink = p.invulnT > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      const coned = p.coneT > 0 || (act?.kind === "cone" && act.t >= CONE_ON);
+      const coming = act?.kind === "bind" ? bondOf(act) : null;
+      const on = coming && act!.t >= BIND_ON && !p.bonds.includes(coming) ? [...p.bonds, coming] : p.bonds;
+      if (on.includes("wrap")) {
+        // arms and legs are in the blanket: it hops
+        pose.armL = pose.armR = 0;
+        pose.legL = pose.legR = 0;
+        if (moving && p.grounded) {
+          pose.bob = Math.abs(Math.sin(wall * 11)) * 0.26;
+          pose.roll = Math.sin(wall * 11) * 0.1;
+        }
+      }
+      if (on.includes("numb")) {
+        pose.roll = (pose.roll ?? 0) + Math.sin(wall * 2.6) * 0.16;
+        pose.head = Math.sin(wall * 1.9) * 0.25;
+        drawNumb(this.fxKit(wall), px, this.playerY + lifted + 1.75 * body, pz);
+      }
       const muddy = p.slowT > 0;
-      if (!blink || act) this.chars.draw(this.playerModel(), pose, px, this.playerY + lifted, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0, muddy ? "#8a7a5a" : undefined, muddy ? 0.35 : 0, coned ? CONE_PARTS : undefined);
-      if (act?.kind === "cone" && act.t < CONE_ON && act.t > CONE_ON - 0.35) this.chars.draw({ ...this.playerModel(), parts: CONE_PARTS }, pose, px, this.playerY + (CONE_ON - act.t) * 9, pz, tr.facing, tr.scale * body);
+      if (!blink || act) this.chars.draw(this.playerModel(), pose, px, this.playerY + lifted, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0, muddy ? "#8a7a5a" : undefined, muddy ? 0.35 : 0, bondParts(on));
+      if (coming === "numb" && act!.t < BIND_ON + 0.5 && act!.t > BIND_ON - 0.35) drawNeedle(this.fxKit(wall), px, this.playerY + 0.75, pz, Math.cos(this.angle.yaw), -Math.sin(this.angle.yaw), Math.min(1, 1 - (BIND_ON - act!.t) / 0.35));
+      const drop = coming && bondParts([coming]);
+      if (drop && act!.t < BIND_ON && act!.t > BIND_ON - 0.35) this.chars.draw({ ...this.playerModel(), parts: drop }, pose, px, this.playerY + (BIND_ON - act!.t) * 9, pz, tr.facing, tr.scale * body);
       // the shadow stays below, so you can see where you will land
       const under = p.grounded ? this.playerY : p.floorY;
       addShadow(px, pz, Math.max(0.3, 0.55 - (this.playerY - under) * 0.08), under);
@@ -1184,7 +1206,7 @@ export class GameRenderer {
       addShadow(k.x, k.z, 0.45, k.y);
     }
 
-    const fxKit: FxKit = { glow: this.glow, solid: this.debris, flat: this.flatPool, ring: this.ringPool, plane: this.planeGeom, particles: this.particles, wall, groundY: (x, z, y) => this.groundY(x, z, y) };
+    const fxKit = this.fxKit(wall);
     for (const h of world.hazards) drawHazard(fxKit, h);
     if (world.scene?.kind === "scan" && scene) this.drawScan(px, pz, world.scene.t);
 
@@ -1259,7 +1281,7 @@ export class GameRenderer {
       poseBoss(pose, e, wall);
       if (acting) {
         const act = world.scene!;
-        if (scene.k > 0 && (act.kind === "talk" || act.kind === "offer" || act.kind === "cone")) facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x) - 0.25, k);
+        if (scene.k > 0 && (act.kind === "talk" || act.kind === "offer" || act.kind === "bind")) facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x) - 0.25, k);
         else if (act.kind === "morph") facing = Math.PI / 2 - this.angle.yaw - 0.75;
         else if (act.kind === "qte" || act.kind === "hug") facing = Math.atan2(pz - z, px - x);
         this.actScene(pose, e, act, wall, x, z);
@@ -1321,7 +1343,14 @@ export class GameRenderer {
       } else {
         // Small name tag so every enemy type is easy to tell apart.
         const tm = textMaterial(e.label(), { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
-        this.overlaySprites.draw(tm, x, isGif ? tr.y + gifSize + 0.2 : tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22, z, 0.42);
+        const top = isGif ? tr.y + gifSize + 0.2 : tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22;
+        this.overlaySprites.draw(tm, x, top, z, 0.42);
+        if (paper) {
+          this.overlaySprites.draw(hpBar(Math.max(0, e.hp / e.maxHp), false), x, top + 0.32, z, 0.12).scale.set(1.1, 0.12, 1);
+          // the weapon it is about to use, larger just before it does
+          const id = copyWeapon(world, e);
+          if (id) this.weaponSprites.draw(id, x + Math.cos(facing) * 0.75, tr.y + 0.95, z + Math.sin(facing) * 0.75, e.shootT < 0.35 ? 1.1 : 0.75);
+        }
       }
     }
     // Enemies that vanished this frame died: break them into voxel debris.
