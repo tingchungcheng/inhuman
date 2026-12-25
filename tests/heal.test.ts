@@ -32,11 +32,12 @@ const run = (w: World, seconds: number) => {
 const share = (w: World) => w.player.hp / maxHpOf(w.stats);
 
 describe("healing", () => {
-  it("each level-up restores 30% of max HP, never above the maximum", () => {
+  it("a level-up does not heal, and nothing heals above the maximum", () => {
     const w = world();
+    const was = share(w);
     addXp(w, xpToNext(1));
     expect(w.player.level).toBe(2);
-    expect(share(w)).toBeCloseTo(0.5);
+    expect(share(w)).toBe(was);
     healPlayer(w, 9999);
     expect(share(w)).toBe(1);
   });

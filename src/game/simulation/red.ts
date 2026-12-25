@@ -4,6 +4,7 @@ import { TAU, angleDiff } from "../core/math";
 import { hasNextPhase, stunBoss } from "./bosses/kit";
 import { hitEnemy } from "./combat";
 import { addEffect, nextId, toast } from "./entities";
+import { redCooldown, redPower } from "./limits";
 import { maxHpOf } from "./stats";
 import { GOD_SKIP_FROM, GOD_TOTAL } from "../descent";
 import type { InputState, World } from "./types";
@@ -47,7 +48,7 @@ function cinematic(world: World, id: string): void {
 }
 
 /** Damage that grows with the run so a red stays strong late. */
-const scaled = (world: World, base: number) => base * (1 + world.player.level * 0.12);
+const scaled = (world: World, base: number) => base * (1 + world.player.level * 0.12) * redPower(world);
 
 export function updateRed(world: World, dt: number): void {
   const r = world.red;
@@ -128,7 +129,7 @@ export const redReady = (world: World): boolean => !!world.red && world.red.id !
 export function releaseRed(world: World): boolean {
   const r = world.red;
   if (!r || !redReady(world)) return false;
-  r.cd = RED_BY_ID[r.id]!.cooldown;
+  r.cd = redCooldown(world, r.id);
   r.windup = windupOf(r.id);
   r.castT = 0;
   cinematic(world, r.id);
@@ -212,7 +213,7 @@ export const frenzy = (world: World): boolean => world.red?.id === "catnip" && w
 export function tryNineLives(world: World): boolean {
   const r = world.red;
   if (!r || r.id !== "ninelives" || r.cd > 0) return false;
-  r.cd = RED_BY_ID.ninelives!.cooldown;
+  r.cd = redCooldown(world, r.id);
   const pl = world.player;
   pl.hp = maxHpOf(world.stats);
   pl.invulnT = 3 + WINDUP;

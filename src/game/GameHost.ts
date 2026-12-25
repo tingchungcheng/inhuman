@@ -1,4 +1,3 @@
-import { RED_BY_ID } from "./content/rarity";
 import { styleCoins } from "./simulation/style";
 import { placePlayer } from "./simulation/player";
 import { releaseRed } from "./simulation/red";
@@ -10,7 +9,7 @@ import { weaponName } from "../i18n/content";
 import { ELITE_AT, LEVEL_MAX_SECONDS, bossKills, type StageRef } from "./content/stages";
 import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
-import type { ItemDef, Stats } from "./content/types";
+import type { ItemDef, StatKey, Stats } from "./content/types";
 import { Input } from "./input/Input";
 import { GameRenderer, type RenderMode } from "./render/GameRenderer";
 import { CAMERA_YAW } from "./render/view";
@@ -28,7 +27,7 @@ import type { BondId, Enemy, InputState, Mission, PendingChoice, Phase, Toast, W
 import { GATES } from "./simulation/bosses/kit";
 import { answerScene, nextLine, skipScene, type SceneKind } from "./simulation/bossScenes";
 import { packUp, startStage, unpack } from "./simulation/campaign";
-import { bagSize } from "./simulation/limits";
+import { bagSize, redCooldown, weaponSlots } from "./simulation/limits";
 import { clearRun, loadRun, saveRun, type RunSave } from "./runSave";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
@@ -73,8 +72,11 @@ export interface UiState {
   hunt: number | null;
   /** Seconds until the open portal pulls the player in. */
   portalIn: number | null;
-  /** Item slots. */
+  /** Item slots, and weapon slots open so far. */
   bag: number;
+  slots: number;
+  /** Boosts that are on, longest first. */
+  buffs: { stat: StatKey; t: number }[];
   /** Campaign level being played. */
   stage: StageRef | null;
   /** Length of the whole run, earlier levels included. */
@@ -289,7 +291,7 @@ export class GameHost {
       if (!c || this.paused) return;
       const def = c.kind === "event" ? this.world.mapEvents.find((e) => e.id === c.eventId)?.def : undefined;
       if (def?.scene || def?.miniGame) return; // these read the keys themselves
-      const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length + (c.stat ? 1 : 0) : this.world.items.length;
+      const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length + (c.stat ? 1 : 0) : c.kind === "red" ? 1 : this.world.items.length;
       if (n - 1 < count) this.choose(n - 1);
     };
     if (!this.demo) this.input.attach();
@@ -692,6 +694,8 @@ export class GameHost {
       hunt: w.stage && !w.bossSpawned ? Math.floor(bossProgress(w) * 100) : null,
       portalIn: w.portal ? Math.max(0, w.portal.pullAt - w.time) : null,
       bag: bagSize(w),
+      slots: weaponSlots(w),
+      buffs: w.buffs.filter((b) => b.v > 0).map((b) => ({ stat: b.stat, t: b.t })).sort((a, b) => b.t - a.t),
       stage: w.stage,
       totalTime: w.pastTime + w.time,
       hp: w.player.hp,
@@ -732,7 +736,7 @@ export class GameHost {
         const f = w.screenFx.filter((x) => x.kind === "red").at(-1);
         return { id: f?.id ?? 0, redId: f?.redId ?? "" };
       })(),
-      red: w.red ? { id: w.red.id, cd: w.red.cd, max: RED_BY_ID[w.red.id]?.cooldown ?? 1, active: w.red.activeT > 0, windup: w.red.windup > 0, passive: w.red.id === "ninelives" } : null,
+      red: w.red ? { id: w.red.id, cd: w.red.cd, max: redCooldown(w, w.red.id), active: w.red.activeT > 0, windup: w.red.windup > 0, passive: w.red.id === "ninelives" } : null,
     };
   }
 

@@ -1,5 +1,6 @@
 import { BUILDING_THEMES } from "../content/buildings";
 import { generateDistrictMap, pickEvents } from "./district";
+import { rarityShares } from "./limits";
 import { generateStageMap } from "./stageMaps";
 import type { StageRef } from "../content/stages";
 import type { EventDef } from "../content/types";
@@ -34,7 +35,7 @@ export function generateMap(
   mode: MapMode = "city",
   stage: StageRef | null = null,
 ): GeneratedMap {
-  if (stage) return generateStageMap(rng, stage.stage, events, nextId);
+  if (stage) return generateStageMap(rng, stage.stage, events, rarityShares({ stage, training: null }).gold > 0.05, nextId);
   // the campaign's own events make no sense anywhere else
   events = events.filter((e) => e.stage === undefined);
   if (mode === "proto") return generateProtoMap(rng, events, nextId);

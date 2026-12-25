@@ -155,7 +155,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "health", kind: "card", spot: ".hud2",
     title: () => tr("生命和经验", "Health and XP"),
-    text: () => tr("红条是生命，正式关卡里空了，这一局就结束。下面的蓝条是经验，满了就升级，还会回一点血。", "Red is health: in a real run, an empty bar ends it. Blue is XP: fill it to level up and heal a little."),
+    text: () => tr("红条是生命，正式关卡里空了，这一局就结束。下面的蓝条是经验，满了就升级。", "Red is health: in a real run, an empty bar ends it. Blue is XP: fill it to level up."),
   },
   {
     id: "weapon", kind: "do", on: "levelup", spot: CARDS,
@@ -303,8 +303,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: () => tr("红色大招：猫神降临", "Red power: the Cat God"),
     text: (touch) =>
       touch
-        ? tr("最稀有的武器。升级时偶尔会出现，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. One may turn up at a level-up, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
-        : tr("最稀有的武器。升级时偶尔会出现，每局只能带一个。它不会自动攻击：亮起来就按 Q，放完要等冷却。", "The rarest kind of weapon. One may turn up at a level-up, and you can carry one per run. It never fires by itself: press Q when it glows, then wait for it to recharge."),
+        ? tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. The last boss of every big stage drops a random one, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
+        : tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就按 Q，放完要等冷却。", "The rarest kind of weapon. The last boss of every big stage drops a random one, and you can carry one per run. It never fires by itself: press Q when it glows, then wait for it to recharge."),
   },
   {
     id: "reduse", kind: "do", spot: RED_BUTTON,

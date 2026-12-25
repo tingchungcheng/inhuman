@@ -8,6 +8,7 @@ import { surfaceBelow } from "./movement";
 import type { Enemy, World } from "./types";
 import { bossTakes } from "./bosses/kit";
 import { onEnemyKilled } from "./director";
+import { earnsItem } from "./progression";
 import { recordDamage, trainingRevive } from "./training";
 import { tutorialFloor, tutorialRevive } from "./tutorial";
 import { tr } from "../../i18n/lang";
@@ -126,8 +127,9 @@ export function killEnemy(world: World, e: Enemy): void {
     world.pickups.push({ id: nextId(world), kind: "magnet", x: e.x, y, z: e.z, dead: false });
   }
   if (e.elite && !world.training) {
-    world.pickups.push({ id: nextId(world), kind: "chest", x: e.x, y, z: e.z, dead: false });
-    toast(world, tr(`击败 ${e.label()}！掉落宝箱`, `Defeated ${e.label()}! Chest dropped`), "#ffd700");
+    const chest = earnsItem(world);
+    world.pickups.push({ id: nextId(world), kind: chest ? "chest" : "supply", x: e.x, y, z: e.z, dead: false });
+    toast(world, chest ? tr(`击败 ${e.label()}！掉落宝箱`, `Defeated ${e.label()}! Chest dropped`) : tr(`击败 ${e.label()}！掉落补给`, `Defeated ${e.label()}! Supplies dropped`), "#ffd700");
   }
 
   healOnKill(world);

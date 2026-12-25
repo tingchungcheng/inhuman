@@ -48,9 +48,40 @@ export const CAT_EVENTS_PER_LEVEL = [1, 2] as const;
 /** Every level of a run starts this many seconds further along the difficulty curve than the one before. */
 export const HEAD_START = 140;
 /** Boss HP by place in the run, not by level: building stage 3 moves stage 4 further down the list. */
-export const BOSS_HP = [1000, 3000, 5000, 10000, 18000, 25000, 32000, 41000, 50000, 62000, 76000, 94000, 116000, 143000, 175000];
+export const BOSS_HP = [800, 1800, 3400, 10000, 18000, 25000, 32000, 41000, 50000, 62000, 76000, 94000, 116000, 143000, 175000];
+/**
+ * Enemy HP leans towards the player: `level` is what most players are when a
+ * level of the run starts (the last number: when the run ends), and every
+ * player level above or below that changes the HP of new enemies by `per`, within
+ * `least` and `most`. Damage does not move.
+ */
+export const EXPECTED = { level: [1, 13, 22, 34, 39, 44, 49, 52, 57, 63], per: 0.03, least: 0.7, most: 1.6 };
 /** Going through the portal keeps the whole build and restores this share of max HP. */
 export const NEXT_LEVEL_HEAL = 0.5;
+/**
+ * A run starts with little and opens up. By place of the level in the run (later
+ * levels use the last number): how many weapons can be held...
+ */
+export const WEAPON_SLOTS = [3, 3, 4, 4, 4, 5];
+/** ...and which share of the chests holds an item. The rest are supplies: healing or a short boost. */
+export const ITEM_SHARE = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+/** Supplies heal this share when below that share of HP, and give a boost otherwise. */
+export const SUPPLY = {
+  heal: 0.5,
+  below: 0.6,
+  seconds: 40,
+  boosts: [
+    { stat: "str", v: 4 },
+    { stat: "dex", v: 8 },
+    { stat: "int", v: 7 },
+    { stat: "luk", v: 25 },
+    { stat: "agi", v: 5 },
+  ],
+} as const;
+/** Snacks drop this much more often, by place of the level in the run. */
+export const SNACKS = [1.6, 1.6, 1.6, 1];
+/** Red powers by big stage after the first one that can have them: more damage, shorter cooldown. */
+export const RED_GROWTH = { damage: 0.5, cooldown: 0.15 };
 /** Every big stage reached makes the bag this much bigger... */
 export const BAG_PER_STAGE = 2;
 /** ...and raises the level limit of weapons by this much. */

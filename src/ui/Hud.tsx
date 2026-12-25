@@ -11,7 +11,6 @@ import { MiniGameModal } from "./MiniGame";
 import { activeProfile, loadProfiles } from "../game/render/avatar";
 import type { GameHost, Settings, UiState } from "../game/GameHost";
 import { ITEM_BY_ID } from "../game/content/items";
-import { LEVEL_UP_HEAL } from "../game/simulation/heal";
 import { MAX_WEAPONS, WEAPON_BY_ID } from "../game/content/weapons";
 import type { ItemDef, StatKey } from "../game/content/types";
 import { tr } from "../i18n/lang";
@@ -120,6 +119,9 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
               {enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {ui.hunt}%
             </span>
           )}
+          {ui.buffs.slice(0, 3).map((b) => (
+            <span key={`${b.stat}${b.t}`} className="chip boost"><Ico n={`stat_${b.stat}`} /> {Math.ceil(b.t)}</span>
+          ))}
           {ui.fever && <span className="chip fever">{tr("狂潮", "Fever")}</span>}
           {ui.feverIn !== null && <span className="chip fever soon">{tr("狂潮", "Fever")} {fmtTime(Math.ceil(ui.feverIn))}</span>}
           {ui.portalIn !== null && <span className="chip portal">{tr("传送门", "Portal")} {fmtTime(ui.portalIn)}</span>}
@@ -139,7 +141,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           const w = ui.weapons[i];
           const def = w ? WEAPON_BY_ID[w.id] : undefined;
           return (
-            <div key={i} className={`wslot ${w ? "" : "empty"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : tr("空", "Empty")}>
+            <div key={i} className={`wslot ${w ? "" : i < ui.slots ? "empty" : "empty shut"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : i < ui.slots ? tr("空", "Empty") : tr("后面的关卡会开放", "Opens in a later level")}>
+              {!w && i >= ui.slots && <Ico n="lock" />}
               {def && getTheme() === "cat" && weaponGif(def.id) ? <img className="wgif" src={weaponGif(def.id)} alt="" /> : def ? weaponGlyph(def).slice(0, 1) : ""}
               {w && <i>{w.level === MAX_WEAPON_LEVEL ? "★" : w.level}</i>}
             </div>
@@ -391,7 +394,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             </div>
           </section>
           <section>
-            <h3>{tr("武器", "Weapons")} <small>{ui.weapons.length}/{MAX_WEAPONS}</small></h3>
+            <h3>{tr("武器", "Weapons")} <small>{ui.weapons.length}/{ui.slots}</small></h3>
             <div className="p2-weapons">
               {ui.weapons.length === 0 && <div className="p2-empty">{tr("还没有武器", "No weapons yet")}</div>}
               {ui.weapons.map((w) => {
@@ -466,11 +469,6 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
       const v = o.v ?? STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
       return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("数值，可以一直加", "Growth, no limit") };
     }
-    case "red": {
-      const r = RED_BY_ID[o.id];
-      const kind = r?.kind === "weapon" ? tr("红色武器", "Red weapon") : r?.kind === "item" ? tr("红色道具", "Red item") : tr("红色 buff", "Red buff");
-      return { title: redName(o.id), desc: forTouch(redDesc(o.id)), tag: `${kind} · ${tr("一局只能拿一个", "only one per run")}` };
-    }
   }
 }
 
@@ -516,7 +514,6 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                 <Btn key={i} tile className={`card rar-${o.rarity ?? "blue"}`} style={{ "--rar": RARITY_COLOR[o.rarity ?? "blue"] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   <CardTop rarity={o.rarity ?? "blue"} n={i + 1} />
                   {def && getTheme() === "cat" && weaponGif(def.id) && <img className="cardgif" src={weaponGif(def.id)} alt="" />}
-                  {o.kind === "red" && <div className="red-icon"><RedSticker id={o.id} /></div>}
                   {o.kind === "stat" && <Ico n={`stat_${o.id}`} s={60} className="cardgif" />}
                   <div className="tagline">{txt.tag}</div>
                   <div className="ttl">{txt.title}</div>
@@ -526,10 +523,9 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               );
             })}
           </div>
-          {!first && <div className="small"><Ico n="stat_vit" /> {tr(`升级回复了 ${LEVEL_UP_HEAL * 100}% 生命`, `Levelling up restored ${LEVEL_UP_HEAL * 100}% HP`)}</div>}
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
-              {tr(`武器槽 ${ui.weapons.length}/${MAX_WEAPONS}，选满后只能升级已有武器`, `Weapon slots ${ui.weapons.length}/${MAX_WEAPONS}. When full you can only upgrade`)}
+              {tr(`武器槽 ${ui.weapons.length}/${ui.slots}${ui.slots < MAX_WEAPONS ? "，后面的关卡会开放更多" : "，选满后只能升级已有武器"}`, `Weapon slots ${ui.weapons.length}/${ui.slots}. ${ui.slots < MAX_WEAPONS ? "Later levels open more" : "When full you can only upgrade"}`)}
             </div>
           )}
         </div>
@@ -587,6 +583,32 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
             {ui.items.length >= ui.bag ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full: a new item means dropping one, or take the growth") : ""}
           </div>
           <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</Btn>
+        </div>
+      </div>
+    );
+  }
+
+  if (c.kind === "red") {
+    const old = ui.red?.id;
+    const card = (id: string, take: boolean) => (
+      <Btn tile className="card rar-red" style={{ "--rar": RARITY_COLOR.red } as React.CSSProperties} onClick={() => host.choose(take ? 0 : -1)}>
+        <div className="card-top"><span>{rarityName("red")}</span></div>
+        <div className="red-icon"><RedSticker id={id} /></div>
+        {old && <div className="tagline">{take ? tr("换成这个", "Swap to this") : tr("留着现在的", "Keep yours")}</div>}
+        <div className="ttl">{redName(id)}</div>
+        <div className="desc">{forTouch(redDesc(id))}</div>
+      </Btn>
+    );
+    return (
+      <div className="overlay">
+        <div className="modal wide sheet">
+          <h2>{tr("Boss 掉落了红武！", "The boss dropped a red power!")}</h2>
+          <div className="cards">
+            {card(c.id, true)}
+            {old && card(old, false)}
+          </div>
+          <div className="small">{tr("一局只能带一个。越后面的大关，威力越大，冷却越短。", "One per run. It hits harder and recharges faster in later stages.")}</div>
+          {!old && <Btn variant="main" onClick={() => host.choose(0)}>{tr("收下", "Take it")}</Btn>}
         </div>
       </div>
     );

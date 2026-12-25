@@ -1,11 +1,11 @@
 import { getTheme } from "../content/theme";
+import { SNACKS } from "../content/stages";
+import { byLevel } from "./limits";
 import { tr } from "../../i18n/lang";
 import { addEffect, toast } from "./entities";
 import { flagCount, hpCap, maxHpOf, regenOf } from "./stats";
 import type { World } from "./types";
 
-/** HP restored by a level-up, as a share of max HP. */
-export const LEVEL_UP_HEAL = 0.3;
 /** HP restored by a snack dropped on the ground. */
 export const SNACK_HEAL = 0.25;
 const SNACK_CHANCE = 0.008;
@@ -31,7 +31,7 @@ export function healPlayer(world: World, amount: number): number {
   return got;
 }
 
-/** One heal: a snack, a kill, a level-up... The "more per heal" stat adds to each of these. */
+/** One heal: a snack, a kill, a weapon... The "more per heal" stat adds to each of these. */
 export const healOnce = (world: World, amount: number): number => healPlayer(world, amount + world.stats.healPlus);
 export const healPercent = (world: World, share: number): number => healOnce(world, maxHpOf(world.stats) * share);
 
@@ -71,7 +71,7 @@ export function firstAid(world: World): void {
 /** How likely a normal enemy drops a snack. Doubled when the player is in trouble. */
 export function snackChance(world: World): number {
   const low = world.player.hp < maxHpOf(world.stats) * 0.4 ? 2 : 1;
-  return SNACK_CHANCE * low * (1 + flagCount(world, "snackDrops"));
+  return SNACK_CHANCE * low * (byLevel(world, SNACKS) ?? 1) * (1 + flagCount(world, "snackDrops"));
 }
 
 export const snackName = (): string => (getTheme() === "cat" ? tr("小鱼干", "Dried fish") : tr("鸡饭", "Chicken rice"));

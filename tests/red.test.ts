@@ -7,7 +7,6 @@ import { filmTime, giveRed, MEMES, NUKE_TIME } from "../src/game/simulation/red"
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
 import { GOD_LINES, nextGodLine } from "../src/game/content/godLines";
-import { REDS } from "../src/game/content/rarity";
 
 const idle = { moveX: 0, moveZ: 0, dash: false } as never;
 
@@ -15,23 +14,13 @@ describe("rarity and red powers", () => {
   it("level-up cards carry a rarity, and only one red can be held", () => {
     const w = createWorld(3, EVENTS_BY_THEME.cat, "city");
     w.player.level = 20;
-    let sawRed = false;
     for (let i = 0; i < 200; i++) {
       const c = makeLevelUp(w);
-      if (c.kind !== "levelup") continue;
-      for (const o of c.options) {
-        expect(o.rarity).toBeTruthy();
-        if (o.kind === "red") sawRed = true;
-      }
+      if (c.kind === "levelup") for (const o of c.options) expect(["blue", "purple", "gold"]).toContain(o.rarity);
     }
-    expect(sawRed).toBe(true);
     giveRed(w, "catgod");
     giveRed(w, "shiba");
     expect(w.red?.id).toBe("catgod");
-    for (let i = 0; i < 200; i++) {
-      const c = makeLevelUp(w);
-      if (c.kind === "levelup") expect(c.options.some((o) => o.kind === "red")).toBe(false);
-    }
   });
 
   it("Q does nothing until the red is ready, then starts its cooldown", () => {
@@ -159,13 +148,19 @@ describe("rarity and red powers", () => {
     }
   });
 
-  it("picking a red card gives it", () => {
+  it("a red power can be taken, swapped or left", () => {
     const w = createWorld(4, EVENTS_BY_THEME.cat, "city");
     w.phase = "playing";
     w.pending = null;
-    openChoice(w, { kind: "levelup", title: "", options: [{ kind: "red", id: REDS[0]!.id, title: "", desc: "", rarity: "red" }] });
+    openChoice(w, { kind: "red", title: "", id: "shiba" });
     resolveChoice(w, 0);
-    expect(w.red?.id).toBe(REDS[0]!.id);
+    expect(w.red?.id).toBe("shiba");
+    openChoice(w, { kind: "red", title: "", id: "zawarudo" });
+    resolveChoice(w, -1);
+    expect(w.red?.id).toBe("shiba");
+    openChoice(w, { kind: "red", title: "", id: "zawarudo" });
+    resolveChoice(w, 0);
+    expect(w.red?.id).toBe("zawarudo");
   });
 
   it("nine lives saves you once, then you can die", () => {

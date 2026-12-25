@@ -1,4 +1,5 @@
 import { ITEM_BY_ID } from "./content/items";
+import { RED_BY_ID } from "./content/rarity";
 import { parseStageRef } from "./content/stages";
 import { WEAPON_BY_ID } from "./content/weapons";
 import type { Banked } from "./meta";
@@ -28,7 +29,7 @@ export function loadRun(): RunSave | null {
     // an update may have taken things out of the game
     const weapons = s.carry.weapons.filter((w) => WEAPON_BY_ID[w.id]);
     const items = s.carry.items.filter((id) => ITEM_BY_ID[id]);
-    const queue = s.carry.queue.filter((c) => (c.kind === "chest" ? c.items.every((id) => ITEM_BY_ID[id]) : c.kind === "swap" && !!ITEM_BY_ID[c.newItem]));
+    const queue = s.carry.queue.filter((c) => (c.kind === "chest" ? c.items.every((id) => ITEM_BY_ID[id]) : c.kind === "swap" ? !!ITEM_BY_ID[c.newItem] : c.kind === "red" && !!RED_BY_ID[c.id]));
     return { ...s, carry: { ...s.carry, weapons, items, queue } };
   } catch {
     return null;

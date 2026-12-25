@@ -105,6 +105,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     spawnAcc: 0,
     nextEliteT: 75,
     elitesSent: 0,
+    itemShare: 0.5,
     bossSpawned: false,
     bossId: -1,
     feverAt: null,

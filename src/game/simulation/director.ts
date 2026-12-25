@@ -3,9 +3,10 @@ import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
 import { BOSS_KITS, ELITE_AT, FEVER, LEVEL_MAX_SECONDS, PORTAL_MIN_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
 import { TAU, pointInRect } from "../core/math";
 import { walkableSpot } from "./flow";
-import { spawnEnemy, threatTime, toast } from "./entities";
+import { nextId, spawnEnemy, threatTime, toast } from "./entities";
 import { isBlocked } from "./mapgen";
-import { openChoice, openChest } from "./progression";
+import { giveReward, openChoice } from "./progression";
+import { surfaceBelow } from "./movement";
 import { updateTraining } from "./training";
 import { updateTutorial } from "./tutorial";
 import type { EnemyDef } from "../content/types";
@@ -140,7 +141,15 @@ function updatePortal(world: World): void {
   if (!gate || world.pending) return;
   const p = world.player;
   const inside = world.time - gate.at > PORTAL_OPENS && Math.hypot(p.x - gate.x, p.z - gate.z) < PORTAL_RADIUS;
-  if (inside || world.time >= gate.pullAt) world.phase = "cleared";
+  if (!inside && world.time < gate.pullAt) return;
+  // nobody leaves without the boss's red power
+  const red = world.pickups.find((k) => k.kind === "red" && !k.dead);
+  if (red) {
+    red.x = p.x;
+    red.z = p.z;
+    return;
+  }
+  world.phase = "cleared";
 }
 
 /** Makes a mob as strong as the fever is by now. */
@@ -318,8 +327,8 @@ function finishMission(world: World, success: boolean): void {
   world.nextMissionT = world.rng.range(35, 55);
   if (!m) return;
   if (success) {
-    toast(world, tr("任务完成！获得宝箱", "Mission complete! Chest earned"), "#7CFC00");
-    openChest(world, tr("任务奖励", "Mission reward"));
+    toast(world, tr("任务完成！", "Mission complete!"), "#7CFC00");
+    giveReward(world, tr("任务奖励", "Mission reward"));
   } else {
     toast(world, tr("任务失败……", "Mission failed…"), "#ff6b6b");
   }
@@ -353,7 +362,12 @@ export function onEnemyKilled(world: World, e: Enemy): void {
   }
   if (e.boss && !world.training && !world.tutorial) {
     endFever(world);
-    if (world.stage && nextLevel(world.stage)) openPortal(world, e);
+    const next = world.stage && nextLevel(world.stage);
+    if (world.stage && next) {
+      // the boss of a big stage leaves a red power
+      if (next.stage !== world.stage.stage) world.pickups.push({ id: nextId(world), kind: "red", x: e.x, y: surfaceBelow(world, e), z: e.z, dead: false });
+      openPortal(world, e);
+    }
     else world.phase = "victory";
   }
 }

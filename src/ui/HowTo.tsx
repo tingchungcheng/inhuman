@@ -27,7 +27,7 @@ export function HowTo() {
       </div>
       )}
       <ul>
-        <li>{tr("武器自动攻击。最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
+        <li>{tr("武器自动攻击。武器槽会随关卡开放，最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Slots open along the run, up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
         <li>{tr("道具改变玩法，最多 10 个，满了要丢一个才能拿新的。数值靠升级，可以一直加。", "Items change how you play: up to 10, and when full, drop one to take another. Growth comes from level-ups and has no limit.")}</li>
         <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to trigger an event: choices bring rewards or trouble. The minimap points to them.")} /></li>
         <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>

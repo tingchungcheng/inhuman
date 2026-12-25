@@ -256,7 +256,7 @@ export interface Gem {
   dead: boolean;
 }
 
-export type PickupKind = "heal" | "chest" | "magnet" | "red";
+export type PickupKind = "heal" | "chest" | "supply" | "magnet" | "red";
 
 export interface Pickup {
   id: number;
@@ -337,8 +337,8 @@ export interface TimedBuff {
 }
 
 export interface UpgradeOption {
-  kind: "newWeapon" | "upgradeWeapon" | "stat" | "red";
-  id: string; // weapon id, stat key or red id
+  kind: "newWeapon" | "upgradeWeapon" | "stat";
+  id: string; // weapon id or stat key
   title: string;
   desc: string;
   level?: number;
@@ -371,7 +371,9 @@ export type PendingChoice =
   | { kind: "event"; eventId: number; title: string; text: string; options: string[] }
   /** `stat`: growth offered beside the items once the bag is full; its index is items.length. */
   | { kind: "chest"; title: string; items: string[]; stat?: UpgradeOption }
-  | { kind: "swap"; title: string; newItem: string };
+  | { kind: "swap"; title: string; newItem: string }
+  /** A red power from a big stage's boss. 0 takes it, -1 keeps what the player has. */
+  | { kind: "red"; title: string; id: string };
 
 /** "cleared": the player went through the portal and the next level is waiting. "scene": a boss stops the fight for a quiz, an offer or a trick. */
 export type Phase = "playing" | "choice" | "scene" | "gameover" | "cleared" | "victory";
@@ -437,6 +439,8 @@ export interface World {
   nextEliteT: number;
   /** Campaign: how many elites of the level have come. */
   elitesSent: number;
+  /** Adds up ITEM_SHARE; every whole one is a chest with an item. */
+  itemShare: number;
   bossSpawned: boolean;
   bossId: number;
   /** Level time when the fever starts (see FEVER in stages.ts); null = no boss there. */

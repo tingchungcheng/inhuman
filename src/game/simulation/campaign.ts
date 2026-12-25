@@ -75,7 +75,7 @@ export function packUp(w: World, seed: number): Carry {
     xp: p.xp,
     hp: p.hp,
     pendingLevelUps: w.pendingLevelUps + (w.pending?.kind === "levelup" ? 1 : 0),
-    queue: [...(w.pending ? [w.pending] : []), ...w.queue].filter((c) => c.kind === "chest" || c.kind === "swap"),
+    queue: [...(w.pending ? [w.pending] : []), ...w.queue].filter((c) => c.kind === "chest" || c.kind === "swap" || c.kind === "red"),
   };
 }
 

@@ -5,6 +5,7 @@ import {
   BUILDINGS_PER_LEVEL, CAT_EVENTS_PER_LEVEL, EVENTS_PER_LEVEL, STAGE_EVENTS_PER_LEVEL, buildOf,
   type Biome, type StageId,
 } from "../content/stages";
+import { itemRarity } from "../content/rarity";
 import type { EventDef } from "../content/types";
 import type { Random } from "../core/Random";
 import type { Rect } from "../core/math";
@@ -290,12 +291,15 @@ function placeBuildings(rng: Random, ids: readonly BuildingId[], plots: readonly
   return out;
 }
 
+const givesGold = (e: EventDef): boolean => e.options.some((o) => o.effects.some((f) => f.t === "item" && itemRarity(f.id) === "gold"));
+
 /**
  * Events of one level: always the same number of ordinary ones (a few from the
  * stage's own list, at least one that heals) and one or two affection events.
  */
-export function pickLevelEvents(rng: Random, events: readonly EventDef[], stage: StageId): EventDef[] {
-  const plain = events.filter((e) => !e.scene);
+export function pickLevelEvents(rng: Random, events: readonly EventDef[], stage: StageId, gold = true): EventDef[] {
+  // early in a run nothing hands out a gold item
+  const plain = events.filter((e) => !e.scene && (gold || !givesGold(e)));
   const own = rng.sample(plain.filter((e) => e.stage === stage), STAGE_EVENTS_PER_LEVEL);
   const common = plain.filter((e) => e.stage === undefined);
   const heal = own.some((e) => e.guaranteed) ? [] : rng.sample(common.filter((e) => e.guaranteed), 1);
@@ -304,7 +308,7 @@ export function pickLevelEvents(rng: Random, events: readonly EventDef[], stage:
   return [...own, ...heal, ...rest, ...cats];
 }
 
-export function generateStageMap(rng: Random, stage: StageId, events: readonly EventDef[], nextId: () => number): GeneratedMap {
+export function generateStageMap(rng: Random, stage: StageId, events: readonly EventDef[], gold: boolean, nextId: () => number): GeneratedMap {
   const def = buildOf(stage);
   const map = LAYOUTS[def.biome];
   const terrain = map.terrain();
@@ -319,7 +323,7 @@ export function generateStageMap(rng: Random, stage: StageId, events: readonly E
     ...placeBuildings(rng, chosen.filter((id) => !inTown(id)), map.plots, terrain, nextId),
     ...placeBuildings(rng, chosen.filter(inTown), map.town?.plots ?? [], terrain, nextId),
   ];
-  const defs = pickLevelEvents(rng, events, stage);
+  const defs = pickLevelEvents(rng, events, stage, gold);
   const mapEvents: MapEvent[] = rng.sample(map.spots, defs.length).map(([x, z], i) => ({ id: nextId(), def: defs[i]!, x, z, radius: 1.6, used: false }));
   return { terrain, buildings, mapEvents, spawn: { x: map.spawn[0], z: map.spawn[1] } };
 }

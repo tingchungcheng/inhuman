@@ -10,10 +10,12 @@ import { CAT_ENEMY_MODELS } from "../src/game/render/enemyModels";
 import { EVENT_PROPS } from "../src/game/render/eventProps";
 import { packUp, startStage, unpack } from "../src/game/simulation/campaign";
 import { PORTAL_OPENS } from "../src/game/simulation/director";
-import { bagSize, weaponCap } from "../src/game/simulation/limits";
+import { levelScale, spawnEnemy } from "../src/game/simulation/entities";
+import { MAX_WEAPONS } from "../src/game/content/weapons";
+import { bagSize, rarityShares, weaponCap, weaponSlots } from "../src/game/simulation/limits";
 import { placePlayer } from "../src/game/simulation/player";
 import { hitEnemy } from "../src/game/simulation/combat";
-import { resolveChoice } from "../src/game/simulation/progression";
+import { earnsItem, resolveChoice } from "../src/game/simulation/progression";
 import { signatureBuilding } from "../src/game/simulation/stageMaps";
 import { Ground, canStep, heightAt, kindAt } from "../src/game/simulation/terrain";
 import type { World } from "../src/game/simulation/types";
@@ -203,7 +205,7 @@ describe("playing the campaign", () => {
       [bag, cap] = [bagSize(w), weaponCap(w)];
       const boss = toBoss(w);
       expect(boss.def.id).toBe(levelDef(ref).boss);
-      expect(boss.maxHp).toBe(bossHp(ref));
+      expect(boss.maxHp / bossHp(ref)).toBeCloseTo(levelScale(w));
       settle(w);
       boss.ai!.gate = 9; // its scenes are tested in bosses.test.ts
       hitEnemy(w, boss, 1e9, { raw: true });
@@ -247,13 +249,64 @@ describe("playing the campaign", () => {
     run(w, 3);
     expect(w.phase).not.toBe("cleared");
     settle(w);
-    hitEnemy(w, w.enemies.find((e) => e.id === w.bossId)!, 1e9, { raw: true });
+    const boss = w.enemies.find((e) => e.id === w.bossId)!;
+    boss.ai!.gate = 9;
+    w.scene = null; // it may have started one on its own
+    w.phase = "playing";
+    hitEnemy(w, boss, 1e9, { raw: true });
     const { pullAt } = w.portal!;
     expect(pullAt - w.time).toBeGreaterThan(15);
     placePlayer(w, w.portal!.x + 4, w.portal!.z);
     w.time = pullAt;
     run(w, 1, () => w.phase === "cleared");
     expect(w.phase).toBe("cleared");
+  });
+
+  it("starts with little and opens up", () => {
+    const at = CAMPAIGN.map((stage) => ({ stage, training: null }));
+    const gold = at.map((w) => rarityShares(w).gold);
+    const slots = at.map(weaponSlots);
+    for (let i = 1; i < at.length; i++) {
+      expect(gold[i]!).toBeGreaterThanOrEqual(gold[i - 1]!);
+      expect(slots[i]!).toBeGreaterThanOrEqual(slots[i - 1]!);
+    }
+    expect(gold[0]).toBe(0);
+    expect(slots.at(-1)).toBe(MAX_WEAPONS);
+    const w = startStage(3, EVENTS, { stage: 1, level: 1 });
+    expect(Array.from({ length: 10 }, () => earnsItem(w)).filter(Boolean).length).toBeLessThan(6);
+  });
+
+  it("enemy HP follows the player's level, partly and within limits", () => {
+    const w = startStage(3, EVENTS, { stage: 1, level: 2 });
+    const hpAt = (level: number) => {
+      w.player.level = level;
+      const e = spawnEnemy(w, "basic", 0, 0);
+      return [e.maxHp, e.damage] as const;
+    };
+    const [low, mid, high] = [hpAt(18), hpAt(30), hpAt(500)];
+    expect(mid[0]).toBeGreaterThan(low[0] * 1.2);
+    expect(mid[0]).toBeLessThan(low[0] * 1.6);
+    expect(high[0] / low[0]).toBeLessThan(2.4);
+    expect(high[1]).toBe(low[1]);
+  });
+
+  it("only the last boss of a big stage leaves a red power, and nobody leaves without it", () => {
+    for (const level of [2, 3] as const) {
+      const w = startStage(5, EVENTS, { stage: 1, level });
+      const boss = toBoss(w);
+      settle(w);
+      boss.ai!.gate = 9;
+      hitEnemy(w, boss, 1e9, { raw: true });
+      expect(w.pickups.some((k) => k.kind === "red")).toBe(level === 3);
+      if (level === 2) continue;
+      w.time = w.portal!.pullAt;
+      run(w, 2, () => w.pending?.kind === "red");
+      expect(w.pending?.kind).toBe("red");
+      resolveChoice(w, 0);
+      expect(w.red).not.toBeNull();
+      run(w, 1, () => w.phase === "cleared");
+      expect(w.phase).toBe("cleared");
+    }
   });
 
   it("a boss left alive past the limit brings a fever, which pays no XP and ends with it", () => {

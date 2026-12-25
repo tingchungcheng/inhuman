@@ -1,5 +1,5 @@
 import { ENEMY_BY_ID } from "../content/enemies";
-import { bossHp } from "../content/stages";
+import { EXPECTED, bossHp, bossKills, orderOf } from "../content/stages";
 import { surfaceBelow } from "./movement";
 import type { EffectKind, Enemy, Shot, VisualEffect, World } from "./types";
 import { tr } from "../../i18n/lang";
@@ -64,6 +64,18 @@ export function hpScale(world: World): number {
  */
 export const damageScale = (world: World, boss = false): number => 0.7 + threatTime(world) / (boss ? 1000 : 600);
 
+/** Part of the lead (or lag) in player level that enemies make up for, set when they appear. */
+export function levelScale(world: World): number {
+  if (!world.stage || world.training || world.tutorial) return 1;
+  const { level, per, least, most } = EXPECTED;
+  const at = orderOf(world.stage) + Math.min(1, (world.kills - world.pastKills) / bossKills(world.stage));
+  const i = Math.floor(at);
+  const last = level[level.length - 1]!;
+  const from = level[i] ?? last;
+  const expected = from + ((level[i + 1] ?? last) - from) * (at - i);
+  return Math.min(most, Math.max(least, 1 + (world.player.level - expected) * per));
+}
+
 export function spawnEnemy(
   world: World,
   defId: string,
@@ -75,7 +87,7 @@ export function spawnEnemy(
   if (!def) throw new Error(`Unknown enemy ${defId}`);
   const boss = def.behavior === "boss";
   const elite = !!opts.elite;
-  const scale = boss ? 1 : hpScale(world);
+  const scale = (boss ? 1 : hpScale(world)) * levelScale(world);
   const baseHp = boss && world.stage ? bossHp(world.stage) : def.hp;
   const hp = baseHp * scale * (elite ? 10 : 1);
   const e: Enemy = {

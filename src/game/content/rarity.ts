@@ -76,14 +76,30 @@ export const itemRarity = (id: string): Rarity => ITEM_RARITY[id] ?? "blue";
 const ORDER: Rarity[] = ["red", "gold", "purple", "blue"];
 export const byRarity = <T,>(list: readonly T[], of: (x: T) => Rarity): T[] => [...list].sort((a, b) => ORDER.indexOf(of(a)) - ORDER.indexOf(of(b)));
 
-/** How often each tier shows up in level-up and chest rolls. */
-export const RARITY_WEIGHT: Record<Rarity, number> = { blue: 1, purple: 0.55, gold: 0.25, red: 0 };
+export type Shares = Record<Rarity, number>;
+/**
+ * How often each tier comes up, for weapons, items and stat cards alike, by
+ * place of the level in the run. Later levels than the last use the last line.
+ */
+export const RARITY_BY_LEVEL: Shares[] = [
+  { blue: 0.95, purple: 0.05, gold: 0, red: 0 },
+  { blue: 0.86, purple: 0.14, gold: 0, red: 0 },
+  { blue: 0.75, purple: 0.22, gold: 0.03, red: 0 },
+  { blue: 0.52, purple: 0.38, gold: 0.1, red: 0 },
+  { blue: 0.44, purple: 0.41, gold: 0.15, red: 0 },
+  { blue: 0.36, purple: 0.43, gold: 0.21, red: 0 },
+  { blue: 0.26, purple: 0.42, gold: 0.32, red: 0 },
+  { blue: 0.2, purple: 0.4, gold: 0.4, red: 0 },
+  { blue: 0.15, purple: 0.37, gold: 0.48, red: 0 },
+];
+/** Outside of the campaign. */
+export const RARITY_SHARES: Shares = { blue: 0.6, purple: 0.28, gold: 0.12, red: 0 };
 
-/** Stat level-up cards roll a tier; better tiers give more. */
-export const STAT_TIERS: { rarity: Rarity; mult: number; weight: number }[] = [
-  { rarity: "blue", mult: 1, weight: 60 },
-  { rarity: "purple", mult: 1.5, weight: 28 },
-  { rarity: "gold", mult: 2.5, weight: 12 },
+/** Better stat cards give more. */
+export const STAT_TIERS: { rarity: Rarity; mult: number }[] = [
+  { rarity: "blue", mult: 1 },
+  { rarity: "purple", mult: 1.5 },
+  { rarity: "gold", mult: 2.5 },
 ];
 
 export type RedKind = "weapon" | "buff" | "item";

@@ -1,16 +1,17 @@
 import { CHEST_ITEMS, ITEM_BY_ID } from "../content/items";
-import { EXTRA_LEVEL_POWER, MAIN_WEAPONS, MAX_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
+import { EXTRA_LEVEL_POWER, MAIN_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEAPONS, WEAPON_BY_ID } from "../content/weapons";
 
 const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
 import { gearOnGem } from "./gear";
-import { bagSize, weaponCap } from "./limits";
-import { flagCount, recomputeStats } from "./stats";
-import { HEALS_PER_SECOND, LEVEL_UP_HEAL, SNACK_HEAL, healOnce, healPercent, snackName } from "./heal";
+import { bagSize, byLevel, rarityShares, weaponCap, weaponSlots } from "./limits";
+import { ITEM_SHARE, SUPPLY } from "../content/stages";
+import { flagCount, maxHpOf, recomputeStats } from "./stats";
+import { HEALS_PER_SECOND, SNACK_HEAL, healOnce, healPercent, snackName } from "./heal";
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
-import { REDS, RED_BY_ID, RARITY_WEIGHT, STAT_TIERS, itemRarity, weaponRarity } from "../content/rarity";
+import { REDS, RED_BY_ID, STAT_TIERS, itemRarity, weaponRarity, type Rarity } from "../content/rarity";
 import { giveRed } from "./red";
 import { styleXpMult } from "./style";
 import { tr } from "../../i18n/lang";
@@ -47,6 +48,12 @@ export function skipStartChoice(world: World): void {
 
 // ---------------------------------------------------------------- level-up
 
+/** Weights that give every tier its share here, however many things it has. */
+function byShare(world: World, tiers: readonly Rarity[]): number[] {
+  const share = rarityShares(world);
+  return tiers.map((r) => share[r] / tiers.filter((x) => x === r).length);
+}
+
 /** Growth from level-ups; every one can be taken again and again. */
 export const STAT_PICKS: { stat: StatKey; v: number }[] = [
   { stat: "str", v: 2 },
@@ -69,12 +76,14 @@ const healsOften = (world: World): boolean => world.stats.atkHeal > 0 || world.s
 
 function statCards(world: World): UpgradeOption[] {
   return STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world)).map((s) => {
-    const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: t.weight })))]!;
+    const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: rarityShares(world)[t.rarity] })))]!;
     const v = s.v % 1 ? Math.round(s.v * tier.mult * 10) / 10 : Math.max(1, Math.round(s.v * tier.mult));
     return { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v };
   });
 }
 
+/** How much new weapons weigh in a level-up, all together; an upgrade weighs 3. */
+const NEW_WEAPONS = 7;
 const MAX_CHOICES = 5;
 /** Cards in a level-up or a chest. */
 const choices = (world: World): number => Math.min(MAX_CHOICES, 3 + flagCount(world, "moreChoice"));
@@ -106,14 +115,16 @@ export function makeLevelUp(world: World): PendingChoice {
       weight: 3,
     });
   }
-  if (world.weapons.length < MAX_WEAPONS) {
+  if (world.weapons.length < weaponSlots(world)) {
     const hasMain = world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
-    for (const def of WEAPONS) {
-      if (world.weapons.some((w) => w.id === def.id)) continue;
-      if (hasMain && MAIN_WEAPONS.includes(def.id)) continue; // one main-cat weapon per run
+    // one main-cat weapon per run
+    const fresh = WEAPONS.filter((def) => !world.weapons.some((w) => w.id === def.id) && !(hasMain && MAIN_WEAPONS.includes(def.id)));
+    const weights = byShare(world, fresh.map((def) => weaponRarity(def.id)));
+    for (const [i, def] of fresh.entries()) {
+      if (!weights[i]) continue;
       pool.push({
         item: { kind: "newWeapon", id: def.id, title: tr(`新武器：${weaponName(def)}`, `New weapon: ${weaponName(def)}`), desc: weaponDesc(def), level: 1, rarity: weaponRarity(def.id) },
-        weight: 0.7 * RARITY_WEIGHT[weaponRarity(def.id)],
+        weight: NEW_WEAPONS * weights[i]!,
       });
     }
   }
@@ -129,11 +140,6 @@ export function makeLevelUp(world: World): PendingChoice {
   }
   // growth is always on offer
   if (!options.some((o) => o.kind === "stat")) options[options.length - 1] = world.rng.pick(stats);
-  // red (mythic): from level 6, rare, and only one per run
-  if (!world.red && world.player.level >= 6 && options.length > 0 && world.rng.chance(0.07)) {
-    const red = world.rng.pick(REDS);
-    options[world.rng.int(0, options.length - 1)] = { kind: "red", id: red.id, title: redName(red.id), desc: redDesc(red.id), rarity: "red" };
-  }
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
 
@@ -196,7 +202,7 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
   switch (opt.kind) {
     case "newWeapon":
       const mainClash = MAIN_WEAPONS.includes(opt.id) && world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
-      if (world.weapons.length < MAX_WEAPONS && !mainClash && !world.weapons.some((w) => w.id === opt.id)) {
+      if (world.weapons.length < weaponSlots(world) && !mainClash && !world.weapons.some((w) => w.id === opt.id)) {
         world.weapons.push({ id: opt.id, level: 1, cooldownT: 0.3, extraT: 0 });
       }
       break;
@@ -205,9 +211,6 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       if (w && w.level < weaponCap(world)) w.level++;
       break;
     }
-    case "red":
-      giveRed(world, opt.id);
-      break;
     case "stat": {
       const pick = STAT_PICKS.find((s) => s.stat === opt.id);
       if (pick) {
@@ -228,7 +231,6 @@ export function addXp(world: World, amount: number): void {
     p.xp -= xpToNext(p.level);
     p.level++;
     world.pendingLevelUps++;
-    healPercent(world, LEVEL_UP_HEAL);
   }
   if (world.pendingLevelUps > 0 && !world.pending && world.phase === "playing") {
     world.pendingLevelUps--;
@@ -288,9 +290,9 @@ export function updatePickups(world: World, dt: number): void {
       for (const g of world.gems) g.magnetized = true;
       toast(world, tr("磁铁：吸走全部经验", "Magnet: all XP pulled in"), "#7fd1ff");
     } else if (k.kind === "red") {
-      // only the tutorial drops one (simulation/tutorial.ts)
-      world.red = null;
-      giveRed(world, "catgod");
+      takeRed(world);
+    } else if (k.kind === "supply") {
+      giveSupply(world);
     } else {
       openChest(world, tr("宝箱", "Treasure chest"));
     }
@@ -300,6 +302,41 @@ export function updatePickups(world: World, dt: number): void {
 
 // ---------------------------------------------------------------- items
 
+/** Is it this chest's turn to hold an item? Early in a run most are supplies. */
+export function earnsItem(world: World): boolean {
+  world.itemShare += byLevel(world, ITEM_SHARE) ?? 1;
+  if (world.itemShare < 1) return false;
+  world.itemShare -= 1;
+  return true;
+}
+
+/** Healing for the hurt, a short boost for the rest. */
+export function giveSupply(world: World): void {
+  if (world.player.hp < maxHpOf(world.stats) * SUPPLY.below) {
+    healPercent(world, SUPPLY.heal);
+    toast(world, tr(`补给：回复 ${SUPPLY.heal * 100}% 生命`, `Supplies: ${SUPPLY.heal * 100}% HP restored`), "#7CFC00");
+  } else {
+    applyEffects(world, [{ t: "buff", ...world.rng.pick(SUPPLY.boosts), dur: SUPPLY.seconds }]);
+  }
+}
+
+/** What an event or a mission pays. */
+export function giveReward(world: World, title: string): void {
+  if (earnsItem(world)) openChest(world, title);
+  else giveSupply(world);
+}
+
+/** The red power a big stage's boss left: a random one the player does not have yet. */
+function takeRed(world: World): void {
+  if (world.tutorial) {
+    world.red = null;
+    giveRed(world, "catgod");
+    return;
+  }
+  const { id } = world.rng.pick(REDS.filter((r) => r.id !== world.red?.id));
+  openChoice(world, { kind: "red", id, title: tr("Boss 掉落了红武！", "The boss dropped a red power!") });
+}
+
 export function openChest(world: World, title: string): void {
   const pool = [...CHEST_ITEMS]; // items stack, so ones already held can come up again
   const items: string[] = [];
@@ -307,7 +344,8 @@ export function openChest(world: World, title: string): void {
   const full = world.items.length >= bagSize(world);
   const count = choices(world) - (full ? 1 : 0);
   while (items.length < count && pool.length > 0) {
-    const i = world.rng.weighted(pool.map((id, k) => ({ item: k, weight: RARITY_WEIGHT[itemRarity(id)] })));
+    const weights = byShare(world, pool.map(itemRarity));
+    const i = world.rng.weighted(pool.map((_, k) => ({ item: k, weight: weights[k]! })));
     items.push(pool.splice(i, 1)[0]!);
   }
   if (!full) return openChoice(world, { kind: "chest", title, items });
@@ -351,7 +389,7 @@ export function applyEffects(world: World, effects: readonly Effect[]): void {
         addItem(world, ef.id);
         break;
       case "chest":
-        openChest(world, tr("宝箱", "Treasure chest"));
+        giveReward(world, tr("宝箱", "Treasure chest"));
         break;
       case "elite": {
         const { label: zh, labelEn: en = zh } = ef;
@@ -410,7 +448,7 @@ export function updateBuffs(world: World, dt: number): void {
 
 /**
  * Applies the player's pick for the current choice.
- * For chests and swaps, -1 means "skip".
+ * For chests, swaps and red powers, -1 means "skip".
  */
 export function resolveChoice(world: World, index: number): void {
   const c = world.pending;
@@ -434,6 +472,12 @@ export function resolveChoice(world: World, index: number): void {
       else if (c.stat && index === c.items.length) applyUpgrade(world, c.stat);
       break;
     }
+    case "red":
+      if (index === 0) {
+        world.red = null;
+        giveRed(world, c.id);
+      }
+      break;
     case "swap": {
       const drop = world.items[index];
       if (index >= 0 && drop) {
