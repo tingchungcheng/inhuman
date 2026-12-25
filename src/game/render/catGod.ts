@@ -16,8 +16,22 @@ const SCALE = 4.4;
 const TALL = 1.75 * SCALE;
 const FLAT = -Math.PI / 2;
 
-/** Blue and white, a red collar with a yellow bell, sunglasses, no ears. */
-const MODEL = humanoid({
+const hash = (n: number) => {
+  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Censor bar in blocks, like on television: `shift` deals the greys anew. */
+const GREYS = ["#f4f1ea", "#d9d4cf", "#b9b6bb", "#8f8f9c", "#6a6d80", "#c9d6e2", "#e6dccf"];
+const mosaic = (cols: number, rows: number, y: number, z: number, shift: number) =>
+  Array.from({ length: cols * rows }, (_, i) => {
+    const [c, row] = [i % cols, Math.floor(i / cols)];
+    return P("body", [TILE, TILE, 0.02], [(c - (cols - 1) / 2) * TILE, y - row * TILE, z], GREYS[Math.floor(hash(i * 3.7 + shift * 31 + y * 90) * GREYS.length)]!);
+  });
+const TILE = 0.062;
+
+/** Blue and white, a red collar with a yellow bell, sunglasses, no ears; the pocket is censored. */
+const model = (shift: number) => humanoid({
   skin: "#ffffff", hair: BLUE, hairStyle: "bald", top: BLUE, bottom: BLUE, shoes: "#ffffff", wide: 1.25,
   extras: [
     // a round head: blue all over, white face
@@ -43,18 +57,14 @@ const MODEL = humanoid({
     P("body", [0.15, 0.02, 0.11], [0, 0.415, 0.23], "#e0b010"),
     P("body", [0.04, 0.04, 0.02], [0, 0.365, 0.28], INK),
     P("body", [0.46, 0.34, 0.03], [0, 0.2, 0.185], "#ffffff"),
-    P("body", [0.32, 0.016, 0.01], [0, 0.23, 0.203], INK),
-    P("body", [0.32, 0.016, 0.01], [0, 0.08, 0.203], INK),
-    ...[-0.155, 0.155].map((x) => P("body", [0.016, 0.16, 0.01], [x, 0.155, 0.203], INK)),
+    ...mosaic(6, 4, 0.258, 0.205, shift),
     P("body", [0.05, 0.05, 0.12], [0, 0.08, -0.24], INK),
     P("body", [0.13, 0.13, 0.13], [0, 0.08, -0.34], RED),
   ],
 });
+/** The mosaic flickers, so there are a few of it. */
+const MODELS = [0, 1, 2, 3].map(model);
 
-const hash = (n: number) => {
-  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return v - Math.floor(v);
-};
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 
@@ -170,7 +180,7 @@ function drawGod(k: FxKit, chars: CharacterBatch, t: number, spot: THREE.Vector3
   pose.head = since < 0 ? 0.1 : dip * 0.5 - 0.02;
   // red-hot from the fall, cools down on the ground
   const hot = since < 0 ? 0.16 : 0.16 * (1 - clamp(since / 0.7));
-  chars.draw(MODEL, pose, spot.x, y - dip * 0.5, spot.z, facing, SCALE, 0, "#ff9aa8", hot);
+  chars.draw(MODELS[Math.floor(k.wall * 5) % MODELS.length]!, pose, spot.x, y - dip * 0.5, spot.z, facing, SCALE, 0, "#ff9aa8", hot);
   const [fx, fz] = [Math.cos(facing), Math.sin(facing)];
   const top = y + TALL * 0.97 - dip * 1.2;
   // halo
