@@ -107,7 +107,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
       <div className="hud2-center">
         <div className="h2-time">{fmtTime(ui.time)}</div>
-        <div className={`h2-chips ${ui.hunt ? "hunting" : ""}`}>
+        <div className={`h2-chips ${ui.hunt !== null ? "hunting" : ""}`}>
           <span className="chip kills"><Ico n="stat_kills" /> {ui.kills}</span>
           {ui.training && (
             <span className="chip dps">
@@ -115,9 +115,9 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             </span>
           )}
           {ui.stage && <span className="chip lvtag">{levelTag(ui.stage)}</span>}
-          {ui.stage && ui.hunt && (
-            <span className="chip boss hunt" style={{ "--p": `${(ui.hunt.kills / ui.hunt.of) * 100}%` } as React.CSSProperties}>
-              {enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {ui.hunt.kills}/{ui.hunt.of}
+          {ui.stage && ui.hunt !== null && (
+            <span className="chip boss hunt" style={{ "--p": `${ui.hunt}%` } as React.CSSProperties}>
+              {enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {ui.hunt}%
             </span>
           )}
           {ui.fever && <span className="chip fever">{tr("狂潮", "Fever")}</span>}
