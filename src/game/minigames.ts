@@ -119,7 +119,7 @@ export class GateGame implements MiniGame {
 
 // ---------------------------------------------------------------- 拉茶: keep the cup under the stream
 
-export const TEA_NEED = 0.8;
+export const TEA_NEED = 0.65;
 export const TEA_SECONDS = 14;
 /** The pot takes off before the countdown. */
 export const TEA_LIFTOFF = 1.6;

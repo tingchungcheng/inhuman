@@ -339,12 +339,12 @@
 名称: 拉茶大赛
 地图文字: 拉茶
 颜色: #d08a4a
-问题: 茶壶飞走了，茶还在倒。用杯子接住八成。
+问题: 茶壶飞走了，茶还在倒。用杯子接住 65%。
 过关: 回血 60%, 增益 DEX 4 90, 经验 60, 提示 一滴都没浪费（差不多） || Not a drop wasted (almost)
 失败: 回血 10%, 提示 地板喝得比你多 || The floor drank more than you
 英文名称: Tea Pulling Contest
 英文地图文字: Pulled tea
-英文问题: The teapot flew away and it is still pouring. Catch 80% in your cup.
+英文问题: The teapot flew away and it is still pouring. Catch 65% in your cup.
 
 === parking_cone
 关卡: 1

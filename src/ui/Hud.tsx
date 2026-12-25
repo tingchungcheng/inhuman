@@ -118,6 +118,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
               {enemyName(ENEMY_BY_ID[levelDef(ui.stage).boss]!)} {ui.hunt.kills}/{ui.hunt.of}
             </span>
           )}
+          {ui.fever && <span className="chip fever">{tr("狂潮", "Fever")}</span>}
+          {ui.feverIn !== null && <span className="chip fever soon">{tr("狂潮", "Fever")} {fmtTime(Math.ceil(ui.feverIn))}</span>}
           {ui.portalIn !== null && <span className="chip portal">{tr("传送门", "Portal")} {fmtTime(ui.portalIn)}</span>}
           {ui.mapMode === "city" && ui.tutorial === null && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
@@ -195,6 +197,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       )}
       {ui.red?.active && ui.red.id === "catnip" && <div className="frenzy" />}
+      {ui.fever && <div className="frenzy fever" />}
       {film && <GodFilm host={host} />}
       {ui.red?.id === "catgod" && ui.red.active && !film && <><div className="nuke" /><div className="nuke-flash" /></>}
       {ui.redFx.id > 0 && ui.redFx.redId !== "catgod" && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
@@ -206,7 +209,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </TapGuard>
       )}
 
-      {ui.bossIntro && <BossIntro key={`intro${ui.bossIntro.id}`} defId={ui.bossIntro.defId} leaving={ui.bossIntro.leaving} onSkip={() => host.skipIntro()} />}
+      {ui.bossIntro && <BossIntro key={`intro${ui.bossIntro.id}${ui.bossIntro.fever}`} defId={ui.bossIntro.defId} fever={ui.bossIntro.fever} leaving={ui.bossIntro.leaving} onSkip={() => host.skipIntro()} />}
 
       {ui.scene && <BossSceneView key={`scene${ui.scene.id}`} host={host} paused={ui.paused} />}
 

@@ -121,7 +121,7 @@ flowchart TD
 ### 大关和小关
 
 - 关卡表是 `stages.ts`。整个战役是一局：从 1-1 开始，武器、道具、等级和数值一路带到最后一关（`campaign.ts` 的 `packUp` / `unpack`）。
-- 每关打够 `bossKills` 只怪 Boss 就登场，最迟 7 分钟。Boss 倒下后开传送门（`director.ts`），玩家自己走进去，或到 7 分钟被吸进去。
+- 每关打够 `bossKills` 只怪 Boss 就登场，最迟 5 分钟（`LEVEL_MAX_SECONDS`）。Boss 倒下后开传送门（`director.ts`），玩家自己走进去，或到 5 分钟被吸进去。到 5 分钟 Boss 还没倒就开始狂潮（`FEVER`）：怪更多、更硬、更痛，每 30 秒再加强，新来的怪不给经验，击杀也不算进结算（`unpaidKills`）。镜头用 Boss 登场那一套（`bossShot.fever`）。网址加 `?stage=1-2&fever` 可以直接看。
 - 难度和 Boss 血量看的是这一关在整局里排第几（`orderOf`），所以加进第 3、5 大关时后面的关会自动往后排。背包格数和武器等级上限每个大关增加（`limits.ts`）。
 - 每次进传送门就存档并发放奖励（`runSave.ts`、`GameHost.bankRun`）。死亡、通关或重新开始都会清掉存档：死了整局就结束，直接进结算。把 `phase` 设成 `victory` 就算整局结束。
 - 道具和数值分开：道具（`items.ts`，效果状态在 `simulation/gear.ts`）只改变玩法、格数有限；数值（`progression.ts` 的 `STAT_PICKS`，公式在 `stats.ts`）靠升级、没有上限。类型 `GearKey` 不让道具加数值。

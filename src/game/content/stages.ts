@@ -12,11 +12,29 @@ import type { Bilingual } from "./types";
  * The boss comes after enough kills, or at this many seconds at the latest.
  * When it is down a portal opens; at this time it pulls in a player who stayed.
  */
-export const LEVEL_MAX_SECONDS = 7 * 60;
+export const LEVEL_MAX_SECONDS = 5 * 60;
+/**
+ * From that moment until the boss is down there is a fever: far more mobs,
+ * with more HP and harder hits, and it gets worse every `every` seconds. The
+ * mobs it sends give no XP, so putting off the boss is never worth it.
+ */
+export const FEVER = {
+  /** Times the usual number of mobs. */
+  crowd: 2.2,
+  /** This many more of them can be on the map at once. */
+  alive: 70,
+  hp: 1.6,
+  damage: 1.5,
+  /** Added to both, as a share, every so many seconds. */
+  more: 0.2,
+  every: 30,
+  /** A boss that only the clock brought gets this long before it starts. */
+  grace: 10,
+};
 /** ...but whoever beats the boss late still gets this many seconds to pick things up. */
 export const PORTAL_MIN_SECONDS = 20;
 /** Kills that bring the boss: in the first level of a run, how many more in every later one, and the most. */
-export const BOSS_KILLS = { first: 300, more: 200, most: 2000 };
+export const BOSS_KILLS = { first: 300, more: 150, most: 1500 };
 /** Elites arrive after this share of those kills, in the order of the level's `elites` list. */
 export const ELITE_AT = [0.25, 0.5, 0.75];
 /** Signature buildings per level: a random number in this range out of the stage's ten. */
@@ -30,7 +48,7 @@ export const CAT_EVENTS_PER_LEVEL = [1, 2] as const;
 /** Every level of a run starts this many seconds further along the difficulty curve than the one before. */
 export const HEAD_START = 140;
 /** Boss HP by place in the run, not by level: building stage 3 moves stage 4 further down the list. */
-export const BOSS_HP = [1000, 4000, 7000, 14000, 24000, 35000, 45000, 58000, 72000, 90000, 112000, 140000, 175000, 215000, 260000];
+export const BOSS_HP = [1000, 3000, 5000, 10000, 18000, 25000, 32000, 41000, 50000, 62000, 76000, 94000, 116000, 143000, 175000];
 /** Going through the portal keeps the whole build and restores this share of max HP. */
 export const NEXT_LEVEL_HEAL = 0.5;
 /** Every big stage reached makes the bag this much bigger... */

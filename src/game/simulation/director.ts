@@ -1,6 +1,6 @@
 import { buildingName } from "../../i18n/mapText";
 import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
-import { BOSS_KITS, ELITE_AT, LEVEL_MAX_SECONDS, PORTAL_MIN_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
+import { BOSS_KITS, ELITE_AT, FEVER, LEVEL_MAX_SECONDS, PORTAL_MIN_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
 import { TAU, pointInRect } from "../core/math";
 import { walkableSpot } from "./flow";
 import { spawnEnemy, threatTime, toast } from "./entities";
@@ -143,6 +143,35 @@ function updatePortal(world: World): void {
   if (inside || world.time >= gate.pullAt) world.phase = "cleared";
 }
 
+/** Makes a mob as strong as the fever is by now. */
+function heat(world: World, e: Enemy): void {
+  const steps = Math.floor((world.time - (world.feverAt ?? world.time)) / FEVER.every);
+  const more = 1 + steps * FEVER.more;
+  e.hp *= FEVER.hp * more;
+  e.maxHp *= FEVER.hp * more;
+  e.fever = FEVER.damage * more;
+  e.damage *= e.fever;
+}
+
+function updateFever(world: World): void {
+  if (world.fever || world.feverAt === null || world.time < world.feverAt) return;
+  // its cue needs a boss to look at
+  const boss = world.enemies.find((e) => e.id === world.bossId);
+  if (!boss || boss.ai?.hidden) return;
+  world.fever = true;
+  for (const e of world.enemies) if (!e.boss) heat(world, e);
+}
+
+function endFever(world: World): void {
+  world.fever = false;
+  world.feverAt = null;
+  for (const e of world.enemies) {
+    if (!e.fever) continue;
+    e.damage /= e.fever;
+    e.fever = 1;
+  }
+}
+
 export function updateDirector(world: World, dt: number): void {
   if (world.training) {
     updateTraining(world, dt);
@@ -159,18 +188,24 @@ export function updateDirector(world: World, dt: number): void {
   const t = world.time;
   const pace = t + world.headStart / 2;
   const alive = world.enemies.length;
-  const maxAlive = Math.min(340, MAX_ALIVE_BASE + pace * 0.55);
+  updateFever(world);
+  const maxAlive = Math.min(340, MAX_ALIVE_BASE + pace * 0.55 + (world.fever ? FEVER.alive : 0));
 
   // Regular trickle
   if (world.stage || !world.bossSpawned || t < BOSS_TIME + 60) {
     const fighting = world.stage && world.bossSpawned && !world.portal;
-    const rate = Math.min(9, 0.8 + pace / 38) * (fighting ? BOSS_CROWD : 1);
+    const rate = Math.min(9, 0.8 + pace / 38) * (world.fever ? FEVER.crowd : fighting ? BOSS_CROWD : 1);
     world.spawnAcc += rate * dt;
     while (world.spawnAcc >= 1) {
       world.spawnAcc -= 1;
       if (alive >= maxAlive) continue;
       const pt = spawnPoint(world, 16, 20);
-      if (pt) spawnEnemy(world, pickEnemyType(world), pt.x, pt.z);
+      if (!pt) continue;
+      const e = spawnEnemy(world, pickEnemyType(world), pt.x, pt.z);
+      if (world.fever) {
+        heat(world, e);
+        e.xp = 0;
+      }
     }
   }
 
@@ -213,6 +248,7 @@ export function updateDirector(world: World, dt: number): void {
     const pt = (world.stage && walkableSpot(world, 11, 16)) || spawnPoint(world, 11, 13) || { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, bossId, pt.x, pt.z);
     world.bossId = boss.id;
+    if (world.stage && !world.tutorial) world.feverAt = Math.max(LEVEL_MAX_SECONDS, world.time + FEVER.grace);
     toast(
       world,
       getTheme() === "cat" && arrive
@@ -316,6 +352,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
   if (e.boss && !world.training && !world.tutorial) {
+    endFever(world);
     if (world.stage && nextLevel(world.stage)) openPortal(world, e);
     else world.phase = "victory";
   }

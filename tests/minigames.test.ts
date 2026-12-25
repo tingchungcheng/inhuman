@@ -47,8 +47,8 @@ describe("tea", () => {
   it("rewards quick hands; a slow or idle cup fails, and later levels are harder", () => {
     expect(wins(40, (s) => play(new TeaGame(new Random(s)), () => {}))).toBe(0);
     expect(wins(40, (s) => follow(s, 0.16))).toBeGreaterThan(36);
-    expect(wins(40, (s) => follow(s, 0.35))).toBeLessThan(4);
-    const average = [1, 2, 3].map((level) => wins(40, (s) => follow(s, 0.22, level)));
+    expect(wins(40, (s) => follow(s, 0.35))).toBeLessThan(10);
+    const average = [1, 2, 3].map((level) => wins(40, (s) => follow(s, 0.28, level)));
     expect(average[0]).toBeGreaterThan(28);
     expect(average[2]).toBeLessThan(average[0]!);
     expect(average[2]).toBeGreaterThan(5);

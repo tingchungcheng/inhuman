@@ -211,6 +211,11 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .mtag { margin-left: 10px; padding: 1px 9px; font-style: normal; font-size: 16px; color: #fff; background: var(--ink); border-radius: 8px; }
 .h2-chips .chip.hunt { background: linear-gradient(90deg, rgba(200, 24, 64, 0.95) var(--p), rgba(70, 14, 36, 0.85) var(--p)); }
 .h2-chips .chip.portal { background: #7a45d6; }
+.h2-chips .chip.fever { background: #e5202e; animation: feverChip 0.45s ease-in-out infinite alternate; }
+.h2-chips .chip.fever.soon { background: #b3541e; animation: none; }
+@keyframes feverChip { to { transform: scale(1.12); } }
+.frenzy.fever { box-shadow: inset 0 0 110px rgba(229, 32, 46, 0.6); animation-name: feverEdge; animation-duration: 0.7s; }
+@keyframes feverEdge { to { box-shadow: inset 0 0 60px rgba(255, 120, 40, 0.45); } }
 .lvclear-gain { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font-weight: 800; }
 .h2-chips .chip.lvtag { color: var(--ink); background: var(--yellow); }
 .lvclear { width: min(420px, 92vw); display: grid; justify-items: center; gap: 12px; text-align: center; }

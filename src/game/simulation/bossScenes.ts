@@ -89,7 +89,7 @@ const REWARD_STUN = 4;
 export const sceneBoss = (world: World): Enemy | undefined => world.enemies.find((e) => e.id === world.scene?.bossId);
 
 /** Coins of this run so far (what the results will show, without the combo bonus). */
-export const coinsEarned = (world: World): number => Math.max(0, Math.floor(world.kills / 5) + Math.floor((world.pastTime + world.time) / 20) + Math.round(world.rewards.coins));
+export const coinsEarned = (world: World): number => Math.max(0, Math.floor((world.kills - world.unpaidKills) / 5) + Math.floor((world.pastTime + world.time) / 20) + Math.round(world.rewards.coins));
 
 /** The line being said right now. */
 export function sceneLine(s: BossScene): Bilingual | null {

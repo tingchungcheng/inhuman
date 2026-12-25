@@ -20,6 +20,8 @@ export interface BossShot {
   /** Seconds since the start. */
   t: number;
   shake: boolean;
+  /** The start of a fever: the boss is already there, so it does not fall in, and its crowd stays in the picture. */
+  fever: boolean;
 }
 
 /** Where on the screen the boss stands (0..1): beside the text, or above it on an upright phone. */
