@@ -317,8 +317,9 @@ describe("playing the campaign", () => {
     const calm = w.enemies.find((e) => !e.boss && !e.elite)!;
     const [hp, damage] = [calm.maxHp, calm.damage];
     w.weapons = []; // nobody dies while we count
-    w.time = LEVEL_MAX_SECONDS;
     boss.ai!.gate = 9;
+    run(w, 20, () => !w.scene && !boss.ai!.due); // a drill that has just begun plays to its end first
+    w.time = LEVEL_MAX_SECONDS;
     run(w, 1, () => w.fever);
     expect(w.fever).toBe(true);
     expect(calm.maxHp).toBeCloseTo(hp * FEVER.hp);
