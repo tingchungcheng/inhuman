@@ -257,6 +257,7 @@ export function updateDirector(world: World, dt: number): void {
     const pt = (world.stage && walkableSpot(world, 11, 16)) || spawnPoint(world, 11, 13) || { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, bossId, pt.x, pt.z);
     world.bossId = boss.id;
+    world.bossAt = world.time;
     if (world.stage && !world.tutorial) world.feverAt = Math.max(LEVEL_MAX_SECONDS, world.time + FEVER.grace);
     toast(
       world,
@@ -362,6 +363,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
   }
   if (e.boss && !world.training && !world.tutorial) {
     endFever(world);
+    world.bossTimes.push(world.time - world.bossAt);
     const next = world.stage && nextLevel(world.stage);
     if (world.stage && next) {
       // the boss of a big stage leaves a red power

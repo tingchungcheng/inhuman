@@ -1,11 +1,12 @@
 import { CHEST_ITEMS } from "../content/items";
 import type { EventDef } from "../content/types";
-import { NEXT_LEVEL_HEAL, levelTag, nextLevel, orderOf, parseStageRef, type StageRef } from "../content/stages";
+import { LEVEL_MAX_SECONDS, NEXT_LEVEL_HEAL, levelTag, nextLevel, orderOf, parseStageRef, type StageRef } from "../content/stages";
 import { healPercent } from "./heal";
 import { bagSize } from "./limits";
 import { resolveChoice, skipStartChoice } from "./progression";
 import { maxDashes, maxHpOf, recomputeStats } from "./stats";
 import { newStyle } from "./style";
+import type { RunRecord } from "../score";
 import type { PendingChoice, World } from "./types";
 import { createWorld } from "./world";
 
@@ -35,6 +36,8 @@ export interface Carry {
   kills: number;
   /** Missing in saves from before there was a fever. */
   unpaidKills?: number;
+  /** Missing in saves from before there was a leaderboard. */
+  bossTimes?: number[];
   baseStats: World["baseStats"];
   levelStats: World["levelStats"];
   weapons: { id: string; level: number }[];
@@ -62,6 +65,7 @@ export function packUp(w: World, seed: number): Carry {
     pastTime: w.pastTime + w.time,
     kills: w.kills,
     unpaidKills: w.unpaidKills,
+    bossTimes: [...w.bossTimes],
     baseStats: { ...w.baseStats },
     levelStats: { ...w.levelStats },
     weapons: w.weapons.map(({ id, level }) => ({ id, level })),
@@ -79,6 +83,21 @@ export function packUp(w: World, seed: number): Carry {
   };
 }
 
+/** What the leaderboard gets to know about a run. */
+export function recordOf(w: World): RunRecord | null {
+  if (!w.stage || w.training || w.tutorial) return null;
+  const at = (w.phase === "cleared" && nextLevel(w.stage)) || w.stage;
+  return {
+    level: levelTag(at),
+    won: w.phase === "victory" && !w.soldOut,
+    kills: w.kills,
+    feverKills: w.unpaidKills,
+    time: w.pastTime + w.time,
+    style: w.style.best,
+    bossTimes: [...w.bossTimes],
+  };
+}
+
 /** The level behind the portal, with everything that was carried through it. */
 export function unpack(c: Carry, events: readonly EventDef[]): World {
   const ref = parseStageRef(c.to);
@@ -87,6 +106,7 @@ export function unpack(c: Carry, events: readonly EventDef[]): World {
   w.pastTime = c.pastTime;
   w.kills = w.pastKills = c.kills;
   w.unpaidKills = c.unpaidKills ?? 0;
+  w.bossTimes = c.bossTimes ? [...c.bossTimes] : Array<number>(orderOf(ref)).fill(LEVEL_MAX_SECONDS);
   w.baseStats = { ...w.baseStats, ...c.baseStats };
   w.levelStats = { ...c.levelStats };
   w.weapons = c.weapons.map((x) => ({ ...x, cooldownT: 0.3, extraT: 0 }));

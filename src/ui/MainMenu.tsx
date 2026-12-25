@@ -5,6 +5,7 @@ import type { Theme } from "../game/content/theme";
 import type { MapMode } from "../game/simulation/mapgen";
 import { tr } from "../i18n/lang";
 import { Codex } from "./Codex";
+import { Leaderboard } from "./Leaderboard";
 import { Journey } from "./Journey";
 import { loadRun } from "../game/runSave";
 import { parseStageRef } from "../game/content/stages";
@@ -18,7 +19,7 @@ import { Ico, type IcoSize } from "./Ico";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 
-type Panel = null | "settings" | "codex" | "profiles" | "restart";
+type Panel = null | "ranks" | "settings" | "codex" | "profiles" | "restart";
 
 const TITLE = "INHUMAN";
 
@@ -115,6 +116,7 @@ export function MainMenu(props: {
     { icon: "paw", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
     { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
+    { icon: "trophy", label: tr("排行榜", "Ranks"), act: () => open("ranks"), small: true },
     { icon: "book", label: tr("图鉴", "Codex"), act: () => open("codex"), small: true },
     { icon: "help", label: tr("玩法", "How to play"), act: () => (sfx.start(), props.onTutorial()), small: true },
     { icon: "gear", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
@@ -227,7 +229,7 @@ export function MainMenu(props: {
         >
           <div className={`mpanel sheet ${panel === "restart" ? "ask" : ""}`}>
             <div className="mpanel-head">
-              <h2>{panel === "restart" ? tr("从 1-1 重新开始？", "Start again from 1-1?") : panel === "settings" ? tr("设置", "Settings") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
+              <h2>{panel === "restart" ? tr("从 1-1 重新开始？", "Start again from 1-1?") : panel === "settings" ? tr("设置", "Settings") : panel === "ranks" ? tr("排行榜", "Leaderboard") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
               <Btn icon sound="back" onClick={() => setPanel(null)} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
                 ✕
               </Btn>
@@ -243,6 +245,7 @@ export function MainMenu(props: {
               </div>
             )}
             {panel === "settings" && <SettingsPanel settings={s} onChange={change} />}
+            {panel === "ranks" && <Leaderboard />}
             {panel === "codex" && <Codex />}
             {panel === "profiles" && (
               <Profiles

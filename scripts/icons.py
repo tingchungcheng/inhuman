@@ -384,6 +384,8 @@ def icons():
     I["bird"] = S().tube("M26 52V58M36 52V58", ORA, 2).body("M53 19L62 25L52 29Z", YEL, 0).body("M4 26L20 33L12 43Z", BLU, 0).body("M43 7C53 7 57 15 55 25C55 43 46 52 30 52C16 52 9 43 9 33C20 36 29 30 32 18C34 11 37 7 43 7Z", BLU).fill(C(33, 42, 11, 7), WHI[0]).face(44, 20, 5.4, 4, mouth=False)
     I["can_opener"] = S().body("M8 32H48V50Q48 57 28 57Q8 57 8 50Z", RED).body(C(28, 31, 20, 7), GRY, 3).tube("M22 28L50 10", WHI, 6).body(C(51, 11, 7), YEL, 2).face(28, 42, 8, 5.4)
     I["toe_beans"] = S().body(star(32, 32, 30, 21, 8), ORA).fill(R(24, 34, 16, 10) + R(16, 24, 6, 8) + R(25, 18, 5, 8) + R(34, 18, 5, 8) + R(42, 24, 6, 8), PNK[1])
+    I["trophy"] = (S().tube("M14 14H6V26H16M50 14H58V26H48", YEL, 4).body(R(28, 36, 8, 14), YEL, 0).body("M14 6H50V28L42 40H22L14 28Z", YEL)
+                   .face(32, 18, 8, 5.4).body(R(16, 48, 32, 10), PUR, 3))
     I["bell"] = S().body(R(6, 8, 52, 8), RED, 2).body(C(32, 38, 20), YEL).face(32, 31, 9, 6, mouth=False).line("M13 44H51", YEL[1], 3).fill(R(29, 47, 6, 6), INK)
     I["chonk"] = head(S().body("M8 57Q3 34 32 33Q61 34 56 57Z", ORA), 32, 27, 21, 16, ORA, 9, 6).fill(C(32, 50, 11, 5.500), WHI[0])
     I["liquid"] = S().body("M10 24V9Q10 6 13 8L20 14H30L37 8Q40 6 40 9V24C40 38 58 38 60 50Q61 57 54 57H10Q3 57 4 50C5 42 10 34 10 24Z", ORA).face(25, 24, 7, 5)

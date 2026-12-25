@@ -26,8 +26,10 @@ import {
 import type { BondId, Enemy, InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { GATES } from "./simulation/bosses/kit";
 import { answerScene, nextLine, skipScene, type SceneKind } from "./simulation/bossScenes";
-import { packUp, startStage, unpack } from "./simulation/campaign";
+import { packUp, recordOf, startStage, unpack } from "./simulation/campaign";
 import { bagSize, redCooldown, weaponSlots } from "./simulation/limits";
+import { submitRun } from "./leaderboard";
+import type { Ranks, RunRecord } from "./score";
 import { clearRun, loadRun, saveRun, type RunSave } from "./runSave";
 import { FIXED_DT, createWorld, step } from "./simulation/world";
 import { recomputeStats } from "./simulation/stats";
@@ -126,6 +128,9 @@ export interface UiState {
   tutorial: number | null;
   /** Rewards of the run so far, once a level or the run has ended (null while playing). */
   result: RunResult | null;
+  /** The finished run for the leaderboard, and the player's ranks once the server has answered. */
+  record: RunRecord | null;
+  ranks: Ranks | null;
 }
 
 /** How a campaign run begins: from 1-1, from the save, or as a test that leaves the save alone. */
@@ -258,6 +263,8 @@ export class GameHost {
   private readonly tutorial: boolean;
   private demoTarget = { x: 0, z: 0, t: 0 };
   private result: RunResult | null = null;
+  private record: RunRecord | null = null;
+  private ranks: Ranks | null = null;
   /** The run as it was at the last portal: where to go on after losing. */
   private save: RunSave | null;
   /** Real runs are kept in the browser; ?stage= tests are not. */
@@ -358,6 +365,7 @@ export class GameHost {
     const { meta, result } = applyRun(loadMeta(), sum, this.save?.banked, over);
     saveMeta(meta);
     this.result = result;
+    this.report();
     if (over) {
       this.save = null; // won or dead, there is nothing left to go on with
       if (this.keepsRun) clearRun();
@@ -365,6 +373,18 @@ export class GameHost {
       this.save = { carry: packUp(w, Math.floor(Math.random() * 1e9)), banked: { sum, result } };
       if (this.keepsRun) saveRun(this.save);
     }
+  }
+
+  /** Sends the run to the leaderboard: after every level too, in case nobody goes on with it. */
+  private report(): void {
+    const run = recordOf(this.world);
+    this.record = run;
+    if (!run || !this.keepsRun) return;
+    void submitRun(run).then((ranks) => {
+      if (this.record !== run) return; // the next run or level has begun
+      this.ranks = ranks;
+      this.publish();
+    });
   }
 
   private saveQuizSeen(): void {
@@ -739,6 +759,8 @@ export class GameHost {
       seed: w.seed,
       mapMode: this.mapMode,
       result: this.result,
+      record: this.record,
+      ranks: this.ranks,
       tutorial: w.tutorial?.step ?? null,
       training: this.training && w.training ? { ...this.training, dps: w.training.dps, best: w.training.best } : null,
       style: { rank: w.style.rank, gauge: w.style.gauge, changes: w.style.changes, best: w.style.best },
@@ -818,6 +840,8 @@ export class GameHost {
     this.world = world;
     this.world.quizSeen = loadQuizSeen();
     this.result = null;
+    this.record = null;
+    this.ranks = null;
     this.intro = null;
     this.mapOpen = false;
     this.trackedId = 0;

@@ -5,7 +5,7 @@
 
 ## 一句话总结
 
-这是一个纯前端的浏览器游戏：用 **TypeScript** 写，**Three.js** 画 3D 画面，**React** 做菜单和界面，**Vite** 打包。没有后端、没有数据库，也没有用 Unity 之类的游戏引擎。进度存在玩家自己的浏览器里。
+这是一个纯前端的浏览器游戏：用 **TypeScript** 写，**Three.js** 画 3D 画面，**React** 做菜单和界面，**Vite** 打包。没有用 Unity 之类的游戏引擎。进度存在玩家自己的浏览器里；只有[在线排行榜](#在线排行榜)用到一个小后端（Vercel Function）和数据库（Supabase）。
 
 ## Tech stack
 
@@ -78,6 +78,8 @@ flowchart TD
 | `src/game/render/` | 镜头、城市、角色模型、特效 | 改画面 |
 | `src/game/map/` | 小地图和大地图的地形、地名；`way.ts` 决定画面上的箭头指向哪里（箭头在 `ui/WayArrow.tsx`） | 改地图显示、改箭头指路 |
 | `src/game/GameHost.ts` | 主循环，连接规则、画面、声音和界面 | 改流程 |
+| `src/game/score.ts` | 评分怎么算、哪些成绩算合理（游戏和服务器共用） | 改评分 |
+| `api/scores.ts`、`supabase/leaderboard.sql`、`src/game/leaderboard.ts`、`src/ui/Leaderboard.tsx` | 排行榜的服务器、数据库、发送成绩、界面 | 改排行榜 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
 | `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（一套，像素和 3D 共用；数值是彩色按键，其他是猫脸贴纸），代替 emoji | 加图标：在 `icons()` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
@@ -90,6 +92,16 @@ flowchart TD
 | `tests/` | 自动测试 | 检查有没有改坏 |
 
 ## 各部分怎么做的
+
+### 在线排行榜
+
+游戏 → `/api/scores`（Vercel Function）→ Supabase。浏览器碰不到数据库。
+
+- 四个榜：击杀、关卡、最快通关、评分。每个玩家在每个榜只留最好的一次。
+- 每过一关和每局结束都会送一次成绩。服务器自己重算评分，挡掉不可能的成绩。分数在玩家的浏览器里产生，所以没办法完全防作弊。
+- 连不上时游戏照常玩，成绩先存在浏览器，下次再送。本地开发（`npm run dev`）没有 `/api/scores`，排行榜会显示连不上。
+- 设置：在 Supabase 的 SQL Editor 跑 `supabase/leaderboard.sql`，然后在 Vercel 的环境变量填 `SUPABASE_URL` 和 `SUPABASE_SECRET_KEY`，再重新部署。Key 不能放进 repo。
+- `vercel.json` 让 Function 在都柏林跑，因为数据库在 eu-west-1。
 
 ### 画面
 

@@ -6,6 +6,8 @@ import { CAT_BY_ID, CAT_GIF } from "./mainCats";
 import { decoLabel } from "./decoLabel";
 import { Ico, Rich } from "./Ico";
 import { sfx } from "./sfx";
+import { scoreOf, type Ranks, type RunRecord } from "../game/score";
+import { BOARD_NAMES } from "./Leaderboard";
 import { Btn, RedDot } from "./Button";
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -34,6 +36,9 @@ export function Results(props: {
   bestStyle?: number;
   weapons: string;
   result: RunResult | null;
+  /** Campaign runs have a score; `ranks` is null until the leaderboard answers. */
+  record: RunRecord | null;
+  ranks: Ranks | null;
   onAgain: () => void;
   onSameSeed: () => void;
   onMenu: () => void;
@@ -147,6 +152,7 @@ export function Results(props: {
             )}
           </div>
         )}
+        {step >= 1 && props.record && <Score run={props.record} ranks={props.ranks} />}
         {step >= 1 && <p className="res-weapons">{props.weapons}</p>}
 
         {r && step >= 2 && (
@@ -234,6 +240,32 @@ export function Results(props: {
         </div>
         {step < lastStep && <div className="res-skip">{tr("点击跳过", "Click to skip")}</div>}
       </div>
+    </div>
+  );
+}
+
+function Score({ run, ranks }: { run: RunRecord; ranks: Ranks | null }) {
+  const s = scoreOf(run);
+  const parts: [string, number][] = [
+    [tr("击杀", "Kills"), s.kills],
+    [tr("过关", "Levels"), s.levels],
+    [tr("Boss 速度", "Boss speed"), s.boss],
+    [tr("连击", "Style"), s.style],
+  ];
+  return (
+    <div className="res-row info score">
+      <Ico n="trophy" s={40} />
+      <div>
+        <b className="count">{s.total.toLocaleString("en")}</b> <b>{tr("评分", "Score")}</b>
+        <small>{parts.filter(([, v]) => v > 0).map(([k, v]) => <span key={k}>{k} {v.toLocaleString("en")}</span>)}</small>
+      </div>
+      {ranks && (
+        <div className="res-ranks">
+          {BOARD_NAMES().filter((b) => ranks[b.v] !== null).map((b) => (
+            <span key={b.v} className="chip">{b.label} <b>#{ranks[b.v]}</b></span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

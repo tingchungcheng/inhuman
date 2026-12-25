@@ -238,6 +238,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           bestStyle={ui.style.best}
           weapons={`${tr("武器：", "Weapons: ")}${ui.weapons.map((w) => `${w.name} Lv${w.level}`).join(tr("、", ", ")) || tr("无", "none")}`}
           result={ui.result}
+          record={ui.record}
+          ranks={ui.ranks}
           onAgain={() => wipeTo(() => host.restart())}
           onSameSeed={() => wipeTo(() => host.restart(ui.seed))}
           onMenu={props.onQuit}
