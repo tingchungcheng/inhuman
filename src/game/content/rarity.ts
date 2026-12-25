@@ -102,7 +102,7 @@ export const REDS: RedDef[] = [
     id: "catgod",
     kind: "weapon",
     name: ["猫神降临", "Cat God Descends"],
-    desc: ["按 Q：一只巨猫从天而降，在敌人堆里四处践踏，最后一脚震飞全场（冷却 18 秒）。", "Press Q: a giant cat drops in and stomps from crowd to crowd, ending with one huge slam (18 s cooldown)."],
+    desc: ["按 Q：猫神垂直降临，巨大的猫爪从天而降，一下接一下砸进敌人堆，最后一掌震飞全场（冷却 18 秒）。", "Press Q: the Cat God comes straight down, and its giant paws slam crowd after crowd, ending with one huge hit (18 s cooldown)."],
     cooldown: 18,
   },
   {

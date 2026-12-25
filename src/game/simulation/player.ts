@@ -1,3 +1,4 @@
+import { TAU } from "../core/math";
 import { FREED } from "../content/bossLines";
 import { hurtPlayer } from "./combat";
 import { bounceOnFloat } from "./floats";
@@ -179,6 +180,20 @@ export function placePlayer(world: World, x: number, z: number): void {
   p.grounded = true;
 }
 
+/** Under anaesthetic every direction leads somewhere else, and it changes every few seconds. */
+const NUMB_EVERY = 3;
+function numbTurn(world: World, dt: number): number {
+  const n = world.player.numb;
+  n.t -= dt;
+  if (n.t <= 0) {
+    // in eighths of a circle: never straight ahead, never the same as before
+    const now = Math.round(n.turn / (TAU / 8));
+    n.turn = world.rng.pick([1, 2, 3, 4, 5, 6, 7].filter((i) => i !== now)) * (TAU / 8);
+    n.t = NUMB_EVERY;
+  }
+  return n.turn;
+}
+
 export function updatePlayer(world: World, input: InputState, dt: number): void {
   const p = world.player;
   p.px = p.x;
@@ -207,9 +222,9 @@ export function updatePlayer(world: World, input: InputState, dt: number): void 
     toast(world, tr(FREED.zh, FREED.en), "#b5f2c0");
   }
 
-  const way = p.bonds.includes("numb") ? -1 : 1;
-  let mx = input.moveX * way;
-  let mz = input.moveZ * way;
+  const turn = p.bonds.includes("numb") ? numbTurn(world, dt) : 0;
+  let mx = input.moveX * Math.cos(turn) - input.moveZ * Math.sin(turn);
+  let mz = input.moveX * Math.sin(turn) + input.moveZ * Math.cos(turn);
   const m = Math.hypot(mx, mz);
   if (m > 1) {
     mx /= m;

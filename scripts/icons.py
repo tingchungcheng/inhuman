@@ -291,8 +291,23 @@ def icons():
     return {k: v.svg() for k, v in I.items()}
 
 
+def god_paw():
+    """The Cat God's paw, for its card and the Q button: halo, gold claws, red beans."""
+    s = S()
+    s.tube(C(32, 9, 14, 4), YEL, 4)
+    toes = [(12, 33, -16), (24.5, 23, -5), (39.5, 23, 5), (52, 33, 16)]
+    for x, y, _ in toes:
+        s.body(f"M{f(x - 3)} {y - 6}L{f(x)} {y - 14}L{f(x + 3)} {y - 6}Z", YEL, 1)
+    for x, y, _ in toes:
+        s.body(C(x, y, 6.2, 8), WHI, 3)
+    s.body(C(32, 45, 17, 12.5), WHI)
+    s.fill("M32 37C24 37 21 43 23 48C25 52 29 49 32 49C35 49 39 52 41 48C43 43 40 37 32 37Z", RED[0])
+    return s.fill("".join(C(x, y - .5, 2.9, 4) for x, y, _ in toes), RED[0]).svg()
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    (OUT.parent / "red/catgod.svg").write_text(god_paw())
     drawn = icons()
     for old in OUT.glob("*.svg"):
         if old.stem not in drawn:

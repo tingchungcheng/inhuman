@@ -1,6 +1,8 @@
 import type { Theme } from "../game/content/theme";
 import type { PickupKind, World } from "../game/simulation/types";
 import { maxHpOf } from "../game/simulation/stats";
+import { GOD_LAND, GOD_LINE, GOD_SKY } from "../game/descent";
+import { filmTime } from "../game/simulation/red";
 import { BIND_ON, MORPH_ON } from "../game/simulation/bossScenes";
 import { audio, type MusicId } from "./engine";
 
@@ -53,6 +55,7 @@ export class GameAudio {
   private dangerT = 0;
   private scene: { id: number; step: number; hits: number; out: boolean } | null = null;
   private flung = false;
+  private filmT: number | null = null;
 
   constructor(private theme: Theme) {}
 
@@ -98,9 +101,10 @@ export class GameAudio {
       audio.play("warning");
     }
     if (!over) audio.playMusic(story ? "cozy" : this.battleSong());
-    audio.setMuffled(paused || (w.phase === "choice" && !story) || w.scene?.kind === "talk" || w.scene?.kind === "offer" || (w.red?.id === "zawarudo" && w.red.activeT > 0));
+    audio.setMuffled(paused || (w.phase === "choice" && !story) || w.scene?.kind === "talk" || w.scene?.kind === "offer" || filmTime(w) !== null || (w.red?.id === "zawarudo" && w.red.activeT > 0));
 
     this.updateScene(w);
+    this.updateFilm(w);
     if (!!pl.flung !== this.flung) {
       this.flung = !!pl.flung;
       if (this.flung) audio.play("launch", { rate: 0.6, gain: 1.6 });
@@ -165,7 +169,7 @@ export class GameAudio {
         else if (fx.kind === "text") audio.play(fx.big ? "crit" : "hit", { vary: true });
       }
       for (const e of w.enemies) if (e.id > this.lastId && e.elite) audio.play("elite");
-      for (const f of w.screenFx) if (f.id > this.lastId && f.kind === "red") audio.play(f.redId === "zawarudo" ? "timestop" : "mythic");
+      for (const f of w.screenFx) if (f.id > this.lastId && f.kind === "red" && f.redId !== "catgod") audio.play(f.redId === "zawarudo" ? "timestop" : "mythic");
       this.lastId = w.nextId - 1;
     }
     if (w.kills !== this.kills) {
@@ -190,6 +194,23 @@ export class GameAudio {
     else if (look === "miss") audio.play("fail");
     else if (look === "boing") audio.play("strike", { rate: 0.6, gain: 1.6 });
     else audio.play("plop", { vary: true, gain: 0.8 });
+  }
+
+  /** The Cat God's film: rumble, the fall, the landing, its line. */
+  private updateFilm(w: World): void {
+    const t = filmTime(w);
+    const was = this.filmT;
+    this.filmT = t;
+    if (t === null) return;
+    const at = (s: number) => t >= s && (was === null ? s <= 0.05 : was < s);
+    if (at(0)) audio.play("warning", { rate: 0.6, gain: 0.8 });
+    if (at(GOD_SKY)) audio.play("launch", { rate: 0.45, gain: 1.6 });
+    for (let i = 0; i < 4; i++) if (at(GOD_SKY + 0.5 + i * 0.22)) audio.play("strike", { rate: 0.7 + i * 0.1 });
+    if (at(GOD_LAND)) {
+      audio.play("explode", { rate: 0.5, gain: 1.8 });
+      audio.play("mythic", { rate: 0.8 });
+    }
+    if (at(GOD_LINE)) audio.play("meow", { rate: 0.45, gain: 1.5 });
   }
 
   /** Boss moments: the camera, the parts of the talk, the engine. */

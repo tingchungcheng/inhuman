@@ -278,8 +278,18 @@ describe("other scenes", () => {
       run(w, 12, () => { p.hp = 100; w.time = 5; e.ai!.rest = 9; });
       expect(p.bonds).toHaveLength(i + 1);
     }
-    Object.assign(p, { flung: null, slowT: 0, slowAmt: 0 });
-    expect(ran({ ...idle, moveX: 1 }) / free).toBeLessThan(-0.5); // the other way, and slower
+    // every way leads somewhere else, and it keeps changing
+    const turns = new Set<number>();
+    run(w, 30, () => {
+      Object.assign(p, { hp: 100, flung: null, slowT: 0, slowAmt: 0 });
+      w.time = 5;
+      e.ai!.rest = 9;
+      turns.add(p.numb.turn);
+    });
+    expect(turns.size).toBeGreaterThan(3);
+    expect(turns.has(0)).toBe(false);
+    p.numb = { turn: Math.PI, t: 9 };
+    expect(ran({ ...idle, moveX: 1 }) / free).toBeCloseTo(-0.82, 1);
     ran({ ...idle, dash: true });
     expect(p.dashT).toBeLessThanOrEqual(0);
     hurt(w, e, 1);

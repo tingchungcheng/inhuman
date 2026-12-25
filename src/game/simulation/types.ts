@@ -89,9 +89,11 @@ export interface Player {
   pull: { x: number; z: number } | null;
   /** What the vet has put on the player; stays until the vet is beaten. */
   bonds: BondId[];
+  /** Anaesthetic: steering is turned by this angle, for this much longer. */
+  numb: { turn: number; t: number };
 }
 
-/** cone = sees only what is close, numb = steering reversed, wrap = slower and no dash. */
+/** cone = sees only what is close, numb = steering turned to a random side, wrap = slower and no dash. */
 export type BondId = "cone" | "numb" | "wrap";
 
 export interface OwnedWeapon {
@@ -349,8 +351,8 @@ export interface RedState {
   cd: number;
   /** Time left in its active phase (sweep, frenzy, time stop). */
   activeT: number;
-  /** Cat God: the current leap of the giant cat, from one landing spot to the next (t 0..1). */
-  stomp?: { fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
+  /** Cat God: where the last paw hit (from) and where the next one comes down (t 0..1). `first`: none has hit yet. */
+  stomp?: { first?: boolean; fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
   /** Catnip: time until the next meme is thrown. */
   memeT?: number;
   /** Shiba beam angle. */

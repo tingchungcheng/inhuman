@@ -61,7 +61,6 @@ Transparent stickers from Tenor, cropped and resized.
 
 | Red power | Source |
 |---|---|
-| catgod | https://media.tenor.com/VPvRG_pVVqAAAAAm/paws-cute.webp |
 | ninelives | https://media.tenor.com/7vgWVZ_RZ9MAAAAm/black-cat.webp |
 | zawarudo | https://media.tenor.com/tTiQYT0w_nUAAAAl/elgatitolover-elgatito.webp |
 | catnip | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
@@ -70,7 +69,6 @@ Used inside the powers (`src/assets/red/sprites/`, `src/assets/red-gaze.webp`), 
 
 | File | Source |
 |---|---|
-| stomp | https://media.tenor.com/W5ppfXKF4msAAAAl/ore-tsushima.webp |
 | scuba | https://media.tenor.com/GQAsycjoZG8AAAAl/scuba-scuba-cat.webp |
 | meme0 | https://media.tenor.com/CtOA3KjpwowAAAAl/cat-vomit-cat-disgust.webp |
 | meme1 | https://media.tenor.com/9MlInP80F58AAAAl/cat-tongue-shake-cat-meme.webp |

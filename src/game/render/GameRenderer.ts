@@ -37,6 +37,9 @@ import { CAMERA_PITCH, CAMERA_YAW } from "./view";
 import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
 import { sceneShot } from "../sceneShot";
+import { GOD_LAND, GOD_SKY } from "../descent";
+import { filmTime, stompRadius } from "../simulation/red";
+import { drawGodFilm, drawPaws, godCam } from "./catGod";
 import { copyWeapon } from "../simulation/bosses/copies";
 import { BIND_ON, MORPH_ON, bondOf, sceneBoss } from "../simulation/bossScenes";
 import { bondParts, drawBossShot, drawBurst, drawHazard, drawNeedle, drawNumb, dressBoss, poseBoss, type FxKit } from "./bossFx";
@@ -463,6 +466,21 @@ export class GameRenderer {
   }
 
   /** The camera of a boss moment (sceneShot.ts), fitted to who is in the picture. */
+  /** The camera of the Cat God's film (catGod.ts). It lands behind the player, seen from here. */
+  private godUp(world: World, t: number): (CloseUp & { k: number; shake: number }) | null {
+    const p = world.player;
+    const you = new THREE.Vector3(p.x, p.y + 0.8, p.z);
+    const id = `god${world.screenFx.filter((f) => f.kind === "red").at(-1)?.id}`;
+    if (this.god?.id !== id) {
+      const yaw = this.clearYaw(world, you, 6);
+      this.angle = { id, yaw };
+      const [x, z] = [p.x - Math.sin(yaw) * 4.2, p.z - Math.cos(yaw) * 4.2];
+      this.god = { id, spot: new THREE.Vector3(x, surfaceAt(world.terrain, x, z), z), landed: false };
+    }
+    const c = godCam(t, this.god.spot, you, this.width / this.height);
+    return { at: c.subject, subject: c.subject, view: c.view, yaw: this.angle.yaw + c.turn, pitch: c.pitch, roll: c.roll, front: t < GOD_SKY ? 5 : 9, k: c.k, shake: c.shake };
+  }
+
   private sceneUp(world: World): (CloseUp & { k: number }) | null {
     const s = world.scene;
     const e = sceneBoss(world);
@@ -691,6 +709,9 @@ export class GameRenderer {
     pose.legR = 0.2;
   }
 
+  /** The Cat God's film: where it lands. */
+  private god: { id: string; spot: THREE.Vector3; landed: boolean } | null = null;
+
   private fxKit(wall: number): FxKit {
     return { glow: this.glow, solid: this.debris, flat: this.flatPool, ring: this.ringPool, plane: this.planeGeom, particles: this.particles, cats: this.weaponSprites, wall, groundY: (x, z, y) => this.groundY(x, z, y) };
   }
@@ -781,41 +802,13 @@ export class GameRenderer {
     const r = world.red;
     if (!r) return;
     // fetch the pictures while the power is only held, so the first release has them
-    if (r.id === "catgod") this.redSprites.has("stomp");
     if (r.id === "shiba") this.redSprites.has("shiba");
     if (r.id === "catnip") for (let i = 0; i < MEMES; i++) this.redSprites.has(`meme${i}`);
     if (r.id === "catnip") this.redSprites.has("scuba");
     if (r.activeT <= 0) return;
     const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
 
-    if (r.id === "catgod" && r.stomp) {
-      const s = r.stomp;
-      const SIZE = 7.5;
-      const leaving = s.left <= 0;
-      const t = Math.min(1, s.t);
-      // stand squashed for a beat after landing, then leap
-      const go = leaving ? 0 : Math.max(0, (t - 0.35) / 0.65);
-      const x = lerp(s.fromX, s.x, go);
-      const z = lerp(s.fromZ, s.z, go);
-      const lift = Math.sin(go * Math.PI) * 3;
-      const squash = t < 0.35 ? 1 - Math.sin((t / 0.35) * Math.PI) * 0.35 : 1 + Math.sin(go * Math.PI) * 0.12;
-      const h = SIZE * squash;
-      const ground = surfaceAt(world.terrain, x, z);
-      const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-      // see-through whenever its body would hide the player
-      const dx = px - x;
-      const dz = pz - z;
-      const side = dx * right.x + dz * right.z;
-      const depth = dx * this.camDir.x + dz * this.camDir.z;
-      const hides = Math.abs(side) < SIZE * 0.36 && depth < 0.5 && depth > -SIZE * 1.4;
-      const fade = leaving ? 1 - t : 1;
-      this.redSprites.drawFaded("stomp", x + up.x * h * 0.5, ground + lift + up.y * h * 0.5, z + up.z * h * 0.5, SIZE, fade * (hides ? 0.45 : 1), { sx: 2 - squash, sy: squash });
-      // its shadow marks the next landing
-      const mark = this.flatPool.draw("#120812", 0.2 + go * 0.35);
-      mark.rotation.x = FLAT;
-      mark.scale.setScalar(1.4 + go * 1.6);
-      mark.position.set(s.x, surfaceAt(world.terrain, s.x, s.z) + 0.08, s.z);
-    }
+    if (r.id === "catgod" && r.stomp) drawPaws(this.fxKit(wall), r.stomp, CAMERA_YAW, stompRadius);
 
     if (r.id === "shiba") {
       const R = 5.2;
@@ -881,12 +874,14 @@ export class GameRenderer {
     this.camTarget.x += (tx - this.camTarget.x) * 0.12;
     this.camTarget.z += (tz - this.camTarget.z) * 0.12;
     this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
-    const scene = shot ? null : this.sceneUp(world);
+    const film = shot ? null : filmTime(world);
+    const god = film === null ? null : this.godUp(world, film);
+    const scene = shot ? null : (god ?? this.sceneUp(world));
     const close = shot ? this.closeUp(world, shot) : scene;
     const k = shot && close ? shotCloseness(shot.t) : (scene?.k ?? 0);
     const sinceLand = shot ? shot.t - SHOT_LAND : -1;
     // the frozen world keeps its shake, so the close-up brings its own
-    const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : world.screenShake * (scene ? 0.12 : 0.2);
+    const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : god ? god.shake : world.screenShake * (scene ? 0.12 : 0.2);
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
     const ct = close ? this.camTarget.clone().lerp(close.at, k) : easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
@@ -1042,6 +1037,15 @@ export class GameRenderer {
         }
         if (act.kind === "scan") pose.armL = pose.armR = -2.6;
       }
+      if (film !== null && this.god) {
+        // looks up at what is coming
+        tr.facing = Math.atan2(this.god.spot.z - pz, this.god.spot.x - px);
+        pose.head = film < GOD_LAND ? -0.55 : -0.35;
+        pose.lean = film < GOD_LAND ? -0.08 : -0.2 * Math.exp(-(film - GOD_LAND) * 3);
+        const landed = film >= GOD_LAND;
+        drawGodFilm(this.fxKit(wall), this.chars, film, this.god.spot, new THREE.Vector3(px, this.playerY + 0.8, pz), tr.facing + Math.PI, landed && !this.god.landed);
+        this.god.landed = landed;
+      }
       // attack: right arm swings from overhead down and forward
       if (p.attackT < 0.24) {
         const k = p.attackT / 0.24;
@@ -1099,7 +1103,7 @@ export class GameRenderer {
         drawNumb(this.fxKit(wall), px, this.playerY + lifted + 1.75 * body, pz);
       }
       const muddy = p.slowT > 0;
-      if (!blink || act) this.chars.draw(this.playerModel(), pose, px, this.playerY + lifted, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0, muddy ? "#8a7a5a" : undefined, muddy ? 0.35 : 0, bondParts(on));
+      if (!blink || act || film !== null) this.chars.draw(this.playerModel(), pose, px, this.playerY + lifted, pz, tr.facing, tr.scale * body, p.hurtFlashT > 0 ? 0.7 : 0, muddy ? "#8a7a5a" : undefined, muddy ? 0.35 : 0, bondParts(on));
       if (coming === "numb" && act!.t < BIND_ON + 0.5 && act!.t > BIND_ON - 0.35) drawNeedle(this.fxKit(wall), px, this.playerY + 0.75, pz, Math.cos(this.angle.yaw), -Math.sin(this.angle.yaw), Math.min(1, 1 - (BIND_ON - act!.t) / 0.35));
       const drop = coming && bondParts([coming]);
       if (drop && act!.t < BIND_ON && act!.t > BIND_ON - 0.35) this.chars.draw({ ...this.playerModel(), parts: drop }, pose, px, this.playerY + (BIND_ON - act!.t) * 9, pz, tr.facing, tr.scale * body);

@@ -74,6 +74,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
       slowAmt: 0,
       pull: null,
       bonds: [],
+      numb: { turn: 0, t: 0 },
     },
     baseStats: { ...BASE_STATS },
     levelStats: {},
@@ -156,7 +157,7 @@ export function step(world: World, input: InputState, dt: number = FIXED_DT): vo
   }
   if (world.phase !== "playing") return;
   if (input.skill) releaseRed(world);
-  if (redFreeze(world, dt)) {
+  if (redFreeze(world, dt, input)) {
     world.tick++;
     return;
   }

@@ -31,6 +31,7 @@ import { Btn, ConfirmBtn, OptionList } from "./Button";
 import { Ico, Rich } from "./Ico";
 import gaze from "../assets/red-gaze.webp";
 import { RarityTag, rarityName } from "./RarityTag";
+import { GodFilm } from "./GodFilm";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 import { useWipeGate } from "./useWipeGate";
@@ -55,7 +56,9 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const { ui, host } = props;
   const touch = useTouch();
   useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo" && !ui.scene);
-  useBodyClass("red-freeze", !!ui.red?.windup);
+  const film = !!ui.red?.windup && ui.red.id === "catgod";
+  useBodyClass("red-freeze", !!ui.red?.windup && !film);
+  useBodyClass("god-film", film);
   // let the red cinematic finish before a level-up card covers it
   const [cinePlaying, setCinePlaying] = useState(false);
   useEffect(() => {
@@ -74,7 +77,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const bossIn = ui.bossTime - ui.time;
 
   return (
-    <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) ? "cine" : ""}`}>
+    <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) || film ? "cine" : ""}`}>
       {ui.bonds.includes("cone") && !ui.scene && ui.phase === "playing" && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
@@ -187,7 +190,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
         </div>
       )}
       {ui.red?.active && ui.red.id === "catnip" && <div className="frenzy" />}
-      {ui.redFx.id > 0 && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
+      {film && <GodFilm host={host} />}
+      {ui.redFx.id > 0 && ui.redFx.redId !== "catgod" && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
       {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && (
