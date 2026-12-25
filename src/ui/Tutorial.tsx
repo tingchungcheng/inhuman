@@ -7,6 +7,7 @@ import { Btn } from "./Button";
 import { Ico } from "./Ico";
 import { CAT_GIF } from "./mainCats";
 import { useTouch } from "./touch";
+import { WayArrow } from "./WayArrow";
 import { wipeTo } from "./wipe";
 
 interface Box {
@@ -72,7 +73,6 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
   const root = useRef<HTMLDivElement>(null);
   const hole = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const arrow = useRef<HTMLDivElement>(null);
   const step = TUTORIAL_STEPS[ui.tutorial ?? 0]!;
   const isCard = step.kind === "card";
   // a hint beside level-up, chest and event cards; the player picks right there
@@ -104,21 +104,6 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
         const at = place({ w: c.offsetWidth, h: c.offsetHeight }, spot, W, H);
         c.style.translate = `${Math.round(at.x)}px ${Math.round(at.y)}px`;
       }
-      const a = arrow.current;
-      if (a) {
-        const goal = host.world.tutorial?.goal;
-        a.style.visibility = goal ? "" : "hidden";
-        if (goal) {
-          const p = host.onScreen(goal.x, goal.y + 0.6, goal.z);
-          const m = 64;
-          const x = Math.max(m, Math.min(W - m, p.x));
-          const y = Math.max(m + 70, Math.min(H - m - 50, p.y));
-          const off = Math.hypot(x - p.x, y - p.y) > 2;
-          // on screen it hangs above the goal and points down; at the edge it points the way
-          const turn = off ? Math.atan2(p.y - H / 2, p.x - W / 2) - Math.PI / 2 : 0;
-          a.style.transform = `translate(${x}px, ${y}px) rotate(${turn}rad)`;
-        }
-      }
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -142,7 +127,7 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
   return (
     <div className={`tut ${isCard ? "block" : ""}`} ref={root}>
       {!hidden && (lit || step.spot) && <div className={`tut-hole ${lit ? "dim" : ""} ${step.spot ? "" : "none"}`} ref={hole} />}
-      {!hidden && !lit && <div className="tut-arrow" ref={arrow}><svg width="54" height="54" viewBox="-27 -27 54 54" aria-hidden><path d="M0 20 L-18 -2 L-7 -2 L-7 -20 L7 -20 L7 -2 L18 -2 Z" /></svg></div>}
+      {!hidden && !lit && <WayArrow host={host} />}
       {!hidden && lit && (
         <div key={step.id} className={`tut-card sheet ${choosing ? "hint" : ""}`} ref={card} role="dialog" aria-label={step.title()}>
           <img src={CAT_GIF.happy} alt="" />

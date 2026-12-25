@@ -76,7 +76,7 @@ flowchart TD
 | `src/game/content/stages.ts` | 5 大关 × 3 小关：敌人、Boss 和血量、登场击杀数、建筑名单、事件数量 | 调关卡 |
 | `src/game/simulation/` | 移动、碰撞、敌人 AI、升级、Boss、红色能力 | 改玩法规则 |
 | `src/game/render/` | 镜头、城市、角色模型、特效 | 改画面 |
-| `src/game/map/` | 小地图和大地图的地形、地名 | 改地图显示 |
+| `src/game/map/` | 小地图和大地图的地形、地名；`way.ts` 决定画面上的箭头指向哪里（箭头在 `ui/WayArrow.tsx`） | 改地图显示、改箭头指路 |
 | `src/game/GameHost.ts` | 主循环，连接规则、画面、声音和界面 | 改流程 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |

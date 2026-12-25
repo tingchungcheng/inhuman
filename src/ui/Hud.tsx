@@ -35,6 +35,7 @@ import { GodFilm } from "./GodFilm";
 import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 import { useWipeGate } from "./useWipeGate";
+import { WayArrow } from "./WayArrow";
 import { wipeTo } from "./wipe";
 import { HowTo } from "./HowTo";
 import { TouchControls } from "./TouchControls";
@@ -79,6 +80,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) || film ? "cine" : ""}`}>
+      {ui.phase === "playing" && ui.tutorial === null && !ui.training && !ui.paused && !ui.mapOpen && !ui.bossIntro && !ui.scene && !film && <WayArrow host={host} />}
       {ui.bonds.includes("cone") && !ui.scene && ui.phase === "playing" && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">

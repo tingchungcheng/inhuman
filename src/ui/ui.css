@@ -652,11 +652,11 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tut-task.alert span { font-weight: 800; }
 /* how much of the tutorial is done */
 .tut-task i { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: linear-gradient(90deg, var(--cyan) var(--p), var(--line) 0); }
-.tut-arrow { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; }
-.tut-arrow svg { display: block; overflow: visible; animation: tutHop 0.6s ease-in-out infinite alternate; }
-.tut-arrow path { fill: var(--yellow); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff); }
+.way-arrow { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; }
+.way-arrow svg { display: block; overflow: visible; animation: tutHop 0.6s ease-in-out infinite alternate; }
+.way-arrow path { fill: currentColor; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff); }
 @keyframes tutHop { to { transform: translateY(-14px); } }
-@media (prefers-reduced-motion: reduce) { .tut-arrow svg, .tut-hole { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .way-arrow svg, .tut-hole { animation: none; } }
 
 /* ---------- the Cat God's film ---------- */
 .godfilm { container-type: size; pointer-events: auto; position: absolute; inset: 0; z-index: 30; overflow: hidden; }
