@@ -3,7 +3,7 @@ import { BOSSES } from "../src/game/content/stages";
 import { TUTORIAL_SPOTS, TUTORIAL_WEAPONS, TUTOR_BOSS } from "../src/game/content/tutorial";
 import { setTheme } from "../src/game/content/theme";
 import { BOSS_INTROS } from "../src/game/content/bossIntros";
-import { hurtPlayer } from "../src/game/simulation/combat";
+import { damageEnemy, hurtPlayer } from "../src/game/simulation/combat";
 import { resolveChoice } from "../src/game/simulation/progression";
 import { TUTORIAL_STEPS, advanceTutorial, bossTip, nextCard, tutorialFoe, tutorialStep, tutorialWorld } from "../src/game/simulation/tutorial";
 import type { InputState, World } from "../src/game/simulation/types";
@@ -60,7 +60,7 @@ function play(seed: number, pick = 0) {
 beforeEach(() => setTheme("cat"));
 
 describe("tutorial", () => {
-  it.each([1, 2, 3, 4, 5, 6])("can be finished by doing what it says (seed %i)", (seed) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])("can be finished by doing what it says (seed %i)", (seed) => {
     const { w, took, moves } = play(seed, seed % 3);
     expect(Object.values(took).reduce((a, b) => a + b, 0)).toBeLessThan(60 * 5);
     expect([...moves]).toEqual(expect.arrayContaining(["stomp", "rush", "wave"]));
@@ -103,6 +103,18 @@ describe("tutorial", () => {
     hurtPlayer(w, 9999);
     expect(w.phase).toBe("playing");
     expect(w.player.hp).toBeGreaterThan(50);
+  });
+
+  it("even a huge hit lets the boss finish its lesson", () => {
+    const w = tutorialWorld(1);
+    w.tutorial!.step = TUTORIAL_STEPS.findIndex((s) => s.id === "bosscard");
+    nextCard(w);
+    const e = tutorialFoe(w)!;
+    damageEnemy(w, e, 9999);
+    expect(e.dead).toBe(false);
+    e.ai!.count = 4;
+    damageEnemy(w, e, 9999);
+    expect(e.dead).toBe(true);
   });
 
   it("gives no real boss away, and explains each attack of its own", () => {

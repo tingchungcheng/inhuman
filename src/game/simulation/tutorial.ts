@@ -275,11 +275,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       s.foe = w.bossId = e.id;
       w.bossSpawned = true;
     },
-    tick: (w) => {
-      // it always gets to show all three attacks
-      const e = tutorialFoe(w);
-      if (e && (e.ai?.count ?? 0) < 4) e.hp = Math.max(e.hp, e.maxHp * 0.35);
-    },
     done: (w, s) => {
       if (tutorialFoe(w)) s.t = 0;
       return s.t > 1.6; // time to enjoy the win
@@ -352,6 +347,14 @@ export function nextCard(w: World): void {
 }
 
 /** Nobody loses in the tutorial. */
+/** The tutorial boss always gets to show all three attacks. The floor sinks with each, so its bar never seems stuck for long. */
+export function tutorialFloor(w: World, e: Enemy): number {
+  if (e.def.id !== TUTOR_BOSS || !w.tutorial) return 0;
+  const shown = e.ai?.count ?? 0;
+  if (shown > 3 || (shown === 3 && e.ai!.t > 1.3)) return 0;
+  return e.maxHp * ([0.6, 0.45][shown] ?? 0.3);
+}
+
 export function tutorialRevive(w: World): void {
   w.player.hp = maxHpOf(w.stats);
   w.player.invulnT = 2;
