@@ -46,6 +46,9 @@ export interface BossAi {
   dz: number;
   /** How far a charge still goes; 0 = it is over. */
   reach: number;
+  /** Second of the move at which the charge sets off, and how many more follow. */
+  goAt: number;
+  again: number;
   x: number;
   z: number;
   /** Speed asked for in the last step, and where it started. */
@@ -58,7 +61,7 @@ export interface BossAi {
 
 export const newAi = (rest: number): BossAi => ({
   move: null, t: 0, was: 0, rest, last: null, count: 0, gate: 0, due: false, stun: 0, fury: 0, farT: 0, face: 0, pose: "", lift: 0, roll: 0,
-  hidden: false, dx: 1, dz: 0, reach: 0, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
+  hidden: false, dx: 1, dz: 0, reach: 0, goAt: 0, again: 0, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
 });
 
 export interface Move {
@@ -69,6 +72,9 @@ export interface Move {
   when?: (b: Boss) => boolean;
   run: (b: Boss) => void;
 }
+
+/** Length of a move that is over when its last charge is. */
+export const tillCharged = (b: Boss): number => (b.ai.reach > 0 || b.ai.again > 0 ? Infinity : 0);
 
 /** How one boss fights: how eager it is, how it walks, what it can do. */
 export interface Plan {
@@ -188,6 +194,25 @@ export class Boss {
     this.ai.dx = Math.cos(a);
     this.ai.dz = Math.sin(a);
     addEffect(this.world, "dashline", this.e.x, this.e.z, seconds, { y: this.e.y, x2: this.e.x + this.ai.dx * length, z2: this.e.z + this.ai.dz * length, color, radius: this.e.radius * 0.9 });
+  }
+
+  /** Takes aim for a charge that goes through the spot where the player is now, however far away, and `past` it. */
+  aimCharge(seconds: number, least: number, past = 3, color?: string): void {
+    const { ai, e } = this;
+    Object.assign(ai, { reach: Math.max(least, this.dist + past), goAt: ai.t + seconds, again: 0, x: e.x, z: e.z });
+    this.takeAim(ai.reach, seconds, color);
+  }
+  /** Runs the charge once the aiming is done. False = it is over: far enough, or a wall. */
+  charge(speed: number): boolean {
+    const { ai, e } = this;
+    if (ai.t < ai.goAt) return true;
+    const u = ai.t - ai.goAt;
+    if (ai.reach > 0 && u < 3 && !(ai.blocked && u > 0.1) && Math.hypot(e.x - ai.x, e.z - ai.z) < ai.reach) {
+      this.run(ai.dx, ai.dz, speed);
+      return true;
+    }
+    ai.reach = 0;
+    return false;
   }
 
   shoot(angle: number, speed: number, look: string, o: Shot = {}): void {

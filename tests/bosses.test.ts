@@ -186,7 +186,7 @@ describe("charges reach the player", () => {
     run(w, 3, () => {
       w.player.hp = 100;
       // only while it charges: walking up afterwards does not count
-      if (e.boss ? e.ai!.move === "rush" : e.state === 2) near = Math.min(near, Math.hypot(e.x - x, e.z - z));
+      if (e.state === 2) near = Math.min(near, Math.hypot(e.x - x, e.z - z));
       else if (near < Infinity) x = Infinity; // one charge is enough
     });
     return near;
@@ -196,12 +196,24 @@ describe("charges reach the player", () => {
     w.terrain.walls = [];
     return { w, e, p };
   };
-  it("the muscle Shiba's shoulder charge, from any distance it may start at", () => {
+  const CHARGES = [["b_shiba", "rush"], ["b_owner", "hug"], ["b_boar", "charge"], ["b_croc", "roll"], ["b_tutor", "rush"]] as const;
+  it.each(CHARGES)("%s: %s, from any distance it may start at", (id, move) => {
     for (const d of [4, 9, 13, 17]) {
-      const { w, e, p } = open();
-      Object.assign(e, { x: p.x + d, z: p.z });
-      Object.assign(e.ai ??= newAi(0), { move: "rush", t: 0, was: 0, reach: 1 });
-      expect(nearest(w, e, p.x, p.z), `from ${d}`).toBeLessThan(1);
+      const { w, p } = open();
+      const e = spawnEnemy(w, id, p.x + d, p.z);
+      w.enemies = [e];
+      w.bossId = e.id;
+      Object.assign(e.ai ??= newAi(0), { move, t: 0, was: 0 });
+      const { x, z } = p;
+      let near = Infinity;
+      let over = false;
+      run(w, id === "b_boar" ? 9 : 4, () => {
+        Object.assign(p, { hp: 100, x, z, invulnT: 1 }); // stands still, not caught by the hug
+        if (e.ai!.move === move) near = Math.min(near, Math.hypot(e.x - x, e.z - z));
+        else over = true;
+      });
+      expect(near, `from ${d}`).toBeLessThan(1);
+      expect(over, "it ends").toBe(true);
     }
   });
   it("the small Shiba, from the edge of its range too", () => {

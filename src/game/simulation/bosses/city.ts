@@ -1,7 +1,7 @@
 import { hurtPlayer } from "../combat";
 import { addEffect } from "../entities";
 import { launch } from "../player";
-import { GATES, type Boss, type Plan } from "./kit";
+import { GATES, tillCharged, type Boss, type Plan } from "./kit";
 
 /** Bosses of the city. */
 
@@ -30,7 +30,7 @@ export const cucumber: Plan = {
   touch: (b) => sendFlying(b, 14, 12.5, b.e.damage * 0.8),
   moves: {
     behind: {
-      name: { zh: "背后有黄瓜！", en: "Cucumber behind you!" }, weight: 3, time: 2.1,
+      name: { zh: "背后有黄瓜！", en: "Cucumber behind you!" }, weight: 3, time: (b) => (b.ai.t < 1.6 ? 1.6 : tillCharged(b)),
       run: (b) => {
         const { ai, e, p } = b;
         if (b.at(0)) {
@@ -49,12 +49,9 @@ export const cucumber: Plan = {
         if (b.between(1, 1.35)) ai.lift = Math.sin(((ai.t - 1) / 0.35) * Math.PI) * 1.4;
         if (b.at(1.35)) {
           ai.lift = 0;
-          b.takeAim(5.5, 0.25);
+          b.aimCharge(0.25, 5.5, 2);
         }
-        if (b.between(1.6, 2)) {
-          ai.pose = "charge";
-          b.run(ai.dx, ai.dz, 13);
-        }
+        if (ai.t > 1.6 && b.charge(13)) ai.pose = "charge";
       },
     },
     slices: {
@@ -118,20 +115,11 @@ export const shiba: Plan = {
       },
     },
     rush: {
-      name: { zh: "肩膀冲撞！", en: "Shoulder charge!" }, weight: 2, time: (b) => (b.ai.reach > 0 ? 3 : 0),
+      name: { zh: "肩膀冲撞！", en: "Shoulder charge!" }, weight: 2, time: tillCharged,
       run: (b) => {
-        const { ai, e } = b;
-        if (b.at(0)) {
-          // always through the spot where the player is now, however far away
-          ai.reach = Math.max(8, b.dist + 3);
-          b.takeAim(ai.reach, 0.55);
-          Object.assign(ai, { x: e.x, z: e.z });
-        }
-        ai.pose = ai.t < 0.55 ? "aim" : "charge";
-        if (ai.t < 0.55) return;
-        if (Math.hypot(e.x - ai.x, e.z - ai.z) < ai.reach && !(ai.blocked && ai.t > 0.65)) return b.run(ai.dx, ai.dz, 14);
-        ai.reach = 0;
-        b.wave("shock", 8, 7, 0.5);
+        if (b.at(0)) b.aimCharge(0.55, 8);
+        b.ai.pose = b.ai.t < 0.55 ? "aim" : "charge";
+        if (!b.charge(14)) b.wave("shock", 8, 7, 0.5);
       },
     },
     helpers: {

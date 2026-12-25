@@ -1,7 +1,7 @@
 import { angleDiff } from "../../core/math";
 import { startScene } from "../bossScenes";
 import { sendFlying } from "./city";
-import { GATES, type Plan } from "./kit";
+import { GATES, tillCharged, type Plan } from "./kit";
 
 /** Bosses of the rainforest. */
 
@@ -26,17 +26,17 @@ export const owner: Plan = {
   },
   moves: {
     hug: {
-      name: { zh: "宝贝，抱抱！", en: "Baby, hug!" }, weight: 3, time: 1.7,
+      name: { zh: "宝贝，抱抱！", en: "Baby, hug!" }, weight: 3, time: tillCharged,
       run: (b) => {
         const { ai } = b;
         ai.pose = "hug";
-        if (b.at(0)) b.takeAim(9, 0.6, "#ff7ac0");
-        if (!b.between(0.6, 1.5)) return;
+        if (b.at(0)) b.aimCharge(0.6, 9, 2, "#ff7ac0");
+        if (ai.t < 0.6) return;
         // leans after the player a little, so one step aside is not enough
         const a = Math.atan2(ai.dz, ai.dx) + Math.max(-0.9 * b.dt, Math.min(0.9 * b.dt, angleDiff(b.aim, Math.atan2(ai.dz, ai.dx))));
         ai.dx = Math.cos(a);
         ai.dz = Math.sin(a);
-        b.run(ai.dx, ai.dz, 10.5);
+        b.charge(10.5);
       },
     },
     litter: {
@@ -114,16 +114,20 @@ export const boar: Plan = {
   touch: (b) => b.ai.move === "charge" && sendFlying(b, 10, 9, b.e.damage),
   moves: {
     charge: {
-      name: { zh: "横冲直撞！", en: "Coming through!" }, weight: 4, time: (b) => (b.angry ? 4 : 3) * 1.25,
+      name: { zh: "横冲直撞！", en: "Coming through!" }, weight: 4, time: tillCharged,
       run: (b) => {
         const { ai, e } = b;
-        const round = 1.25;
-        const u = ai.t % round;
-        ai.pose = u < 0.55 ? "aim" : "charge";
-        if (b.every(round, 0, 5)) b.takeAim(10, 0.55);
-        if (u < 0.55) return;
-        b.run(ai.dx, ai.dz, b.angry ? 16 : 14);
-        if (ai.blocked && u > 0.62) {
+        if (b.at(0)) ai.again = b.angry ? 4 : 3;
+        if (b.at(0) || ai.reach === 0) {
+          const again = ai.again - 1;
+          b.aimCharge(0.55, 10);
+          ai.again = again;
+        }
+        ai.pose = ai.t < ai.goAt ? "aim" : "charge";
+        if (ai.t < ai.goAt) return;
+        const wall = ai.blocked && ai.t > ai.goAt + 0.07;
+        b.charge(b.angry ? 16 : 14);
+        if (wall) {
           b.wave("mud", 7, 6, 0.4);
           b.shake(0.9);
           b.stun(2.8);
@@ -211,17 +215,15 @@ export const croc: Plan = {
       },
     },
     roll: {
-      name: { zh: "死亡翻滚！", en: "Death roll!" }, weight: 2, time: 1.9,
+      name: { zh: "死亡翻滚！", en: "Death roll!" }, weight: 2, time: tillCharged,
       run: (b) => {
         const { ai } = b;
         ai.pose = "aim";
-        if (b.at(0)) b.takeAim(9, 0.5);
-        if (!b.between(0.5, 1.7)) {
-          ai.roll = 0;
-          return;
-        }
+        if (b.at(0)) b.aimCharge(0.5, 9);
+        if (ai.t < 0.5) return;
         ai.roll += b.dt * 14;
-        b.run(ai.dx, ai.dz, 7.5);
+        // from far away it rolls faster, so it takes no longer
+        b.charge(Math.max(7.5, ai.reach / 1.4));
       },
     },
     helpers: {

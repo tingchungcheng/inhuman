@@ -1,4 +1,4 @@
-import type { Plan } from "./kit";
+import { tillCharged, type Plan } from "./kit";
 
 /** Sergeant Box: three slow, honest attacks, one for each way to dodge. */
 const DRILL = ["stomp", "rush", "wave"];
@@ -17,12 +17,12 @@ export const tutor: Plan = {
       },
     },
     rush: {
-      name: { zh: "纸箱冲撞！", en: "Box charge!" }, weight: 1, time: 2.4,
+      name: { zh: "纸箱冲撞！", en: "Box charge!" }, weight: 1, time: tillCharged,
       run: (b) => {
         const { ai } = b;
-        ai.pose = ai.t < 1.3 ? "aim" : ai.t < 2.1 ? "charge" : "";
-        if (b.at(0)) b.takeAim(9, 1.3);
-        if (b.between(1.3, 2.1)) b.run(ai.dx, ai.dz, 11);
+        if (b.at(0)) b.aimCharge(1.3, 9);
+        ai.pose = ai.t < 1.3 ? "aim" : "charge";
+        b.charge(11);
       },
     },
     wave: {
