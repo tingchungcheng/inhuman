@@ -56,9 +56,7 @@ export interface Settings {
 }
 
 /** The volumes to play at right now. */
-/** `calm`: a quiet screen (the character creator), where the music stays in the background. */
-export const outputVolumes = (s: Settings, calm = false) => (s.muted ? { music: 0, sfx: 0 } : { music: s.musicVolume * (calm ? CALM_MUSIC : 1), sfx: s.volume });
-const CALM_MUSIC = 0.6;
+export const outputVolumes = (s: Settings) => (s.muted ? { music: 0, sfx: 0 } : { music: s.musicVolume, sfx: s.volume });
 
 export interface UiState {
   phase: Phase;
@@ -168,16 +166,27 @@ const SETTINGS_KEY = "inhuman.settings.v1";
 /** Key from before the game was renamed; still read so existing settings carry over. */
 const OLD_SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
+/** What music and effects start at. */
+const START_VOLUME = 0.15;
+/** Saved with the settings since the start volume became 15; older saves still hold the louder ones. */
+const VOLUME_VERSION = 2;
+
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", quality: "high", fpsLimit: 0, showFps: false, pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.4, muted: false };
+  const fallback: Settings = { renderMode: "pixel", quality: "high", fpsLimit: 0, showFps: false, pixelScale: 2, screenShake: true, lang: detectLang(), volume: START_VOLUME, musicVolume: START_VOLUME, muted: false };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY);
     if (!raw) {
       setLang(fallback.lang);
       return fallback;
     }
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    const s = { ...fallback, ...parsed };
+    const parsed = JSON.parse(raw) as Partial<Settings> & { volumeVersion?: number };
+    const { volumeVersion, ...saved } = parsed;
+    const s = { ...fallback, ...saved };
+    // volumes nobody touched follow the new start volume; chosen ones stay
+    if (volumeVersion !== VOLUME_VERSION) {
+      if (s.volume === 0.6) s.volume = START_VOLUME;
+      if (s.musicVolume === 0.5 || s.musicVolume === 0.4) s.musicVolume = START_VOLUME;
+    }
     if (!(s.quality in QUALITY)) s.quality = fallback.quality;
     if (!FPS_LIMITS.includes(s.fpsLimit)) s.fpsLimit = fallback.fpsLimit;
     // the mute button used to set the effects volume to 0
@@ -192,7 +201,7 @@ export function loadSettings(): Settings {
 export function saveSettings(s: Settings): void {
   setLang(s.lang);
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, volumeVersion: VOLUME_VERSION }));
   } catch {
     /* storage unavailable: settings stay in memory */
   }
