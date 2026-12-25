@@ -1,22 +1,17 @@
 /**
  * The game's own small pictures; the game shows no emoji (tests/icons.test.ts).
- * Each exists twice, drawn by scripts/icons.py: pixel art for Pixel 2.5D and a
- * smooth one for Full 3D. In React use <Ico n="coin" />; inside any game text,
- * signs in the world included, write {coin}.
+ * One set for Pixel 2.5D and Full 3D, drawn by scripts/icons.py. In React use
+ * <Ico n="coin" />; inside any game text, signs in the world included, write {coin}.
  */
+const files = import.meta.glob("../../assets/icons/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const URLS: Record<string, string> = {};
+for (const [path, url] of Object.entries(files)) URLS[path.split("/").pop()!.replace(".svg", "")] = url;
+
+export const iconUrl = (name: string): string | undefined => URLS[name];
+
+// ---------------------------------------------------------------- render mode, for pictures of the world (mini-games)
+
 export type Look = "pixel" | "hd";
-
-const files = import.meta.glob("../../assets/icons/{hd,pixel}/*", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const URLS: Record<Look, Record<string, string>> = { pixel: {}, hd: {} };
-for (const [path, url] of Object.entries(files)) {
-  const [dir, file] = path.split("/").slice(-2) as [Look, string];
-  URLS[dir][file.replace(/\.\w+$/, "")] = url;
-}
-
-export const iconUrl = (name: string, look: Look): string | undefined => URLS[look][name];
-
-// ---------------------------------------------------------------- current look
-
 let look: Look = "pixel";
 const listeners = new Set<() => void>();
 export const getLook = () => look;
@@ -61,7 +56,7 @@ const images = new Map<string, HTMLImageElement>();
 
 /** Picture for a canvas. `onReady` runs once if it still had to load. */
 export function iconImage(name: string, onReady?: () => void): HTMLImageElement | null {
-  const url = iconUrl(name, look);
+  const url = iconUrl(name);
   if (!url) return null;
   let img = images.get(url);
   if (!img) {
@@ -78,7 +73,5 @@ export function iconImage(name: string, onReady?: () => void): HTMLImageElement 
 export function drawIcon(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, onReady?: () => void): void {
   const img = iconImage(name, onReady);
   if (!img) return;
-  g.imageSmoothingEnabled = look !== "pixel";
   g.drawImage(img, x - size / 2, y - size / 2, size, size);
-  g.imageSmoothingEnabled = true;
 }

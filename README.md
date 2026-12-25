@@ -116,4 +116,4 @@ Boss 登场时游戏暂停，镜头推近，约 4.6 秒，可以跳过。绰号�
 
 ## 小图标
 
-游戏里不用 emoji（`tests/icons.test.ts` 会检查）。图标写在 `scripts/icons.py`，跑 `python3 scripts/icons.py` 会同时生成像素和高清两套。在任何游戏文字里写 `{paw}`、`{coin}` 这样的名字就会显示图标，`content/` 的 txt 也可以。
+游戏里不用 emoji（`tests/icons.test.ts` 会检查）。图标写在 `scripts/icons.py`，跑 `python3 scripts/icons.py` 会生成一套 SVG，像素和 3D 共用。数值图标（`stat_…`）是彩色按键，其他都是猫脸贴纸，画法规则写在文件开头。在任何游戏文字里写 `{paw}`、`{coin}` 这样的名字就会显示图标，`content/` 的 txt 也可以。

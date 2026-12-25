@@ -1,9 +1,43 @@
-"""Turns the simple shapes of icons.py (E, P, R, L) into pixel art of any size with a dark outline."""
+"""Turns simple shapes (E, P, R, L) into pixel art of any size with a dark outline, for things in the world of Pixel 2.5D."""
+import math
 from collections import Counter
 
 from PIL import Image, ImageDraw
 
-from icons import INK
+INK = "#1d1530"
+RED, RED2, YEL, YEL2, ORA, ORA2 = "#ff4d5e", "#c92a45", "#ffd23f", "#e09a1a", "#ff9b42", "#d9661f"
+GRN, GRN2, BLU, BLU2, CYA = "#5ccf6a", "#2f9a4a", "#4aa8ff", "#2b6fd6", "#62e2f5"
+WHI, SIL, GRY, GRY2, CRM = "#ffffff", "#d9dce6", "#9aa3ad", "#5b6170", "#fff3dc"
+BRN, BRN2, PNK, PNK2, PUR, PUR2 = "#b8763a", "#7a4a22", "#ff9db5", "#e8608a", "#b388ff", "#7a55d6"
+
+
+def R(x, y, w, h, c, r=0):
+    return ("rect", (x, y, w, h, r), c)
+
+
+def E(cx, cy, rx, ry, c):
+    return ("ell", (cx, cy, rx, ry), c)
+
+
+def P(pts, c):
+    return ("poly", [tuple(map(float, p.split(","))) for p in pts.split()], c)
+
+
+def L(pts, c, w=2):
+    return ("line", ([tuple(map(float, p.split(","))) for p in pts.split()], w), c)
+
+
+def arc(cx, cy, r, a0, a1, c, w=2, n=14):
+    pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    return ("line", (pts, w), c)
+
+
+def star(cx, cy, r, inner, n, c, rot=-90):
+    pts = []
+    for i in range(n * 2):
+        a, q = math.radians(rot + i * 180 / n), r if i % 2 == 0 else inner
+        pts.append((cx + q * math.cos(a), cy + q * math.sin(a)))
+    return ("poly", pts, c)
 
 K = 8  # drawn this much bigger, then reduced by majority vote
 

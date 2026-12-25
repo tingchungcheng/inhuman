@@ -1,240 +1,305 @@
 #!/usr/bin/env python3
-"""Draws the game's small pictures (used instead of emoji), in two looks from one drawing:
+"""Draws the game's small pictures (used instead of emoji) as cat stickers:
 
-  src/assets/icons/hd/<name>.svg      smooth, for Full 3D
-  src/assets/icons/pixel/<name>.png   20x20 pixel art, for Pixel 2.5D
+  src/assets/icons/<name>.svg     one set, for Pixel 2.5D and Full 3D alike
 
-Add a picture: add an entry to ICONS and run `python3 scripts/icons.py` (needs Pillow).
+Add a picture: add an entry to icons() and run `python3 scripts/icons.py`.
 Use it as <Ico n="name" />, or write {name} inside any game text.
-Canvas is 20x20; keep shapes between 1 and 19, because the dark outline is added
-around them automatically. Whole numbers give the cleanest pixels.
+
+What makes them one family, so keep to it:
+- 64x64 canvas, the drawing between 5 and 59;
+- body() gives every part the same ink outline, a darker lip along the bottom (like the
+  buttons) and the white sticker edge around the whole; tube() does the same for a thick line;
+- colours only from the palette below;
+- numbers get stat() instead: the same white sign on a coloured key, the colour says what kind
+  (red attack, green healing, blue body, yellow growth, purple counters);
+- things with room for it get the unimpressed cat face() or cat ears(); plain signs
+  (plus, right, wrong, warn ...) stay plain so they read at 20 pixels.
 """
 import math
-from collections import Counter
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 OUT = Path(__file__).resolve().parent.parent / "src/assets/icons"
-N, K = 20, 12  # grid, supersampling per cell
 INK = "#1d1530"
-RED, RED2, YEL, YEL2, ORA, ORA2 = "#ff4d5e", "#c92a45", "#ffd23f", "#e09a1a", "#ff9b42", "#d9661f"
-GRN, GRN2, BLU, BLU2, CYA = "#5ccf6a", "#2f9a4a", "#4aa8ff", "#2b6fd6", "#62e2f5"
-WHI, SIL, GRY, GRY2, CRM = "#ffffff", "#d9dce6", "#9aa3ad", "#5b6170", "#fff3dc"
-BRN, BRN2, PNK, PNK2, PUR, PUR2 = "#b8763a", "#7a4a22", "#ff9db5", "#e8608a", "#b388ff", "#7a55d6"
+# light face, darker lip
+YEL, ORA, RED, CYA, BLU = ("#ffd23f", "#e79f12"), ("#ffa53a", "#e0761a"), ("#ff5a63", "#c62c42"), ("#62e2f5", "#1fa9c2"), ("#58adff", "#2b6fd6")
+PNK, PUR, GRN, WHI = ("#ff9db5", "#e4608a"), ("#b18cff", "#7a55d6"), ("#6fd66f", "#349a4c"), ("#fffdf6", "#dccdb0")
+GRY, DRK, BRN = ("#c9cfdd", "#8d94a8"), ("#77809a", "#4c5470"), ("#c98544", "#8a5426")
 
 
-def R(x, y, w, h, c, r=0):
-    return ("rect", (x, y, w, h, r), c)
+def f(v):
+    return f"{v:.1f}".removesuffix(".0")
 
 
-def E(cx, cy, rx, ry, c):
-    return ("ell", (cx, cy, rx, ry), c)
+# ---------------------------------------------------------------- outlines (SVG path data)
+
+def C(x, y, r, ry=None):
+    """Ellipse."""
+    ry = ry or r
+    return f"M{f(x - r)} {f(y)}a{f(r)} {f(ry)} 0 1 0 {f(2 * r)} 0a{f(r)} {f(ry)} 0 1 0 {f(-2 * r)} 0Z"
 
 
-def P(pts, c):
-    return ("poly", [tuple(map(float, p.split(","))) for p in pts.split()], c)
+def R(x, y, w, h, r=0):
+    """Rounded box."""
+    a = f"a{r} {r} 0 0 1"
+    return f"M{f(x + r)} {f(y)}h{f(w - 2 * r)}{a} {r} {r}v{f(h - 2 * r)}{a} {-r} {r}h{f(2 * r - w)}{a} {-r} {-r}v{f(2 * r - h)}{a} {r} {-r}Z"
 
 
-def L(pts, c, w=2):
-    return ("line", ([tuple(map(float, p.split(","))) for p in pts.split()], w), c)
+def ring(x, y, points):
+    """Polygon from (angle, radius) pairs; 0 degrees points up."""
+    return "M" + "L".join(f"{f(x + r * math.sin(math.radians(a)))} {f(y - r * math.cos(math.radians(a)))}" for a, r in points) + "Z"
 
 
-def arc(cx, cy, r, a0, a1, c, w=2, n=14):
-    pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-    return ("line", (pts, w), c)
+def star(x, y, r, inner, n, rot=0):
+    return ring(x, y, [(rot + i * 180 / n, inner if i % 2 else r) for i in range(2 * n)])
 
 
-def star(cx, cy, r, inner, n, c, rot=-90):
-    pts = []
-    for i in range(n * 2):
-        a, q = math.radians(rot + i * 180 / n), r if i % 2 == 0 else inner
-        pts.append((cx + q * math.cos(a), cy + q * math.sin(a)))
-    return ("poly", pts, c)
+def cog(x, y, r, inner, n):
+    return ring(x, y, [(360 / n * i + a, q) for i in range(n) for a, q in ((-15, inner), (-10, r), (10, r), (15, inner))])
 
 
-def paw(c, bean):
-    return [E(10, 13.5, 5.5, 4.5, c), E(4, 8.5, 2, 2.5, c), E(8, 5, 2, 2.6, c), E(12.5, 5, 2, 2.6, c), E(16.3, 8.5, 2, 2.5, c), E(10, 13.8, 3, 2.2, bean)]
+HEART = "M32 54C14 41 8 32 8 23C8 14 15 9 21 9C26 9 30 12 32 16C34 12 38 9 43 9C49 9 56 14 56 23C56 32 50 41 32 54Z"
+STAR = "M32 5L40 21L58 24L45 37L48 55L32 47L16 55L19 37L6 24L24 21Z"
+PAD, TOES = C(32, 42, 16, 13), [C(12, 29, 6, 8), C(24, 17, 6.5, 9), C(40, 17, 6.5, 9), C(52, 29, 6, 8)]
+LEAF = "M32 56C30 48 31 44 32 40C24 48 12 46 7 35C16 30 24 31 29 36C20 28 21 15 32 7C43 15 44 28 35 36C40 31 48 30 57 35C52 46 40 48 32 40C33 44 34 48 32 56Z"
+BOWL = "M7 32H57L51 51Q50 55 46 55H18Q14 55 13 51Z"
+SPEAKER = "M8 25H18L34 12V54L18 41H8Q6 41 6 39V27Q6 25 8 25Z"
+BOLT = "M37 6L13 36H28L23 58L51 26H36L42 6Z"
 
 
-def heart(c, d):
-    return [E(6.5, 7.5, 4.5, 4.5, c), E(13.5, 7.5, 4.5, 4.5, c), P("2.6,10 17.4,10 10,18", c), P("12,17 17.6,9.5 16,8 10,15", d), E(6, 6.5, 1.5, 1.5, WHI)]
+class Sticker:
+    def __init__(self, tilt=0):
+        self.tilt, self.edge, self.ink_, self.n = tilt, [], [], 0
+
+    def body(self, d, c, lip=5):
+        self.n += 1
+        self.edge.append(f'<path d="{d}"/>')
+        self.ink_.append(f'<path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="7"/><path d="{d}" fill="{c[1]}"/>'
+                         f'<clipPath id="c{self.n}"><path d="{d}"/></clipPath><g clip-path="url(#c{self.n})"><path d="{d}" fill="{c[0]}" transform="translate(0 {-lip})"/></g>')
+        return self
+
+    def tube(self, d, c, w=7):
+        self.edge.append(f'<path d="{d}" fill="none" stroke-width="{w + 14}"/>')
+        self.ink_.append(f'<g fill="none"><path d="{d}" stroke="{INK}" stroke-width="{w + 7}"/><path d="{d}" stroke="{c[1]}" stroke-width="{w}"/>'
+                         f'<path d="{d}" stroke="{c[0]}" stroke-width="{f(w * .6)}" transform="translate(0 {f(-w * .2)})"/></g>')
+        return self
+
+    def fill(self, d, c):
+        self.ink_.append(f'<path d="{d}" fill="{c}"/>')
+        return self
+
+    def line(self, d, c=INK, w=3):
+        self.ink_.append(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}"/>')
+        return self
+
+    def ears(self, x, y, w, c, h=10, s=13):
+        """Two cat ears whose outer sides are w from x, standing on y. Draw them before the body."""
+        for k in (-1, 1):
+            self.body(f"M{x + k * w} {y + 4}V{y - h}Q{x + k * w} {y - h - 3} {x + k * (w - 3)} {y - h - 1}L{x + k * (w - s)} {y + 2}Z", c, 0)
+        return self
+
+    def face(self, x, y, gap=9, r=6.0, look=2.0, mouth=True, white="#fff"):
+        """The game's cat: half-closed eyes looking sideways, small mouth."""
+        for k in (-1, 1):
+            e = x + k * gap
+            self.fill(f"M{f(e - r)} {y}h{f(2 * r)}a{r} {r} 0 0 1 {f(-2 * r)} 0Z", white)
+            self.fill(f"M{f(e + look - 2.6)} {y}h5.2v2.4a2.6 2.6 0 0 1 -5.2 0Z", INK)
+            self.line(f"M{f(e - r - .5)} {y}h{f(2 * r + 1)}", INK, 3.2)
+        if mouth:
+            self.line(f"M{f(x - 4)} {f(y + r + 3)}q2 3 4 0q2 3 4 0", INK, 2.4)
+        return self
+
+    def svg(self):
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-3 -3 70 70" stroke-linejoin="round" stroke-linecap="round">'
+                f'<g transform="rotate({self.tilt} 32 32)"><g fill="#fff" stroke="#fff" stroke-width="14">{"".join(self.edge)}</g>{"".join(self.ink_)}</g></svg>\n')
 
 
-def fish(c, d, belly):
-    return [P("14,10 19,5 19,15", d), E(8.5, 10, 7.5, 5, c), E(8.5, 12, 6, 2.6, belly), P("7,5 12,5 10,8", d), R(4, 8, 2, 2, INK), L("9,8 9,12", d, 1)]
+S = Sticker
 
 
-def cat(fur, dark, eyes=INK):
-    return [P("2,9 2,2 8,6", fur), P("18,9 18,2 12,6", fur), E(10, 11.5, 8, 6.5, fur), P("4,6 4,4 6,6", PNK), P("16,6 16,4 14,6", PNK),
-            R(6, 9, 2, 3, eyes), R(12, 9, 2, 3, eyes), R(9, 12, 2, 1, PNK2), E(10, 15, 3, 1.6, CRM), R(9, 5, 2, 2, dark), R(6, 5, 1.5, 1.5, dark), R(12.5, 5, 1.5, 1.5, dark)]
+def paw(c, bean, tilt=6):
+    s = S(tilt)
+    for t in TOES:
+        s.body(t, c, 3)
+    s.body(PAD, c).fill("M32 35C25 35 22 41 24 45C26 49 29 46 32 46C35 46 38 49 40 45C42 41 39 35 32 35Z", bean)
+    return s.fill(C(12, 29, 2.6, 3.6) + C(24, 17, 2.8, 4) + C(40, 17, 2.8, 4) + C(52, 29, 2.6, 3.6), bean)
 
 
-ICONS = {
+def disc(c, tilt=0):
+    """Round badge with cat ears."""
+    return S(tilt).ears(32, 18, 19, c).body(C(32, 35, 23, 21), c)
+
+
+def fish(c, tilt=-6):
+    return (S(tilt).body("M42 32C46 26 52 20 57 19C55 27 55 37 57 45C52 44 46 38 42 32Z", c, 3).body(C(27, 32, 21, 16), c)
+            .line("M35 24Q40 32 35 40", c[1]).face(21, 29, 7.5, 5.4))
+
+
+def rodent(c, tilt=0):
+    return (S(tilt).tube("M50 44Q60 44 57 32", PNK, 2.5).body(C(17, 20, 9), c, 2).body(C(43, 20, 9), c, 2).fill(C(17, 20, 4.6) + C(43, 20, 4.6), PNK[0])
+            .body(C(30, 37, 21, 17), c).face(30, 32, 8, 5.4, mouth=False).fill(C(30, 41, 3.4, 2.6), PNK[1]).line("M27 46v4M33 46v4", INK, 2.2))
+
+
+def head(s, x, y, w, h, c, gap=7.0, r=5.0, look=2.0):
+    """A whole cat head centred on x, y."""
+    k = w * .62
+    return s.ears(x, y - h * .55, w, c, 9, k).body(C(x, y, w, h), c).face(x, y - 1, gap, r, look)
+
+
+def stat(c, solid, holes="", lines=()):
+    """A number's icon: a coloured key, pressed out like the buttons, with a white sign on it."""
+    key = R(5, 5, 54, 54, 13)
+    marks = "".join(f'<path d="{d}"/>' for d in solid) + "".join(f'<path d="{d}" fill="none" stroke="currentColor" stroke-width="{w}"/>' for d, w in lines)
+    s = S().body(key, c, 6).line("M12 17Q12 12 17 12", "#ffffffb0", 3.2)
+    s.ink_.append(f'<g transform="translate(32 29) scale(.68) translate(-32 -32)"><g fill="{c[1]}" color="{c[1]}" transform="translate(0 5)">{marks}</g><g fill="#fff" color="#fff">{marks}</g>'
+                  + (f'<path d="{holes}" fill="{c[1]}"/>' if holes else "") + "</g>")
+    return s
+
+
+# colours of the number keys: attack, healing, body, growth, counters
+ATK, HEAL, BODY, GROW, COUNT = RED, ("#4fc163", "#2c8a42"), BLU, ("#ffb52e", "#d98212"), PUR
+SKULL = "M32 8C17 8 8 17 8 29C8 37 12 41 17 44V52Q17 55 20 55H44Q47 55 47 52V44C52 41 56 37 56 29C56 17 47 8 32 8Z"
+PLUS = "M25 7H39V25H57V39H39V57H25V39H7V25H25Z"
+
+
+def icons():
+    I = {}
     # ---- rewards and progress
-    "paw": paw(ORA, CRM),
-    # the game icon's block cat on a sticker button: yellow face, darker lip at the bottom
-    "coin": [E(10, 10.6, 8.4, 8.4, YEL2), E(10, 9.4, 8.4, 8.2, YEL), arc(10, 9.4, 6.9, 185, 265, CRM, 1.2), P("5,5 8,5 8,7 12,7 12,5 15,5 15,14 5,14", ORA2), R(5, 12, 10, 2, "#b8501a"), R(6, 8, 3, 3, WHI), R(11, 8, 3, 3, WHI), R(7.5, 8, 1.5, 3, INK), R(12.5, 8, 1.5, 3, INK), R(9, 12, 2, 1, CRM)],
-    "gift": [R(3, 9, 14, 9, PNK2), R(2, 6, 16, 4, PNK), R(8.5, 6, 3, 12, YEL), E(7, 4, 2.6, 2, YEL), E(13, 4, 2.6, 2, YEL), R(9, 3, 2, 3, YEL2)],
-    "lock": [arc(10, 8, 4, 180, 360, SIL, 2.4), L("6,8 6,11", SIL, 2.4), L("14,8 14,11", SIL, 2.4), R(3, 9, 14, 9, YEL, 1.5), R(3, 15, 14, 3, YEL2, 1), R(9, 11, 2, 4, INK)],
-    "star": [star(10, 10.5, 9, 4.2, 5, YEL), P("10,10.5 15.3,17.8 10,14.8", YEL2), P("10,4 11,8 9,8", CRM)],
-    "flame": [P("10,1 14,6 17,11 15,17 10,19 5,17 3,12 5,7 7,9", RED), P("10,7 13,11 14,15 10,18.5 6,15 7,12", ORA), P("10,12 12,15 10,18 8,15", YEL)],
-    "bulb": [E(10, 8, 6.5, 6.5, YEL), R(7, 13, 6, 3, YEL2), R(7, 15, 6, 3, GRY), R(8, 17, 4, 1.8, GRY2), E(7.5, 6, 1.7, 2, WHI)],
-    "angry": [L("3,8 8,8 8,3", RED, 2.6), L("12,3 12,8 17,8", RED, 2.6), L("3,12 8,12 8,17", RED, 2.6), L("12,17 12,12 17,12", RED, 2.6)],
-    "right": [E(10, 10, 8.5, 8.5, GRN), L("5.5,10.5 9,14 14.5,6.5", WHI, 2.8)],
-    "wrong": [E(10, 10, 8.5, 8.5, RED), L("6.5,6.5 13.5,13.5", WHI, 2.8), L("13.5,6.5 6.5,13.5", WHI, 2.8)],
-    "yarn": [E(10, 10, 8, 8, PNK), arc(6, 14, 9, -80, 10, PNK2, 1.2), arc(6, 14, 6, -80, 10, PNK2, 1.2), arc(16, 4, 7, 100, 190, PNK2, 1.2), L("14,16 18,18", PNK2, 1.6)],
+    I["paw"] = paw(ORA, PNK[0])
+    I["coin"] = (S().body(C(32, 32, 26), YEL, 6).line(C(32, 30, 19.5, 18.5), YEL[1], 2.6).fill("M20 26V17L27 22H37L44 17V26Z", ORA[0])
+                 .fill(C(32, 31, 13, 11), ORA[0]).face(32, 28.5, 6.4, 5))
+    I["gift"] = (S(-3).body("M10 28H54V52Q54 56 50 56H14Q10 56 10 52Z", PNK).body(R(6, 19, 52, 13, 3), PNK, 3).fill("M28 19H36V29H28Z", YEL[0])
+                 .body("M32 19C22 21 14 17 16 11C18 6 28 9 32 19C36 9 46 6 48 11C50 17 42 21 32 19Z", YEL, 2).face(32, 39, 10))
+    I["lock"] = S().tube("M20 30V20A12 12 0 0 1 44 20V30", GRY, 6).body(R(9, 27, 46, 30, 7), YEL).face(32, 37, 10)
+    I["star"] = S(6).body(STAR, YEL).face(32, 29, 8, 5.6)
+    I["flame"] = (S().body("M32 5C36 14 52 22 52 39C52 51 43 58 32 58C21 58 12 51 12 39C12 31 16 26 19 21C21 25 23 27 25 27C27 20 26 12 32 5Z", RED)
+                  .fill("M32 26C35 32 43 35 43 43C43 50 38 53 32 53C26 53 21 50 21 43C21 35 29 32 32 26Z", ORA[0]).face(32, 39, 7, 5))
+    I["bulb"] = S(6).body("M23 44H41V53Q41 58 36 58H28Q23 58 23 53Z", GRY, 4).body("M32 6A20 20 0 0 1 43 43V46H21V43A20 20 0 0 1 32 6Z", YEL).face(32, 25, 8)
+    I["angry"] = S(8)
+    for q in ("M8 25H25V8", "M39 8V25H56", "M8 39H25V56", "M39 56V39H56"):
+        I["angry"].tube(q, RED, 6)
+    I["right"] = S(-4).body(C(32, 32, 26), GRN).line("M19 32L28 41L45 22", "#fff", 7.5)
+    I["wrong"] = S(4).body(C(32, 32, 26), RED).line("M22 21L42 41M42 21L22 41", "#fff", 7.5)
+    I["yarn"] = (S().tube("M44 52Q54 58 58 51", PNK, 3).body(C(31, 31, 24), PNK).line("M12 22Q28 10 46 15M9 34Q14 47 27 51M50 25Q53 35 47 44", PNK[1], 3).face(31, 28, 8.5))
     # ---- stats and combat
-    "heart": heart(RED, RED2),
-    "skull": [E(10, 8.5, 8, 7, WHI), R(6, 13, 8, 5, WHI, 1), E(6.6, 9, 2, 2.3, INK), E(13.4, 9, 2, 2.3, INK), P("10,11 11.3,13.5 8.7,13.5", INK), R(8, 16, 1, 2, INK), R(11, 16, 1, 2, INK)],
-    "sword": [P("18,2 18,5 9,14 6,11 15,2", SIL), P("18,2 18,5 9,14 7.5,12.5", GRY), L("4,10 10,16", YEL, 2.4), L("6.5,13.5 3,17", BRN, 2.6)],
-    "bolt": [P("11,1 4,11 9,11 7,19 16,8 11,8 14,1", YEL), P("9,11 7,19 16,8 13,8", YEL2)],
-    "range": [E(10, 10, 9, 9, CYA), E(10, 10, 6.5, 6.5, WHI), E(10, 10, 4, 4, CYA), E(10, 10, 1.8, 1.8, BLU2)],
-    "shoe": [P("3,4 9,4 10,8 16,10 18,12 18,15 3,15", BLU), R(2, 14, 16.5, 3, WHI, 1), L("9,8 11,6.5", WHI, 1.2), L("11.5,9.3 13.3,7.8", WHI, 1.2), R(3, 4, 6, 2, BLU2)],
-    "plus": [R(7, 2, 6, 16, GRN, 1), R(2, 7, 16, 6, GRN, 1), R(8, 3, 2, 5, "#b6f2b8"), R(3, 8, 5, 2, "#b6f2b8")],
-    "spark": [star(9, 11, 8, 2.6, 4, PUR), star(9, 11, 4, 1.6, 4, WHI), star(16, 4, 3.2, 1.1, 4, YEL)],
-    "shield": [P("10,1 18,4 17,12 10,19 3,12 2,4", BLU), P("10,1 18,4 17,12 10,19", BLU2), R(9, 5, 2, 9, WHI), R(6, 7.5, 8, 2, WHI)],
-    "crown": [P("2,5 6,9.5 10,2.5 14,9.5 18,5 16.5,16 3.5,16", YEL), P("10,2.5 14,9.5 18,5 16.5,16 10,16", YEL2), R(3.5, 14, 13, 3.5, ORA), E(10, 12, 1.7, 1.7, RED), E(6, 12.4, 1.2, 1.2, CYA), E(14, 12.4, 1.2, 1.2, CYA)],
-    "clock": [R(8, 1, 4, 3, GRY), E(10, 11, 8, 8, SIL), E(10, 11, 6, 6, WHI), L("10,7 10,11 13,13", RED, 1.6)],
-    "warn": [P("10,1.5 19,18 1,18", YEL), R(9, 7, 2, 6, INK), R(9, 14.5, 2, 2, INK)],
-    "excl": [P("7,1 13,1 12,12 8,12", RED), E(10, 16.5, 2.4, 2.4, RED), P("7.6,2 9,2 9.2,10 8.4,10", PNK)],
-    "magnet": [arc(10, 11, 6, 0, 180, RED, 4.2), R(2, 6, 4, 6, RED), R(14, 6, 4, 6, RED), R(2, 3, 4, 4, SIL), R(14, 3, 4, 4, SIL)],
-    "reddot": [E(10, 10, 6, 6, RED), E(8, 8, 2, 2, PNK)],
-    "rat": [E(11, 12, 7, 5, GRY), E(6, 7, 2.8, 2.8, PNK), E(12, 6.5, 2.4, 2.4, PNK), P("1,13 8,8 9,16", GRY), R(5, 11, 1.6, 1.6, INK), R(1, 12.2, 1.6, 1.6, PNK2), L("17,14 19,17", PNK2, 1.4)],
-    "poop": [E(10, 15.5, 8, 3, BRN), E(10, 11.5, 6, 3, BRN), E(10, 7.5, 4, 2.8, BRN), P("8,6 13,1.5 12,7", BRN), R(6.5, 10, 2, 3, WHI), R(11.5, 10, 2, 3, WHI), R(7.3, 11, 1.2, 2, INK), R(11.5, 11, 1.2, 2, INK), R(4, 16, 12, 1.3, BRN2)],
+    I["heart"] = S(-5).body(HEART, RED).face(32, 26).line("M14 22Q14 16 19 14.5", "#fff", 3.4)
+    I["skull"] = (S(4).ears(32, 16, 21, WHI, 9).body(SKULL, WHI)
+                  .fill(C(22, 30, 6.5, 7) + C(42, 30, 6.5, 7), INK).fill("M32 37l3 5h-6Z", PNK[1]).line("M27 47V52M32 47V52M37 47V52", INK, 2.4))
+    I["sword"] = S().tube("M16 48L9 55", BRN, 6).body("M56 8L54 22L29 45L19 35L42 10Z", GRY, 4).line("M50 14L28 37", "#fff", 3).tube("M13 34L30 51", YEL, 6)
+    I["bolt"] = S().body(BOLT, YEL).line("M34 14L23 28", "#fff", 3.4)
+    I["range"] = S().body(C(32, 32, 26), CYA).fill(C(32, 30, 18, 16.5), "#fff").fill(C(32, 30, 11, 10), CYA[0]).fill(C(32, 30, 4.4), INK)
+    I["shoe"] = (S(-6).body("M10 14H29Q31 14 32 17L35 24L50 30Q57 33 57 42V46H7V17Q7 14 10 14Z", BLU).body(R(5, 43, 54, 11, 5), WHI, 4)
+                 .line("M31 28L37 23M38 32L44 27", "#fff", 3.4).line("M9 21H28", BLU[1], 3))
+    I["plus"] = S().body("M24 7H40V24H57V40H40V57H24V40H7V24H24Z", GRN).line("M29 13V27M12 29H20", "#fff", 3.4)
+    I["spark"] = S().body(star(28, 35, 25, 9, 4), PUR, 4).body(star(50, 14, 11, 4.5, 4), YEL, 2).face(28, 32, 5.5, 4, 1.4, False)
+    I["shield"] = S().body("M32 6L55 13V31C55 44 45 53 32 59C19 53 9 44 9 31V13Z", BLU).fill("M32 12V53C22 48 14 41 14 31V17Z", CYA[0]).face(32, 28, 9.5)
+    I["crown"] = (S(-4).body("M6 17L19 28L32 9L45 28L58 17L53 54H11Z", YEL).body(C(6, 16, 3.5) + C(32, 9, 3.5) + C(58, 16, 3.5), RED, 1).face(32, 37, 9))
+    I["clock"] = S(4).ears(32, 16, 20, CYA, 9).body(C(32, 34, 24, 22), CYA).fill(C(32, 32, 17.5, 15.5), "#fff").line("M32 22V32L39 37", INK, 4).fill(C(32, 32, 3), RED[0])
+    I["warn"] = S().body("M32 7Q35 7 37 10L58 48Q60 55 53 55H11Q4 55 6 48L27 10Q29 7 32 7Z", YEL).line("M32 22V36", INK, 6.5).fill(C(32, 45, 3.6), INK)
+    I["excl"] = S(6).body("M23 6H41L38 38H26Z", RED, 4).body(C(32, 51, 7), RED, 3).line("M29 12L30 25", "#fff", 3.2)
+    I["magnet"] = S(8).body("M8 10H23V32A9 9 0 0 0 41 32V10H56V32A24 24 0 0 1 8 32Z", RED).fill("M8 10H23V20H8ZM41 10H56V20H41Z", WHI[0]).line("M8 21.500H23M41 21.500H56", INK, 3)
+    I["reddot"] = S().body(C(32, 32, 17), RED, 4).line("M23 29Q24 23 30 22", "#fff", 3.4)
+    I["rat"] = rodent(DRK, -4)
+    I["poop"] = (S().body("M31 6C41 9 43 16 40 21C48 22 50 29 47 34C56 36 59 43 57 49C56 54 51 56 46 56H18C13 56 8 54 7 49C5 43 8 36 17 34C14 28 17 22 24 21C30 19 33 14 31 6Z", BRN).face(32, 36))
     # ---- buttons and settings
-    "play": [P("5,2 18,10 5,18", WHI), P("5,18 18,10 5,12", SIL)],
-    "gear": [star(10, 10, 9, 6.6, 8, SIL), E(10, 10, 6.8, 6.8, SIL), E(10, 10, 4.6, 4.6, GRY), E(10, 10, 2.6, 2.6, INK)],
-    "restart": [arc(10, 10.5, 6.5, -20, 250, CYA, 3), P("11,1 11,9 17.5,5", CYA)],
-    "home": [P("10,1.5 19,10 1,10", RED), R(3, 9, 14, 9, CRM), R(8, 12, 4, 6, BRN), R(13, 2, 3, 4, RED2)],
-    "target": [E(9, 11, 8, 8, RED), E(9, 11, 5.6, 5.6, WHI), E(9, 11, 3.2, 3.2, RED), L("9,11 15,5", BRN, 1.6), P("14,6 14,3 17,1 17,3 19,3 17,6", CYA)],
-    "book": [P("1,4 10,6 10,18 1,16", WHI), P("19,4 10,6 10,18 19,16", SIL), P("1,3 3,3 3,15 1,16", RED), P("19,3 17,3 17,15 19,16", RED), L("5,8 8,8.6", GRY, 1), L("5,11 8,11.6", GRY, 1), L("12,8.6 15,8", GRY2, 1), L("12,11.6 15,11", GRY2, 1)],
-    "help": [E(10, 10, 9, 9, BLU), arc(10, 7.5, 3, 180, 400, WHI, 2.2), L("11.8,9.8 10,11.5 10,12.5", WHI, 2.2), R(9, 14.4, 2.2, 2.2, WHI)],
-    "sound": [P("2,7 6,7 11,3 11,17 6,13 2,13", YEL), arc(10.5, 10, 4, -50, 50, WHI, 1.8), arc(10.5, 10, 7.4, -50, 50, WHI, 1.8)],
-    "mute": [P("2,7 6,7 11,3 11,17 6,13 2,13", GRY), L("13.5,7 18,13", RED, 2.2), L("18,7 13.5,13", RED, 2.2)],
-    "note": [P("7,3 17,1 17,5 7,7", PUR), R(6.5, 4, 2, 11, PUR), R(15, 2, 2, 11, PUR), E(5.2, 15.5, 3.2, 2.6, PUR2), E(13.8, 13.5, 3.2, 2.6, PUR2)],
-    "globe": [E(10, 10, 8.5, 8.5, BLU), P("4,5 9,3 11,6 8,10 5,9", GRN), P("12,9 17,8 17,13 13,16 11,12", GRN), P("6,13 9,14 8,17 6,16", GRN)],
-    "screen": [R(1, 3, 18, 12, GRY2, 1), R(3, 5, 14, 8, CYA), P("3,13 8,8 11,11 13,9 17,13", GRN2), R(8, 15, 4, 2, GRY), R(5, 16.5, 10, 2, SIL)],
-    "expand": [L("7,3 3,3 3,7", CYA, 2.6), L("13,3 17,3 17,7", CYA, 2.6), L("3,13 3,17 7,17", CYA, 2.6), L("17,13 17,17 13,17", CYA, 2.6)],
-    "grid": [R(2, 2, 7, 7, PNK), R(11, 2, 7, 7, YEL), R(2, 11, 7, 7, CYA), R(11, 11, 7, 7, GRN)],
-    "shake": [R(6, 2, 8, 16, BLU, 1), R(7.5, 4, 5, 10, WHI), R(9, 15, 2, 1.6, WHI), L("3,6 2,8.5 3.5,11 2,14", YEL, 1.6), L("17,6 18,8.5 16.5,11 18,14", YEL, 1.6)],
-    "pencil": [P("14,2 18,6 7,17 3,13", YEL), P("3,13 7,17 1.5,18.5", CRM), P("14,2 16,1 19,4 18,6", PNK2), P("2,17 3.4,18 1.5,18.5", INK)],
-    "trash": [R(4, 6, 12, 12.5, GRY, 1), R(2, 3.5, 16, 3, SIL, 1), R(8, 1.5, 4, 2, SIL), R(6.5, 8.5, 1.5, 7, GRY2), R(9.3, 8.5, 1.5, 7, GRY2), R(12, 8.5, 1.5, 7, GRY2)],
-    "dice": [R(2, 2, 16, 16, WHI, 2.5), R(4, 15, 13, 3, SIL, 1), E(6, 6, 1.5, 1.5, RED), E(14, 6, 1.5, 1.5, INK), E(10, 10, 1.5, 1.5, INK), E(6, 13.6, 1.5, 1.5, INK), E(14, 13.6, 1.5, 1.5, INK)],
-    "list": [R(3, 3, 14, 16, BRN, 1), R(5, 5, 10, 12, CRM), R(7, 1.5, 6, 4, GRY, 1), R(6.5, 8, 7, 1.4, GRY2), R(6.5, 11, 7, 1.4, GRY2), R(6.5, 14, 4, 1.4, GRY2)],
-    "pin": [L("7,13 2,18", SIL, 1.6), P("11,2 18,9 15,10 12,16 4,8 10,5", RED), P("11,2 18,9 16.5,9.5 10.5,3.5", RED2)],
-    "unpin": [L("10,12 10,18.5", SIL, 1.6), E(10, 7, 5.5, 5.5, GRY), E(8, 5, 1.6, 1.6, WHI)],
-    "none": [arc(10, 10, 7, 0, 360, GRY, 2.6, 28), L("5,5 15,15", GRY, 2.6)],
-    "coffee": [R(3, 8, 11, 9, WHI, 1.5), arc(14, 12, 3, -90, 90, WHI, 1.8), R(4, 8, 9, 2.4, BRN2), L("6,2 7,4 6,6", SIL, 1.4), L("10,2 11,4 10,6", SIL, 1.4), R(2, 17, 14, 1.6, SIL)],
+    I["play"] = disc(YEL, -4).fill("M26 25Q26 22 29 24L43 33Q45 35 43 37L29 46Q26 48 26 45Z", INK)
+    I["gear"] = S().body(cog(32, 33, 27, 21, 8), GRY).fill(C(32, 31, 15, 14), WHI[0]).face(32, 28, 7.4, 5.4)
+    I["restart"] = S().tube("M49 41A20 20 0 1 1 46 19", CYA, 8).body("M52 7V28H31Z", CYA, 3)
+    I["home"] = S().body(R(12, 27, 40, 30, 4), WHI).ears(32, 20, 21, RED, 9).body("M29 9Q32 6 35 9L58 28Q59 32 55 32H9Q5 32 6 28Z", RED, 4).body("M26 57V46A6 6 0 0 1 38 46V57Z", BRN, 0)
+    I["target"] = disc(RED, 5).fill(C(32, 33, 16, 14.5), WHI[0]).fill(C(32, 33, 9.5, 8.5), RED[0]).fill(C(32, 33, 3.6), WHI[0])
+    I["book"] = (S(-3).ears(32, 16, 21, PUR, 9).body("M32 18C24 12 14 12 6 15V50C14 47 24 47 32 53C40 47 50 47 58 50V15C50 12 40 12 32 18Z", PUR)
+                 .fill("M32 21C25 16 17 16 11 17.5V42C18 41 26 42 32 46C38 42 46 41 53 42V17.5C47 16 39 16 32 21Z", WHI[0]).line("M32 21V46", INK, 2.4).face(32, 27, 11, 5.4, mouth=False))
+    I["help"] = disc(CYA, -5).line("M25 28C25 20 39 20 39 28C39 33 32 33 32 39", INK, 5.4).fill(C(32, 46, 3.4), INK)
+    I["sound"] = S().body(SPEAKER, YEL).tube("M43 25Q48 33 43 41", YEL, 3).tube("M52 17Q62 33 52 49", YEL, 3)
+    I["mute"] = S().body(SPEAKER, GRY).body("M42 25l4-4 6 6 6-6 4 4-6 7 6 7-4 4-6-6-6 6-4-4 6-7Z", RED, 3)
+    I["note"] = S(4).body("M20 14L54 7V20L20 27Z", PUR, 3).tube("M23 20V46M51 14V40", PUR, 4).body(C(16, 47, 10, 8), PUR, 3).body(C(44, 41, 10, 8), PUR, 3)
+    I["globe"] = (S(-6).body(C(32, 32, 26), BLU).fill("M12 20Q20 9 31 9L36 17L28 23L27 31L17 33L9 30Z", GRN[0]).fill("M41 28L54 24Q57 34 50 45L43 48L38 38Z", GRN[0]).face(31, 33, 8.5))
+    I["screen"] = S().body("M24 44H40L43 56H21Z", GRY, 3).body(R(6, 9, 52, 38, 6), DRK).fill(R(12, 14, 40, 25, 2), CYA[0]).face(32, 23, 9)
+    I["expand"] = S()
+    for q in ("M23 9H9V23", "M41 9H55V23", "M9 41V55H23", "M55 41V55H41"):
+        I["expand"].tube(q, CYA, 6)
+    I["grid"] = S().body(R(8, 8, 21, 21, 5), PNK, 4).body(R(36, 8, 21, 21, 5), YEL, 4).body(R(8, 36, 21, 21, 5), CYA, 4).body(R(36, 36, 21, 21, 5), GRN, 4)
+    I["shake"] = S(8).tube("M9 20L6 28L10 35L7 43M55 20L58 28L54 35L57 43", YEL, 3).body(R(18, 6, 28, 52, 7), BLU).fill(R(22, 13, 20, 32, 2), WHI[0]).face(32, 25, 5.6, 4.2, 1.2)
+    I["pencil"] = (S().body("M7 57L11 41L23 53Z", WHI, 0).fill("M7 57L8.500 50L14 55.500Z", INK).body("M11 41L38 14L50 26L23 53Z", YEL, 4).line("M17 47L44 20", YEL[1], 2.6)
+                   .body("M38 14L43 9Q46 6 49 9L55 15Q58 18 55 21L50 26Z", PNK, 2))
+    I["trash"] = S().body("M12 22H52L48 53Q47 57 43 57H21Q17 57 16 53Z", GRY).tube("M25 12Q25 7 32 7Q39 7 39 12", GRY, 3).body(R(7, 12, 50, 10, 4), GRY, 3).face(32, 34, 9)
+    I["dice"] = S(-8).body(R(8, 8, 48, 48, 10), WHI, 6).fill(C(20, 19, 4.4) + C(44, 19, 4.4) + C(20, 41, 4.4) + C(44, 41, 4.4), INK).fill("M26 34V24L30 27H34L38 24V34Q38 38 32 38Q26 38 26 34Z", ORA[1])
+    I["list"] = S(3).body(R(11, 9, 42, 49, 6), BRN).fill(R(16, 15, 32, 36, 2), WHI[0]).body(R(22, 5, 20, 11, 4), GRY, 3).line("M22 26H42M22 34H42M22 42H33", DRK[0], 3.4)
+    I["pin"] = S(20).tube("M32 42V58", GRY, 2.5).body("M20 7H44V15L40 18V27L49 36V42H15V36L24 27V18L20 15Z", RED, 4)
+    I["unpin"] = S().tube("M32 36V57", GRY, 2.5).body(C(32, 22, 16), GRY).line("M24 19Q25 14 30 13", "#fff", 3.2)
+    I["none"] = S().tube(C(32, 32, 21), GRY, 7).tube("M18 18L46 46", GRY, 6)
+    I["coffee"] = (S().tube("M46 31Q57 30 55 39Q53 46 44 45", WHI, 4).body("M9 25H48V46Q48 56 38 56H19Q9 56 9 46Z", WHI).body(C(28.5, 25, 19.5, 5), BRN, 1)
+                   .tube("M22 7Q18 11 22 15M35 7Q31 11 35 15", GRY, 2).face(28, 37, 8.5))
     # ---- small things cats shoot
-    "fish": fish(BLU, BLU2, "#bfe2ff"),
-    "camera": [R(1.5, 5, 17, 12, GRY2, 1.5), R(6, 2.5, 8, 3, GRY2), R(1.5, 7, 17, 2, PNK2), E(10, 11.5, 4.5, 4.5, SIL), E(10, 11.5, 2.8, 2.8, BLU2), R(8.6, 9.8, 1.6, 1.6, WHI), R(15, 5.4, 2, 1.6, YEL)],
-    "milk": [P("5,2 15,2 14,18 6,18", SIL), P("5.4,6 14.6,6 14,18 6,18", WHI), R(6.6, 7, 1.6, 8, SIL)],
-    "mouse": [E(11, 12, 7, 5, SIL), E(7, 7, 3.2, 3.2, SIL), E(7, 7, 1.7, 1.7, PNK), P("1.5,13 8,8 9,16", SIL), R(5.5, 11, 1.6, 1.6, INK), R(1.4, 12.2, 1.6, 1.6, PNK2), L("17,13 19,9", PNK2, 1.4)],
-    "can": [R(2, 6, 16, 11, BLU), E(10, 17, 8, 1.8, BLU2), E(10, 6, 8, 2.8, SIL), E(10, 6, 5.5, 1.5, GRY), E(9, 12, 4, 2.2, ORA), P("12,12 15,9.8 15,14.2", ORA), R(6.6, 11, 1.2, 1.2, INK)],
-    "banana": [P("4,3 7,2 8,8 12,12 18,13 18,16 12,18 6,15 3,9", YEL), P("3,9 6,15 12,18 18,16 12,16 7,13", YEL2), R(4, 1.4, 3, 2.4, BRN2), R(16.6, 13, 2, 2.6, BRN2)],
+    I["fish"] = fish(BLU)
+    I["camera"] = (S(-4).body("M21 14L25 7H39L43 14Z", DRK, 2).body(R(5, 14, 54, 41, 8), DRK).fill("M5 22H59V28H5Z", PNK[0]).body(C(32, 35, 15), GRY, 3).fill(C(32, 33.5, 10), BLU[1])
+                   .fill(C(28, 30, 3.4), "#fff").fill(C(51, 20.500, 2.600), YEL[0]))
+    I["milk"] = S(4).body("M18 21L25 8H39L46 21V53Q46 57 42 57H22Q18 57 18 53Z", WHI).fill("M18 21H46V26H18Z", BLU[0]).line("M18 20.500H46", INK, 2.6).face(32, 36, 7, 5)
+    I["mouse"] = rodent(GRY, 4)
+    I["can"] = S(-3).body("M7 21H57V46Q57 56 32 56Q7 56 7 46Z", BLU).body(C(32, 20, 25, 8), GRY, 3).line("M24 18.500H40", DRK[0], 3).face(32, 36, 10)
+    I["banana"] = S(-6).body("M15 7L24 6C22 22 34 38 55 40Q59 41 57 46C49 58 28 60 16 46C7 35 10 18 15 7Z", YEL).fill("M15 7L24 6L23.500 12L13.500 13Z", BRN[1]).face(24, 35, 6.6, 4.8)
     # ---- items
-    "kibble_bowl": [E(10, 8, 7.5, 3.6, BRN), E(7, 6, 1.8, 1.6, ORA2), E(11, 5.2, 1.8, 1.6, BRN2), E(13.6, 7, 1.6, 1.4, ORA2), P("1.5,9 18.5,9 16,18 4,18", RED), R(1.5, 8.6, 17, 2.2, RED2), E(10, 14, 2.2, 1.6, CRM)],
-    "catnip": [L("10,19 10,8", GRN2, 1.8), P("10,1 13,6 10,10 7,6", GRN), P("10,12 3,12 1.5,6 7,7", GRN), P("10,12 17,12 18.5,6 13,7", GRN), P("10,17 5,17.5 4,13.5", GRN2), P("10,17 15,17.5 16,13.5", GRN2)],
-    "laptop": [R(3, 3, 14, 10, GRY2, 1), R(4.6, 4.6, 10.8, 7, CYA), P("8,10.6 8,6.6 9.4,8 11,8 12.4,6.6 12.4,10.6", ORA), P("3,13 17,13 19,17 1,17", SIL), R(6, 14.2, 8, 1.2, GRY)],
-    "lick_treat": [P("6,3 14,3 15,18 5,18", PNK2), R(5.6, 1.5, 9, 2.6, WHI), E(10, 11.5, 3.2, 2.2, WHI), P("12.4,11.5 15,9.4 14.8,13.6", WHI), R(5.4, 15.6, 9.2, 1.4, YEL)],
-    "moon": [P("11,1.4 5.6,3 2,7 1.6,11 3.6,15.6 8,18.4 13,18.2 17,15.6 18.4,12.6 14,13.4 10,11.4 8.4,7.6 9,4", YEL), P("3.6,15.6 8,18.4 13,18.2 17,15.6 18.4,12.6 14,15.4 8,15.6", YEL2), star(14.5, 6.5, 4, 1.4, 4, PUR)],
-    "biscuits": [R(1.5, 11, 17, 7.5, PUR, 2), R(1.5, 15.6, 17, 2.4, PUR2, 1), E(6, 9, 3.6, 5.6, ORA), E(14, 7, 3.6, 5.6, ORA), E(6, 12.4, 1.8, 1.4, PNK), E(14, 10.4, 1.8, 1.4, PNK)],
-    "window": [R(2, 2, 16, 15, WHI), R(3.6, 3.6, 5.6, 5.4, CYA), R(10.8, 3.6, 5.6, 5.4, CYA), R(3.6, 10.4, 5.6, 5.2, CYA), P("10.8,10.4 16.4,10.4 16.4,15.6 10.8,15.6", "#24407a"), R(1.2, 16.6, 17.6, 2, BRN)],
-    "chili": [P("5,5 12,4 15,8 14,13 9,17 3,18.5 8,14 7,9", RED), P("14,13 9,17 3,18.5 9,15 12,10", RED2), P("5,5 12,4 11,7 7,7.4", GRN), L("8.5,4 10,1.6", GRN2, 1.8)],
-    "ice": [P("4,5 13,2 18,6 17,16 8,18.5 2,14", CYA), P("4,5 13,2 18,6 9,9", WHI), P("9,9 18,6 17,16 8,18.5", "#8ec8ff"), L("4.6,9 5,12", WHI, 1.4)],
-    "static": [P("5,6 3,2 8,4 10,1 12,4 17,2 15,6 19,9 16,11 18,16 13,15 10,19 7,15 2,16 4,11 1,9", GRY2), P("11.5,4 6.5,11 9.5,11 8,16 13.8,9 10.6,9", YEL)],
-    "cone": [P("1.5,3 18.5,3 14,16 6,16", SIL), P("1.5,3 18.5,3 17.5,6 2.5,6", WHI), E(10, 9, 4.6, 4.2, ORA), P("6,8 6,3.8 9,6", ORA), P("14,8 14,3.8 11,6", ORA), R(7.6, 8.4, 1.4, 1.8, INK), R(11, 8.4, 1.4, 1.8, INK), R(6, 15.4, 8, 3, RED)],
-    "lucky_cat": [P("3,9 3,3 8,6", WHI), P("14,8 14,3 9.4,6", WHI), E(8.6, 9, 5.8, 4.6, WHI), E(8.6, 15.5, 6, 3.4, WHI), L("16,14 16.4,5", WHI, 3), R(6, 8, 1.4, 2, INK), R(10, 8, 1.4, 2, INK), R(4, 12.4, 9, 1.6, RED), E(8.6, 16, 2.6, 2.2, YEL)],
-    "kittens": [P("1.5,10 1.5,4.5 5.4,7", GRY), P("9.5,10 9.5,4.5 6,7", GRY), E(5.5, 10.6, 4.2, 3.8, GRY), P("10.5,10 10.5,4.5 14,7", ORA), P("18.6,10 18.6,4.5 15,7", ORA), E(14.5, 10.6, 4.2, 3.8, ORA), R(3.4, 9.6, 1.3, 1.8, INK), R(6.4, 9.6, 1.3, 1.8, INK), R(12.4, 9.6, 1.3, 1.8, INK), R(15.4, 9.6, 1.3, 1.8, INK), R(1.6, 14, 17, 4.4, BRN, 1), R(1.6, 14, 17, 1.4, BRN2)],
-    "tuna": fish(SIL, GRY, WHI),
-    "sprout": [R(2, 13, 16, 5.4, BRN, 1), L("10,14 10,8", GRN2, 1.8), P("10,9 3,8 2,3 8,4", GRN), P("10,8 17,7 18,2 12,3", GRN), P("3,14 5,10 6.4,14", GRN2), P("14,14 16,10 17,14", GRN2)],
-    "bird": [E(9, 11, 7, 5.6, BLU), E(13, 6.5, 4.2, 4, BLU), P("16.4,5.6 19,7.2 16.4,8.4", YEL), P("4,10 1,5 9,8", BLU2), E(10, 13.4, 4, 2.8, WHI), R(13.4, 5.4, 1.7, 1.7, INK), L("8,16 8,18.6", ORA2, 1.3), L("11,16 11,18.6", ORA2, 1.3)],
-    "can_opener": [R(2, 9, 13, 9, SIL), E(8.5, 9, 6.5, 2.2, GRY), R(2, 12, 13, 3.6, RED), P("5,8 12,2 14,4 8,9", CRM), arc(15.5, 5, 2.6, -60, 60, YEL, 1.4), arc(15.5, 11, 2, -60, 60, YEL, 1.4)],
-    "toe_beans": [star(10, 10, 9, 6, 9, ORA), E(10, 12.6, 3.6, 2.8, PNK2), E(6, 9.4, 1.4, 1.7, PNK2), E(8.8, 7.2, 1.4, 1.7, PNK2), E(12, 7.2, 1.4, 1.7, PNK2), E(14.4, 9.6, 1.4, 1.7, PNK2)],
-    "bell": [arc(10, 5, 8, 20, 160, RED, 2.4), E(10, 12, 6, 6, YEL), R(4, 11.4, 12, 1.6, YEL2), E(10, 15, 1.5, 1.5, INK), E(8, 9, 1.3, 1.3, WHI)],
-    "chonk": cat(ORA, ORA2),
-    "liquid": [P("3,4 5.4,6 8.4,6 11,4 11.6,9 13,13 18.6,15.4 18.6,18.4 1.4,18.4 2,15 3.4,12 2.6,8", ORA), P("1.4,18.4 2,15.6 8,16.4 18.6,15.6 18.6,18.4", ORA2), R(4.4, 8, 1.6, 2.2, INK), R(8.2, 8, 1.6, 2.2, INK), R(6.2, 10.4, 1.6, 1, PNK2), E(16.4, 11, 1.4, 1.7, CYA), E(14.4, 6.4, 1, 1.3, CYA)],
-    "spring": [L("5,18 15,16 5,13.4 15,11", GRY, 1.8), E(10, 7, 5, 3.6, ORA), E(5.4, 4.4, 1.6, 1.8, ORA), E(8.6, 2.9, 1.5, 1.8, ORA), E(11.8, 2.9, 1.5, 1.8, ORA), E(14.8, 4.4, 1.6, 1.8, ORA), E(10, 7.4, 2.4, 1.6, PNK)],
-    "cat_tree": [R(2, 16, 16, 2.6, BRN), R(8.6, 4, 3, 13, CRM), L("8.6,8 11.6,7", BRN2, 1), L("8.6,11 11.6,10", BRN2, 1), L("8.6,14 11.6,13", BRN2, 1), R(4, 2.4, 12, 2.6, PUR), R(10, 9, 8, 2.4, PUR), E(15.4, 13.4, 1.4, 1.4, RED), L("15.4,11 15.4,13", GRY, 0.8)],
-    "box_wings": [P("6,8 1,3 1.4,10 6,13", WHI), P("14,8 19,3 18.6,10 14,13", WHI), R(5, 7, 10, 10, BRN), R(5, 7, 10, 3, "#d79a58"), R(9, 7, 2, 10, CRM)],
-    "mop": [L("15,1.6 9,11", BRN, 2), P("5,10 13,12 14,18.6 1.4,17", CYA), L("5,12 4,17", WHI, 1), L("8.4,13 8,17.8", WHI, 1), L("11,13.6 11.4,18", WHI, 1)],
-    "landing": paw(PUR, CRM)[0:5] + [E(10, 13.8, 3, 2.2, CRM), L("1.4,18.2 5,18.2", CYA, 1.4), L("15,18.2 18.6,18.2", CYA, 1.4)],
-    "sun": [star(10, 10, 9, 6.2, 8, ORA), E(10, 10, 5.4, 5.4, YEL), L("7,9.6 8.6,9.6", INK, 1), L("11.4,9.6 13,9.6", INK, 1), R(9, 11.6, 2, 1.2, PNK2)],
-    "tongue": [E(10, 7, 8, 5, ORA), E(10, 8.6, 5, 2.8, INK), P("7,9 13,9 13,15 10,18.6 7,15", PNK2), E(10, 15.6, 3, 3, PNK2), L("10,10 10,15", RED2, 1), R(8.8, 4, 2.4, 1.6, PNK)],
-    "bandage": [L("5,15 15,5", CRM, 6), L("8.6,11.4 11.4,8.6", "#f0c090", 6), E(9, 10, 0.8, 0.8, BRN), E(11, 10, 0.8, 0.8, BRN), E(10, 9, 0.8, 0.8, BRN), E(10, 11, 0.8, 0.8, BRN)],
-    "feeder": [P("5,1.6 15,1.6 14,9 6,9", CYA), P("5.4,5 14.6,5 14,9 6,9", BRN), R(4, 9, 12, 5, WHI), R(1.6, 14, 16.8, 4.4, RED, 1), E(10, 14.4, 6, 1.5, BRN2), R(9, 10.6, 2, 1.6, GRN)],
-}
-
-
-def svg_shape(s):
-    kind, v, c = s
-    n = lambda x: f"{x:.2f}".rstrip("0").rstrip(".")
-    if kind == "rect":
-        x, y, w, h, r = v
-        return f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{n(r or 0.5)}"', c, None
-    if kind == "ell":
-        return f'<ellipse cx="{n(v[0])}" cy="{n(v[1])}" rx="{n(v[2])}" ry="{n(v[3])}"', c, None
-    pts, w = (v, None) if kind == "poly" else v
-    d = " ".join(f"{n(x)},{n(y)}" for x, y in pts)
-    return f'<poly{"gon" if kind == "poly" else "line"} points="{d}"', c, w
-
-
-def svg(shapes):
-    under, over = [], []
-    for s in shapes:
-        el, c, w = svg_shape(s)
-        if w is None:
-            under.append(f"{el}/>")
-            over.append(f'{el} fill="{c}"' + (f' stroke="{c}" stroke-width=".4"' if s[0] == "poly" else "") + "/>")
-        else:
-            under.append(f'{el} fill="none" stroke-width="{w + 2:g}"/>')
-            over.append(f'{el} fill="none" stroke="{c}" stroke-width="{w:g}"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 {N} {N}" stroke-linejoin="round" stroke-linecap="round">'
-            f'<g fill="{INK}" stroke="{INK}" stroke-width="2">{"".join(under)}</g>{"".join(over)}</svg>\n')
-
-
-def pixel(shapes):
-    big = Image.new("RGBA", (N * K, N * K))
-    d = ImageDraw.Draw(big)
-    for kind, v, c in shapes:
-        if kind == "rect":
-            x, y, w, h, r = v
-            d.rounded_rectangle((x * K, y * K, (x + w) * K - 1, (y + h) * K - 1), r * K, fill=c)
-        elif kind == "ell":
-            d.ellipse(((v[0] - v[2]) * K, (v[1] - v[3]) * K, (v[0] + v[2]) * K - 1, (v[1] + v[3]) * K - 1), fill=c)
-        elif kind == "poly":
-            d.polygon([(x * K, y * K) for x, y in v], fill=c)
-        else:
-            pts, w = v
-            d.line([(x * K, y * K) for x, y in pts], fill=c, width=round(w * K), joint="curve")
-            for x, y in (pts[0], pts[-1]):
-                d.ellipse(((x - w / 2) * K, (y - w / 2) * K, (x + w / 2) * K, (y + w / 2) * K), fill=c)
-    out = Image.new("RGBA", (N, N))
-    for y in range(1, N - 1):
-        for x in range(1, N - 1):
-            cell = Counter(big.crop((x * K, y * K, (x + 1) * K, (y + 1) * K)).getdata())
-            solid = [(n, c) for c, n in cell.items() if c[3]]
-            if sum(n for n, _ in solid) * 2 >= K * K:
-                out.putpixel((x, y), max(solid)[1])
-    ink = tuple(int(INK[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
-    src = out.copy()
-    for y in range(N):
-        for x in range(N):
-            if src.getpixel((x, y))[3]:
-                continue
-            if any(0 <= x + a < N and 0 <= y + b < N and src.getpixel((x + a, y + b))[3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                out.putpixel((x, y), ink)
-    return out
+    I["kibble_bowl"] = (S(-3).body(C(20, 27, 8, 7) + C(33, 22, 9, 8) + C(45, 27, 8, 7), BRN, 3).fill(C(20, 25, 2) + C(36, 20, 2.2) + C(46, 26, 2), BRN[1]).body(BOWL, RED).face(32, 38))
+    I["catnip"] = S(5).body(LEAF, GRN).line("M32 15V48M32 40L17 37M32 40L47 37", GRN[1], 2.6).face(32, 24, 6, 4.4, 1.5, False)
+    I["laptop"] = S().body(R(11, 9, 42, 33, 5), DRK, 3).fill(R(16, 14, 32, 22, 2), CYA[0]).face(32, 22, 7.5, 5.4).body("M11 42H53L60 52Q61 55 57 55H7Q3 55 4 52Z", GRY, 3)
+    I["lick_treat"] = S(8).body(R(16, 5, 32, 10, 3), GRY, 3).body("M18 15H46L49 53Q49 58 45 58H19Q15 58 15 53Z", PNK).face(32, 29, 7.5, 5.4).fill("M23 49Q28 44 34 48L40 44V52L34 49Q28 53 23 49Z", "#fff")
+    I["moon"] = S().body("M36 6C15 6 6 20 6 33C6 47 17 58 31 58C44 58 54 50 57 39C42 45 28 36 28 22C28 15 31 10 36 6Z", YEL).body(star(47, 18, 10, 4, 4), PUR, 2).face(21, 34, 6.5, 4.6)
+    I["biscuits"] = S().body(R(5, 34, 54, 23, 8), PUR).body("M12 45V21A9 9 0 0 1 30 21V45Z", ORA, 0).body("M35 41V15A9 9 0 0 1 53 15V41Z", ORA, 0).fill(C(21, 38, 5, 4) + C(44, 34, 5, 4), PNK[0]).line("M18 18V24M24 18V24M41 12V18M47 12V18", ORA[1], 2.6)
+    I["window"] = S().body(R(9, 7, 46, 46, 4), WHI, 0).fill("M14 12H29.500V28H14ZM34.500 12H50V28H34.500ZM14 33H29.500V48H14Z", CYA[0]).fill("M34.500 33H50V48H34.500Z", "#24407a").line("M18 22L24 16", "#fff", 3).body(R(5, 50, 54, 8, 3), BRN, 3)
+    I["chili"] = S().body("M20 19C34 13 50 19 50 35C50 49 32 59 10 57C22 51 25 44 19 34C16 28 16 23 20 19Z", RED).body("M17 21C21 12 38 10 45 21C37 19 30 27 17 21Z", GRN, 2).tube("M30 13Q31 7 37 6", GRN, 3).face(36, 32, 6.6, 4.8)
+    I["ice"] = S().body("M10 18Q10 14 14 13L45 6Q49 5 51 9L57 22V47Q57 51 53 52L24 58Q20 59 18 55L8 41Z", CYA).fill("M12 18L46 10L52 21L22 28Z", "#e6fbff").line("M22 29L22 54", "#e6fbff", 2.6).face(38, 34, 7.5, 5.4)
+    I["static"] = S().body(star(32, 32, 28, 19, 11), DRK, 4).body("M35 14L20 34H30L27 50L45 28H35L38 14Z", YEL, 3)
+    I["cone"] = head(S().body("M5 11H59L46 51H18Z", WHI), 32, 29, 15, 13, ORA, 6.4, 4.8).body(R(18, 49, 28, 8, 4), RED, 3)
+    I["lucky_cat"] = head(S().tube("M50 42V17", WHI, 8).body("M12 56Q8 36 27 36Q46 36 43 56Z", WHI, 3), 27, 25, 19, 15, WHI, 8, 5.2).line("M16 40H38", RED[0], 4.4).body(C(27, 47, 7.5), YEL, 2)
+    I["kittens"] = head(head(S(), 46, 25, 13, 12, ORA, 5.4, 4), 20, 38, 16, 15, GRY, 7, 5)
+    I["tuna"] = fish(GRY, 6)
+    I["sprout"] = S().body(R(6, 41, 52, 16, 6), BRN).tube("M32 40V27", GRN, 4).body("M31 28C16 30 7 22 7 9C22 7 31 15 31 28Z", GRN, 3).body("M33 26C33 13 42 6 56 7C57 20 48 28 33 26Z", GRN, 3)
+    I["bird"] = S().tube("M26 52V58M36 52V58", ORA, 2).body("M53 19L62 25L52 29Z", YEL, 0).body("M4 26L20 33L12 43Z", BLU, 0).body("M43 7C53 7 57 15 55 25C55 43 46 52 30 52C16 52 9 43 9 33C20 36 29 30 32 18C34 11 37 7 43 7Z", BLU).fill(C(33, 42, 11, 7), WHI[0]).face(44, 20, 5.4, 4, 1.4, False)
+    I["can_opener"] = S().body("M8 32H48V50Q48 57 28 57Q8 57 8 50Z", RED).body(C(28, 31, 20, 7), GRY, 3).tube("M22 28L50 10", WHI, 6).body(C(51, 11, 7), YEL, 2).face(28, 42, 8, 5.4)
+    I["toe_beans"] = S().body(star(32, 32, 28, 20, 10), ORA).fill(C(32, 38, 10, 7.5) + C(19, 28, 4, 5) + C(27, 20, 4, 5) + C(37, 20, 4, 5) + C(45, 28, 4, 5), PNK[1])
+    I["bell"] = S(-5).tube("M8 12Q32 28 56 12", RED, 6).body(C(32, 38, 19), YEL).face(32, 33, 8, 5.4, mouth=False).line("M14.500 42H49.500", YEL[1], 3).fill(C(32, 48, 3.4), INK)
+    I["chonk"] = head(S().body("M8 57Q3 34 32 33Q61 34 56 57Z", ORA), 32, 27, 21, 16, ORA, 9, 6).fill(C(32, 50, 11, 5.500), WHI[0])
+    I["liquid"] = S().body("M10 24V9Q10 6 13 8L20 14H30L37 8Q40 6 40 9V24C40 38 58 38 60 50Q61 57 54 57H10Q3 57 4 50C5 42 10 34 10 24Z", ORA).face(25, 24, 7, 5)
+    I["spring"] = S().tube("M14 56H49L17 47L47 40L20 34", GRY, 3).body(C(32, 22, 21, 13), ORA).fill(C(32, 24, 8, 5), PNK[0]).fill(C(18, 19, 3, 3.6) + C(27, 14, 3, 3.6) + C(37, 14, 3, 3.6) + C(46, 19, 3, 3.6), PNK[0])
+    I["cat_tree"] = S().tube("M30 14V52", WHI, 8).line("M27 22L33 20M27 30L33 28M27 38L33 36", BRN[1], 2.4).body(R(8, 50, 46, 8, 4), BRN, 3).body(R(8, 8, 40, 11, 5), PUR, 4).body(R(32, 29, 27, 9, 4), PUR, 3).tube("M50 40V45", GRY, 1.5).body(C(50, 47, 4), RED, 1)
+    I["box_wings"] = S().body("M18 34C12 34 4 28 4 14C12 14 20 18 22 28Z", WHI, 3).body("M46 34C52 34 60 28 60 14C52 14 44 18 42 28Z", WHI, 3).body(R(14, 23, 36, 34, 4), BRN).fill(R(28, 23, 8, 9), WHI[0]).face(32, 39, 8.5)
+    I["mop"] = S().tube("M53 8L33 34", BRN, 5).body("M20 30L42 38L46 53Q46 58 41 57L10 54Q5 53 7 49Z", CYA).line("M21 38L15 50M29 41L26 52M37 43L37 53", "#fff", 3)
+    I["landing"] = paw(PUR, WHI[0], 0).line("M8 57H16M48 57H56", INK, 3.6)
+    I["sun"] = S().body(star(32, 32, 28, 20, 9), ORA).fill(C(32, 31, 16.500, 15.500), YEL[0]).face(32, 28, 7.500, 5.400)
+    I["tongue"] = head(S(), 32, 27, 24, 19, ORA, 9, 6).fill("M22 34H42Q41 41 32 41Q23 41 22 34Z", INK).body("M25 37H39V50A7 7 0 0 1 25 50Z", PNK, 3).line("M32 38V48", PNK[1], 2.6)
+    I["bandage"] = S().tube("M15 49L49 15", WHI, 17).fill("M23 31L33 21L43 31L33 41Z", ORA[0]).fill(C(28, 31, 2) + C(33, 26, 2) + C(38, 31, 2) + C(33, 36, 2), BRN[1])
+    I["feeder"] = S().body("M14 6H50L46 28H18Z", CYA, 3).fill("M17 15H47L45 26H19Z", BRN[0]).body(R(12, 26, 40, 17, 4), WHI, 0).fill(C(32, 34.500, 3.600), GRN[1]).body("M5 43H59L55 54Q54 58 50 58H14Q10 58 9 54Z", RED, 4)
+    # ---- numbers: stat_<StatKey>, then the counters of a run
+    small_heart = "M44 58C34 50 29 45 29 39C29 33 33 30 37 30C40 30 43 32 44 35C45 32 48 30 51 30C55 30 59 33 59 39C59 45 54 50 44 58Z"
+    I["stat_str"] = stat(ATK, ["M57 6L55 21L32 43L21 32L43 9Z"], lines=[("M14 32L32 50", 7), ("M20 44L9 55", 8)])
+    I["stat_dex"] = stat(ATK, [BOLT])
+    I["stat_int"] = stat(ATK, [C(32, 32, 7)], lines=[(C(32, 32, 24), 6), ("M32 3V15M32 49V61M3 32H15M49 32H61", 6)])
+    I["stat_luk"] = stat(ATK, [star(32, 32, 30, 13, 8)], C(32, 32, 7))
+    I["stat_vit"] = stat((PNK[1], "#a93360"), [HEART])
+    I["stat_def"] = stat(BODY, ["M32 5L56 13V31C56 45 45 54 32 60C19 54 8 45 8 31V13Z"], "M32 14V51C41 46 48 40 48 31V19Z")
+    I["stat_agi"] = stat(BODY, ["M10 12H29Q31 12 32 15L35 24L52 31Q59 34 59 42V44H7V15Q7 12 10 12ZM7 48H59V53Q59 55 56 55H10Q7 55 7 53Z"])
+    I["stat_regen"] = stat(HEAL, [PLUS])
+    I["stat_atkHeal"] = stat(HEAL, ["M48 4L46 17L26 36L17 27L37 7Z", small_heart], lines=[("M11 27L26 42", 6), ("M16 38L8 46", 6)])
+    I["stat_killHeal"] = stat(HEAL, ["M27 5C14 5 6 13 6 24C6 31 10 35 14 37V44Q14 47 17 47H25C24 43 24 40 25 36C27 29 33 25 38 25C42 25 45 27 47 28L48 24C48 13 40 5 27 5Z", small_heart], C(18, 24, 5, 6) + C(34, 20, 4, 5))
+    I["stat_healPlus"] = stat(HEAL, [HEART], "M28 17H36V25H44V33H36V41H28V33H20V25H28Z")
+    I["stat_magnet"] = stat(GROW, ["M8 22H23V34A9 9 0 0 0 41 34V22H56V34A24 24 0 0 1 8 34ZM8 7H23V17H8ZM41 7H56V17H41Z"])
+    I["stat_xpGain"] = stat(GROW, [STAR])
+    I["stat_level"] = stat(GROW, ["M32 5L57 30H43V41H21V30H7ZM21 46H43V57H21Z"])
+    I["stat_kills"] = stat(COUNT, [SKULL], C(22, 30, 6.5, 7.5) + C(42, 30, 6.5, 7.5) + "M32 37l4 6h-8Z" + R(26, 47, 3, 8) + R(35, 47, 3, 8))
+    I["stat_time"] = stat(COUNT, [C(32, 35, 24), R(25, 3, 14, 6, 2)], "M28.500 19H35.500V33L44 39.500L40 45L28.500 37Z")
+    I["stat_style"] = stat(COUNT, ["M32 4C36 14 53 22 53 39C53 52 43 60 32 60C21 60 11 52 11 39C11 31 15 26 19 20C21 25 23 27 25 27C27 20 26 12 32 4Z"], "M32 32C34 37 41 40 41 47C41 52 37 55 32 55C27 55 23 52 23 47C23 40 30 37 32 32Z")
+    return {k: v.svg() for k, v in I.items()}
 
 
 def main():
-    for sub in ("hd", "pixel"):
-        (OUT / sub).mkdir(parents=True, exist_ok=True)
-    for name, shapes in ICONS.items():
-        (OUT / "hd" / f"{name}.svg").write_text(svg(shapes))
-        pixel(shapes).save(OUT / "pixel" / f"{name}.png", optimize=True)
-    print(len(ICONS), "icons")
+    OUT.mkdir(parents=True, exist_ok=True)
+    drawn = icons()
+    for old in OUT.glob("*.svg"):
+        if old.stem not in drawn:
+            old.unlink()
+    for name, svg in drawn.items():
+        (OUT / f"{name}.svg").write_text(svg)
+    print(len(drawn), "icons")
 
 
 if __name__ == "__main__":

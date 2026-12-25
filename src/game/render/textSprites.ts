@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { drawIcon, getLook, splitIcons } from "./icons";
+import { drawIcon, splitIcons } from "./icons";
 
 /**
  * Text placeholders: every enemy, bullet and sign is drawn from cached canvas
@@ -28,7 +28,7 @@ const cache = new Map<string, TextMaterial>();
 export function textMaterial(text: string, style: TextStyle): TextMaterial {
   const parts = splitIcons(text);
   const pics = parts.some((p) => typeof p !== "string");
-  const key = `${pics ? getLook() : ""}|${text}|${style.color}|${style.outline ?? ""}|${style.bg ?? ""}|${style.border ?? ""}|${style.size ?? 64}|${style.bold ?? true}`;
+  const key = `${text}|${style.color}|${style.outline ?? ""}|${style.bg ?? ""}|${style.border ?? ""}|${style.size ?? 64}|${style.bold ?? true}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -37,7 +37,7 @@ export function textMaterial(text: string, style: TextStyle): TextMaterial {
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) throw new Error("2D canvas unavailable");
   measure.font = font;
-  const pic = Math.max(20, Math.round((size * 1.2) / 20) * 20); // whole steps of the 20-pixel art
+  const pic = Math.round(size * 1.3);
   const widths = parts.map((p) => (typeof p === "string" ? measure.measureText(p).width : pic));
   const textW = Math.max(size * 0.6, widths.reduce((a, b) => a + b, 0));
   const padX = style.bg ? size * 0.45 : size * 0.18;

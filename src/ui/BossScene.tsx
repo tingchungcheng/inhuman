@@ -132,7 +132,7 @@ function Talk({ s, host, name, paused }: { s: BossScene; host: GameHost; name: s
       </div>
       {quiz && asking && (
         <div className={`bs-clock ${s.left < 6 ? "low" : ""}`}>
-          <Ico n="clock" /> <b>{Math.ceil(s.left)}</b>
+          <Ico n="stat_time" /> <b>{Math.ceil(s.left)}</b>
           <i style={{ width: `${(s.left / s.limit) * 100}%` }} />
         </div>
       )}

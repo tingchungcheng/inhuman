@@ -14,7 +14,7 @@ import { waitingCats, type Meta } from "../game/meta";
 import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import { Btn, RedDot, Seg } from "./Button";
 import { headPhoto } from "./avatarPhoto";
-import { Ico, Rich, useLook, type IcoSize } from "./Ico";
+import { Ico, Rich, type IcoSize } from "./Ico";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
@@ -65,9 +65,8 @@ function Logo() {
 
 /** A saved character's head, hat and all; a plain cat when there is none yet. */
 function Head({ of, s }: { of: Profile | null; s: IcoSize }) {
-  const look = useLook();
-  const src = useMemo(() => headPhoto(of ?? defaultProfile(), look), [of, look]);
-  return src ? <img className={`gi ${look} s${s}`} src={src} alt="" /> : <Ico n="chonk" s={s} />;
+  const src = useMemo(() => headPhoto(of ?? defaultProfile()), [of]);
+  return src ? <img className={`gi s${s}`} src={src} alt="" /> : <Ico n="chonk" s={s} />;
 }
 
 export function MainMenu(props: {

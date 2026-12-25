@@ -80,7 +80,7 @@ flowchart TD
 | `src/game/GameHost.ts` | 主循环，连接规则、画面、声音和界面 | 改流程 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
-| `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（像素、高清两套，跟着画面模式切换），代替 emoji | 加图标：在 `ICONS` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
+| `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（一套，像素和 3D 共用；数值是彩色按键，其他是猫脸贴纸），代替 emoji | 加图标：在 `icons()` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
 | `src/ui/avatarPhoto.ts` | 角色和装扮的图片，直接拍 3D 模型 | 新装扮不用画图 |
 | `src/ui/wipe.ts`、`src/ui/iconArt.ts` | 图标转场和加载画面用的图标 | 加新画面（用 `wipeTo()` 切换）、改图标（和 `docs/icon.svg` 一起改） |
 | `src/audio/` | 声音播放 | 改音量、触发时机 |
