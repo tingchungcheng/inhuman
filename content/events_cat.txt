@@ -507,7 +507,7 @@
 #   sun_nap lick_wounds first_aid auto_feeder（回血类）
 # 猫咪版敌人 ID：
 #   cucumber(黄瓜) laser_dot(红点) vacuum(吸尘器) shiba(柴犬)
-#   spray_bottle(喷水瓶) yarn(转圈圈 Maxwell) mini_yarn(Huh? 猫) vet(兽医)
+#   spray_bottle(喷水瓶) yarn(转圈猫) mini_yarn(疑惑猫) vet(兽医)
 #   森林：human(人类) leech(水蛭) monkey(长鼻猴) boar(野猪) hornbill(犀鸟)
 #   办公室：ox(牛) clock(闹钟) horse(马) email(邮件) laptop(蓝屏电脑) printer(打印机)
 #   big_dog(柴犬的健身搭子) alley_boss(街头老大橘猫) owner(铲屎官)

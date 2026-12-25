@@ -92,7 +92,7 @@ export const ENEMY_EN: Record<string, string> = {
   boss: "Big Boss",
   rocketcat: "To-The-Moon Cat",
   pilotcat: "Captain No-Licence",
-  helicat: "Helicopter Wunkus",
+  helicat: "Helicopter Cat",
   human: "Human",
   leech: "Clingy Leech",
   monkey: "Big-Nose Monkey",

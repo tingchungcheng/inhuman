@@ -46,8 +46,8 @@ All other art (voxel models, pixel sprites in `src/assets/sprites/`) is original
 
 | enemy | source |
 |---|---|
-| groupchat (Spinning Maxwell) | https://media.tenor.com/8Gs8FSxX48MAAAAd/maxwell-kocykvr.gif |
-| seen (Huh Cat) | https://media.tenor.com/1MfIiC1yllEAAAAd/cat-huh-cat-huh-etr.gif |
+| groupchat (Spinning Cat) | https://media.tenor.com/8Gs8FSxX48MAAAAd/maxwell-kocykvr.gif |
+| seen (Confused Cat) | https://media.tenor.com/1MfIiC1yllEAAAAd/cat-huh-cat-huh-etr.gif |
 | sister (Alley Boss Orange) | https://media.tenor.com/43P8xVTzgZQAAAAd/dou-dou-oye.gif |
 | ahlong (Swole Doge) | https://media.tenor.com/D6TdUxo5ie4AAAAd/neiro-bropump.gif |
 
