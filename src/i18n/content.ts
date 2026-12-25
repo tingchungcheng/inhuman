@@ -112,6 +112,7 @@ export const ENEMY_EN: Record<string, string> = {
   b_printer: "The Great Paper Jam",
   b_manager: "The Manager",
   b_ceo: "The Big Boss",
+  b_tutor: "Sergeant Box",
 };
 
 export const STAT_LABELS_EN: Record<StatKey, string> = {

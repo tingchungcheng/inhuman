@@ -23,6 +23,7 @@ export const BOSS_INTROS: Record<string, BossIntro> = {
   b_printer: intro("全公司最怕的同事", "The Worst Coworker", "闻得到你的死线，然后准时卡纸。", "Smells your deadline. Jams right on time."),
   b_manager: intro("五分钟会议发明人", "Inventor of the 5-Minute Meeting", "说好五分钟，现在是第三个小时。", "It is now hour three."),
   b_ceo: intro("画饼大师", "Master of Empty Promises", "饼画得又大又圆，就是没人吃到过。", "The bonus is always next year."),
+  b_tutor: intro("专教新猫三十年", "Training Kittens for 30 Years", "从没走出过纸箱，也没人敢问为什么。", "Never left the box. Nobody dares ask why."),
 };
 
 export function bossIntro(id: string): BossIntro | undefined {

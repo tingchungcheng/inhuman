@@ -34,6 +34,7 @@ import { recomputeStats } from "./simulation/stats";
 import { GameAudio } from "../audio/GameAudio";
 import { DEFAULT_LOADOUT, cleanLoadout, type Loadout } from "./simulation/loadout";
 import { DEFAULT_TRAINING, applyLoadout, setTrainingOptions, startTraining, summonBoss, trainingWorld, type TrainingOptions } from "./simulation/training";
+import { advanceTutorial, nextCard, tutorialStep, tutorialWorld } from "./simulation/tutorial";
 import { SHOT_GRACE, SHOT_LAND, SHOT_OUT, SHOT_SKIP_FROM, SHOT_TOTAL } from "./bossShot";
 import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
@@ -110,6 +111,8 @@ export interface UiState {
   red: { id: string; cd: number; max: number; active: boolean; windup: boolean; passive: boolean } | null;
   /** The training ground: current build, options and damage meter (null in a real run). */
   training: { loadout: Loadout; options: TrainingOptions; dps: number; best: number } | null;
+  /** The tutorial level: index of the step under way (null in a real run). */
+  tutorial: number | null;
   /** Rewards of the run so far, once a level or the run has ended (null while playing). */
   result: RunResult | null;
 }
@@ -215,6 +218,8 @@ export class GameHost {
   readonly theme: Theme;
   /** Training ground build and options; null in a normal run. */
   private training: { loadout: Loadout; options: TrainingOptions } | null;
+  /** The tutorial level: guided, without rewards. */
+  private readonly tutorial: boolean;
   private demoTarget = { x: 0, z: 0, t: 0 };
   private result: RunResult | null = null;
   /** The run as it was at the last portal: where to go on after losing. */
@@ -224,10 +229,11 @@ export class GameHost {
   /** Null in the menu demo, which is silent. */
   private sound: GameAudio | null;
 
-  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean; stage?: StageRef | null; run?: RunStart } = {}) {
+  constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean; tutorial?: boolean; stage?: StageRef | null; run?: RunStart } = {}) {
     this.settings = settings;
     this.demo = !!opts.demo;
     this.training = opts.training ? loadTraining() : null;
+    this.tutorial = !!opts.tutorial;
     this.theme = opts.theme ?? "cat";
     setTheme(this.theme);
     this.sound = this.demo ? null : new GameAudio(this.theme);
@@ -274,6 +280,7 @@ export class GameHost {
 
   private newWorld(seed = Math.floor(Math.random() * 1e9)): World {
     if (this.training) return trainingWorld(seed, this.training.options.map);
+    if (this.tutorial) return tutorialWorld(seed);
     const events = EVENTS_BY_THEME[this.theme];
     return this.startRef ? startStage(seed, events, this.startRef) : createWorld(seed, events, this.mapMode);
   }
@@ -332,7 +339,7 @@ export class GameHost {
   }
 
   private onVisibility = () => {
-    if (!this.demo && document.hidden && this.running) this.setPaused(true);
+    if (!this.demo && document.hidden && this.running && !this.cardOpen) this.setPaused(true);
   };
 
   /** Test hook: put an enemy next to the player. */
@@ -432,6 +439,8 @@ export class GameHost {
       this.acc = 0;
       this.input.read(); // drain queued key presses
     }
+
+    if (this.world.tutorial && advanceTutorial(this.world, { paused: this.paused, mapOpen: this.mapOpen, intro: !!this.intro })) this.publish();
 
     if (!this.settings.screenShake) this.world.screenShake = 0;
     const alpha = this.running && !this.frozen ? this.acc / FIXED_DT : 1;
@@ -552,6 +561,28 @@ export class GameHost {
     if (!this.frozen) skipScene(this.world);
   }
 
+  /** A card of the tutorial is up and the game waits. */
+  private get cardOpen(): boolean {
+    return tutorialStep(this.world)?.kind === "card";
+  }
+
+  /** Tutorial: the card has been read. */
+  tutorialNext(): void {
+    const id = tutorialStep(this.world)?.id;
+    if (id === "stats") this.paused = false;
+    if (id === "events") {
+      this.mapOpen = false;
+      this.trackedId = this.world.mapEvents[0]?.id ?? 0;
+    }
+    nextCard(this.world);
+    this.publish();
+  }
+
+  /** Where a point of the world is on the screen, in css pixels. */
+  onScreen(x: number, y: number, z: number): { x: number; y: number } {
+    return this.renderer.onScreen(x, y, z);
+  }
+
   /** Where the player is on the screen, in css pixels. */
   playerOnScreen(): { x: number; y: number } {
     return this.renderer.playerOnScreen();
@@ -639,6 +670,7 @@ export class GameHost {
       seed: w.seed,
       mapMode: this.mapMode,
       result: this.result,
+      tutorial: w.tutorial?.step ?? null,
       training: this.training && w.training ? { ...this.training, dps: w.training.dps, best: w.training.best } : null,
       style: { rank: w.style.rank, gauge: w.style.gauge, changes: w.style.changes, best: w.style.best },
       sigmaFx: w.screenFx.filter((f) => f.kind === "sigma").at(-1)?.id ?? 0,
@@ -656,12 +688,12 @@ export class GameHost {
   }
 
   private get frozen(): boolean {
-    return this.paused || this.mapOpen || !!this.intro;
+    return this.paused || this.mapOpen || !!this.intro || this.cardOpen;
   }
 
   /** Open or close the big map. Only during play: not over a choice, the pause window or the results. */
   toggleMap(): void {
-    if (this.training) return;
+    if (this.training || this.cardOpen) return;
     if (!this.mapOpen && (this.frozen || this.world.phase !== "playing")) return;
     this.mapOpen = !this.mapOpen;
     audio.play(this.mapOpen ? "open" : "back");
@@ -680,6 +712,7 @@ export class GameHost {
   }
 
   togglePause(): void {
+    if (this.cardOpen) return;
     if (this.world.phase === "gameover" || this.world.phase === "victory" || this.world.phase === "cleared") return;
     if (this.intro) this.skipIntro();
     else this.setPaused(!this.paused);

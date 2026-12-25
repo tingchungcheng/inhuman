@@ -5,6 +5,7 @@ import type { BossScene } from "./bossScenes";
 import type { StyleState } from "./style";
 import type { GearState } from "./gear";
 import type { TrainingState } from "./training";
+import type { TutorialState } from "./tutorial";
 import type { Rarity } from "../content/rarity";
 import type { StageRef } from "../content/stages";
 import type { Random } from "../core/Random";
@@ -450,6 +451,8 @@ export interface World {
   red: RedState | null;
   /** Set only in the training ground. */
   training: TrainingState | null;
+  /** Set only in the tutorial level. */
+  tutorial: TutorialState | null;
   style: StyleState;
   /** Game time each weapon last fired (render-only pop-ups). */
   lastCast: Record<string, number>;

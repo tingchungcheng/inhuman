@@ -115,7 +115,7 @@ export function drawBossShot(k: FxKit, b: EnemyBullet, x: number, y: number, z: 
 
 const MARK: Record<string, string> = {
   soil: "#9a6a3a", cucumber: "#5fd06a", dumbbell: "#ff5a3a", powder: "#fff0c9", clipper: "#ff7ac0", mudball: "#c98a4a", splash: "#5ad0ff",
-  shock: "#ff5a3a", deadline: "#ff3b3b", kpi: "#ffc531", pie: "#ffb057", layoff: "#ff3b3b", meeting: "#a78bfa", ink: "#f472b6", water: "#5ad0ff", mud: "#8a5a32",
+  shock: "#ff5a3a", deadline: "#ff3b3b", kpi: "#ffc531", pie: "#ffb057", layoff: "#ff3b3b", parcel: "#ff5a3a", meeting: "#a78bfa", ink: "#f472b6", water: "#5ad0ff", mud: "#8a5a32",
 };
 
 /** What falls, grows or waits on a marked spot. `u` runs from 0 to 1 until it strikes. */
@@ -146,6 +146,10 @@ function drawThreat(k: FxKit, h: Hazard, y: number, u: number): void {
       }
       return;
     }
+    case "parcel":
+      solid.box(h.x, fall + 0.7, h.z, 1.5, 1.2, 1.5, "#c8945a", 0.6 + (1 - u) * 2);
+      solid.box(h.x, fall + 0.72, h.z, 0.3, 1.22, 1.54, "#e8d3a4", 0.6 + (1 - u) * 2);
+      return;
     case "powder":
       solid.box(h.x, fall + 0.5, h.z, 0.8, 1, 0.8, "#1f2937", wall * 3, wall * 2);
       solid.box(h.x, fall + 0.5, h.z, 0.84, 0.4, 0.84, "#ffd23f", wall * 3, wall * 2);
@@ -328,6 +332,12 @@ export function drawBurst(k: FxKit, fx: VisualEffect, t: number, fresh: boolean,
   switch (fx.text) {
     case "cucumber":
       if (fresh) chunks(["#3fae49", "#c9f2b8", "#86d977"], 1.2, 26);
+      break;
+    case "parcel":
+      if (fresh) {
+        chunks(["#c8945a", "#a87542", "#e8d3a4"], 1.2, 22);
+        p.dust(fx.x, fx.z, 8, fx.radius, "#cdbfa8", y);
+      }
       break;
     case "soil":
       if (fresh) chunks(["#6b4a2e", "#8a5a32", "#4c8a3c"], 1.1, 16);
