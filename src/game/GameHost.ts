@@ -17,7 +17,7 @@ import { CAMERA_YAW } from "./render/view";
 import { FPS_LIMITS, FramePacer, QUALITY, type FpsLimit, type Quality } from "./render/quality";
 import { audio } from "../audio/engine";
 import type { MapMode } from "./simulation/mapgen";
-import { BOSS_TIME } from "./simulation/director";
+import { BOSS_TIME, bossProgress } from "./simulation/director";
 import { resolveChoice, xpToNext } from "./simulation/progression";
 import {
   dashCooldown,
@@ -69,8 +69,8 @@ export interface UiState {
   time: number;
   /** Outside of the campaign: when the boss comes. */
   bossTime: number;
-  /** Campaign: kills towards the boss, until it is there. */
-  hunt: { kills: number; of: number } | null;
+  /** Campaign: how close the boss is in whole percent, until it is there. */
+  hunt: number | null;
   /** Seconds until the open portal pulls the player in. */
   portalIn: number | null;
   /** Item slots. */
@@ -689,7 +689,7 @@ export class GameHost {
       tracked: this.tracked,
       time: w.time,
       bossTime: BOSS_TIME,
-      hunt: w.stage && !w.bossSpawned ? { kills: Math.min(w.kills - w.pastKills, bossKills(w.stage)), of: bossKills(w.stage) } : null,
+      hunt: w.stage && !w.bossSpawned ? Math.floor(bossProgress(w) * 100) : null,
       portalIn: w.portal ? Math.max(0, w.portal.pullAt - w.time) : null,
       bag: bagSize(w),
       stage: w.stage,
