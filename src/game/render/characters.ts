@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { uploadInstances } from "./tiles";
 
 /**
  * Voxel character models. Every model is a list of boxes attached to a joint
@@ -384,9 +385,7 @@ export class CharacterBatch {
   }
 
   end(): void {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    uploadInstances(this.mesh, this.n);
   }
 
   dispose(): void {
@@ -433,9 +432,7 @@ export class GlowBatch {
   }
 
   end(): void {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    uploadInstances(this.mesh, this.n);
   }
 
   dispose(): void {

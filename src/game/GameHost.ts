@@ -14,6 +14,7 @@ import type { ItemDef, Stats } from "./content/types";
 import { Input } from "./input/Input";
 import { GameRenderer, type RenderMode } from "./render/GameRenderer";
 import { CAMERA_YAW } from "./render/view";
+import { FPS_LIMITS, FramePacer, QUALITY, type FpsLimit, type Quality } from "./render/quality";
 import { audio } from "../audio/engine";
 import type { MapMode } from "./simulation/mapgen";
 import { BOSS_TIME } from "./simulation/director";
@@ -39,6 +40,10 @@ import { applyRun, loadMeta, runPerks, saveMeta, type RunResult } from "./meta";
 
 export interface Settings {
   renderMode: RenderMode;
+  quality: Quality;
+  /** Most frames per second; 0 = whatever the screen can show. */
+  fpsLimit: FpsLimit;
+  showFps: boolean;
   pixelScale: number;
   screenShake: boolean;
   lang: Lang;
@@ -144,12 +149,15 @@ function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
   return { loadout: DEFAULT_LOADOUT, options: DEFAULT_TRAINING };
 }
 
+const IDLE_FPS = 30;
+const MENU_FPS = 60;
+
 const SETTINGS_KEY = "inhuman.settings.v1";
 /** Key from before the game was renamed; still read so existing settings carry over. */
 const OLD_SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5, muted: false };
+  const fallback: Settings = { renderMode: "pixel", quality: "high", fpsLimit: 0, showFps: false, pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5, muted: false };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY);
     if (!raw) {
@@ -158,6 +166,8 @@ export function loadSettings(): Settings {
     }
     const parsed = JSON.parse(raw) as Partial<Settings>;
     const s = { ...fallback, ...parsed };
+    if (!(s.quality in QUALITY)) s.quality = fallback.quality;
+    if (!FPS_LIMITS.includes(s.fpsLimit)) s.fpsLimit = fallback.fpsLimit;
     // the mute button used to set the effects volume to 0
     if (parsed.muted === undefined && parsed.volume === 0) Object.assign(s, { muted: true, volume: fallback.volume });
     setLang(s.lang);
@@ -200,6 +210,11 @@ export class GameHost {
   private lastPhase: Phase = "playing";
   private debugEl: HTMLDivElement;
   private debug = false;
+  private pacer = new FramePacer();
+  /** The frame counter, and the frames since it was last written. */
+  private fpsEl = document.createElement("div");
+  private fpsFrom = 0;
+  private fpsFrames = 0;
   private fps = 0;
   private frameMs = 0;
   private settings: Settings;
@@ -241,7 +256,10 @@ export class GameHost {
     this.world.quizSeen = loadQuizSeen();
     if (!this.save) this.applyPerks(); // a saved run has them already
     this.setupTraining();
-    this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale);
+    this.renderer = new GameRenderer(container, settings.renderMode, settings.pixelScale, settings.quality);
+    this.fpsEl.className = "fps";
+    this.fpsEl.hidden = !settings.showFps;
+    container.appendChild(this.fpsEl);
     this.debugEl = document.createElement("div");
     this.debugEl.className = "debug-overlay";
     this.debugEl.style.display = "none";
@@ -410,9 +428,11 @@ export class GameHost {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
+    if (!this.pacer.ready(now, this.frameLimit)) return;
     const delta = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.fps = this.fps * 0.9 + (delta > 0 ? 1 / delta : 0) * 0.1;
+    this.countFrame(now);
     const t0 = performance.now();
 
     if (this.demo) this.demoTick(delta);
@@ -453,6 +473,22 @@ export class GameHost {
     }
     if (this.debug) this.updateDebug();
   };
+
+  /** Behind a window nothing moves: half the pictures are enough. The menu never needs more than 60. */
+  private get frameLimit(): number {
+    const own = this.settings.fpsLimit || Infinity;
+    const still = this.paused || this.mapOpen || this.world.phase === "choice";
+    const most = Math.min(own, still ? IDLE_FPS : this.demo ? MENU_FPS : Infinity);
+    return most === Infinity ? 0 : most;
+  }
+
+  private countFrame(now: number): void {
+    this.fpsFrames++;
+    if (now - this.fpsFrom < 500) return;
+    if (this.settings.showFps) this.fpsEl.textContent = `${Math.round((this.fpsFrames * 1000) / (now - this.fpsFrom))} fps`;
+    this.fpsFrom = now;
+    this.fpsFrames = 0;
+  }
 
   /** The world moves: the fight itself, or a boss moment. */
   private get running(): boolean {
@@ -582,7 +618,7 @@ export class GameHost {
       `player ${w.player.x.toFixed(2)}, ${w.player.z.toFixed(2)}\n` +
       `enemies ${w.enemies.length}  shots ${w.shots.length}  bullets ${w.enemyBullets.length}\n` +
       `gems ${w.gems.length}  fx ${w.effects.length}  draws ${this.renderer.drawCalls}\n` +
-      `mode ${this.settings.renderMode} x${this.settings.pixelScale}`;
+      `mode ${this.settings.renderMode} x${this.settings.pixelScale} ${this.settings.quality}`;
   }
 
   subscribe(fn: (s: UiState) => void): () => void {
@@ -693,10 +729,11 @@ export class GameHost {
     this.publish();
   }
 
-  applySettings(s: Settings): void {
+  applySettings(s: Settings, save = true): void {
     this.settings = s;
-    saveSettings(s);
-    this.renderer.setMode(s.renderMode, s.pixelScale);
+    if (save) saveSettings(s);
+    this.renderer.setMode(s.renderMode, s.pixelScale, s.quality);
+    this.fpsEl.hidden = !s.showFps;
     this.handleResize();
   }
 
@@ -732,5 +769,6 @@ export class GameHost {
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.renderer.dispose();
     this.debugEl.remove();
+    this.fpsEl.remove();
   }
 }

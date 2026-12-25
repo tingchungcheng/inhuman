@@ -55,6 +55,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 
 /* those buttons replace the red and dash slots, and the log only shows news */
 .touch .wslot.dash, .touch .hud .wslot.redslot { display: none; }
+.touch .fps { right: auto; left: calc(12px + var(--sl)); bottom: calc(10px + var(--sb)); }
 .touch .chatlog { pointer-events: none; background: none; border: none; padding: 0; }
 .touch .chatlog.idle { opacity: 0; }
 .touch .cl-head, .touch .cl-line:not(:nth-last-child(-n + 3)) { display: none; }
