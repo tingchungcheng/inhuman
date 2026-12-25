@@ -303,8 +303,28 @@ const bigBoss = coat({
   ],
 });
 
+/** The tutorial's drill sergeant: a moving box with a whistle, a cap and two eyes in the dark. */
+const sergeantBox = walker(
+  [
+    P("body", [1.02, 0.86, 0.84], [0, 0.43, 0], "#c8945a"), P("body", [1.04, 0.1, 0.86], [0, 0.05, 0], "#a87542"),
+    P("body", [0.2, 0.88, 0.86], [0, 0.44, 0], "#e8d3a4"), // tape
+    P("body", [0.74, 0.3, 0.02], [0, 0.56, 0.425], "#1d1530"), // the slit it looks out of
+    ...[1, -1].flatMap((s) => [
+      P("body", [0.16, 0.18, 0.02], [s * 0.18, 0.56, 0.44], "#c9f25c"), P("body", [0.05, 0.16, 0.02], [s * 0.17, 0.56, 0.45], "#111111"),
+      P("body", [0.24, 0.05, 0.03], [s * 0.18, 0.68, 0.45], "#6b4423"), // stern brows
+      P("body", [0.4, 0.04, 0.8], [s * 0.66, 0.84, 0], "#dbab70"), // open flaps
+      P("body", [0.16, 0.2, 0.08], [s * 0.3, 1.1, -0.02], "#ff9b42"), P("body", [0.08, 0.12, 0.02], [s * 0.3, 1.08, 0.03], "#ffb8c6"),
+    ]),
+    P("body", [0.84, 0.2, 0.6], [0, 0.96, 0], "#ff9b42"),
+    P("body", [0.5, 0.14, 0.5], [0, 1.13, 0], "#dd3340"), P("body", [0.5, 0.04, 0.26], [0, 1.08, 0.34], "#981a2c"), // cap
+    P("body", [0.2, 0.12, 0.12], [0.02, 0.27, 0.48], "#ffd23f"), P("body", [0.08, 0.06, 0.1], [0.14, 0.3, 0.52], "#e79f12"), // whistle
+  ],
+  "#d9661f", 0.24, 1.5, "#ff9b42",
+);
+for (const [arm, side] of [["armL", 1], ["armR", -1]] as const) sergeantBox.joints[arm] = [side * 0.56, 0.72, 0];
+
 export const STAGE_MODELS: Record<string, Model> = {
   human, leech: leech(), monkey, boar: boar(0.95), hornbill: hornbill(),
   ox, clock: alarm, horse, email, laptop, printer,
-  b_cucumber: cucumberKing, b_shiba: swoleShiba, b_owner: ultimateHuman, b_boar: boar(1.25, true), b_croc: croc, b_croc_car: crocCar, b_printer: greatJam, b_manager: manager, b_ceo: bigBoss,
+  b_cucumber: cucumberKing, b_shiba: swoleShiba, b_owner: ultimateHuman, b_boar: boar(1.25, true), b_croc: croc, b_croc_car: crocCar, b_printer: greatJam, b_manager: manager, b_ceo: bigBoss, b_tutor: sergeantBox,
 };

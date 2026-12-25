@@ -11,6 +11,8 @@ import { lookFor, setLook } from "../game/render/icons";
 import type { MapMode } from "../game/simulation/mapgen";
 import { CAMPAIGN, parseStageRef, type StageRef } from "../game/content/stages";
 import type { Theme } from "../game/content/theme";
+import { Tutorial } from "../ui/Tutorial";
+import { loadRun } from "../game/runSave";
 import { BondScreen } from "../ui/BondScreen";
 import { audio, styleFor } from "../audio/engine";
 import { wipeTo, whenWipeIdle } from "../ui/wipe";
@@ -36,13 +38,15 @@ function seedFromUrl(): number | undefined {
 
 const trainingFromUrl = () => new URLSearchParams(window.location.search).has("training");
 
+const tutorialFromUrl = () => new URLSearchParams(window.location.search).has("tutorial");
+
 /** ?stage=2-1 opens that level directly; ?stage=2-1&boss a few seconds before its boss. */
 const stageFromUrl = () => parseStageRef(new URLSearchParams(window.location.search).get("stage"));
 
 function modeFromUrl(): MapMode | null {
   const q = new URLSearchParams(window.location.search);
   if (stageFromUrl()) return "stage";
-  if (q.has("city")) return "city";
+  if (q.has("city") || tutorialFromUrl()) return "city";
   if (q.has("proto") || trainingFromUrl()) return "proto";
   return null;
 }
@@ -78,6 +82,9 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [theme, setThemeState] = useState<Theme>(themeFromUrl);
   const [training, setTraining] = useState(trainingFromUrl);
+  const [tutorial, setTutorial] = useState(tutorialFromUrl);
+  /** A new number starts a new game screen, also from inside one. */
+  const [round, setRound] = useState(0);
   const [stage, setStage] = useState<StageRef | null>(stageFromUrl);
   const [run, setRun] = useState<RunStart>("test");
   const [bootReady, setBootReady] = useState(false);
@@ -86,6 +93,16 @@ export function App() {
     saveMeta(m);
     setMetaState(m);
   };
+  const play = (m: MapMode, t: Theme, tg: boolean, how: RunStart = "test", tut = false) =>
+    go("game", () => {
+      setStage(m === "stage" ? CAMPAIGN[0]! : null);
+      setRun(how);
+      setTraining(tg);
+      setTutorial(tut);
+      setMapMode(m);
+      setThemeState(t);
+      setRound((n) => n + 1);
+    });
   // runs write the save file themselves: re-read it whenever we leave a game
   useEffect(() => {
     if (screen !== "game") setMetaState(loadMeta());
@@ -160,24 +177,17 @@ export function App() {
         onSelectProfile={(id) => commit({ ...store, active: id })}
         onDeleteProfile={(id) => commit(removeProfile(store, id))}
         onSettings={setSettings}
-        onStart={(m, t, tg, how = "test") => {
-          go("game", () => {
-            setStage(m === "stage" ? CAMPAIGN[0]! : null);
-            setRun(how);
-            setTraining(tg);
-            setMapMode(m);
-            setThemeState(t);
-          });
-        }}
+        onStart={play}
+        onTutorial={() => play("city", "cat", false, "test", true)}
       />
       {notice}
     </>
   ) : (
-    <Game settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
+    <Game key={round} tutorial={tutorial} onPlay={() => play("stage", "cat", false, loadRun() ? "resume" : "new")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; stage: StageRef | null; run: RunStart; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; tutorial: boolean; stage: StageRef | null; run: RunStart; onPlay: () => void; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
@@ -191,7 +201,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     let stop: (() => void) | undefined;
     let raf = 0;
     const build = () => {
-      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, stage: props.stage, run: props.run });
+      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, tutorial: props.tutorial, stage: props.stage, run: props.run });
       if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
       hostRef.current = host;
       window.__game = host;
@@ -228,6 +238,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
         <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} />
       )}
       {ui?.training && hostRef.current && <TrainingPanel ui={ui} host={hostRef.current} open={panelOpen} onOpen={setPanelOpen} onQuit={props.onQuit} />}
+      {ui && ui.tutorial !== null && hostRef.current && !loading && <Tutorial ui={ui} host={hostRef.current} onPlay={props.onPlay} onQuit={props.onQuit} />}
       {loading && <LoadingScreen ready={ready} minMs={900} onDone={() => setLoading(false)} />}
     </div>
   );

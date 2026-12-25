@@ -566,10 +566,15 @@ export class GameRenderer {
     return { at, subject, view, yaw, pitch: shot.pitch, roll: shot.roll, front, k: shot.k };
   }
 
+  /** Where a point of the world is on the screen, in css pixels. */
+  onScreen(x: number, y: number, z: number): { x: number; y: number } {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.width, y: ((1 - v.y) / 2) * this.height };
+  }
+
   /** Where the player's chest is on the screen, in css pixels. */
   playerOnScreen(): { x: number; y: number } {
-    const v = new THREE.Vector3(this.player.lastX, this.playerY + 0.7, this.player.lastZ).project(this.camera);
-    return { x: ((v.x + 1) / 2) * this.width, y: ((1 - v.y) / 2) * this.height };
+    return this.onScreen(this.player.lastX, this.playerY + 0.7, this.player.lastZ);
   }
 
   /** The side with the fewest lamps, cars and trees in front of the boss; the usual one if it is as good. */
@@ -1367,7 +1372,7 @@ export class GameRenderer {
       const hop = flies ? 0 : moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
       const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1), goesRight);
       // the crown sits on a standing body: it would float over the long bosses, and the cucumber has its own
-      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_manager" && e.def.id !== "b_cucumber");
+      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_manager" && e.def.id !== "b_cucumber" && e.def.id !== "b_tutor");
       const paper = e.form === "copy";
       if (!isGif) this.chars.draw(model, pose, x, tr.y + lift, z, facing, paper ? scale * 1.05 : scale, flash, paper ? "#f4f7fb" : tint, paper ? 0.78 : tintAmt, crowned ? ELITE_CROWN : undefined);
       if (e.ai) dressBoss(fxKit, e, x, tr.y + lift, z, model.height * scale, facing);

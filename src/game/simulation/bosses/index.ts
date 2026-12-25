@@ -4,6 +4,7 @@ import { cucumber, shiba, vet } from "./city";
 import { boar, croc, owner } from "./forest";
 import { Boss, newAi, type Plan } from "./kit";
 import { ceo, manager, printer } from "./office";
+import { tutor } from "./tutor";
 
 /**
  * How each boss fights. A plan says how eager a boss is (`rest`), how it walks
@@ -14,6 +15,7 @@ export const PLANS: Record<string, Plan> = {
   boss: vet, b_cucumber: cucumber, b_shiba: shiba,
   b_owner: owner, b_boar: boar, b_croc: croc,
   b_printer: printer, b_manager: manager, b_ceo: ceo,
+  b_tutor: tutor,
 };
 
 /** Nobody gets away: this far for this long, and the boss jumps after the player. */

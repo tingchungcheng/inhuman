@@ -79,8 +79,8 @@ const MAX_CHOICES = 5;
 /** Cards in a level-up or a chest. */
 const choices = (world: World): number => Math.min(MAX_CHOICES, 3 + flagCount(world, "moreChoice"));
 
-export function makeStartChoice(world: World): PendingChoice {
-  const picks = world.rng.sample(STARTER_WEAPONS, 3);
+export function makeStartChoice(world: World, from = STARTER_WEAPONS): PendingChoice {
+  const picks = world.rng.sample(from, 3);
   return {
     kind: "levelup",
     title: tr("选择你的第一把武器", "Choose your first weapon"),

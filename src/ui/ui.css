@@ -628,6 +628,36 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .hud .bs-pad.off { opacity: 0.4; }
 .bondlist { display: flex; justify-content: center; gap: 6px; } .bondlist span { white-space: nowrap; } .bondlist span { padding: 1px 9px 2px; font-size: 13px; font-weight: 900; color: #fff; background: #7a3fc4; border: 2px solid var(--ink); border-radius: 8px; }
 
+/* ---------- tutorial (Tutorial.tsx): spotlight, task, arrow ---------- */
+.tut { position: absolute; inset: 0; z-index: 45; overflow: hidden; pointer-events: none; }
+.tut.block { pointer-events: auto; }
+.tut-hole { position: absolute; left: 0; top: 0; border: 4px solid var(--yellow); border-radius: 18px; animation: tutRing 1s ease-in-out infinite alternate; }
+.tut-hole.dim { box-shadow: 0 0 0 200vmax #140e24c4; }
+.tut-hole.none { border-color: transparent; }
+@keyframes tutRing { to { border-color: #fff; } }
+.tut-card { position: absolute; left: 0; top: 0; width: min(540px, calc(100% - 24px)); display: flex; align-items: center; gap: 14px; padding: 14px 20px 16px 14px; pointer-events: auto; animation: resIn 0.3s var(--pop); }
+.tut-card.hint { pointer-events: none; }
+.tut-card > img { width: 96px; height: 96px; object-fit: contain; flex: none; }
+.tut-words { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.tut-words h2 { font-size: 22px; }
+.tut-words p { margin: 0; font-size: 16px; line-height: 1.5; }
+.tut-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.tut-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tut-chips .info { padding: 5px 10px; font-size: 14px; font-weight: 800; }
+.tut-task { position: absolute; top: 88px; left: 50%; width: max-content; max-width: min(460px, calc(100% - 24px)); translate: -50% 0; display: grid; justify-items: center; gap: 2px; padding: 8px 20px 15px; text-align: center; overflow: hidden; animation: resIn 0.35s var(--pop); }
+.tut-task.low { top: 146px; }
+.tut-task b { font-size: 19px; font-weight: 900; }
+.tut-task span { font-size: 15px; }
+.tut-task.alert { background: var(--yellow); }
+.tut-task.alert span { font-weight: 800; }
+/* how much of the tutorial is done */
+.tut-task i { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: linear-gradient(90deg, var(--cyan) var(--p), var(--line) 0); }
+.tut-arrow { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; }
+.tut-arrow svg { display: block; overflow: visible; animation: tutHop 0.6s ease-in-out infinite alternate; }
+.tut-arrow path { fill: var(--yellow); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff); }
+@keyframes tutHop { to { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .tut-arrow svg, .tut-hole { animation: none; } }
+
 /* ---------- the Cat God's film ---------- */
 .godfilm { container-type: size; pointer-events: auto; position: absolute; inset: 0; z-index: 30; overflow: hidden; }
 .gf-bar { position: absolute; left: 0; right: 0; height: 13%; background: #000; animation: gfBar 0.3s ease-out backwards; transition: transform 0.45s ease-in; }

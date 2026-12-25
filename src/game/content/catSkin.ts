@@ -120,6 +120,7 @@ export const CAT_ENEMIES: Record<string, CatEnemy> = {
   b_printer: { alias: "b_printer", name: t("史诗级卡纸", "The Great Paper Jam"), bullet: t("A4 纸", "A4"), color: "#d5dbe3" },
   b_manager: { alias: "b_manager", name: t("主管", "The Manager"), bullet: t("需求", "Request"), color: "#5b6b8c" },
   b_ceo: { alias: "b_ceo", name: t("大老板", "The Big Boss"), bullet: t("KPI", "KPI"), color: "#d4a72c" },
+  b_tutor: { alias: "b_tutor", name: t("纸箱教官", "Sergeant Box"), bullet: t("纸箱", "Box"), color: "#c8945a" },
   boss: { alias: "chief_vet", name: t("动物医院院长", "Chief Vet"), bullet: t("疫苗", "Vaccine"), color: "#ffd700" },
 };
 

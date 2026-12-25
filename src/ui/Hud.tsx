@@ -36,6 +36,7 @@ import { RedSticker } from "./RedSticker";
 import { BigMap, MiniMap } from "./MapView";
 import { useWipeGate } from "./useWipeGate";
 import { wipeTo } from "./wipe";
+import { HowTo } from "./HowTo";
 import { TouchControls } from "./TouchControls";
 import { forTouch, useTouch } from "./touch";
 
@@ -118,7 +119,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             </span>
           )}
           {ui.portalIn !== null && <span className="chip portal">{tr("传送门", "Portal")} {fmtTime(ui.portalIn)}</span>}
-          {ui.mapMode === "city" && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
+          {ui.mapMode === "city" && ui.tutorial === null && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
 
@@ -344,7 +345,8 @@ function ChatLog(props: { toasts: UiState["toasts"]; time: number }) {
 
 function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const { ui, host } = props;
-  const [showSettings, setShowSettings] = useState(false);
+  const [extra, setExtra] = useState<null | "settings" | "howto">(null);
+  const flip = (x: "settings" | "howto") => setExtra((v) => (v === x ? null : x));
   const rows: [StatKey, string][] = [
     ["str", tr("伤害", "Damage")],
     ["dex", tr("攻击速度", "Attack speed")],
@@ -425,9 +427,11 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             </div>
           </section>
         </div>
-        {showSettings && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
+        {extra === "howto" && <HowTo />}
+        {extra === "settings" && <SettingsPanel settings={props.settings} onChange={props.onSettings} />}
         <div className="p2-foot">
-          <Btn on={showSettings} onClick={() => setShowSettings((v) => !v)}><Ico n="gear" /> {tr("设置", "Settings")}</Btn>
+          <Btn on={extra === "howto"} onClick={() => flip("howto")}><Ico n="help" /> {tr("玩法", "How to play")}</Btn>
+          <Btn on={extra === "settings"} onClick={() => flip("settings")}><Ico n="gear" /> {tr("设置", "Settings")}</Btn>
           <ConfirmBtn sound="start" ask={tr("放弃这局，从头来？", "Give up this run?")} onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("重新开始", "Restart")}</ConfirmBtn>
           <Btn sound="back" onClick={props.onQuit}><Ico n="home" /> {tr("回主菜单", "Main menu")}</Btn>
           <span className="seed">{tr("种子", "Seed")} {ui.seed}</span>

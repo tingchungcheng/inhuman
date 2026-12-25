@@ -4,6 +4,7 @@ import { maxHpOf } from "../game/simulation/stats";
 import { GOD_LAND, GOD_SKY } from "../game/descent";
 import { filmTime } from "../game/simulation/red";
 import { BIND_ON, MORPH_ON } from "../game/simulation/bossScenes";
+import { tutorialFoe } from "../game/simulation/tutorial";
 import { audio, type MusicId } from "./engine";
 
 /** Cast sound per weapon. Orbiting and aura weapons have none: they never stop. */
@@ -96,7 +97,11 @@ export class GameAudio {
       this.boss = false;
       audio.play("success");
     }
-    if (w.bossSpawned && !w.portal && !this.boss) {
+    if (w.tutorial && this.boss && !tutorialFoe(w)) {
+      this.boss = false;
+      audio.play("success");
+    }
+    if (w.bossSpawned && !w.portal && !this.boss && (!w.tutorial || tutorialFoe(w))) {
       this.boss = true;
       this.mission = null; // the boss cancels the mission: not a failure
       audio.play("warning");

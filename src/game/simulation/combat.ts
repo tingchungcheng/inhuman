@@ -9,6 +9,7 @@ import type { Enemy, World } from "./types";
 import { bossTakes } from "./bosses/kit";
 import { onEnemyKilled } from "./director";
 import { recordDamage, trainingRevive } from "./training";
+import { tutorialRevive } from "./tutorial";
 import { tr } from "../../i18n/lang";
 
 export interface HitOptions {
@@ -157,6 +158,10 @@ export function hurtPlayer(world: World, amount: number): boolean {
   if (p.hp <= 0 && !tryNineLives(world)) {
     if (world.training) {
       trainingRevive(world);
+      return true;
+    }
+    if (world.tutorial) {
+      tutorialRevive(world);
       return true;
     }
     p.hp = 0;

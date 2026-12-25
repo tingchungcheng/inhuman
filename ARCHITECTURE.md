@@ -130,6 +130,7 @@ flowchart TD
 - 每个大关的地面、天空、水和灯光颜色在 `biomes.ts`。
 - 图鉴的敌人、建筑图片是用游戏里的模型现场拍的，不用另外画。各大关的截图在 `src/assets/stages/`。
 - 大关专属事件在 `content/events_cat.txt` 里写 `关卡: 1`。
+- 教学关：步骤和文字在 `simulation/tutorial.ts`（`TUTORIAL_STEPS`，`card` 会停下来等玩家，`do` 等玩家做到），固定地点和事件在 `content/tutorial.ts`，聚光灯、任务条和箭头在 `ui/Tutorial.tsx`。教学 Boss `b_tutor` 只在这里出现（`bosses/tutor.ts`）。改了操作或界面的 class 名，要顺手看教学关还指得对不对（步骤里的 `spot`）。
 - 每个 Boss 的打法在 `simulation/bosses/`：`city.ts`、`forest.ts`、`office.ts` 是招式表，`kit.ts` 是共用工具，`GATES` 是血量到多少触发专属玩法。地上的预警和攻击是 `hazards.ts`，画法在 `render/bossFx.ts`（用 `look` 对应）。打印机的复印件在 `copies.ts`：轮流用玩家手上的武器。
 - 专属玩法（QTE、IQ 题、收买、拥抱、院长的束缚（`player.bonds`）、变身、扫描）时 `world.phase` 是 `"scene"`：规则在 `bossScenes.ts`，镜头在 `game/sceneShot.ts`，文字和按键在 `ui/BossScene.tsx`。台词改 `content/bossLines.ts`，主管的题库改 `content/iq_manager.txt`。 猫神降临有自己的电影片段：时间轴在 `game/descent.ts`，镜头和模型在 `render/catGod.ts`，字幕在 `ui/GodFilm.tsx`。
 - 被大老板收买：`world.soldOut` 为真，算结束但不算赢，`applyRun` 会让一只猫的好感下降；领过的好感奖励不能再领。
