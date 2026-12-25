@@ -33,6 +33,8 @@ export interface Carry {
   seed: number;
   pastTime: number;
   kills: number;
+  /** Missing in saves from before there was a fever. */
+  unpaidKills?: number;
   baseStats: World["baseStats"];
   levelStats: World["levelStats"];
   weapons: { id: string; level: number }[];
@@ -59,6 +61,7 @@ export function packUp(w: World, seed: number): Carry {
     seed,
     pastTime: w.pastTime + w.time,
     kills: w.kills,
+    unpaidKills: w.unpaidKills,
     baseStats: { ...w.baseStats },
     levelStats: { ...w.levelStats },
     weapons: w.weapons.map(({ id, level }) => ({ id, level })),
@@ -83,6 +86,7 @@ export function unpack(c: Carry, events: readonly EventDef[]): World {
   const w = createWorld(c.seed, events, "stage", ref);
   w.pastTime = c.pastTime;
   w.kills = w.pastKills = c.kills;
+  w.unpaidKills = c.unpaidKills ?? 0;
   w.baseStats = { ...w.baseStats, ...c.baseStats };
   w.levelStats = { ...c.levelStats };
   w.weapons = c.weapons.map((x) => ({ ...x, cooldownT: 0.3, extraT: 0 }));

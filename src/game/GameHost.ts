@@ -7,7 +7,7 @@ import { EVENTS_BY_THEME } from "./content/events";
 import { getTheme, setTheme, type Theme } from "./content/theme";
 import { detectLang, setLang, type Lang } from "../i18n/lang";
 import { weaponName } from "../i18n/content";
-import { ELITE_AT, bossKills, type StageRef } from "./content/stages";
+import { ELITE_AT, LEVEL_MAX_SECONDS, bossKills, type StageRef } from "./content/stages";
 import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, Stats } from "./content/types";
@@ -103,7 +103,10 @@ export interface UiState {
   /** The run ended with the Big Boss's money. */
   soldOut: boolean;
   /** The entrance of a boss is playing; `leaving` once the camera goes back. */
-  bossIntro: { id: number; defId: string; leaving: boolean } | null;
+  bossIntro: { id: number; defId: string; leaving: boolean; fever: boolean } | null;
+  /** The fever is on; `feverIn`: seconds until it starts, once that is close. */
+  fever: boolean;
+  feverIn: number | null;
   toasts: Toast[];
   pending: PendingChoice | null;
   seed: number;
@@ -127,6 +130,8 @@ export interface UiState {
 export type RunStart = "new" | "resume" | "test";
 
 /** Quiz questions already asked, so the next runs bring new ones. */
+/** The countdown to the fever shows for this many seconds. */
+const FEVER_WARNING = 45;
 const QUIZ_KEY = "inhuman.quiz.v1";
 function loadQuizSeen(): string[] {
   try {
@@ -204,7 +209,9 @@ export class GameHost {
   private mapOpen = false;
   private trackedId = 0;
   /** The boss entrance being shown, and the last boss that had one. */
-  private intro: { id: number; defId: string; t: number } | null = null;
+  private intro: { id: number; defId: string; t: number; fever: boolean } | null = null;
+  /** The world whose fever has had its cue. */
+  private fevered: World | null = null;
   private introduced: { world: World; id: number } | null = null;
   private listeners = new Set<(s: UiState) => void>();
   private lastUiPush = 0;
@@ -334,7 +341,7 @@ export class GameHost {
     if (this.demo || this.result || !(w.phase === "gameover" || w.phase === "victory" || w.phase === "cleared")) return;
     const over = w.phase !== "cleared";
     const won = w.phase === "victory" && !w.soldOut;
-    const sum = { kills: w.kills, time: w.pastTime + w.time, victory: won, eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection }, soldOut: w.soldOut };
+    const sum = { kills: w.kills - w.unpaidKills, time: w.pastTime + w.time, victory: won, eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection }, soldOut: w.soldOut };
     const { meta, result } = applyRun(loadMeta(), sum, this.save?.banked, over);
     saveMeta(meta);
     this.result = result;
@@ -364,6 +371,12 @@ export class GameHost {
   /** Test hook: put an enemy next to the player. */
   debugSpawn(defId: string, dx: number, dz: number): void {
     spawnEnemy(this.world, defId, this.world.player.x + dx, this.world.player.z + dz);
+  }
+
+  /** Dev shortcut (?fever): the boss is there and the fever a few seconds away. */
+  skipToFever(): void {
+    this.skipToBoss();
+    this.world.time = LEVEL_MAX_SECONDS - 8;
   }
 
   /** Dev shortcut (?boss): the clock stands a few seconds before the boss. */
@@ -465,7 +478,7 @@ export class GameHost {
 
     if (!this.settings.screenShake) this.world.screenShake = 0;
     const alpha = this.running && !this.frozen ? this.acc / FIXED_DT : 1;
-    this.renderer.render(this.world, alpha, this.intro && { id: this.intro.id, t: this.intro.t, shake: this.settings.screenShake });
+    this.renderer.render(this.world, alpha, this.intro && { id: this.intro.id, t: this.intro.t, shake: this.settings.screenShake, fever: this.intro.fever });
     this.sound?.update(this.world, this.paused || this.mapOpen);
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
 
@@ -514,20 +527,22 @@ export class GameHost {
     return b.speed + (1 - b.speed) * Math.min(1, end);
   }
 
-  /** A boss has arrived that nobody has introduced yet. Waits until no window is open. */
+  /** A boss has arrived that nobody has introduced yet, or a fever has begun. Waits until no window is open. */
   private introDue(): boolean {
     const w = this.world;
     if (this.demo || this.training || !w.bossSpawned || w.phase !== "playing") return false;
-    return this.introduced?.world !== w || this.introduced.id !== w.bossId;
+    return this.introduced?.world !== w || this.introduced.id !== w.bossId || (w.fever && this.fevered !== w);
   }
 
   private updateIntro(dt: number): void {
     const w = this.world;
     if (!this.intro) {
       if (this.frozen || !this.introDue()) return;
-      this.introduced = { world: w, id: w.bossId };
+      const fever = this.introduced?.world === w && this.introduced.id === w.bossId;
+      if (fever) this.fevered = w;
+      else this.introduced = { world: w, id: w.bossId };
       const boss = w.enemies.find((e) => e.id === w.bossId);
-      if (boss) this.startIntro(boss);
+      if (boss) this.startIntro(boss, fever);
       return;
     }
     const was = this.intro.t;
@@ -538,8 +553,8 @@ export class GameHost {
     if (this.intro.t >= SHOT_TOTAL) this.endIntro();
   }
 
-  private startIntro(boss: Enemy): void {
-    this.intro = { id: boss.id, defId: boss.def.id, t: 0 };
+  private startIntro(boss: Enemy, fever = false): void {
+    this.intro = { id: boss.id, defId: boss.def.id, t: 0, fever };
     this.sound?.bossEnters();
     this.publish();
   }
@@ -701,7 +716,9 @@ export class GameHost {
       scene: w.scene && w.phase === "scene" ? { id: w.scene.id, kind: w.scene.kind, leaving: w.scene.out !== null } : null,
       bonds: w.player.bonds,
       soldOut: !!w.soldOut,
-      bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT },
+      bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT, fever: this.intro.fever },
+      fever: w.fever,
+      feverIn: w.stage && !w.tutorial && !w.portal && !w.fever && w.time > LEVEL_MAX_SECONDS - FEVER_WARNING ? Math.max(0, (w.feverAt ?? LEVEL_MAX_SECONDS) - w.time) : null,
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,
       seed: w.seed,

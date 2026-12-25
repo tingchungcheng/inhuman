@@ -11,17 +11,21 @@ import { useTouch } from "./touch";
 /** The speed lines are redrawn this often, like the frames of a cartoon. */
 const LINES_MS = 70;
 
+/** The fever starts: the same close-up, with these words. */
+const FEVER_COLOR = "#e5202e";
+const FEVER_TEXT = { title: { zh: "时间到！", en: "Time is up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才会停", en: "More, tougher, meaner, until the boss falls" } };
+
 /**
  * The entrance of a boss, on top of the close-up the game camera makes:
  * black bars, speed lines running at the boss, then nickname, name and a joke
  * slam in one after the other. A tap or a key skips it.
  */
-export function BossIntro({ defId, leaving, onSkip }: { defId: string; leaving: boolean; onSkip: () => void }) {
+export function BossIntro({ defId, fever, leaving, onSkip }: { defId: string; fever: boolean; leaving: boolean; onSkip: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const touch = useTouch();
   const def = ENEMY_BY_ID[defId]!;
-  const color = enemyColor(def);
-  const text = bossIntro(defId);
+  const color = fever ? FEVER_COLOR : enemyColor(def);
+  const text = fever ? FEVER_TEXT : bossIntro(defId);
 
   const skip = useRef(onSkip);
   skip.current = onSkip;
@@ -58,7 +62,7 @@ export function BossIntro({ defId, leaving, onSkip }: { defId: string; leaving: 
   }, [color]);
 
   if (!text) return null;
-  const name = enemyName(def);
+  const name = fever ? tr(FEVER_TEXT.name.zh, FEVER_TEXT.name.en) : enemyName(def);
   const line = tr(text.line.zh, text.line.en);
   return (
     <div

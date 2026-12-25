@@ -123,6 +123,8 @@ export interface Enemy {
   damage: number;
   radius: number;
   xp: number;
+  /** Made stronger by the fever: how much its damage was raised. */
+  fever?: number;
   elite: boolean;
   boss: boolean;
   kbX: number;
@@ -437,6 +439,10 @@ export interface World {
   elitesSent: number;
   bossSpawned: boolean;
   bossId: number;
+  /** Level time when the fever starts (see FEVER in stages.ts); null = no boss there. */
+  feverAt: number | null;
+  /** The fever is on. */
+  fever: boolean;
   /** The way to the next level, open once the boss is down. `pullAt`: level time when it pulls the player in. */
   portal: { x: number; z: number; at: number; pullAt: number } | null;
   /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
@@ -450,6 +456,8 @@ export interface World {
   kills: number;
   /** Kills made in the earlier levels of this run. */
   pastKills: number;
+  /** Kills of this run that pay nothing: the mobs of a fever. */
+  unpaidKills: number;
   /** Earned this run, banked into the save file when the run ends. */
   rewards: { coins: number; affection: Record<string, number> };
   toasts: Toast[];

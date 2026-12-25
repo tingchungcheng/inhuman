@@ -102,6 +102,7 @@ export function killEnemy(world: World, e: Enemy): void {
   if (e.dead) return;
   e.dead = true;
   world.kills++;
+  if (e.fever && e.xp === 0) world.unpaidKills++;
   addStyle(world, e.boss ? 150 : e.elite ? 30 : 7);
   if (e.boss) {
     // whatever it had in the air goes with it

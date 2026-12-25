@@ -4,7 +4,7 @@ import { BLUEPRINTS } from "../src/game/content/blueprints";
 import { BOSS_INTROS } from "../src/game/content/bossIntros";
 import { ENEMY_BY_ID } from "../src/game/content/enemies";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
-import { BOSS_KITS, BUILDINGS_PER_LEVEL, CAMPAIGN, EVENTS_PER_LEVEL, LEVELS, LEVEL_MAX_SECONDS, bossHp, bossKills, STAGES, STAGE_EVENTS_PER_LEVEL, buildOf, levelDef, parseStageRef, type StageRef } from "../src/game/content/stages";
+import { BOSS_KITS, BUILDINGS_PER_LEVEL, CAMPAIGN, EVENTS_PER_LEVEL, FEVER, LEVELS, LEVEL_MAX_SECONDS, bossHp, bossKills, STAGES, STAGE_EVENTS_PER_LEVEL, buildOf, levelDef, parseStageRef, type StageRef } from "../src/game/content/stages";
 import { rectsOverlap } from "../src/game/core/math";
 import { CAT_ENEMY_MODELS } from "../src/game/render/enemyModels";
 import { EVENT_PROPS } from "../src/game/render/eventProps";
@@ -254,6 +254,47 @@ describe("playing the campaign", () => {
     w.time = pullAt;
     run(w, 1, () => w.phase === "cleared");
     expect(w.phase).toBe("cleared");
+  });
+
+  it("a boss left alive past the limit brings a fever, which pays no XP and ends with it", () => {
+    const w = startStage(8, EVENTS, { stage: 1, level: 2 });
+    const boss = toBoss(w);
+    run(w, 20);
+    expect(w.fever).toBe(false);
+    const calm = w.enemies.find((e) => !e.boss && !e.elite)!;
+    const [hp, damage] = [calm.maxHp, calm.damage];
+    w.weapons = []; // nobody dies while we count
+    w.time = LEVEL_MAX_SECONDS;
+    boss.ai!.gate = 9;
+    run(w, 1, () => w.fever);
+    expect(w.fever).toBe(true);
+    expect(calm.maxHp).toBeCloseTo(hp * FEVER.hp);
+    expect(calm.damage).toBeCloseTo(damage * FEVER.damage);
+    const before = new Set(w.enemies.map((e) => e.id));
+    run(w, 10);
+    const sent = w.enemies.filter((e) => !before.has(e.id) && e.fever);
+    expect(sent.length).toBeGreaterThan(20);
+    const [gems, unpaid] = [w.gems.length, w.unpaidKills];
+    hitEnemy(w, sent[0]!, 1e9, { raw: true });
+    expect(w.gems.length).toBe(gems);
+    expect(w.unpaidKills).toBe(unpaid + 1);
+    // the longer it goes on, the worse
+    w.time = w.feverAt! + FEVER.every * 3 + 1;
+    const seen = new Set(w.enemies.map((e) => e.id));
+    run(w, 3);
+    const late = w.enemies.find((e) => !seen.has(e.id) && e.fever)!;
+    expect(late.fever).toBeCloseTo(FEVER.damage * (1 + 3 * FEVER.more));
+    hitEnemy(w, boss, 1e9, { raw: true });
+    expect(w.fever).toBe(false);
+    expect(w.portal).not.toBeNull();
+  });
+
+  it("a player with few kills meets the boss first, then the fever", () => {
+    const w = startStage(8, EVENTS, { stage: 1, level: 2 });
+    w.time = LEVEL_MAX_SECONDS;
+    run(w, 1, () => w.bossSpawned);
+    expect(w.fever).toBe(false);
+    expect(w.feverAt! - w.time).toBeGreaterThan(FEVER.grace - 1);
   });
 
   it("the portal always opens where the player can walk to", () => {

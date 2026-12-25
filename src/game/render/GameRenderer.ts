@@ -70,7 +70,7 @@ const SUN_DISTANCE = 130;
 /** The opening view of a stage: low, wide, slowly panning along the skyline. */
 const VISTA = { pitch: (9 * Math.PI) / 180, view: 58, y: 17, pan: 22 };
 /** The close-up of a boss: from low in front of it. Everything more than `front` in front of it is cut away, so no tree or wall hides it (an upright phone sees more of the floor, so more must stay). */
-const CLOSE = { pitch: (15 * Math.PI) / 180, front: 3.5, frontUpright: 4.8, clear: 5.5 };
+const CLOSE = { pitch: (15 * Math.PI) / 180, front: 3.5, frontUpright: 4.8, clear: 5.5, crowd: 2.4 };
 /** Cat stage: fast weapons fire a small picture, and the weapon's GIF cat pops up next to the player instead. */
 const SMALL_SHOT: Record<string, string> = { chalk: "{fish}", goodmorning: "{camera}", lottery: "{milk}", slipper: "{mouse}", walao: "{can}" };
 const POPUP_WEAPONS = ["chalk", "goodmorning", "lottery", "slipper", "rotan", "aircond", "horn", "walao", "nurse"];
@@ -1278,7 +1278,7 @@ export class GameRenderer {
       const starring = !!shot && !!close && e.id === shot.id;
       const acting = !!scene && e.id === world.scene?.bossId;
       // the crowd makes room for a boss that is being introduced
-      const room = close && !starring && !acting && Math.hypot(e.x - close.subject.x, e.z - close.subject.z) < (scene ? 9 : CLOSE.clear) ? 1 - k : 1;
+      const room = close && !starring && !acting && Math.hypot(e.x - close.subject.x, e.z - close.subject.z) < (scene ? 9 : shot?.fever ? CLOSE.crowd : CLOSE.clear) ? 1 - k : 1;
       const base = e.boss ? BOSS_SCALE : Math.max(0.8, Math.min(1.7, e.radius / 0.48));
       const scale = base * (e.elite ? 1.25 : 1) * room;
       let tr = this.tracks.get(e.id);
@@ -1346,7 +1346,7 @@ export class GameRenderer {
         this.actScene(pose, e, act, wall, x, z);
       }
       if (starring) {
-        lift = shotDrop(shot.t);
+        lift = shot.fever ? 0 : shotDrop(shot.t);
         this.strikePose(pose, sinceLand, wall);
         facing = angleLerp(tr.facing, Math.atan2(CAM_DIR.z, CAM_DIR.x) - 0.3, k);
         if (sinceLand > 0 && this.landed !== e.id) {
@@ -1399,8 +1399,8 @@ export class GameRenderer {
           const tm = textMaterial(e.label(), { color: "#ffe680", outline: "#3a2200", size: 40 });
           this.overlaySprites.draw(tm, x, top + 0.3, z, 0.36);
         }
-      } else {
-        // Small name tag so every enemy type is easy to tell apart.
+      } else if (!world.fever || paper) {
+        // Small name tag so every enemy type is easy to tell apart. Not in a fever: they would cover the player.
         const tm = textMaterial(e.label(), { color: "#ffffff", bg: "rgba(10,12,20,0.6)", border: enemyColor(e.def), size: 40 });
         const top = isGif ? tr.y + gifSize + 0.2 : tr.y + model.height * scale + (model.hover ?? 0) * scale + 0.22;
         this.overlaySprites.draw(tm, x, top, z, 0.42);

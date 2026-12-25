@@ -203,6 +203,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     const build = () => {
       const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, tutorial: props.tutorial, stage: props.stage, run: props.run });
       if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
+      if (new URLSearchParams(window.location.search).has("fever")) host.skipToFever();
       hostRef.current = host;
       window.__game = host;
       const unsub = host.subscribe(setUi);
