@@ -137,9 +137,10 @@ export const shiba: Plan = {
   },
 };
 
-/** Calm and precise: one needle at a time, and then the cone. */
+/** Calm and precise: one needle at a time, and with every phase one more thing on the patient. */
 export const vet: Plan = {
-  rest: (b) => (b.angry ? 1 : 1.5),
+  // the patient has it harder and harder, so the doctor takes more time
+  rest: (b) => 1.3 + b.p.bonds.length * 0.15,
   walk: (b) => b.follow(1.15, 3),
   gates: GATES.boss!,
   moves: {

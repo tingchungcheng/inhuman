@@ -1,3 +1,4 @@
+import type { BondId } from "../simulation/types";
 import type { Bilingual } from "./types";
 
 /** What bosses say when they stop the fight (simulation/bossScenes.ts). */
@@ -28,15 +29,15 @@ export const OFFERS: Offer[] = [
   {
     coins: 100, promo: false,
     pitch: t("年轻人，停一停。打打杀杀多累啊。", "Young one, pause a moment. All this fighting is so tiring."),
-    ask: t("给你 100 金币，现在就走人，当这局没发生过。怎么样？", "Take 100 coins and walk out now. This run never happened. Deal?"),
-    accept: t("收下 100 金币，结束这局", "Take 100 coins, end this run"),
+    ask: t("给你 100 金币，咱们就当没见过。怎么样？", "Take 100 coins and we never met. Deal?"),
+    accept: t("收下 100 金币", "Take the 100 coins"),
     no: t("我不是来要零花钱的", "I did not come for pocket money"),
   },
   {
     coins: 500, promo: false,
     pitch: t("好，有骨气。我就欣赏你这种人……才有鬼。", "Backbone. I admire that... no, I don't."),
     ask: t("500 金币。够你躺平一阵子了。拿了就走，别回头。", "500 coins. Enough to nap for a while. Take it and don't look back."),
-    accept: t("收下 500 金币，结束这局", "Take 500 coins, end this run"),
+    accept: t("收下 500 金币", "Take the 500 coins"),
     no: t("我的尊严不止 500", "My dignity costs more than 500"),
   },
   {
@@ -59,7 +60,21 @@ export const DRILL_BAD: Bilingual = t("姿势错误！出去跑圈！", "Terribl
 export const HUG: Bilingual = t("宝贝～～亲一个！！", "Baby~~ KISSIES!!");
 export const HUG_FREE: Bilingual = t("挣脱了！", "You broke free!");
 export const HUG_KISSED: Bilingual = t("被亲了一大口……", "Smooched. Thoroughly.");
-export const CONE: Bilingual = t("乖，戴上它，不准舔伤口。", "Wear this. No licking the stitches.");
+/** What the vet does to the patient in each phase. All of it stays on until the vet is beaten. */
+export const BIND_LINES: Record<BondId, Bilingual> = {
+  cone: t("乖，戴上它，不准舔伤口。", "Wear this. No licking the stitches."),
+  numb: t("打一针麻醉，左右分不清很正常。", "A little anaesthetic. Mixing up left and right is normal."),
+  wrap: t("还敢动？裹起来，做成猫肉卷！", "Still moving? Then you become a purrito!"),
+};
+/** Short names for the list under the boss's HP. */
+export const BOND_NAMES: Record<BondId, Bilingual> = {
+  cone: t("伊丽莎白圈", "Cone"),
+  numb: t("麻醉：方向相反", "Anaesthetic: steering reversed"),
+  wrap: t("猫肉卷：不能冲刺", "Purrito: no dash"),
+};
+export const FREED: Bilingual = t("出院了！束缚全部解除！", "Discharged! Everything comes off!");
+/** Shouted when a boss is dazed. */
+export const OPENING: Bilingual[] = [t("趁现在！", "Now's your chance!"), t("使出全力吧！", "Give it everything!"), t("使出最强一击吧！", "Hit with all you've got!")];
 export const MORPH: Bilingual = t("晒够了。该上班车了。", "Enough sunbathing. Time to drive.");
 export const MORPH_NAME: Bilingual = t("东马汽车模式", "EAST MALAYSIA CAR MODE");
 export const SCAN: Bilingual = t("扫描中……正在复印：你 x 3", "Scanning... now copying: you x 3");

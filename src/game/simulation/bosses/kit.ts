@@ -1,3 +1,4 @@
+import { OPENING } from "../../content/bossLines";
 import { getTheme } from "../../content/theme";
 import type { Bilingual } from "../../content/types";
 import { BOSS_KITS } from "../../content/stages";
@@ -77,13 +78,13 @@ export interface Plan {
   /** Decides the next move itself; null = by weight. */
   next?: (b: Boss) => string | null;
   /** Shares of max HP where the fight stops for a scene. */
-  gates?: { at: number; scene: "qte" | "talk" | "offer" | "cone" | "morph" | "scan" }[];
+  gates?: { at: number; scene: "qte" | "talk" | "offer" | "bind" | "morph" | "scan" }[];
   /** The player ran into it. Returns true if that has been dealt with. */
   touch?: (b: Boss) => boolean;
 }
 
 export const GATES: Record<string, NonNullable<Plan["gates"]>> = {
-  boss: [{ at: 0.6, scene: "cone" }, { at: 0.25, scene: "cone" }],
+  boss: [0.75, 0.5, 0.25].map((at) => ({ at, scene: "bind" as const })),
   b_shiba: [0.75, 0.5, 0.25].map((at) => ({ at, scene: "qte" as const })),
   b_croc: [{ at: 0.5, scene: "morph" }],
   b_printer: [2 / 3, 1 / 3].map((at) => ({ at, scene: "scan" as const })),
@@ -115,7 +116,8 @@ export function stunBoss(world: World, e: Enemy, seconds: number): void {
   const ai = e.ai;
   if (!ai) return;
   Object.assign(ai, { move: null, stun: seconds, pose: "stun", lift: 0, roll: 0, hidden: false, rest: 0.6 });
-  addEffect(world, "text", e.x, e.z - 2.2, 1.2, { y: e.y + 1, text: tr("晕了！快打！", "Dazed! Hit it!"), color: "#ffe14d", big: true });
+  const cheer = OPENING[nextId(world) % OPENING.length]!;
+  addEffect(world, "text", e.x, e.z - 2.2, 1.5, { y: e.y + 1, text: tr(cheer.zh, cheer.en), color: "#ffe14d", big: true });
 }
 
 type Shot = Partial<Pick<EnemyBullet, "radius" | "damage" | "life" | "slow" | "pierce" | "vy" | "x" | "z">>;

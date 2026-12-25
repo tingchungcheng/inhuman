@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { IQ, parseIq } from "../src/game/content/iq";
 import { BOSSES, CAMPAIGN, levelDef } from "../src/game/content/stages";
+import { WEAPONS } from "../src/game/content/weapons";
 import { OFFERS } from "../src/game/content/bossLines";
 import { setTheme } from "../src/game/content/theme";
 import { PLANS } from "../src/game/simulation/bosses";
+import { COPY_HP, COPY_LOOK, makeCopy } from "../src/game/simulation/bosses/copies";
 import { GATES, STUN_DAMAGE, stunBoss } from "../src/game/simulation/bosses/kit";
-import { CONE_TIME, answerScene, coinsEarned, nextLine, type SceneKind } from "../src/game/simulation/bossScenes";
+import { BONDS, answerScene, coinsEarned, nextLine, type SceneKind } from "../src/game/simulation/bossScenes";
 import { startStage } from "../src/game/simulation/campaign";
 import { hitEnemy } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
@@ -257,19 +259,70 @@ describe("the Big Boss's offers", () => {
 });
 
 describe("other scenes", () => {
-  it("the vet puts the cone on twice; the printer copies the player", () => {
-    const a = fight("boss");
-    toScene(a.w, a.e, "cone");
-    finish(a.w);
-    expect(a.p.coneT).toBeGreaterThan(CONE_TIME - 1);
+  it("the vet adds one bond per phase, and they stay until the vet is beaten", () => {
+    const { w, e, p } = fight("boss");
+    const ran = (input: InputState) => {
+      const x = p.x;
+      p.hp = 100;
+      p.invulnT = 1;
+      e.ai!.rest = 9;
+      step(w, input);
+      return p.x - x;
+    };
+    step(w, idle);
+    const free = ran({ ...idle, moveX: 1 });
+    for (let i = 0; i < BONDS.length; i++) {
+      toScene(w, e, "bind");
+      finish(w);
+      expect(p.bonds).toEqual(BONDS.slice(0, i + 1));
+      run(w, 12, () => { p.hp = 100; w.time = 5; e.ai!.rest = 9; });
+      expect(p.bonds).toHaveLength(i + 1);
+    }
+    Object.assign(p, { flung: null, slowT: 0, slowAmt: 0 });
+    expect(ran({ ...idle, moveX: 1 }) / free).toBeLessThan(-0.5); // the other way, and slower
+    ran({ ...idle, dash: true });
+    expect(p.dashT).toBeLessThanOrEqual(0);
+    hurt(w, e, 1);
+    step(w, idle);
+    step(w, idle);
+    expect(p.bonds).toEqual([]);
+  });
+
+  it("the printer copies the player", () => {
     const b = fight("b_printer");
     toScene(b.w, b.e, "scan");
     finish(b.w);
-    expect(b.w.enemies.filter((x) => x.form === "copy")).toHaveLength(3);
+    const copies = b.w.enemies.filter((x) => x.form === "copy");
+    expect(copies).toHaveLength(3);
+    expect(copies[0]!.maxHp).toBeCloseTo(b.e.maxHp * COPY_HP);
   });
 
-  it("a hug: mashing gets you free, waiting costs HP", () => {
-    const hug = (mash: boolean) => {
+  it("copies of the player use the player's weapons, and go with the printer", () => {
+    for (const def of WEAPONS) {
+      const { w, e, p } = fight("b_printer");
+      step(w, idle);
+      w.weapons = [{ id: def.id, level: 1, cooldownT: 99, extraT: 0 }];
+      const c = spawnEnemy(w, "ox", p.x + 3, p.z, { label: () => "" });
+      makeCopy(w, e, c, 0);
+      c.hp /= 2;
+      const hp = c.hp;
+      let used = false;
+      run(w, 3, () => {
+        p.hp = 100;
+        w.weapons[0]!.cooldownT = 99;
+        e.ai!.rest = 9;
+        used ||= [...w.hazards, ...w.enemyBullets].some((x) => x.look === COPY_LOOK + def.id) || (def.archetype === "heal" && c.hp > hp);
+      });
+      expect(used, def.id).toBe(true);
+      e.dead = true;
+      step(w, idle);
+      step(w, idle);
+      expect(c.dead, def.id).toBe(true);
+    }
+  });
+
+  it("a hug: mashing its key gets you free, other keys or waiting cost HP", () => {
+    const hug = (mash: "right" | "wrong" | "none") => {
       const { w, e, p } = fight("b_owner");
       step(w, idle);
       for (let i = 0; i < 60 * 30 && w.phase !== "scene"; i++) {
@@ -280,11 +333,17 @@ describe("other scenes", () => {
       expect(w.scene?.kind).toBe("hug");
       const hp = p.hp;
       let n = 0;
-      while (w.phase === "scene" && n < 600) step(w, { ...idle, jump: mash && n++ % 9 === 0 });
+      while (w.phase === "scene" && n < 600) {
+        const key = w.scene!.keys[0]!;
+        const press = mash === "right" ? key : key === "jump" ? "dash" : "jump";
+        step(w, { ...idle, [press]: mash !== "none" && n++ % 9 === 0 });
+      }
       return { lost: hp - p.hp, stun: e.ai!.stun };
     };
-    expect(hug(true)).toMatchObject({ lost: 0 });
-    expect(hug(true).stun).toBeGreaterThan(1);
+    expect(hug("right")).toMatchObject({ lost: 0 });
+    expect(hug("wrong").lost).toBeGreaterThan(5);
+    expect(hug("none").lost).toBeGreaterThan(5);
+    expect(hug("right").stun).toBeGreaterThan(1);
   });
 });
 

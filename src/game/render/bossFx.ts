@@ -1,8 +1,10 @@
 import { TAU } from "../core/math";
+import { COPY_LOOK } from "../simulation/bosses/copies";
 import type { Hazard } from "../simulation/hazards";
-import type { Enemy, EnemyBullet, VisualEffect } from "../simulation/types";
+import type { BondId, Enemy, EnemyBullet, VisualEffect } from "../simulation/types";
 import type { GlowBatch, Part, Pose } from "./characters";
 import type { MeshPool } from "./meshPool";
+import type { AnimSpritePool } from "./weaponSprites";
 import type { Particles } from "./particles";
 import * as THREE from "three";
 
@@ -18,10 +20,15 @@ export interface FxKit {
   ring: MeshPool;
   plane: THREE.BufferGeometry;
   particles: Particles;
+  /** The pictures of the weapons, for the copies of the player. */
+  cats: AnimSpritePool;
   /** Seconds, for things that wobble and spin. */
   wall: number;
   groundY: (x: number, z: number, y?: number) => number;
 }
+
+/** The weapon a copy of the player uses here, if it is one. */
+const weaponOf = (look: string | undefined): string | null => (look?.startsWith(COPY_LOOK) ? look.slice(COPY_LOOK.length) : null);
 
 const FLAT = -Math.PI / 2;
 const INK = ["#22d3ee", "#f472b6", "#facc15", "#2b2f45"];
@@ -39,6 +46,13 @@ export function drawBossShot(k: FxKit, b: EnemyBullet, x: number, y: number, z: 
   const r = b.radius / 0.3;
   const dir = Math.atan2(b.vx, b.vz);
   const box = (sx: number, sy: number, sz: number, c: string, ry = 0, rx = 0, rz = 0, up = 0) => k.solid.box(x, y + up, z, sx, sy, sz, c, ry, rx, rz);
+  const weapon = weaponOf(b.look);
+  if (weapon) {
+    // red behind it, so nobody takes it for one of their own
+    k.glow.box(x, y, z, 0.5, 0.5, 0.5, "#ff2d4a", t * 5 + b.id, t * 3, 0.6, 1);
+    k.cats.draw(weapon, x, y + 0.1, z, 0.85);
+    return true;
+  }
   switch (b.look) {
     case "slice": {
       // a round slice, rolling on its edge
@@ -116,12 +130,20 @@ export function drawBossShot(k: FxKit, b: EnemyBullet, x: number, y: number, z: 
 const MARK: Record<string, string> = {
   soil: "#9a6a3a", cucumber: "#5fd06a", dumbbell: "#ff5a3a", powder: "#fff0c9", clipper: "#ff7ac0", mudball: "#c98a4a", splash: "#5ad0ff",
   shock: "#ff5a3a", deadline: "#ff3b3b", kpi: "#ffc531", pie: "#ffb057", layoff: "#ff3b3b", meeting: "#a78bfa", ink: "#f472b6", water: "#5ad0ff", mud: "#8a5a32",
+  pet: "#ff2d2d", photo: "#fff3b0",
 };
 
 /** What falls, grows or waits on a marked spot. `u` runs from 0 to 1 until it strikes. */
 function drawThreat(k: FxKit, h: Hazard, y: number, u: number): void {
   const { solid, glow, wall } = k;
   const fall = y + (1 - u) ** 1.4 * 12;
+  const weapon = weaponOf(h.look);
+  if (weapon) {
+    // waits overhead, so that it does not hide the player, and drops at the end
+    if (h.shape === "circle") k.cats.draw(weapon, h.x, y + 0.7 + 1.9 * (1 - Math.max(0, u - 0.75) * 4), h.z, 1);
+    else k.cats.draw(weapon, h.x, y + 1.2, h.z, 1.3);
+    return;
+  }
   switch (h.look) {
     case "cucumber": {
       // a cucumber as long as the strip, coming down flat
@@ -157,6 +179,36 @@ function drawThreat(k: FxKit, h: Hazard, y: number, u: number): void {
       const ry = Math.atan2(dx, dz);
       const open = (1 - u) * 1.8 + 0.1;
       for (const s of [-1, 1]) solid.box(h.x + dx / 2, y + 0.5 + s * open * 0.5 + 0.2, h.z + dz / 2, 0.5, 0.16, len, s > 0 ? "#e8eef6" : "#aab4c2", ry, s * (1 - u) * 0.12);
+      return;
+    }
+    case "pet": {
+      // the dot of the laser pointer, and the hand that comes down once it stands still
+      glow.box(h.x, y + 0.16, h.z, 0.3, 0.1, 0.3, "#ff2d2d", wall * 6, 0, 0, 2);
+      glow.box(h.x, y + 0.13, h.z, 0.55, 0.05, 0.55, "#ff8a8a", wall * 6, 0, 0, 0.8);
+      const at = Math.max(y + 0.35, fall);
+      const skin = "#e8b48c";
+      solid.box(h.x, at, h.z, 1.5, 0.36, 1.3, skin, 0.7);
+      const [c, s] = [Math.cos(0.7), Math.sin(0.7)];
+      const part = (dx: number, dz: number, sx: number, sz: number, color: string, up = 0) => solid.box(h.x + dx * c + dz * s, at + up, h.z - dx * s + dz * c, sx, 0.3, sz, color, 0.7);
+      for (let i = 0; i < 4; i++) part(-0.56 + i * 0.37, 1.05, 0.3, 0.9 - Math.abs(i - 1.5) * 0.12, skin, -0.04);
+      part(-0.95, 0.2, 0.5, 0.34, skin);
+      part(0, -0.95, 1.1, 0.7, "#6ec1e4", 0.05);
+      return;
+    }
+    case "photo": {
+      // the corners of a viewfinder around the strip
+      const [dx, dz] = [h.x2 - h.x, h.z2 - h.z];
+      const len = Math.hypot(dx, dz);
+      const [ux, uz] = [dx / len, dz / len];
+      const ry = Math.atan2(dx, dz);
+      const w = h.radius * (1.25 - u * 0.25);
+      for (const [a, side] of [[0, 1], [0, -1], [len, 1], [len, -1]] as const) {
+        const inward = a ? -1 : 1;
+        const [cx, cz] = [h.x + ux * a - uz * side * w, h.z + uz * a + ux * side * w];
+        glow.box(cx + ux * inward * 0.5, y + 0.14, cz + uz * inward * 0.5, 0.16, 0.08, 1.1, "#ffffff", ry, 0, 0, 1.4);
+        glow.box(cx + uz * side * 0.4, y + 0.14, cz - ux * side * 0.4, 0.9, 0.08, 0.16, "#ffffff", ry, 0, 0, 1.4);
+      }
+      if (Math.floor(wall * 6) % 2) glow.box(h.x + ux + -uz * w * 0.8, y + 0.16, h.z + uz + ux * w * 0.8, 0.28, 0.1, 0.28, "#ff3b3b", ry, 0, 0, 1.6);
       return;
     }
     case "mudball":
@@ -210,6 +262,12 @@ function drawStay(k: FxKit, h: Hazard, y: number, fade: number): void {
     m.rotation.x = FLAT;
     m.position.set(h.x + dx, y + lift, h.z + dz);
   };
+  const weapon = weaponOf(h.look);
+  if (weapon) {
+    spot("#ff3b3b", h.radius, 0.35);
+    k.cats.draw(weapon, h.x, y + 2.4, h.z, 0.8);
+    return;
+  }
   switch (h.look) {
     case "mud":
     case "mudball":
@@ -325,6 +383,14 @@ export function drawBurst(k: FxKit, fx: VisualEffect, t: number, fresh: boolean,
   const y = fx.y ?? k.groundY(spots[0]!.x, spots[0]!.z);
   const out = 1 - t;
   const chunks = (colors: string[], size = 1, n = 12) => spots.forEach((s) => p.shatter(s.x, y, s.z, colors, size * scale, hash(s.x), hash(s.z) - 0.5, line ? Math.ceil(n / 3) : n));
+  const weapon = weaponOf(fx.text);
+  if (weapon) {
+    // a line: the weapon runs along it
+    const u = line ? t : 0;
+    k.cats.drawFaded(weapon, fx.x + (fx.x2 - fx.x) * u, y + 0.9, fx.z + (fx.z2 - fx.z) * u, 1.2 + t * 0.4, out);
+    if (fresh) spots.forEach((s) => p.sparks(s.x, y + 0.4, s.z, 0, 1, "#ff5a5a", 6, 5));
+    return;
+  }
   switch (fx.text) {
     case "cucumber":
       if (fresh) chunks(["#3fae49", "#c9f2b8", "#86d977"], 1.2, 26);
@@ -339,6 +405,19 @@ export function drawBurst(k: FxKit, fx: VisualEffect, t: number, fresh: boolean,
       }
       if (t < 0.6) k.solid.box(fx.x, y + 0.3, fx.z, 0.7, 0.7, 1.2, "#1f2937", fx.id, 0.2);
       break;
+    case "pet":
+      if (fresh) {
+        p.dust(fx.x, fx.z, 14, fx.radius, "#ffd9c0", y);
+        chunks(["#ff9ab8", "#ffd1dc"], 0.7, 10);
+      }
+      break;
+    case "photo": {
+      // the flash
+      const [dx, dz] = [fx.x2 - fx.x, fx.z2 - fx.z];
+      k.glow.box(fx.x + dx / 2, y + 0.6, fx.z + dz / 2, fx.radius * 2, 1.2 * out, Math.hypot(dx, dz), "#ffffff", Math.atan2(dx, dz), 0, 0, 1.6 * out);
+      if (fresh) spots.forEach((s) => p.sparks(s.x, y + 0.5, s.z, 0, 1, "#ffffff", 5, 8));
+      break;
+    }
     case "powder":
       if (fresh) p.dust(fx.x, fx.z, 26, fx.radius, "#fff6e0", y);
       break;
@@ -520,6 +599,28 @@ export function dressBoss(k: FxKit, e: Enemy, x: number, y: number, z: number, t
     // flames out of the pipes at full speed
     if (ai.speed > 11) for (const s of [-0.4, 0.4]) glow.box(x - fx * 2.3 - fz * s, y + 0.5, z - fz * 2.3 + fx * s, 0.24, 0.24, 0.5 + Math.random() * 0.8, Math.random() < 0.5 ? "#ff7a1a" : "#ffe14d", Math.PI / 2 - facing, 0, 0, 1.4);
   }
+  if (ai.move === "vacuum") {
+    // the machine in front, its hose, and all that flies into it
+    const [vx, vz] = [x + fx * 1.5, z + fz * 1.5];
+    const ry = Math.PI / 2 - facing;
+    k.solid.box(vx, y + 0.5, vz, 0.95, 0.75, 1.25, "#d63a3a", ry);
+    k.solid.box(vx, y + 0.95, vz, 0.7, 0.22, 0.9, "#3a3f4b", ry);
+    for (const s of [-0.5, 0.5]) k.solid.box(vx - fz * s, y + 0.24, vz + fx * s, 0.16, 0.46, 0.46, "#1b1b1f", ry);
+    k.solid.box(vx + fx, y + 0.3, vz + fz, 1.5, 0.3, 0.5, "#3a3f4b", ry);
+    if (ai.t > 0.8) {
+      for (let i = 0; i < 16; i++) {
+        const u = (hash(i) + wall * 1.3) % 1;
+        const far = (1 - u) * 8 + 0.8;
+        const a = facing + (hash(i + 40) - 0.5) * 0.9;
+        glow.box(vx + Math.cos(a) * far, y + 0.3 + hash(i + 9) * 1.1 * (1 - u), vz + Math.sin(a) * far, 0.06, 0.06, 0.7, i % 3 ? "#ffffff" : "#bfe8ff", Math.PI / 2 - a, 0, 0, 0.9);
+      }
+    }
+  }
+  if (ai.move === "laser") glow.box(x + fx * 1.1, y + top * 0.55, z + fz * 1.1, 0.12, 0.12, 0.5, "#ff2d2d", Math.PI / 2 - facing, 0.2, 0, 1.8);
+  if (ai.move === "photo") {
+    k.solid.box(x + fx * 0.9, y + top * 0.72, z + fz * 0.9, 0.95, 0.6, 0.1, "#1b1b1f", Math.PI / 2 - facing);
+    glow.box(x + fx * 0.97, y + top * 0.72 + 0.12, z + fz * 0.97, 0.16, 0.16, 0.08, "#ffffff", Math.PI / 2 - facing, 0, 0, 1.5);
+  }
   if (e.def.id === "b_boar" && ai.pose === "aim") particles.dust(x - fx, z - fz, 2, 0.6, "#8a5a32", y);
   if (e.def.id === "b_shiba" && ai.pose === "raise") for (let i = 0; i < 2; i++) glow.box(x + (hash(i + Math.floor(wall * 12)) - 0.5) * 2, y + 0.6 + hash(i * 3 + Math.floor(wall * 9)) * 2, z, 0.07, 0.5, 0.07, "#ffb02e", 0, 0, 0, 1.2);
   if (e.def.id === "b_ceo" && ai.fury > 0) {
@@ -536,3 +637,40 @@ export const CONE_PARTS: Part[] = [[0.31, 0.02, "#5ab4e8"], [0.38, 0.12, "#e8f6f
     { role: "head", s: [(r as number) * 2 - 0.07, 0.11, 0.07], p: [0, y as number, (r as number) * d], c: c as string },
   ]),
 );
+
+/** The blanket of a purrito, from the neck to the toes, with a fold and tape. */
+const WRAP_PARTS: Part[] = [
+  { role: "body", s: [0.96, 0.74, 0.6], p: [0, 0.14, 0], c: "#e8a0b4" },
+  { role: "body", s: [0.8, 0.46, 0.54], p: [0, -0.32, 0], c: "#d98aa2" },
+  { role: "body", s: [0.99, 0.1, 0.63], p: [0, 0.46, 0], c: "#fff0f4" },
+  { role: "body", s: [0.99, 0.09, 0.63], p: [0, 0.06, 0], c: "#ffffff" },
+  { role: "body", s: [0.83, 0.09, 0.57], p: [0, -0.3, 0], c: "#ffffff" },
+];
+
+/** Everything the vet has put on somebody. */
+export const bondParts = (bonds: readonly BondId[]): Part[] | undefined => {
+  const parts = [...(bonds.includes("cone") ? CONE_PARTS : []), ...(bonds.includes("wrap") ? WRAP_PARTS : [])];
+  return parts.length ? parts : undefined;
+};
+
+/** Stars and a spiral over a head full of anaesthetic. */
+export function drawNumb(k: FxKit, x: number, y: number, z: number): void {
+  for (let i = 0; i < 4; i++) {
+    const a = k.wall * 3.2 + (i / 4) * TAU;
+    const [sx, sz] = [x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5];
+    for (const r of [0, Math.PI / 4]) k.glow.box(sx, y, sz, 0.15, 0.15, 0.06, i % 2 ? "#c79bff" : "#7dd3fc", 0.7, 0, r + k.wall * 2, 1.2);
+  }
+}
+
+/** The syringe of the second phase: `u` runs from 0 (far) to 1 (in). (dx, dz) points away from the patient. */
+export function drawNeedle(k: FxKit, x: number, y: number, z: number, dx: number, dz: number, u: number): void {
+  const ry = Math.atan2(dx, dz);
+  const off = 0.75 + (1 - u) * 5;
+  const box = (at: number, sx: number, sz: number, c: string) => k.solid.box(x + dx * (off + at), y, z + dz * (off + at), sx, sx, sz, c, ry);
+  box(0, 0.05, 0.7, "#cbd5e1");
+  box(0.45, 0.2, 0.16, "#ffffff");
+  box(0.95, 0.4, 0.9, "#c9ecff");
+  box(0.85, 0.42, 0.5, "#a06be8");
+  box(1.5, 0.14, 0.5, "#e8eef6");
+  box(1.8, 0.46, 0.1, "#ff5a5a");
+}

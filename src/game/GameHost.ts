@@ -23,7 +23,7 @@ import {
   maxDashes,
   maxHpOf,
 } from "./simulation/stats";
-import type { Enemy, InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
+import type { BondId, Enemy, InputState, Mission, PendingChoice, Phase, Toast, World } from "./simulation/types";
 import { GATES } from "./simulation/bosses/kit";
 import { answerScene, nextLine, skipScene, type SceneKind } from "./simulation/bossScenes";
 import { packUp, startStage, unpack } from "./simulation/campaign";
@@ -92,7 +92,8 @@ export interface UiState {
   /** The boss moment being played; `leaving` once the camera goes back. */
   scene: { id: number; kind: SceneKind; leaving: boolean } | null;
   /** The player wears the vet's cone. */
-  cone: boolean;
+  /** What the vet has put on the player. */
+  bonds: BondId[];
   /** The run ended with the Big Boss's money. */
   soldOut: boolean;
   /** The entrance of a boss is playing; `leaving` once the camera goes back. */
@@ -617,8 +618,8 @@ export class GameHost {
       xp: w.player.xp,
       xpNext: xpToNext(w.player.level),
       kills: w.kills,
-      dashReady: w.player.dashes > 0 ? 1 : 1 - w.player.dashCdT / dashCooldown(st),
-      dashes: w.player.dashes,
+      dashReady: w.player.bonds.includes("wrap") ? 0 : w.player.dashes > 0 ? 1 : 1 - w.player.dashCdT / dashCooldown(st),
+      dashes: w.player.bonds.includes("wrap") ? 0 : w.player.dashes,
       dashMax: maxDashes(st),
       weapons: w.weapons.map((x) => ({
         id: x.id,
@@ -631,7 +632,7 @@ export class GameHost {
       mission: w.mission ? { ...w.mission } : null,
       boss: boss ? { label: boss.label(), hp: boss.hp, maxHp: boss.maxHp, gates: getTheme() === "cat" ? (GATES[boss.def.id] ?? []).map((g) => g.at).filter((at) => at > 0) : [] } : null,
       scene: w.scene && w.phase === "scene" ? { id: w.scene.id, kind: w.scene.kind, leaving: w.scene.out !== null } : null,
-      cone: w.player.coneT > 0 && w.phase === "playing",
+      bonds: w.player.bonds,
       soldOut: !!w.soldOut,
       bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT },
       toasts: w.toasts.map((t) => ({ ...t })),
