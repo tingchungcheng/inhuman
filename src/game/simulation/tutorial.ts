@@ -70,8 +70,8 @@ function cucumbers(w: World, n: number): void {
   }
 }
 
-/** Where a foe makes its entrance: on screen on a narrow phone too, and away from trees and walls that would hide it. */
-function stageSpot(w: World, minSteps: number, maxSteps: number): { x: number; z: number } {
+/** Where a foe makes its entrance: on screen on a narrow phone too, and away from trees and walls that would hide it. `low`: below the player on screen, clear of the boss bar and the task. */
+function stageSpot(w: World, minSteps: number, maxSteps: number, low = false): { x: number; z: number } {
   let best = { x: w.player.x + minSteps, z: w.player.z };
   let top = -Infinity;
   for (let i = 0; i < 60; i++) {
@@ -80,7 +80,8 @@ function stageSpot(w: World, minSteps: number, maxSteps: number): { x: number; z
     const aside = Math.abs((p.x - w.player.x) * Math.cos(CAMERA_YAW) - (p.z - w.player.z) * Math.sin(CAMERA_YAW));
     let room = 5;
     for (const b of w.solids.list) if (b.y1 > heightAt(w.terrain, p.x, p.z) + 1) room = Math.min(room, Math.hypot(Math.max(0, Math.abs(p.x - b.x) - b.hw), Math.max(0, Math.abs(p.z - b.z) - b.hd)));
-    const score = room - 2 * Math.max(0, aside - 3);
+    const down = (p.x - w.player.x) * Math.sin(CAMERA_YAW) + (p.z - w.player.z) * Math.cos(CAMERA_YAW);
+    const score = room - 2 * Math.max(0, aside - 3) - (low ? 4 * Math.max(0, 1 - down) : 0);
     if (score > top) [best, top] = [p, score];
   }
   return best;
@@ -291,7 +292,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: () => tr("红色大招掉下来了！", "A red power dropped!"),
     text: () => tr("跟着箭头去捡", "Follow the arrow and pick it up"),
     enter: (w, s) => {
-      const p = stageSpot(w, 4, 6);
+      const p = stageSpot(w, 3, 5, true);
       s.goal = at(w, p.x, p.z, 1.2);
       w.pickups.push({ id: nextId(w), kind: "red", x: p.x, y: heightAt(w.terrain, p.x, p.z), z: p.z, dead: false });
     },
