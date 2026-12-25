@@ -3,7 +3,7 @@ import { BOSSES } from "../src/game/content/stages";
 import { TUTORIAL_SPOTS, TUTORIAL_WEAPONS, TUTOR_BOSS } from "../src/game/content/tutorial";
 import { setTheme } from "../src/game/content/theme";
 import { BOSS_INTROS } from "../src/game/content/bossIntros";
-import { damageEnemy, hurtPlayer } from "../src/game/simulation/combat";
+import { hitEnemy, hurtPlayer } from "../src/game/simulation/combat";
 import { resolveChoice } from "../src/game/simulation/progression";
 import { TUTORIAL_STEPS, advanceTutorial, bossTip, nextCard, tutorialFoe, tutorialStep, tutorialWorld } from "../src/game/simulation/tutorial";
 import type { InputState, World } from "../src/game/simulation/types";
@@ -109,11 +109,12 @@ describe("tutorial", () => {
     const w = tutorialWorld(1);
     w.tutorial!.step = TUTORIAL_STEPS.findIndex((s) => s.id === "bosscard");
     nextCard(w);
+    step(w, go(w, w.player.x, w.player.z));
     const e = tutorialFoe(w)!;
-    damageEnemy(w, e, 9999);
+    hitEnemy(w, e, 9999);
     expect(e.dead).toBe(false);
     e.ai!.count = 4;
-    damageEnemy(w, e, 9999);
+    hitEnemy(w, e, 9999);
     expect(e.dead).toBe(true);
   });
 

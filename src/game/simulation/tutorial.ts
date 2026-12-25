@@ -346,7 +346,6 @@ export function nextCard(w: World): void {
   goTo(w, s.step + 1);
 }
 
-/** Nobody loses in the tutorial. */
 /** The tutorial boss always gets to show all three attacks. The floor sinks with each, so its bar never seems stuck for long. */
 export function tutorialFloor(w: World, e: Enemy): number {
   if (e.def.id !== TUTOR_BOSS || !w.tutorial) return 0;
@@ -355,6 +354,7 @@ export function tutorialFloor(w: World, e: Enemy): number {
   return e.maxHp * ([0.6, 0.45][shown] ?? 0.3);
 }
 
+/** Nobody loses in the tutorial. */
 export function tutorialRevive(w: World): void {
   w.player.hp = maxHpOf(w.stats);
   w.player.invulnT = 2;
