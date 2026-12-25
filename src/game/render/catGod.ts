@@ -23,14 +23,14 @@ const hash = (n: number) => {
 
 /** Censor bar in blocks, like on television: `shift` deals the greys anew. */
 const GREYS = ["#f4f1ea", "#d9d4cf", "#b9b6bb", "#8f8f9c", "#6a6d80", "#c9d6e2", "#e6dccf"];
-const mosaic = (role: "head" | "body", cols: number, rows: number, y: number, z: number, shift: number) =>
+const mosaic = (cols: number, rows: number, y: number, z: number, shift: number) =>
   Array.from({ length: cols * rows }, (_, i) => {
     const [c, row] = [i % cols, Math.floor(i / cols)];
-    return P(role, [TILE, TILE, 0.02], [(c - (cols - 1) / 2) * TILE, y - row * TILE, z], GREYS[Math.floor(hash(i * 3.7 + shift * 31 + y * 90) * GREYS.length)]!);
+    return P("body", [TILE, TILE, 0.02], [(c - (cols - 1) / 2) * TILE, y - row * TILE, z], GREYS[Math.floor(hash(i * 3.7 + shift * 31 + y * 90) * GREYS.length)]!);
   });
 const TILE = 0.062;
 
-/** Blue and white, a red collar with a yellow bell, sunglasses, no ears; mouth and pocket are censored. */
+/** Blue and white, a red collar with a yellow bell, sunglasses, no ears; the pocket is censored. */
 const model = (shift: number) => humanoid({
   skin: "#ffffff", hair: BLUE, hairStyle: "bald", top: BLUE, bottom: BLUE, shoes: "#ffffff", wide: 1.25,
   extras: [
@@ -49,14 +49,15 @@ const model = (shift: number) => humanoid({
       P("head", [0.03, 0.05, 0.5], [x < 0 ? -0.302 : 0.302, 0.4, 0.03], INK),
     ]),
     P("head", [0.075, 0.05, 0.04], [0, 0.23, 0.275], INK),
-    ...mosaic("head", 6, 3, 0.168, 0.272, shift),
+    P("head", [0.014, 0.1, 0.01], [0, 0.165, 0.268], INK),
+    P("head", [0.28, 0.016, 0.01], [0, 0.11, 0.268], INK),
     // collar, bell, white belly with its pocket, red ball of a tail
     P("body", [0.54, 0.08, 0.44], [0, 0.47, 0], RED),
     P("body", [0.14, 0.14, 0.1], [0, 0.4, 0.23], "#ffe640"),
     P("body", [0.15, 0.02, 0.11], [0, 0.415, 0.23], "#e0b010"),
     P("body", [0.04, 0.04, 0.02], [0, 0.365, 0.28], INK),
     P("body", [0.46, 0.34, 0.03], [0, 0.2, 0.185], "#ffffff"),
-    ...mosaic("body", 6, 4, 0.258, 0.205, shift),
+    ...mosaic(6, 4, 0.258, 0.205, shift),
     P("body", [0.05, 0.05, 0.12], [0, 0.08, -0.24], INK),
     P("body", [0.13, 0.13, 0.13], [0, 0.08, -0.34], RED),
   ],
