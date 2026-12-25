@@ -1,6 +1,7 @@
 import { TAU } from "../core/math";
 import { CHEST, addEffect, nextId, spawnEnemy, threatTime } from "./entities";
 import { touchBoss, updateBoss } from "./bosses";
+import { updateCopy } from "./bosses/copies";
 import { bossTakes } from "./bosses/kit";
 import { hitEnemy, hurtPlayer, killEnemy } from "./combat";
 import { tryStomp } from "./gear";
@@ -279,6 +280,11 @@ export function updateEnemies(world: World, dt: number): void {
         break;
       default:
         break;
+    }
+
+    if (e.form === "copy") {
+      ({ vx, vz } = updateCopy(world, e, dt, nx, nz, dist));
+      if (e.dead) continue;
     }
 
     // Knockback decays quickly.

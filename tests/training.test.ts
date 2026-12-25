@@ -85,6 +85,7 @@ describe("training ground", () => {
       run(w, 1);
       met += w.enemies.length;
     }
+    if (w.phase === "scene") run(w, 6); // the vet is busy with the patient
     expect(w.phase).toBe("playing");
     expect(w.pending).toBeNull();
     expect(met).toBeGreaterThan(0);

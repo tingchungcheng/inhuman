@@ -20,7 +20,7 @@ export const BOSS_INTROS: Record<string, BossIntro> = {
   b_owner: intro("一天要亲你八百次", "800 Kisses a Day", "洗澡、剪指甲、拍照，一样都逃不掉。", "Bath, nail trim, photo shoot. No escape."),
   b_boar: intro("泥坑 VIP 会员", "Mud Spa VIP", "刹车坏了三年，一直没去修。", "The brakes broke three years ago. Still not fixed."),
   b_croc: intro("职业晒太阳选手", "Professional Sunbather", "八小时没动过，绝对不是在等你。", "Has not moved in 8 hours. Not waiting for you."),
-  b_printer: intro("全公司最怕的同事", "The Worst Coworker", "闻得到你的死线，然后准时卡纸。", "Smells your deadline. Jams right on time."),
+  b_printer: intro("全公司最怕的同事", "The Worst Coworker", "你越赶 Deadline，它越要卡纸。", "Smells your deadline. Jams right on time."),
   b_manager: intro("五分钟会议发明人", "Inventor of the 5-Minute Meeting", "说好五分钟，现在是第三个小时。", "It is now hour three."),
   b_ceo: intro("画饼大师", "Master of Empty Promises", "饼画得又大又圆，就是没人吃到过。", "The bonus is always next year."),
 };

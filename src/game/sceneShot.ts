@@ -1,4 +1,4 @@
-import { CONE_ON, MORPH_ON, SCENE_IN, SCENE_OUT, type BossScene } from "./simulation/bossScenes";
+import { BIND_ON, MORPH_ON, SCENE_IN, SCENE_OUT, type BossScene } from "./simulation/bossScenes";
 
 /**
  * The camera work of the boss moments (simulation/bossScenes.ts): who is in the
@@ -63,11 +63,11 @@ export function sceneShot(s: BossScene, width: number, height: number): SceneSho
       shot.zoom = 0.86 + s.meter * 0.2;
       shot.roll = Math.sin(s.t * 5) * 0.04;
       break;
-    case "cone": {
+    case "bind": {
       // from the vet over to the patient
-      const at = s.t - CONE_ON + 0.35;
+      const at = s.t - BIND_ON + 0.35;
       if (at > 0) shot.on = "player";
-      shot.zoom = at > 0 ? 1.05 - Math.min(0.25, at * 0.18) - 0.14 * kick(s.t - CONE_ON) : 1.1 - s.t * 0.12;
+      shot.zoom = at > 0 ? 1.05 - Math.min(0.25, at * 0.18) - 0.14 * kick(s.t - BIND_ON) : 1.1 - s.t * 0.12;
       shot.pitch = at > 0 ? 0.42 : 0.18;
       break;
     }

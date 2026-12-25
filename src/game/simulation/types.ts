@@ -85,9 +85,14 @@ export interface Player {
   /** Stuck in mud, foam or paperwork: time left, and the share of speed it takes. */
   slowT: number;
   slowAmt: number;
-  /** Wearing the vet's cone: sees only what is right around for this long. */
-  coneT: number;
+  /** Pulled along by a boss this step (the owner's vacuum cleaner): speed over the ground. */
+  pull: { x: number; z: number } | null;
+  /** What the vet has put on the player; stays until the vet is beaten. */
+  bonds: BondId[];
 }
+
+/** cone = sees only what is close, numb = steering reversed, wrap = slower and no dash. */
+export type BondId = "cone" | "numb" | "wrap";
 
 export interface OwnedWeapon {
   id: string;

@@ -18,6 +18,7 @@ import { tr } from "../i18n/lang";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { CAMPAIGN, levelDef, levelTag } from "../game/content/stages";
 import { LevelClear } from "./LevelClear";
+import { BOND_NAMES } from "../game/content/bossLines";
 import { BossIntro } from "./BossIntro";
 import { BossSceneView, ConeView } from "./BossScene";
 import { textEms } from "./textEms";
@@ -74,7 +75,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
 
   return (
     <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) ? "cine" : ""}`}>
-      {ui.cone && <ConeView host={host} />}
+      {ui.bonds.includes("cone") && !ui.scene && ui.phase === "playing" && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
       <div className="hud2">
         <div className="h2-lv" title={tr("局内等级", "Run level")}>
@@ -158,6 +159,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
             <div className="fill" style={{ width: `${(ui.boss.hp / ui.boss.maxHp) * 100}%` }} />
             {ui.boss.gates.map((at) => <i key={at} style={{ left: `${at * 100}%` }} />)}
           </div>
+          {ui.bonds.length > 0 && <div className="bondlist">{ui.bonds.map((b) => <span key={b}>{tr(BOND_NAMES[b].zh, BOND_NAMES[b].en)}</span>)}</div>}
         </div>
       )}
 
