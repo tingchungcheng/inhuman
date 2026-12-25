@@ -25,7 +25,7 @@ function openQuiz(seed: number) {
 describe("quiz_cat.txt", () => {
   it("has no mistakes, and every text in both languages", () => {
     expect(QUIZ_ERRORS).toEqual([]);
-    expect(QUIZ.length).toBeGreaterThanOrEqual(10);
+    expect(QUIZ.length).toBeGreaterThanOrEqual(35);
     for (const q of QUIZ) {
       for (const t of [q.question, q.headline, q.body, q.answer, ...q.wrong]) {
         expect(t.zh, q.id).toMatch(han);
