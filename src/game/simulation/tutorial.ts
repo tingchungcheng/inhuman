@@ -3,7 +3,7 @@ import { TUTORIAL_EVENT, TUTORIAL_SEED, TUTORIAL_SPOTS, TUTORIAL_WEAPONS, TUTOR_
 import { Random } from "../core/Random";
 import { CAMERA_YAW } from "../render/view";
 import { checkMapEvents, spawnPoint } from "./director";
-import { spawnEnemy, toast } from "./entities";
+import { nextId, spawnEnemy, toast } from "./entities";
 import { walkableSpot } from "./flow";
 import { makeLevelUp, makeStartChoice, openChoice } from "./progression";
 import { maxHpOf } from "./stats";
@@ -57,6 +57,8 @@ export interface TutorialStep {
 }
 
 const CARDS = ".overlay .modal";
+/** The red power: its own button on a touch screen, a slot beside the weapons otherwise. */
+const RED_BUTTON = "body.touch .tc-red, body:not(.touch) .redslot";
 const near = (w: World, p: { x: number; z: number } | null, r: number) => !!p && Math.hypot(w.player.x - p.x, w.player.z - p.z) < r;
 const at = (w: World, x: number, z: number, up = 0) => ({ x, z, y: heightAt(w.terrain, x, z) + up });
 export const tutorialFoe = (w: World): Enemy | undefined => w.enemies.find((e) => e.id === w.tutorial?.foe && !e.dead);
@@ -68,8 +70,8 @@ function cucumbers(w: World, n: number): void {
   }
 }
 
-/** Where a foe makes its entrance: on screen on a narrow phone too, and away from trees and walls that would hide it. */
-function stageSpot(w: World, minSteps: number, maxSteps: number): { x: number; z: number } {
+/** Where a foe makes its entrance: on screen on a narrow phone too, and away from trees and walls that would hide it. `low`: below the player on screen, clear of the boss bar and the task. */
+function stageSpot(w: World, minSteps: number, maxSteps: number, low = false): { x: number; z: number } {
   let best = { x: w.player.x + minSteps, z: w.player.z };
   let top = -Infinity;
   for (let i = 0; i < 60; i++) {
@@ -78,7 +80,8 @@ function stageSpot(w: World, minSteps: number, maxSteps: number): { x: number; z
     const aside = Math.abs((p.x - w.player.x) * Math.cos(CAMERA_YAW) - (p.z - w.player.z) * Math.sin(CAMERA_YAW));
     let room = 5;
     for (const b of w.solids.list) if (b.y1 > heightAt(w.terrain, p.x, p.z) + 1) room = Math.min(room, Math.hypot(Math.max(0, Math.abs(p.x - b.x) - b.hw), Math.max(0, Math.abs(p.z - b.z) - b.hd)));
-    const score = room - 2 * Math.max(0, aside - 3);
+    const down = (p.x - w.player.x) * Math.sin(CAMERA_YAW) + (p.z - w.player.z) * Math.cos(CAMERA_YAW);
+    const score = room - 2 * Math.max(0, aside - 3) - (low ? 4 * Math.max(0, 1 - down) : 0);
     if (score > top) [best, top] = [p, score];
   }
   return best;
@@ -94,6 +97,9 @@ function firstCards(w: World): PendingChoice {
   }
   return c;
 }
+
+/** The tutorial boss has shown its stomp, its rush and its wave. */
+const lessonOver = (e: Enemy): boolean => (e.ai?.count ?? 0) > 3 || (e.ai?.count === 3 && e.ai.t > 1.3);
 
 /** What to do about the attack the boss is making. */
 export function bossTip(w: World, touch: boolean): string | null {
@@ -270,11 +276,46 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     text: () => tr("边躲边打", "Dodge and keep hitting"),
     enter: (w, s) => {
       w.enemies = [];
+      w.red = null; // the chest may have held one; the Cat God is about to drop
       const p = stageSpot(w, 6, 9);
       const e = spawnEnemy(w, TUTOR_BOSS, p.x, p.z);
       s.foe = w.bossId = e.id;
       w.bossSpawned = true;
     },
+    done: (w) => {
+      const e = tutorialFoe(w);
+      return !!e && lessonOver(e) && e.hp <= e.maxHp / 2;
+    },
+  },
+  {
+    id: "redget", kind: "do",
+    title: () => tr("红色大招掉下来了！", "A red power dropped!"),
+    text: () => tr("跟着箭头去捡", "Follow the arrow and pick it up"),
+    enter: (w, s) => {
+      const p = stageSpot(w, 3, 5, true);
+      s.goal = at(w, p.x, p.z, 1.2);
+      w.pickups.push({ id: nextId(w), kind: "red", x: p.x, y: heightAt(w.terrain, p.x, p.z), z: p.z, dead: false });
+    },
+    done: (w) => !!w.red,
+  },
+  {
+    id: "redcard", kind: "card", spot: RED_BUTTON,
+    title: () => tr("红色大招：猫神降临", "Red power: the Cat God"),
+    text: (touch) =>
+      touch
+        ? tr("最稀有的武器。升级时偶尔会出现，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. One may turn up at a level-up, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
+        : tr("最稀有的武器。升级时偶尔会出现，每局只能带一个。它不会自动攻击：亮起来就按 Q，放完要等冷却。", "The rarest kind of weapon. One may turn up at a level-up, and you can carry one per run. It never fires by itself: press Q when it glows, then wait for it to recharge."),
+  },
+  {
+    id: "reduse", kind: "do", spot: RED_BUTTON,
+    title: () => tr("召唤猫神！", "Call the Cat God!"),
+    text: (touch) => (touch ? tr("点发亮的「大招」", "Tap the glowing Power button") : tr("按 Q", "Press Q")),
+    done: (w) => w.red?.castT !== undefined && w.red.windup <= 0,
+  },
+  {
+    id: "finish", kind: "do",
+    title: () => tr("打倒纸箱教官", "Beat Sergeant Box"),
+    text: () => tr("趁现在！使出全力吧！", "Now! Give it everything!"),
     done: (w, s) => {
       if (tutorialFoe(w)) s.t = 0;
       return s.t > 1.6; // time to enjoy the win
@@ -346,12 +387,23 @@ export function nextCard(w: World): void {
   goTo(w, s.step + 1);
 }
 
-/** The tutorial boss always gets to show all three attacks. The floor sinks with each, so its bar never seems stuck for long. */
+/**
+ * How low the tutorial boss's HP can go: it shows all three attacks before it
+ * is at half, and waits for the Cat God after that. The floor sinks step by
+ * step, so its bar never seems stuck for long.
+ */
 export function tutorialFloor(w: World, e: Enemy): number {
   if (e.def.id !== TUTOR_BOSS || !w.tutorial) return 0;
-  const shown = e.ai?.count ?? 0;
-  if (shown > 3 || (shown === 3 && e.ai!.t > 1.3)) return 0;
-  return e.maxHp * ([0.6, 0.45][shown] ?? 0.3);
+  switch (tutorialStep(w)?.id) {
+    case "boss":
+      return e.maxHp * ([0.8, 0.65][e.ai?.count ?? 0] ?? 0.5);
+    case "redget":
+    case "redcard":
+    case "reduse":
+      return e.maxHp * 0.3;
+    default:
+      return 0;
+  }
 }
 
 /** Nobody loses in the tutorial. */

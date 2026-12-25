@@ -256,7 +256,7 @@ export interface Gem {
   dead: boolean;
 }
 
-export type PickupKind = "heal" | "chest" | "magnet";
+export type PickupKind = "heal" | "chest" | "magnet" | "red";
 
 export interface Pickup {
   id: number;

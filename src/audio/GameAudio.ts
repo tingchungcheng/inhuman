@@ -27,7 +27,7 @@ const CAST: Record<string, { name: string; gain?: number; rate?: number }> = {
   chalk: { name: "shoot" },
   nurse: { name: "heal", gain: 0.6 },
 };
-const PICKUP: Record<PickupKind, string> = { heal: "heal", chest: "pick", magnet: "magnet" };
+const PICKUP: Record<PickupKind, string> = { heal: "heal", chest: "pick", magnet: "magnet", red: "mythic" };
 
 /**
  * Turns what happens in the simulation into sound. It only compares the world

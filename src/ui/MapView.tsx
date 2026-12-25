@@ -1,3 +1,4 @@
+import { WAY } from "../game/map/way";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameHost, UiState } from "../game/GameHost";
 import { mapAngle, mapColors, project, reliefBounds, reliefOf, toPicture } from "../game/map/relief";
@@ -76,7 +77,7 @@ function glyph(g: Ctx, text: string, x: number, y: number, size: number, fill = 
   g.fillText(text, x, y);
 }
 
-const PICKUP_ICON = { chest: "gift", heal: "heart", magnet: "magnet" } as const;
+const PICKUP_ICON = { chest: "gift", heal: "heart", magnet: "magnet", red: "paw" } as const;
 
 /**
  * Everything that moves. `at` turns a world position into canvas pixels;
@@ -202,7 +203,7 @@ function drawMini(canvas: HTMLCanvasElement, w: World, tracked: number, now: num
   }
   const m = w.mission;
   const goal =
-    w.portal ? { ...w.portal, color: "#a974ff" } : m?.kind === "glowZone" ? { x: m.zoneX, z: m.zoneZ, color: CYAN } : m?.kind === "elite" ? { ...w.enemies.find((e) => e.id === m.eliteId), color: "#ff9f1a" } : w.bossSpawned ? { ...w.enemies.find((e) => e.id === w.bossId), color: "#dd3340" } : null;
+    w.portal ? { ...w.portal, color: WAY.portal } : m?.kind === "glowZone" ? { x: m.zoneX, z: m.zoneZ, color: WAY.zone } : m?.kind === "elite" ? { ...w.enemies.find((e) => e.id === m.eliteId), color: WAY.elite } : w.bossSpawned ? { ...w.enemies.find((e) => e.id === w.bossId), color: "#dd3340" } : null;
   if (goal?.x !== undefined && goal.z !== undefined) {
     const p = rim(goal.x, goal.z);
     if (p.out) arrow(g, c + Math.cos(p.a) * (R - 6), c + Math.sin(p.a) * (R - 6), p.a, 10 * pulse, goal.color);

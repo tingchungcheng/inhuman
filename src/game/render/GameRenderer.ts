@@ -1261,8 +1261,13 @@ export class GameRenderer {
       const m = PICKUP_MODELS[k.kind === "heal" && catSprites ? "fish" : k.kind];
       if (!m) continue;
       const y = k.y + 0.12 + Math.abs(Math.sin(wall * 3 + k.id)) * 0.15;
-      this.chars.draw(m, restPose(), k.x, y, k.z, wall * 1.5 + k.id, k.kind === "chest" ? 1.1 : 0.9);
+      this.chars.draw(m, restPose(), k.x, y, k.z, wall * 1.5 + k.id, k.kind === "red" ? 1.5 : k.kind === "chest" ? 1.1 : 0.9);
       addShadow(k.x, k.z, 0.45, k.y);
+      if (k.kind === "red") {
+        const glow = this.flatPool.draw("#ff3b3b", 0.4 + Math.sin(wall * 6) * 0.15);
+        glow.scale.setScalar(1.1 + Math.sin(wall * 6) * 0.12);
+        flat(glow, k.x, k.z, k.y + 0.06);
+      }
     }
 
     const fxKit = this.fxKit(wall);

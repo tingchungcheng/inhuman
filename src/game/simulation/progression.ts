@@ -287,6 +287,10 @@ export function updatePickups(world: World, dt: number): void {
     } else if (k.kind === "magnet") {
       for (const g of world.gems) g.magnetized = true;
       toast(world, tr("磁铁：吸走全部经验", "Magnet: all XP pulled in"), "#7fd1ff");
+    } else if (k.kind === "red") {
+      // only the tutorial drops one (simulation/tutorial.ts)
+      world.red = null;
+      giveRed(world, "catgod");
     } else {
       openChest(world, tr("宝箱", "Treasure chest"));
     }
