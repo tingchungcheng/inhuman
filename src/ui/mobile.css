@@ -143,6 +143,8 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .cc-grid.big { grid-template-columns: repeat(3, 1fr); }
   .cc-nameplate { left: 14px; bottom: 14px; transform: none; padding: 2px 14px 4px; } .cc-nameplate b { font-size: 16px; } .cc-nameplate small { font-size: 11px; }
   .cc-foot .btn { padding-left: 12px; padding-right: 12px; }
+  .cc-volume { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 62px; }
+  .cc-drag { right: 18px; top: calc(20px + var(--st)); }
 
   .vn-dlg { left: 12px; right: 12px; bottom: calc(24px + var(--sb)); }
   .vn-box { padding: 24px 16px 20px; min-height: 104px; }
@@ -215,6 +217,8 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .cc-grid { grid-template-columns: repeat(4, 1fr); }
   .cc-foot .btn { min-height: 36px; padding-top: 2px; padding-bottom: 6px; }
   .cc-nameplate { left: calc(14px + var(--sl)); transform: none; padding: 2px 14px 4px; } .cc-nameplate b { font-size: 16px; }
+  .cc-volume { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 104px; }
+  .cc-drag { right: auto; left: calc(18px + var(--sl)); top: calc(74px + var(--st)); }
 
   .ld-logo { font-size: 44px; -webkit-text-stroke-width: 8px; } .ld-sub { margin-bottom: 84px; }
 

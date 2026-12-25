@@ -56,7 +56,9 @@ export interface Settings {
 }
 
 /** The volumes to play at right now. */
-export const outputVolumes = (s: Settings) => (s.muted ? { music: 0, sfx: 0 } : { music: s.musicVolume, sfx: s.volume });
+/** `calm`: a quiet screen (the character creator), where the music stays in the background. */
+export const outputVolumes = (s: Settings, calm = false) => (s.muted ? { music: 0, sfx: 0 } : { music: s.musicVolume * (calm ? CALM_MUSIC : 1), sfx: s.volume });
+const CALM_MUSIC = 0.6;
 
 export interface UiState {
   phase: Phase;
@@ -167,7 +169,7 @@ const SETTINGS_KEY = "inhuman.settings.v1";
 const OLD_SETTINGS_KEY = "kl-meme-mayhem.settings.v1";
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { renderMode: "pixel", quality: "high", fpsLimit: 0, showFps: false, pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.5, muted: false };
+  const fallback: Settings = { renderMode: "pixel", quality: "high", fpsLimit: 0, showFps: false, pixelScale: 2, screenShake: true, lang: detectLang(), volume: 0.6, musicVolume: 0.4, muted: false };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY);
     if (!raw) {

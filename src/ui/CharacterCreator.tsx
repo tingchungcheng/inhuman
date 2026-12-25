@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COLORS, EXTRAS, EYES, HATS, NAME_IDEAS, OUTFITS, SPECIES, buildAvatar, defaultProfile, type Choice, type Profile } from "../game/render/avatar";
+import type { Settings } from "../game/GameHost";
 import { getLang, tr } from "../i18n/lang";
 import { AvatarPreview, type Focus } from "./avatarPreview";
 import { Btn } from "./Button";
@@ -30,8 +31,9 @@ const STEPS: Step[] = [
 
 const label = (c: { zh: string; en: string }) => (getLang() === "en" ? c.en : c.zh);
 
-export function CharacterCreator(props: { initial: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void; meta: Meta; onMeta: (m: Meta) => void }) {
+export function CharacterCreator(props: { initial: Profile | null; settings: Settings; onSettings: (s: Settings) => void; onDone: (p: Profile) => void; onCancel?: () => void; meta: Meta; onMeta: (m: Meta) => void }) {
   const meta = props.meta;
+  const { settings, onSettings } = props;
   const free = (slot: string, id: string) => isUnlocked(meta, `${slot}:${id}`);
   const [p, setP] = useState<Profile>(props.initial ?? defaultProfile());
   const [step, setStep] = useState(0);
@@ -136,6 +138,23 @@ export function CharacterCreator(props: { initial: Profile | null; onDone: (p: P
         <div className="cc-nameplate sheet">
           <b>{p.name.trim() || "???"}</b>
           <small>{label(SPECIES.find((s) => s.id === p.species)!)}</small>
+        </div>
+        <div className={`cc-volume sheet ${settings.muted ? "off" : ""}`}>
+          <Btn icon onClick={() => onSettings({ ...settings, muted: !settings.muted })} aria-pressed={settings.muted} aria-label={tr("静音", "Mute")} title={settings.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
+            <Ico n={settings.muted ? "mute" : "sound"} />
+          </Btn>
+          <div className="slider">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              aria-label={tr("音乐音量", "Music volume")}
+              title={tr("音乐音量", "Music volume")}
+              value={Math.round(settings.musicVolume * 100)}
+              onChange={(e) => onSettings({ ...settings, musicVolume: Number(e.target.value) / 100, muted: false })}
+            />
+          </div>
         </div>
         <div className="cc-drag"><Ico n="restart" /> {tr("拖动旋转", "Drag to rotate")}</div>
       </div>
