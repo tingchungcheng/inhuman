@@ -152,7 +152,7 @@ def blocks(d, g=4, w=0):
             im.paste(1, (0, 0), one.point(lambda v: v * 255))
     px = im.load()
     share = {(i, j): sum(px[i * k + a, j * k + b] for a in range(k) for b in range(k)) / k / k for i in range(n) for j in range(n)}
-    need = next((t for t in (.5, .3, .12) if any(v >= t for v in share.values())), 1)
+    need = next((t for t in (.46, .3, .12) if any(v >= t for v in share.values())), 1)
     on = {c for c, v in share.items() if v >= need}
     # walk around the blocks: every side between a full and an empty block, the full one on the right
     side = {}
@@ -420,16 +420,11 @@ def icons():
 
 def god_paw():
     """The Cat God's paw, for its card and the Q button: halo, gold claws, red beans."""
-    s = S()
-    s.tube(C(32, 9, 14, 4), YEL, 4)
-    toes = [(12, 33, -16), (24.5, 23, -5), (39.5, 23, 5), (52, 33, 16)]
-    for x, y, _ in toes:
-        s.body(f"M{f(x - 3)} {y - 6}L{f(x)} {y - 14}L{f(x + 3)} {y - 6}Z", YEL, 1)
-    for x, y, _ in toes:
-        s.body(C(x, y, 6.2, 8), WHI, 3)
-    s.body(C(32, 45, 17, 12.5), WHI)
-    s.fill("M32 37C24 37 21 43 23 48C25 52 29 49 32 49C35 49 39 52 41 48C43 43 40 37 32 37Z", RED[0])
-    return s.fill("".join(C(x, y - .5, 2.9, 4) for x, y, _ in toes), RED[0]).svg()
+    s = S().body(R(16, 2, 32, 10) + R(12, 4, 40, 6), YEL, 2, 2).fill(R(20, 6, 24, 2), INK)
+    for x, y, w, h in ((4, 28, 8, 16), (16, 20, 12, 16), (36, 20, 12, 16), (52, 28, 8, 16)):
+        mid = x + w / 2
+        s.body(R(mid - 2, y - 6, 4, 8), YEL, 0, 2).body(R(x, y, w, h), WHI).fill(R(mid - 2, y + 4, 4, 6), RED[0])
+    return s.body(C(32, 50, 16, 10), WHI).fill(R(24, 48, 16, 6) + R(28, 44, 8, 4), RED[0]).svg()
 
 
 def main():
