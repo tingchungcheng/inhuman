@@ -16,7 +16,7 @@ const SCALE = 4.4;
 const TALL = 1.75 * SCALE;
 const FLAT = -Math.PI / 2;
 
-/** Blue and white, a red collar with a yellow bell, and no ears. */
+/** Blue and white, a red collar with a yellow bell, sunglasses, no ears. */
 const MODEL = humanoid({
   skin: "#ffffff", hair: BLUE, hairStyle: "bald", top: BLUE, bottom: BLUE, shoes: "#ffffff", wide: 1.25,
   extras: [
@@ -25,17 +25,18 @@ const MODEL = humanoid({
     P("head", [0.48, 0.5, 0.44], [0, 0.25, 0], BLUE),
     P("head", [0.48, 0.26, 0.03], [0, 0.17, 0.25], "#ffffff"),
     P("head", [0.38, 0.07, 0.03], [0, 0.32, 0.25], "#ffffff"),
-    // big eyes side by side, lids half down: it is not amused
-    ...[-0.075, 0.075].flatMap((x) => [
-      P("head", [0.15, 0.18, 0.02], [x, 0.36, 0.262], INK),
-      P("head", [0.13, 0.16, 0.02], [x, 0.36, 0.267], "#ffffff"),
-      P("head", [0.13, 0.06, 0.02], [x, 0.41, 0.272], BLUE),
-      P("head", [0.045, 0.06, 0.02], [x * 0.6, 0.34, 0.275], INK),
+    // sunglasses: one bar, two lenses that step inwards, arms along the head
+    P("head", [0.6, 0.05, 0.03], [0, 0.4, 0.275], INK),
+    ...[-0.145, 0.145].flatMap((x) => [
+      P("head", [0.25, 0.1, 0.03], [x, 0.345, 0.278], "#0c0f18"),
+      P("head", [0.17, 0.05, 0.03], [x, 0.275, 0.278], "#0c0f18"),
+      P("head", [0.04, 0.05, 0.01], [x + 0.07, 0.36, 0.296], "#8fd8ff"),
+      P("head", [0.04, 0.04, 0.01], [x + 0.03, 0.32, 0.296], "#4a7fa8"),
+      P("head", [0.03, 0.05, 0.5], [x < 0 ? -0.302 : 0.302, 0.4, 0.03], INK),
     ]),
-    P("head", [0.085, 0.08, 0.06], [0, 0.245, 0.285], RED),
+    P("head", [0.075, 0.05, 0.04], [0, 0.23, 0.275], INK),
     P("head", [0.014, 0.1, 0.01], [0, 0.165, 0.268], INK),
     P("head", [0.28, 0.016, 0.01], [0, 0.11, 0.268], INK),
-    ...[-0.17, 0.17].flatMap((x) => [0.225, 0.185, 0.145].map((y) => P("head", [0.12, 0.012, 0.01], [x, y, 0.268], INK))),
     // collar, bell, white belly with its pocket, red ball of a tail
     P("body", [0.54, 0.08, 0.44], [0, 0.47, 0], RED),
     P("body", [0.14, 0.14, 0.1], [0, 0.4, 0.23], "#ffe640"),
@@ -177,11 +178,14 @@ function drawGod(k: FxKit, chars: CharacterBatch, t: number, spot: THREE.Vector3
     const a = (i / 20) * TAU + k.wall * 0.8;
     k.glow.box(spot.x + Math.cos(a) * 1.35, top + 1, spot.z + Math.sin(a) * 1.35, 0.2, 0.16, 0.48, GOLD, -a, 0, 0, 1.7);
   }
-  // eyes shine white in the fall, and go out on the ground
-  const on = since < 0 ? 1 : 1 - since / 0.35;
-  if (on > 0) for (const s of [-0.075, 0.075]) {
-    const [ex, ez] = [spot.x + fx * 0.285 * SCALE - fz * s * SCALE, spot.z + fz * 0.285 * SCALE + fx * s * SCALE];
-    k.glow.box(ex, y - dip * 0.5 + 1.21 * SCALE, ez, 0.5, 0.3 * on, 0.06, "#e8fbff", Math.PI / 2 - facing, 0, 0, 1.4);
+  // a flash runs over the sunglasses once it stands
+  const u = (since - 0.75) / 0.4;
+  if (u > 0 && u < 1) {
+    const side = (0.5 - u) * 0.5;
+    const [gx, gz] = [spot.x + fx * 0.31 * SCALE - fz * side * SCALE, spot.z + fz * 0.31 * SCALE + fx * side * SCALE];
+    const size = Math.sin(u * Math.PI);
+    k.glow.box(gx, y + 1.25 * SCALE, gz, 0.1, 1.3 * size, 0.06, "#ffffff", Math.PI / 2 - facing, 0, 0, 1.6);
+    k.glow.box(gx, y + 1.25 * SCALE, gz, 1.3 * size, 0.1, 0.06, "#ffffff", Math.PI / 2 - facing, 0, 0, 1.6);
   }
 }
 
