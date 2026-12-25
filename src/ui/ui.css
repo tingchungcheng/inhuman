@@ -634,16 +634,33 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .gf-bar.top { top: 0; transform-origin: top; } .gf-bar.bottom { bottom: 0; transform-origin: bottom; }
 @keyframes gfBar { from { transform: scaleY(0); } }
 .s-out .gf-bar { transform: scaleY(0); }
-.gf-bar p { position: absolute; left: 0; right: 0; bottom: calc(100% + 3cqh); margin: 0; text-align: center; font-size: clamp(18px, min(5.4cqh, 5.6cqw), 40px); font-weight: 900; color: #fff; letter-spacing: 0.06em; -webkit-text-stroke: 0.18em #000c; paint-order: stroke fill; animation: gfLine 0.5s ease-out backwards; }
-@keyframes gfLine { from { opacity: 0; transform: translateY(12px); } }
 .gf-shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #0000 35%, #0a0412cc 100%); transition: opacity 0.4s; } .s-out .gf-shade { opacity: 0; }
-.gf-lines { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 34px, #fff3 34px 36px, #0000 36px 92px, #ffd23f33 92px 95px, #0000 95px 150px); mask: linear-gradient(90deg, #000, #0000 30%, #0000 70%, #000); }
-.gf-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: gfFlash 0.45s ease-out; } .s-line .gf-flash { animation: none; }
+/* on the ground its red light still fills the dark air */
+.s-land .gf-shade { background: radial-gradient(circle at 50% 60%, #ff5a6a22 0 14%, #a8123c77 50%, #14060fe6 95%); }
+/* the cat is in the middle of the picture, its feet a little below */
+.gf-light { position: absolute; inset: 0; animation: gfLine 0.25s backwards; }
+.gf-light i { position: absolute; left: 50%; }
+.gf-light .haze { inset: 0; left: 0; background: radial-gradient(60% 55% at 50% 100%, #c22a48aa, #0000), radial-gradient(26cqmax 46cqh at 50% 56%, #e0204a66, #0000), linear-gradient(#26424a55, #0000 45%, #7a1a3066); }
+.gf-light .shaft { bottom: 40%; width: 9cqmin; height: 110cqh; margin-left: -4.5cqmin; transform-origin: 50% 100%; transform: rotate(var(--a)); filter: blur(1.6cqmin); clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0); background: linear-gradient(#ff5a7acc, #ff2f5255 70%, #0000); animation: gfShaft 0.22s calc(var(--n) * -0.07s) infinite alternate; }
+.gf-light .shaft:nth-of-type(odd) { background: linear-gradient(#8fb4bc99, #5d7a8444 70%, #0000); }
+@keyframes gfShaft { from { opacity: 0.45; } to { opacity: 1; } }
+.gf-light .tail { top: -10%; bottom: 66%; width: 15cqmin; margin-left: -7.5cqmin; background: linear-gradient(#0000, #ff2f5299 60%, #ffd3da88 85%, #0000); filter: blur(1.8cqmin); clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+.gf-light .core { top: 65%; width: 32cqmin; height: 34cqmin; transform: translate(-50%, -50%); background: radial-gradient(closest-side, #fff 0 22%, #ffc2cde0 38%, #ff2f5299 62%, #0000); animation: gfCore 0.09s infinite alternate; }
+@keyframes gfCore { to { transform: translate(-50%, -50%) scale(1.1, 1.05); } }
+.gf-light .flare { top: 69%; width: 74cqmin; height: 5cqmin; transform: translate(-50%, -50%) rotate(-38deg); background: radial-gradient(closest-side, #fff, #ff5a7acc 30%, #0000); animation: gfShaft 0.13s infinite alternate; }
+.gf-light .flare.cross { width: 40cqmin; height: 3cqmin; transform: translate(-50%, -50%) rotate(24deg); }
+.gf-line { position: absolute; left: 0; right: 0; bottom: 15.5%; margin: 0; text-align: center; white-space: nowrap; font-size: min(11cqh, 8.8cqw); line-height: 1.2; font-weight: 900; font-style: italic; color: #ff2a12; -webkit-text-stroke: 0.09em #2a0000; paint-order: stroke fill; text-shadow: 0.05em 0.07em 0 #000, 0 0 0.35em #000a; animation: gfLine 0.18s ease-out 0.15s backwards; }
+@keyframes gfLine { from { opacity: 0; } }
+.gf-flash { position: absolute; inset: 0; background: #ffe3e8; opacity: 0; animation: gfFlash 0.45s ease-out; }
 @keyframes gfFlash { from { opacity: 1; } }
 /* its name comes down the way it does: letter by letter, straight down */
 .gf-name { position: absolute; left: 9cqw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; line-height: 1.06; font-weight: 900; font-size: min(15cqh, 17cqw); color: #ffd23f; }
 .gf-name.en { font-size: min(11cqh, 9cqw); align-items: flex-start; font-style: italic; }
-.gf-name b { -webkit-text-stroke: 0.16em #2a0810; paint-order: stroke fill; text-shadow: 0 0.08em 0 #2a0810, 0 0 0.5em #ff3b3b; animation: gfDrop 0.26s cubic-bezier(0.6, 0, 1, 0.7) calc(0.25s + var(--i) * 0.22s) backwards; }
+.gf-name b { -webkit-text-stroke: 0.16em #2a0810; paint-order: stroke fill; text-shadow: 0 0.08em 0 #2a0810, 0 0 0.5em #ff2f52; animation: gfDrop 0.26s cubic-bezier(0.6, 0, 1, 0.7) calc(0.15s + var(--i) * 0.13s) backwards; }
 @keyframes gfDrop { from { transform: translateY(-120cqh); } }
+/* its blast: one white flash, then the red light fades */
+.nuke { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at 50% 35%, #fff0d855 0 15%, #ff7a4a88 55%, #8a1430cc 110%); opacity: 0; animation: nukeGlow 1.8s ease-out; }
+@keyframes nukeGlow { from { opacity: 1; } }
+.nuke-flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #fff; opacity: 0; animation: gfFlash 0.55s ease-out; }
 .gf-skip { position: absolute; right: 18px; bottom: 5cqh; color: #fff9; font-size: 13px; font-weight: 700; z-index: 1; }
 body.god-film canvas { filter: contrast(1.22) saturate(1.35) brightness(0.88); }
