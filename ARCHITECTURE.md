@@ -98,6 +98,7 @@ flowchart TD
 游戏 → `/api/scores`（Vercel Function）→ Supabase。浏览器碰不到数据库。
 
 - 四个榜：击杀、关卡、最快通关、评分。每个玩家在每个榜只留最好的一次。
+- 最快通关分成每一关、每个大关和全部通关。每关从进关算到 Boss 倒下；大关和全部通关是同一局里各关的时间加起来。新的大关做好后会自己出现。
 - 每过一关和每局结束都会送一次成绩。服务器自己重算评分，挡掉不可能的成绩。分数在玩家的浏览器里产生，所以没办法完全防作弊。
 - 连不上时游戏照常玩，成绩先存在浏览器，下次再送。本地开发（`npm run dev`）会转到正式网站的 `/api/scores`，所以本地打的成绩也会上正式的榜。
 - 设置：在 Supabase 的 SQL Editor 跑 `supabase/leaderboard.sql`，然后在 Vercel 的环境变量填 `SUPABASE_URL` 和 `SUPABASE_SECRET_KEY`，再重新部署。Key 不能放进 repo。

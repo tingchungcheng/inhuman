@@ -4,7 +4,7 @@
  * go out with the next one, or when the leaderboard is opened.
  */
 import { activeProfile, loadProfiles } from "./render/avatar";
-import type { Board, Ranks, RunRecord } from "./score";
+import type { Board, Course, Ranks, RunRecord } from "./score";
 
 const URL_PATH = "/api/scores";
 const PLAYER_KEY = "inhuman.player.v1";
@@ -93,7 +93,7 @@ export function submitRun(run: RunRecord): Promise<Ranks | null> {
   return flushRuns();
 }
 
-export async function fetchBoard(board: Board): Promise<BoardPage | null> {
+export async function fetchBoard(board: Board | Course): Promise<BoardPage | null> {
   await flushRuns();
   let id = "";
   try {

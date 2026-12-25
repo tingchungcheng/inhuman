@@ -1,13 +1,13 @@
 /**
  * The online leaderboard, run by Vercel at /api/scores.
- *   GET  ?board=kills|level|time|score   the best players
+ *   GET  ?board=kills|level|time|score   the best players; also a level (2-1) or stage (2): its fastest clears
  *   POST { player, name, run }           a finished run; answers with the player's ranks
  * The x-player header says who is asking. Player ids work like passwords, so
  * they are never sent back out.
  * Needs SUPABASE_URL and SUPABASE_SECRET_KEY, and the tables of supabase/leaderboard.sql.
  */
 import { CAMPAIGN } from "../src/game/content/stages.js";
-import { BOARDS, checkRecord, depthOf, scoreOf, type Board } from "../src/game/score.js";
+import { BOARDS, COURSES, checkRecord, clearTime, courseTimes, depthOf, scoreOf } from "../src/game/score.js";
 
 const TOP = 50;
 const MAX_BODY = 4000;
@@ -36,8 +36,8 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Response
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const board = new URL(req.url, "http://localhost").searchParams.get("board") as Board;
-  if (!BOARDS.includes(board)) return answer({ error: "unknown board" }, 400);
+  const board = new URL(req.url, "http://localhost").searchParams.get("board") ?? "";
+  if (!(BOARDS as readonly string[]).includes(board) && !COURSES.includes(board)) return answer({ error: "unknown board" }, 400);
   const player = req.headers.get("x-player") ?? "";
   return call("leaderboard_top", { p_board: board, p_player: UUID.test(player) ? player : null, p_limit: TOP });
 }
@@ -53,13 +53,15 @@ export async function POST(req: Request): Promise<Response> {
   const run = checkRecord(body?.run);
   const name = typeof body?.name === "string" ? body.name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "").trim() : "";
   if (!run || !name || name.length > 16 || typeof body?.player !== "string" || !UUID.test(body.player)) return answer({ error: "bad run" }, 400);
+  const clear = clearTime(run);
   return call("leaderboard_submit", {
     p_player: body.player,
     p_name: name,
     p_kills: run.kills,
     p_depth: depthOf(run),
     p_score: scoreOf(run).total,
-    p_clear_ms: run.won ? Math.round(run.time * 1000) : null,
+    p_clear_ms: clear === null ? null : Math.round(clear * 1000),
     p_clear_levels: run.won ? CAMPAIGN.length : 0,
+    p_times: Object.fromEntries(Object.entries(courseTimes(run)).map(([course, t]) => [course, Math.round(t * 1000)])),
   });
 }

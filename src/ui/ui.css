@@ -208,7 +208,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
   font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.3; pointer-events: none; }
 .fps:empty, .fps[hidden] { display: none; }
 /* leaderboard */
-.ranks .seg { margin-bottom: 12px; }
+.ranks .seg { display: flex; margin-bottom: 12px; }
 .rk-list { display: grid; gap: 6px; }
 .rk { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; font-size: 16px; }
 .rk > i { justify-self: center; font-style: normal; font-weight: 900; color: var(--mute); }

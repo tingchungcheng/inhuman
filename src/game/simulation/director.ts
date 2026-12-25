@@ -374,6 +374,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
   if (e.boss && !world.training && !world.tutorial) {
     if (world.stage) restFever(world);
     world.bossTimes.push(world.time - world.bossAt);
+    world.levelTimes.push(world.time);
     const next = world.stage && nextLevel(world.stage);
     if (world.stage && next) {
       // the boss of a big stage leaves a red power

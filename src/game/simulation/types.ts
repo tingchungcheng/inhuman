@@ -449,6 +449,8 @@ export interface World {
   bossAt: number;
   /** Seconds each boss beaten in this run took, earlier levels included. */
   bossTimes: number[];
+  /** Seconds from the start of each cleared level until its boss fell; null = not known (older saves). */
+  levelTimes: (number | null)[];
   /** Level time when the fever starts (see FEVER in stages.ts); null = the boss has not come yet. */
   feverAt: number | null;
   /** The fever is on. */

@@ -110,6 +110,7 @@ export function createWorld(seed: number, events: readonly EventDef[], mode: Wor
     bossId: -1,
     bossAt: 0,
     bossTimes: [],
+    levelTimes: [],
     feverAt: null,
     fever: false,
     portal: null,

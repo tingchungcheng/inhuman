@@ -38,6 +38,7 @@ export interface Carry {
   unpaidKills?: number;
   /** Missing in saves from before there was a leaderboard. */
   bossTimes?: number[];
+  levelTimes?: (number | null)[];
   baseStats: World["baseStats"];
   levelStats: World["levelStats"];
   weapons: { id: string; level: number }[];
@@ -66,6 +67,7 @@ export function packUp(w: World, seed: number): Carry {
     kills: w.kills,
     unpaidKills: w.unpaidKills,
     bossTimes: [...w.bossTimes],
+    levelTimes: [...w.levelTimes],
     baseStats: { ...w.baseStats },
     levelStats: { ...w.levelStats },
     weapons: w.weapons.map(({ id, level }) => ({ id, level })),
@@ -95,6 +97,7 @@ export function recordOf(w: World): RunRecord | null {
     time: w.pastTime + w.time,
     style: w.style.best,
     bossTimes: [...w.bossTimes],
+    levelTimes: [...w.levelTimes],
   };
 }
 
@@ -106,6 +109,7 @@ export function unpack(c: Carry, events: readonly EventDef[]): World {
   w.pastTime = c.pastTime;
   w.kills = w.pastKills = c.kills;
   w.unpaidKills = c.unpaidKills ?? 0;
+  w.levelTimes = c.levelTimes ? [...c.levelTimes] : Array<null>(orderOf(ref)).fill(null);
   w.bossTimes = c.bossTimes ? [...c.bossTimes] : Array<number>(orderOf(ref)).fill(LEVEL_MAX_SECONDS);
   w.baseStats = { ...w.baseStats, ...c.baseStats };
   w.levelStats = { ...c.levelStats };

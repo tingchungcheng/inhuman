@@ -18,6 +18,17 @@ create table if not exists public.leaderboard (
 );
 alter table public.leaderboard enable row level security;
 
+-- Fastest clears of one level ("2-1") or one big stage ("2").
+create table if not exists public.leaderboard_times (
+  player uuid not null references public.leaderboard on delete cascade,
+  course text not null check (char_length(course) between 1 and 8),
+  ms integer not null check (ms > 0),
+  updated_at timestamptz not null default now(),
+  primary key (player, course)
+);
+create index if not exists leaderboard_times_course on public.leaderboard_times (course, ms);
+alter table public.leaderboard_times enable row level security;
+
 create or replace view public.leaderboard_ranked with (security_invoker = true) as
 select
   *,
@@ -27,9 +38,13 @@ select
   rank() over (order by score desc) as score_rank
 from public.leaderboard;
 
+-- The version from before levels were timed; calls without p_times still work
+drop function if exists public.leaderboard_submit(uuid, text, integer, integer, integer, integer, integer);
+
 -- Keeps the best of every kind, so sending the same run twice changes nothing.
 create or replace function public.leaderboard_submit(
-  p_player uuid, p_name text, p_kills integer, p_depth integer, p_score integer, p_clear_ms integer, p_clear_levels integer
+  p_player uuid, p_name text, p_kills integer, p_depth integer, p_score integer, p_clear_ms integer, p_clear_levels integer,
+  p_times jsonb default '{}'
 ) returns json language plpgsql set search_path = '' as $$
 begin
   insert into public.leaderboard as l (player, name, kills, depth, depth_score, clear_ms, clear_levels, score)
@@ -49,6 +64,9 @@ begin
     clear_levels = greatest(l.clear_levels, excluded.clear_levels),
     score = greatest(l.score, excluded.score),
     updated_at = now();
+  insert into public.leaderboard_times as t (player, course, ms)
+  select p_player, key, value::integer from jsonb_each_text(p_times)
+  on conflict (player, course) do update set ms = excluded.ms, updated_at = now() where excluded.ms < t.ms;
   return (
     select json_build_object('kills', kills_rank, 'level', level_rank, 'time', time_rank, 'score', score_rank)
     from public.leaderboard_ranked where player = p_player
@@ -66,6 +84,11 @@ returns json language sql stable set search_path = '' as $$
       coalesce(player = p_player, false) as me,
       updated_at
     from public.leaderboard_ranked
+    where p_board in ('kills', 'level', 'time', 'score')
+    union all
+    select l.name, t.ms, rank() over (order by t.ms), coalesce(t.player = p_player, false), t.updated_at
+    from public.leaderboard_times t join public.leaderboard l using (player)
+    where t.course = p_board
   ), shown as (
     select row_number() over (order by rank, updated_at) as place, rank, name, value, me, updated_at from board where rank is not null
   )
@@ -76,11 +99,12 @@ returns json language sql stable set search_path = '' as $$
 $$;
 
 -- Supabase may open new things to browsers: close all of it, then let the server in.
-revoke all on public.leaderboard, public.leaderboard_ranked from public, anon, authenticated;
-revoke all on function public.leaderboard_submit(uuid, text, integer, integer, integer, integer, integer) from public, anon, authenticated;
+revoke all on public.leaderboard, public.leaderboard_ranked, public.leaderboard_times from public, anon, authenticated;
+revoke all on function public.leaderboard_submit(uuid, text, integer, integer, integer, integer, integer, jsonb) from public, anon, authenticated;
 revoke all on function public.leaderboard_top(text, uuid, integer) from public, anon, authenticated;
 grant select, insert, update on public.leaderboard to service_role;
+grant select, insert, update on public.leaderboard_times to service_role;
 grant select on public.leaderboard_ranked to service_role;
-grant execute on function public.leaderboard_submit(uuid, text, integer, integer, integer, integer, integer) to service_role;
+grant execute on function public.leaderboard_submit(uuid, text, integer, integer, integer, integer, integer, jsonb) to service_role;
 grant execute on function public.leaderboard_top(text, uuid, integer) to service_role;
 notify pgrst, 'reload schema';
