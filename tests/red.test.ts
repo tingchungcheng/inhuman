@@ -3,7 +3,7 @@ import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { createWorld, step } from "../src/game/simulation/world";
 import { makeLevelUp, resolveChoice, openChoice } from "../src/game/simulation/progression";
 import { GOD_TOTAL } from "../src/game/descent";
-import { filmTime, giveRed, MEMES } from "../src/game/simulation/red";
+import { filmTime, giveRed, MEMES, NUKE_TIME } from "../src/game/simulation/red";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
 import { REDS } from "../src/game/content/rarity";
@@ -82,25 +82,46 @@ describe("rarity and red powers", () => {
     }
   });
 
-  it("the giant paws come down in many places and hurts what it lands on", () => {
+  it("the Cat God's blast wipes out every mob on the map, once", () => {
     const w = release("catgod");
-    for (const [x, z] of [[5, 0], [-5, 0], [0, 5]]) spawnEnemy(w, "basic", w.player.x + x!, w.player.z + z!);
-    const kills = w.kills;
+    const mobs = [[5, 0], [-9, 3], [30, 30], [-35, 40]].map(([x, z]) => spawnEnemy(w, "basic", x!, z!));
+    for (const e of mobs) e.hp = e.maxHp = 1e6;
+    w.weapons = [];
     step(w, { ...(idle as object), skill: true } as never);
-    const spots = new Set<string>();
-    let landed = 0;
-    let left = 99;
-    seconds(w, 11, () => {
-      const s = w.red!.stomp;
-      if (!s || s.left === left) return;
-      if (left !== 99) landed++;
-      left = s.left;
-      spots.add(`${s.fromX.toFixed(1)},${s.fromZ.toFixed(1)}`);
-    });
-    expect(landed).toBeGreaterThanOrEqual(8);
-    expect(spots.size).toBeGreaterThanOrEqual(6);
-    expect(w.kills).toBeGreaterThan(kills);
-    expect(w.red!.activeT).toBeLessThanOrEqual(0);
+    seconds(w, GOD_TOTAL + 0.1);
+    expect(mobs.every((e) => e.dead)).toBe(false);
+    seconds(w, 1.5);
+    expect(mobs.every((e) => e.dead)).toBe(true);
+    seconds(w, NUKE_TIME);
+    expect(w.red!.nuke).toBeUndefined();
+    const late = spawnEnemy(w, "basic", 9, 9);
+    late.hp = late.maxHp = 1e6;
+    seconds(w, 3);
+    expect(late.dead).toBe(false);
+  });
+
+  it("the blast throws a boss into its next phase, or takes a quarter of its HP", () => {
+    for (const [id, left] of [["b_shiba", 0.75], ["b_croc", 0.5], ["b_cucumber", 0.75]] as const) {
+      const w = release("catgod");
+      const e = spawnEnemy(w, id, w.player.x + 6, w.player.z);
+      w.bossSpawned = true;
+      w.weapons = [];
+      step(w, { ...(idle as object), skill: true } as never);
+      while (filmTime(w) !== null) step(w, idle);
+      let scene = "";
+      for (let i = 0; i < 60 * (NUKE_TIME - 0.5); i++) {
+        w.player.hp = 100;
+        step(w, idle);
+        expect(w.phase, id).not.toBe("scene"); // the cloud is seen first
+      }
+      expect(e.hp / e.maxHp, id).toBeCloseTo(left, 2);
+      for (let i = 0; i < 120 && !scene; i++) {
+        w.player.hp = 100;
+        step(w, idle);
+        scene = w.scene?.kind ?? "";
+      }
+      expect(scene, id).toBe({ b_shiba: "qte", b_croc: "morph", b_cucumber: "" }[id]);
+    }
   });
 
   it("catnip spams memes, never on top of the player", () => {

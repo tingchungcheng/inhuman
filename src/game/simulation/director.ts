@@ -7,6 +7,7 @@ import { spawnEnemy, threatTime, toast } from "./entities";
 import { isBlocked } from "./mapgen";
 import { openChoice, openChest } from "./progression";
 import { updateTraining } from "./training";
+import { updateTutorial } from "./tutorial";
 import type { EnemyDef } from "../content/types";
 import type { Enemy, Mission, World } from "./types";
 import { tr } from "../../i18n/lang";
@@ -145,6 +146,10 @@ function updatePortal(world: World): void {
 export function updateDirector(world: World, dt: number): void {
   if (world.training) {
     updateTraining(world, dt);
+    return;
+  }
+  if (world.tutorial) {
+    updateTutorial(world, dt);
     return;
   }
   if (world.mode === "proto") {
@@ -310,7 +315,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "killQuota") m.progress++;
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
-  if (e.boss && !world.training) {
+  if (e.boss && !world.training && !world.tutorial) {
     if (world.stage && nextLevel(world.stage)) openPortal(world, e);
     else world.phase = "victory";
   }
@@ -318,7 +323,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
 
 // ---------------------------------------------------------------- map events
 
-function checkMapEvents(world: World): void {
+export function checkMapEvents(world: World): void {
   if (world.pending) return;
   const p = world.player;
   for (const ev of world.mapEvents) {

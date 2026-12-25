@@ -5,6 +5,7 @@ import type { BossScene } from "./bossScenes";
 import type { StyleState } from "./style";
 import type { GearState } from "./gear";
 import type { TrainingState } from "./training";
+import type { TutorialState } from "./tutorial";
 import type { Rarity } from "../content/rarity";
 import type { StageRef } from "../content/stages";
 import type { Random } from "../core/Random";
@@ -351,8 +352,8 @@ export interface RedState {
   cd: number;
   /** Time left in its active phase (sweep, frenzy, time stop). */
   activeT: number;
-  /** Cat God: where the last paw hit (from) and where the next one comes down (t 0..1). `first`: none has hit yet. */
-  stomp?: { first?: boolean; fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
+  /** Cat God: where the blast is, seconds since, and the bosses it has already hit. */
+  nuke?: { x: number; z: number; t: number; hit: number[] };
   /** Catnip: time until the next meme is thrown. */
   memeT?: number;
   /** Shiba beam angle. */
@@ -457,6 +458,8 @@ export interface World {
   red: RedState | null;
   /** Set only in the training ground. */
   training: TrainingState | null;
+  /** Set only in the tutorial level. */
+  tutorial: TutorialState | null;
   style: StyleState;
   /** Game time each weapon last fired (render-only pop-ups). */
   lastCast: Record<string, number>;

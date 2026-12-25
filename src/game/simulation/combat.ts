@@ -9,6 +9,7 @@ import type { Enemy, World } from "./types";
 import { bossTakes } from "./bosses/kit";
 import { onEnemyKilled } from "./director";
 import { recordDamage, trainingRevive } from "./training";
+import { tutorialFloor, tutorialRevive } from "./tutorial";
 import { tr } from "../../i18n/lang";
 
 export interface HitOptions {
@@ -39,7 +40,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
   if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
   dmg = bossTakes(e, dmg);
   if (dmg <= 0) return;
-  e.hp -= dmg;
+  e.hp = world.tutorial ? Math.max(e.hp - dmg, tutorialFloor(world, e)) : e.hp - dmg;
   recordDamage(world, dmg);
   healOnHit(world);
   e.flashT = 0.1;
@@ -157,6 +158,10 @@ export function hurtPlayer(world: World, amount: number): boolean {
   if (p.hp <= 0 && !tryNineLives(world)) {
     if (world.training) {
       trainingRevive(world);
+      return true;
+    }
+    if (world.tutorial) {
+      tutorialRevive(world);
       return true;
     }
     p.hp = 0;

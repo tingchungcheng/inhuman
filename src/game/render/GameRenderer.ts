@@ -40,8 +40,8 @@ import { buildAmbience, type Ambience } from "./ambience";
 import { SkyBackdrop } from "./skyBackdrop";
 import { sceneShot } from "../sceneShot";
 import { GOD_LAND, GOD_SKY } from "../descent";
-import { filmTime, stompRadius } from "../simulation/red";
-import { drawGodFilm, drawPaws, godCam } from "./catGod";
+import { filmTime, NUKE_TIME, nukeRadius } from "../simulation/red";
+import { drawGodFilm, drawNuke, godCam, nukeCam } from "./catGod";
 import { copyWeapon } from "../simulation/bosses/copies";
 import { BIND_ON, MORPH_ON, bondOf, sceneBoss } from "../simulation/bossScenes";
 import { bondParts, drawBossShot, drawBurst, drawHazard, drawNeedle, drawNumb, dressBoss, poseBoss, type FxKit } from "./bossFx";
@@ -520,6 +520,16 @@ export class GameRenderer {
     return { at: c.subject, subject: c.subject, view: c.view, yaw: this.angle.yaw + c.turn, pitch: c.pitch, roll: c.roll, front: t < GOD_SKY ? 5 : 9, k: c.k, shake: c.shake };
   }
 
+  /** The camera of its blast, from the game's own angle. */
+  private nukeUp(world: World): (CloseUp & { k: number; shake: number }) | null {
+    const n = world.red?.nuke;
+    if (!n || world.phase === "scene") return null;
+    const p = world.player;
+    const c = nukeCam(n.t, new THREE.Vector3(p.x, this.playerY, p.z), CAMERA_YAW, this.viewH, this.mode === "3d" ? PITCH_3D : CAMERA_PITCH);
+    // nothing in front may be cut away: the player is still in the fight
+    return { at: c.subject, subject: c.subject, view: c.view, yaw: CAMERA_YAW, pitch: c.pitch, roll: 0, front: 60, k: c.k, shake: c.shake };
+  }
+
   private sceneUp(world: World): (CloseUp & { k: number }) | null {
     const s = world.scene;
     const e = sceneBoss(world);
@@ -556,10 +566,15 @@ export class GameRenderer {
     return { at, subject, view, yaw, pitch: shot.pitch, roll: shot.roll, front, k: shot.k };
   }
 
+  /** Where a point of the world is on the screen, in css pixels. */
+  onScreen(x: number, y: number, z: number): { x: number; y: number } {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.width, y: ((1 - v.y) / 2) * this.height };
+  }
+
   /** Where the player's chest is on the screen, in css pixels. */
   playerOnScreen(): { x: number; y: number } {
-    const v = new THREE.Vector3(this.player.lastX, this.playerY + 0.7, this.player.lastZ).project(this.camera);
-    return { x: ((v.x + 1) / 2) * this.width, y: ((1 - v.y) / 2) * this.height };
+    return this.onScreen(this.player.lastX, this.playerY + 0.7, this.player.lastZ);
   }
 
   /** The side with the fewest lamps, cars and trees in front of the boss; the usual one if it is as good. */
@@ -848,7 +863,7 @@ export class GameRenderer {
     if (r.activeT <= 0) return;
     const right = { x: Math.cos(CAMERA_YAW), z: -Math.sin(CAMERA_YAW) };
 
-    if (r.id === "catgod" && r.stomp) drawPaws(this.fxKit(wall), r.stomp, CAMERA_YAW, stompRadius);
+    if (r.nuke) drawNuke(this.fxKit(wall), r.nuke, nukeRadius(r.nuke.t), NUKE_TIME);
 
     if (r.id === "shiba") {
       const R = 5.2;
@@ -916,7 +931,7 @@ export class GameRenderer {
     this.camTarget.z += (tz - this.camTarget.z) * ease(0.12, dt);
     this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * ease(0.1, dt);
     const film = shot ? null : filmTime(world);
-    const god = film === null ? null : this.godUp(world, film);
+    const god = film !== null ? this.godUp(world, film) : this.nukeUp(world);
     const scene = shot ? null : (god ?? this.sceneUp(world));
     const close = shot ? this.closeUp(world, shot) : scene;
     const k = shot && close ? shotCloseness(shot.t) : (scene?.k ?? 0);
@@ -1357,7 +1372,7 @@ export class GameRenderer {
       const hop = flies ? 0 : moving ? Math.abs(Math.sin(wall * 9 + e.id)) * 0.18 : 0;
       const isGif = gifSize > 0 && this.mobSprites.draw(e.def.id, x, tr.y + gifSize * 0.5 + hop, z, gifSize * (e.flashT > 0 ? 1.12 : 1), goesRight);
       // the crown sits on a standing body: it would float over the long bosses, and the cucumber has its own
-      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_manager" && e.def.id !== "b_cucumber");
+      const crowned = e.elite || (e.boss && !model.quadruped && e.def.id !== "b_manager" && e.def.id !== "b_cucumber" && e.def.id !== "b_tutor");
       const paper = e.form === "copy";
       if (!isGif) this.chars.draw(model, pose, x, tr.y + lift, z, facing, paper ? scale * 1.05 : scale, flash, paper ? "#f4f7fb" : tint, paper ? 0.78 : tintAmt, crowned ? ELITE_CROWN : undefined);
       if (e.ai) dressBoss(fxKit, e, x, tr.y + lift, z, model.height * scale, facing);

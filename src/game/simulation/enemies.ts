@@ -1,3 +1,4 @@
+import { tutorialFloor } from "./tutorial";
 import { TAU } from "../core/math";
 import { CHEST, addEffect, nextId, spawnEnemy, threatTime } from "./entities";
 import { touchBoss, updateBoss } from "./bosses";
@@ -137,7 +138,7 @@ export function updateEnemies(world: World, dt: number): void {
     if (e.burnT > 0) {
       e.burnT -= dt;
       const burn = bossTakes(e, e.burnDps * dt);
-      e.hp -= burn;
+      e.hp = world.tutorial ? Math.max(e.hp - burn, tutorialFloor(world, e)) : e.hp - burn;
       recordDamage(world, burn);
       if (e.hp <= 0) {
         killEnemy(world, e);

@@ -300,3 +300,23 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .hud .bs-pad.btn { width: 80px; height: 80px; } .bs-pad svg { width: 30px; height: 30px; }
   .bs-pads { justify-content: flex-end; right: calc(20px + var(--sr)); }
 }
+
+/* ---------- tutorial ---------- */
+.tut { top: var(--st); right: var(--sr); bottom: var(--sb); left: var(--sl); }
+@media (max-width: 600px), (max-height: 500px) {
+  .tut-card { gap: 10px; padding: 10px 14px 12px 10px; }
+  .tut-card > img { width: 62px; height: 62px; }
+  .tut-words { gap: 5px; } .tut-words h2 { font-size: 18px; } .tut-words p { font-size: 14px; line-height: 1.4; }
+  .tut-chips .info { padding: 3px 7px; font-size: 12.5px; }
+  .tut-task { padding: 5px 14px 12px; } .tut-task b { font-size: 16px; } .tut-task span { font-size: 13px; }
+}
+@media (max-width: 600px) { .tut-task { top: 146px; } .tut-task.low { top: 196px; } }
+@media (max-height: 500px) { .tut-task { top: 58px; max-width: 42vw; } .tut-task.low { top: 100px; } }
+/* a phone on its side: the hint is one slim strip under the window, and the window makes room for it */
+@media (max-height: 500px) {
+  .tut-card.hint { width: max-content; max-width: calc(100% - 24px); padding: 4px 14px 6px; }
+  .tut-card.hint > img { display: none; }
+  .tut-card.hint .tut-words { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; }
+  .tut-card.hint h2 { font-size: 15px; white-space: nowrap; } .tut-card.hint p { font-size: 12.5px; line-height: 1.25; }
+  .game-root:has(.tut-card.hint) .hud .overlay { padding-bottom: calc(62px + var(--sb)); }
+}

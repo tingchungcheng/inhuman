@@ -112,6 +112,12 @@ export function bossTakes(e: Enemy, damage: number): number {
   return Math.max(0, e.hp - floor(gate.at));
 }
 
+/** Does a scene of its fight still lie ahead? One big hit then takes it exactly there (bossTakes). */
+export const hasNextPhase = (e: Enemy): boolean => {
+  const gates = GATES[e.def.id];
+  return !!gates && getTheme() === "cat" && (e.ai?.gate ?? 0) < gates.length;
+};
+
 export function stunBoss(world: World, e: Enemy, seconds: number): void {
   const ai = e.ai;
   if (!ai) return;

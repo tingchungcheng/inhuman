@@ -58,6 +58,8 @@ export const ENEMIES: EnemyDef[] = [
   { id: "b_printer", label: "卡纸打印机", color: "#d5dbe3", behavior: "boss", hp: 9000, speed: 1.4, damage: 20, radius: 1.35, xp: 0, bulletGlyph: "A4 纸", fromMinute: 99, weight: 0, catOnly: true },
   { id: "b_manager", label: "主管", color: "#5b6b8c", behavior: "boss", hp: 9000, speed: 1.6, damage: 22, radius: 1.35, xp: 0, bulletGlyph: "需求", fromMinute: 99, weight: 0, catOnly: true },
   { id: "b_ceo", label: "大老板", color: "#d4a72c", behavior: "boss", hp: 9000, speed: 1.6, damage: 25, radius: 1.45, xp: 0, bulletGlyph: "KPI", fromMinute: 99, weight: 0, catOnly: true },
+  // Only in the tutorial (simulation/tutorial.ts)
+  { id: "b_tutor", label: "纸箱教官", color: "#c8945a", behavior: "boss", hp: 350, speed: 1.6, damage: 14, radius: 1.2, xp: 0, bulletGlyph: "纸箱", fromMinute: 99, weight: 0, catOnly: true },
 ];
 
 export const ENEMY_BY_ID: Record<string, EnemyDef> = Object.fromEntries(
