@@ -419,8 +419,8 @@ def icons():
 
 
 def god_paw():
-    """The Cat God's paw, for its card and the Q button: halo, blue arm, white paw, red beans."""
-    s = S().body(R(16, 2, 32, 10) + R(12, 4, 40, 6), YEL, 2, 2).fill(R(20, 6, 24, 2), INK)
+    """The Cat God's paw, for its card and the Q button: propeller, blue arm, white paw, red beans."""
+    s = S().body(R(6, 4, 22, 6), RED, 2, 2).body(R(36, 4, 22, 6), GRN, 2, 2).body(R(28, 2, 8, 10), YEL, 2, 2)
     s.body(R(20, 48, 24, 12), BLU)
     for x, y, w, h in ((4, 24, 8, 16), (16, 16, 12, 16), (36, 16, 12, 16), (52, 24, 8, 16)):
         s.body(R(x, y, w, h), WHI).fill(R(x + w / 2 - 2, y + 4, 4, 6), RED[0])
