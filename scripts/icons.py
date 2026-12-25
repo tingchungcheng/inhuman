@@ -181,6 +181,7 @@ def icons():
     I["right"] = S(-4).body(C(32, 32, 26), GRN).line("M19 32L28 41L45 22", "#fff", 7.5)
     I["wrong"] = S(4).body(C(32, 32, 26), RED).line("M22 21L42 41M42 21L22 41", "#fff", 7.5)
     I["yarn"] = (S().tube("M44 52Q54 58 58 51", PNK, 3).body(C(31, 31, 24), PNK).line("M12 22Q28 10 46 15M9 34Q14 47 27 51M50 25Q53 35 47 44", PNK[1], 3).face(31, 28, 8.5))
+    I["level_badge"] = S().ears(32, 19, 22, YEL, 11).body(C(32, 35, 26, 23), YEL)  # the number is written on it
     # ---- stats and combat
     I["heart"] = S(-5).body(HEART, RED).face(32, 26).line("M14 22Q14 16 19 14.5", "#fff", 3.4)
     I["skull"] = (S(4).ears(32, 16, 21, WHI, 9).body(SKULL, WHI)

@@ -7,6 +7,8 @@ import { PORTAL_OPENS } from "../simulation/director";
 import { FIXED_DT } from "../simulation/world";
 import { SpritePool, textMaterial, type TextMaterial } from "./textSprites";
 import { MeshPool } from "./meshPool";
+import { uploadInstances } from "./tiles";
+import { QUALITY, ease, type Quality, type QualityLook } from "./quality";
 import { lookOf } from "../content/biomes";
 import { buildCity, grassUniforms, type CityVisual } from "./city";
 import { CHEST } from "../simulation/entities";
@@ -233,9 +235,14 @@ export class GameRenderer {
   private seenFx = new WeakSet<VisualEffect>();
   private lastWall = 0;
   private frameNo = 0;
+  /** Thirty times a second: time for another puff in a trail. */
+  private trail = false;
   private wasDashing = false;
 
-  constructor(container: HTMLElement, mode: RenderMode, pixelScale = 2) {
+  private look: QualityLook;
+
+  constructor(container: HTMLElement, mode: RenderMode, pixelScale = 2, quality: Quality = "high") {
+    this.look = QUALITY[quality];
     this.container = container;
     this.mode = mode;
     this.pixelScale = pixelScale;
@@ -245,7 +252,6 @@ export class GameRenderer {
 
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight("#fff0d2", 3.1);
-    this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.00025;
     this.sun.shadow.normalBias = 0.025;
     const sc = this.sun.shadow.camera;
@@ -341,14 +347,14 @@ export class GameRenderer {
   // ------------------------------------------------------------ lifecycle
 
   private createRenderer(): void {
-    const aa = this.mode === "3d";
+    const aa = this.mode === "3d" && this.look.antialias;
     this.renderer = new THREE.WebGLRenderer({ antialias: aa, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = this.mode === "3d" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    this.sun.castShadow = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.applyShadows();
     const canvas = this.renderer.domElement;
     canvas.style.width = "100%";
     canvas.style.height = "100%";
@@ -359,18 +365,51 @@ export class GameRenderer {
   }
 
   /** Switching modes recreates the WebGL context but keeps the scene and simulation untouched. */
-  setMode(mode: RenderMode, pixelScale = this.pixelScale): void {
-    if (mode === this.mode && pixelScale === this.pixelScale) return;
-    const recreate = mode !== this.mode;
+  setMode(mode: RenderMode, pixelScale = this.pixelScale, quality?: Quality): void {
+    const look = quality ? QUALITY[quality] : this.look;
+    if (mode === this.mode && pixelScale === this.pixelScale && look === this.look) return;
+    // smooth edges can only be chosen when the WebGL context is made
+    const recreate = mode !== this.mode || (mode === "3d" && look.antialias !== this.look.antialias);
     this.mode = mode;
     this.pixelScale = pixelScale;
+    this.look = look;
     if (recreate) {
-      this.renderer.domElement.remove();
-      this.renderer.dispose();
+      this.dropRenderer();
       this.createRenderer();
     } else {
+      this.applyShadows();
       this.applySize();
     }
+    this.applyDetail();
+  }
+
+  /** Browsers keep only a few WebGL contexts, and forget old ones late: hand it back at once. */
+  private dropRenderer(): void {
+    this.renderer.domElement.remove();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
+  private applyShadows(): void {
+    const size = this.look.shadowMap;
+    const shadow = this.sun.shadow;
+    this.sun.castShadow = size > 0;
+    if (size === 0 || shadow.mapSize.x !== size) {
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+    if (size > 0) shadow.mapSize.set(size, size);
+  }
+
+  /** Grass and sunbeams, as much as the quality setting asks for. */
+  private applyDetail(): void {
+    this.staticGroup.traverse((o) => {
+      if (o.userData.shaft) o.visible = this.look.shafts;
+      if (typeof o.userData.grass !== "number") return;
+      const n = Math.round(o.userData.grass * this.look.grass);
+      (o as THREE.InstancedMesh).count = n;
+      o.visible = n > 0;
+    });
   }
 
   resize(width: number, height: number): void {
@@ -571,7 +610,7 @@ export class GameRenderer {
       this.renderer.setSize(this.width, this.height, false);
       this.pipeline.setSize(Math.floor(this.width * dpr), Math.floor(this.height * dpr), Math.max(1, Math.round((this.pixelScale * dpr) / (small ? 2 : 1))), FAR - NEAR);
     } else {
-      this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      this.renderer.setPixelRatio(Math.min(this.look.maxPixelRatio, window.devicePixelRatio || 1));
       this.renderer.setSize(this.width, this.height, false);
     }
   }
@@ -603,8 +642,8 @@ export class GameRenderer {
     this.weaponSprites.dispose();
     this.mobSprites.dispose();
     this.redSprites.dispose();
-    this.renderer.domElement.remove();
-    this.renderer.dispose();
+    this.sun.shadow.map?.dispose();
+    this.dropRenderer();
     this.pipeline.dispose();
     this.city?.dispose();
     this.chars.dispose();
@@ -657,6 +696,7 @@ export class GameRenderer {
       sign.renderOrder = 15;
       this.staticGroup.add(sign);
     }
+    this.applyDetail();
   }
 
   private arcGeometry(arc: number): THREE.BufferGeometry {
@@ -849,6 +889,7 @@ export class GameRenderer {
       this.builtLang = getLang();
     }
     this.frameNo++;
+    this.trail = Math.floor(this.lastWall * 30) !== Math.floor(performance.now() * 0.03);
     const T = world.terrain;
     const gy = (x: number, z: number) => surfaceAt(T, x, z);
     const p = world.player;
@@ -863,17 +904,17 @@ export class GameRenderer {
 
     // stairs are smoothed; jumps follow the simulation exactly
     const feet = lerp(p.py, p.y, alpha);
-    this.playerY = p.grounded ? this.playerY + (feet - this.playerY) * 0.35 : feet;
-    this.floorY += ((p.grounded ? p.y : Math.min(p.floorY, p.y)) - this.floorY) * 0.2;
+    this.playerY = p.grounded ? this.playerY + (feet - this.playerY) * ease(0.35, dt) : feet;
+    this.floorY += ((p.grounded ? p.y : Math.min(p.floorY, p.y)) - this.floorY) * ease(0.2, dt);
 
     // Camera follow with smoothing, clamped to the arena.
     // on a stage the view reaches over the two far edges, to the skyline
     const reach = world.mode === "stage" ? 5 : 0;
     const tx = Math.max(-MAP_HALF + 8 - reach, Math.min(MAP_HALF - 8, px));
     const tz = Math.max(-MAP_HALF + 6 - reach * 0.6, Math.min(MAP_HALF - 6, pz));
-    this.camTarget.x += (tx - this.camTarget.x) * 0.12;
-    this.camTarget.z += (tz - this.camTarget.z) * 0.12;
-    this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * 0.1;
+    this.camTarget.x += (tx - this.camTarget.x) * ease(0.12, dt);
+    this.camTarget.z += (tz - this.camTarget.z) * ease(0.12, dt);
+    this.camTarget.y += (this.floorY * 0.8 - this.camTarget.y) * ease(0.1, dt);
     const film = shot ? null : filmTime(world);
     const god = film === null ? null : this.godUp(world, film);
     const scene = shot ? null : (god ?? this.sceneUp(world));
@@ -926,7 +967,7 @@ export class GameRenderer {
     // Sun follows the view; snap to shadow texels to avoid shimmering.
     this.lightAt(world);
     this.setShadowExtent(v > 0.5 ? 70 : SHADOW_EXTENT);
-    const texel = (SHADOW_EXTENT * 2) / 2048;
+    const texel = (SHADOW_EXTENT * 2) / (this.look.shadowMap || 2048);
     const sxs = Math.round(ct.x / texel) * texel;
     const szs = Math.round(ct.z / texel) * texel;
     this.sun.position.set(sxs + this.sunDir.x * SUN_DISTANCE, this.sunDir.y * SUN_DISTANCE, szs + this.sunDir.z * SUN_DISTANCE);
@@ -961,7 +1002,13 @@ export class GameRenderer {
         const inside = o.x > bmin.x && o.x < bmax.x && o.z > bmin.z && o.z < bmax.z;
         const occludes = !(inside && this.playerY > v.building.base + 1) && rayHitsBox(o, CAM_DIR, bmin, bmax);
         const target = occludes ? 0.25 : 1;
-        const op = v.solid.material.opacity + (target - v.solid.material.opacity) * 0.2;
+        const op = v.solid.material.opacity + (target - v.solid.material.opacity) * ease(0.2, dt);
+        const clear = op < 0.99;
+        if (clear !== v.solid.material.transparent) {
+          // solid buildings are drawn front to back, so what they hide costs nothing
+          v.solid.material.transparent = v.glow.material.transparent = clear;
+          v.solid.material.needsUpdate = v.glow.material.needsUpdate = true;
+        }
         v.solid.material.opacity = op;
         v.solid.material.depthWrite = op > 0.95;
         v.glow.material.opacity = op;
@@ -1004,7 +1051,7 @@ export class GameRenderer {
       tr.lastZ = pz;
       const moving = Math.min(1, moved / Math.max(1e-4, dt) / 3);
       tr.phase += moved * 4.2;
-      tr.facing = angleLerp(tr.facing, p.facing, 0.25);
+      tr.facing = angleLerp(tr.facing, p.facing, ease(0.25, dt));
       const pose = this.walkPose(tr, moving, wall, 0);
       const act = world.phase === "scene" ? world.scene : null;
       const partner = act && sceneBoss(world);
@@ -1075,7 +1122,7 @@ export class GameRenderer {
         pose.legL = 0.7;
         pose.legR = -0.7;
         pose.lean = 0;
-        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#ffffff", this.playerY);
+        if (this.trail) this.particles.dust(px, pz, 1, 0.3, "#ffffff", this.playerY);
       }
       if (p.dashT > 0) {
         pose.lean = 0.55;
@@ -1129,7 +1176,7 @@ export class GameRenderer {
         for (let k = 1; k <= 3; k++) {
           this.chars.draw(this.playerModel(), pose, px - p.dashDirX * k * 0.45, this.playerY, pz - p.dashDirZ * k * 0.45, tr.facing, tr.scale * body, 0, "#7dd3fc", 0.75);
         }
-        if (this.frameNo % 2 === 0) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5", this.playerY);
+        if (this.trail) this.particles.dust(px, pz, 1, 0.3, "#d7e6f5", this.playerY);
       }
       if (p.dashT > 0 && !this.wasDashing) this.particles.dust(px, pz, 6, 0.5, undefined, this.playerY);
       this.wasDashing = p.dashT > 0;
@@ -1190,9 +1237,7 @@ export class GameRenderer {
       this.gems.setColorAt(gi, this.tmpColor);
       gi++;
     }
-    this.gems.count = gi;
-    this.gems.instanceMatrix.needsUpdate = true;
-    if (this.gems.instanceColor) this.gems.instanceColor.needsUpdate = true;
+    uploadInstances(this.gems, gi);
 
     if (world.portal) this.drawPortal(world.portal, world.time, wall);
 
@@ -1229,13 +1274,13 @@ export class GameRenderer {
       }
       const moved = Math.hypot(x - tr.lastX, z - tr.lastZ);
       const moving = Math.min(1, moved / Math.max(1e-4, dt) / 2);
-      if (e.ai) tr.facing = angleLerp(tr.facing, e.ai.face, 0.25);
-      else if (moved > 1e-4) tr.facing = angleLerp(tr.facing, Math.atan2(z - tr.lastZ, x - tr.lastX), 0.2);
+      if (e.ai) tr.facing = angleLerp(tr.facing, e.ai.face, ease(0.25, dt));
+      else if (moved > 1e-4) tr.facing = angleLerp(tr.facing, Math.atan2(z - tr.lastZ, x - tr.lastX), ease(0.2, dt));
       tr.lastX = x;
       tr.lastZ = z;
       tr.phase += moved * (model.hover ? 0 : 4.5);
       const flies = e.def.hover !== undefined;
-      tr.y = flies ? lerp(e.py, e.y, alpha) + Math.sin(wall * 4 + e.id) * 0.12 : tr.y + (e.y - tr.y) * 0.35;
+      tr.y = flies ? lerp(e.py, e.y, alpha) + Math.sin(wall * 4 + e.id) * 0.12 : tr.y + (e.y - tr.y) * ease(0.35, dt);
       tr.seen = frame;
       tr.scale = scale;
       if (e.ai?.hidden) continue; // under the ground
@@ -1323,8 +1368,8 @@ export class GameRenderer {
         const top = tr.y + (isGif ? gifSize * 0.9 : model.height * scale);
         for (const k of [0, Math.PI / 2]) this.glow.box(x, top, z, gifSize * 0.62, 0.05, 0.11, "#ffd08a", wall * 26 + k, 0, 0, 0.9);
       }
-      if (e.def.behavior === "diver" && e.state !== 0 && this.frameNo % 2 === 0) this.particles.sparks(x, tr.y + 0.5, z, -e.aimX, -e.aimZ, "#ff9f1a", 2, e.state === 2 ? 5 : 2);
-      if (e.burnT > 0 && Math.random() < 0.15) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
+      if (e.def.behavior === "diver" && e.state !== 0 && this.trail) this.particles.sparks(x, tr.y + 0.5, z, -e.aimX, -e.aimZ, "#ff9f1a", 2, e.state === 2 ? 5 : 2);
+      if (e.burnT > 0 && Math.random() < 9 * dt) this.particles.sparks(x, tr.y + 0.5 * scale, z, 0, 0, "#ff7a1a", 1, 1);
 
       if (e.elite || e.boss) {
         const ring = this.ringPool.draw(e.boss ? "#ff3b3b" : "#ffd700", 0.7);
@@ -1639,8 +1684,7 @@ export class GameRenderer {
     this.particles.update(simDt);
     this.particles.draw(this.debris, this.glow);
 
-    this.shadows.count = shadowCount;
-    this.shadows.instanceMatrix.needsUpdate = true;
+    uploadInstances(this.shadows, shadowCount);
     this.sprites.end();
     this.overlaySprites.end();
     this.weaponSprites.end();

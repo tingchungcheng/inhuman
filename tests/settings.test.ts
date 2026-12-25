@@ -41,4 +41,9 @@ describe("settings", () => {
     fakeStorage({ "inhuman.settings.v1": JSON.stringify({ volume: 0, musicVolume: 0.5 }) });
     expect(loadSettings()).toMatchObject({ muted: true, volume: 0.6, musicVolume: 0.5 });
   });
+
+  it("saves without the picture settings get the usual look, and nonsense is ignored", () => {
+    fakeStorage({ "inhuman.settings.v1": JSON.stringify({ quality: "ultra", fpsLimit: 7 }) });
+    expect(loadSettings()).toMatchObject({ quality: "high", fpsLimit: 0, showFps: false });
+  });
 });

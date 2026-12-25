@@ -1,5 +1,6 @@
 import { buildingName, signText } from "../../i18n/mapText";
 import * as THREE from "three";
+import { splitTiles } from "./tiles";
 import { Random } from "../core/Random";
 import { CURB, Ground, WALL_HEIGHT, type RoadSeg, type Terrain } from "../simulation/terrain";
 import type { Rect } from "../core/math";
@@ -1062,17 +1063,23 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const disposables: { dispose: () => void }[] = [lambert, basic];
 
   const { ground, water } = buildTerrain(t, rng);
-  const groundMesh = new THREE.Mesh(ground, lambert);
-  groundMesh.receiveShadow = true;
-  group.add(groundMesh);
+  const tiled = (geo: THREE.BufferGeometry, mat: THREE.Material, casts: boolean, receives: boolean, tile = TILE) => {
+    for (const part of splitTiles(geo, tile)) {
+      const m = new THREE.Mesh(part, mat);
+      m.castShadow = casts;
+      m.receiveShadow = receives;
+      group.add(m);
+      disposables.push(part);
+    }
+  };
+  tiled(ground, lambert, false, true);
   const groundTex = paintGround(t, new Random(world.seed ^ 0x7e7), world.buildings);
   const topsGeo = buildTops(t);
   const topsMat = new THREE.MeshLambertMaterial({ map: groundTex });
-  const tops = new THREE.Mesh(topsGeo, topsMat);
-  tops.receiveShadow = true;
-  group.add(tops);
-  group.add(buildGrass(t, new Random(world.seed ^ 0x9a55), world.buildings));
-  disposables.push(ground, groundTex, topsGeo, topsMat);
+  tiled(topsGeo, topsMat, false, true);
+  const grass = buildGrass(t, new Random(world.seed ^ 0x9a55), world.buildings);
+  group.add(...grass.tiles);
+  disposables.push(groundTex, topsMat, grass);
 
   const look = lookOf(t.biome);
   const waterMat = new THREE.MeshPhongMaterial({ color: look.water.color, transparent: true, opacity: look.water.opacity, shininess: 90, specular: new THREE.Color("#ffd9a0"), emissive: new THREE.Color(look.water.glow) });
@@ -1083,6 +1090,7 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
 
   // Outer ground (beyond the playable area)
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: look.outer }));
+  disposables.push(outer.geometry, outer.material);
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -(look.outerDrop ?? 2.2);
   outer.receiveShadow = true;
@@ -1092,8 +1100,9 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   const buildings: BuildingVisual[] = [];
   for (const b of world.buildings) {
     const geo = buildBuilding(b, rng);
-    const sm = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 1 });
-    const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1 });
+    // see-through only while it hides the player (GameRenderer)
+    const sm = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const gm = new THREE.MeshBasicMaterial({ vertexColors: true });
     const solid = new THREE.Mesh(geo.solid, sm);
     solid.castShadow = castShadows;
     solid.receiveShadow = true;
@@ -1133,14 +1142,10 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   }
 
   const propGeo = props.build();
-  const propMesh = new THREE.Mesh(propGeo, lambert);
-  propMesh.castShadow = castShadows;
-  propMesh.receiveShadow = true;
-  group.add(propMesh);
+  tiled(propGeo, lambert, castShadows, true);
 
   const glowGeo = glow.build();
-  group.add(new THREE.Mesh(glowGeo, basic));
-  disposables.push(propGeo, glowGeo);
+  tiled(glowGeo, basic, false, false);
   const skyline = t.biome === "forest" ? hills : t.biome === "office" ? officeWalls : buildSkyline;
   group.add(skyline(t.half, rng, castShadows, lambert, basic, disposables));
   if (proto || district) {
@@ -1192,10 +1197,19 @@ export function buildCity(world: World, castShadows: boolean): CityVisual {
   };
 }
 
+/** Side of the tiles the map is drawn in, in world units; the view is about 23 wide. */
+const TILE = 16;
+const SKYLINE_TILE = 40;
+
+interface Grass {
+  tiles: THREE.InstancedMesh[];
+  dispose: () => void;
+}
+
 /** Instanced grass tufts on park lawns, swaying in the wind. */
 export const grassUniforms = { uTime: { value: 0 } };
 
-function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): THREE.InstancedMesh {
+function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): Grass {
   const blades = lookOf(t.biome).grassBlades;
   const blade = new THREE.BoxGeometry(0.07, 0.32, 0.07);
   blade.translate(0, 0.16, 0);
@@ -1227,22 +1241,48 @@ function buildGrass(t: Terrain, rng: Random, buildings: readonly Building[]): TH
       spots.push([x, h, z]);
     }
   }
-  const mesh = new THREE.InstancedMesh(blade, mat, spots.length);
+  const tiles = new Map<string, [number, number, number][]>();
+  for (const s of spots) {
+    const key = `${Math.floor(s[0] / TILE)},${Math.floor(s[2] / TILE)}`;
+    const list = tiles.get(key);
+    if (list) list.push(s);
+    else tiles.set(key, [s]);
+  }
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
   const c = new THREE.Color();
-  spots.forEach(([x, y, z], i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.next() * Math.PI);
-    const hgt = 0.7 + rng.next() * 0.9;
-    sc.set(1, hgt, 1);
-    m.compose(new THREE.Vector3(x, y, z), q, sc);
-    mesh.setMatrixAt(i, m);
-    c.set(rng.pick(blades.colors));
-    mesh.setColorAt(i, c);
+  const up = new THREE.Vector3(0, 1, 0);
+  const at = new THREE.Vector3();
+  const meshes = [...tiles.values()].map((list) => {
+    // any first part of the list covers the whole tile, so a lower quality just draws fewer
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+    const mesh = new THREE.InstancedMesh(blade, mat, list.length);
+    mesh.receiveShadow = true;
+    mesh.userData.grass = list.length;
+    list.forEach(([x, y, z], i) => {
+      q.setFromAxisAngle(up, rng.next() * Math.PI);
+      const hgt = 0.7 + rng.next() * 0.9;
+      sc.set(1, hgt, 1);
+      m.compose(at.set(x, y, z), q, sc);
+      mesh.setMatrixAt(i, m);
+      c.set(rng.pick(blades.colors));
+      mesh.setColorAt(i, c);
+    });
+    mesh.computeBoundingSphere();
+    return mesh;
   });
-  mesh.receiveShadow = true;
-  return mesh;
+  return {
+    tiles: meshes,
+    dispose: () => {
+      for (const g of meshes) g.dispose();
+      blade.dispose();
+      mat.dispose();
+    },
+  };
 }
 
 /**
@@ -1361,13 +1401,17 @@ type Skyline = typeof buildSkyline;
 
 function skylineGroup(s: VoxelBuilder, w: VoxelBuilder, castShadows: boolean, lambert: THREE.Material, basic: THREE.Material, disposables: { dispose: () => void }[]): THREE.Group {
   const g = new THREE.Group();
-  const sg = s.build();
-  const wg = w.build();
-  const sm = new THREE.Mesh(sg, lambert);
-  sm.castShadow = castShadows;
-  sm.receiveShadow = true;
-  g.add(sm, new THREE.Mesh(wg, basic));
-  disposables.push(sg, wg);
+  for (const part of splitTiles(s.build(), SKYLINE_TILE)) {
+    const m = new THREE.Mesh(part, lambert);
+    m.castShadow = castShadows;
+    m.receiveShadow = true;
+    g.add(m);
+    disposables.push(part);
+  }
+  for (const part of splitTiles(w.build(), SKYLINE_TILE)) {
+    g.add(new THREE.Mesh(part, basic));
+    disposables.push(part);
+  }
   return g;
 }
 
