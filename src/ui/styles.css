@@ -252,8 +252,6 @@ html, body, #root { margin: 0; height: 100%; background: #10131c; color: #f3f3f3
 @keyframes rcBurst { 0% { opacity: 0; transform: rotate(0deg) scale(0.6); } 10% { opacity: 1; } 70% { opacity: 0.7; } 100% { opacity: 0; transform: rotate(40deg) scale(1.2); } }
 .rc-icon { position: absolute; left: 50%; top: 39%; width: min(46cqw, 460px); height: min(46cqh, 380px); transform: translate(-50%, -50%); filter: drop-shadow(0 0 40px #ff3b3b); animation: rcIcon 2.2s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
 @keyframes rcIcon { 0% { opacity: 0; transform: translate(-50%, -50%) scale(3); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } }
-.rc-catgod .rc-icon { animation-name: rcSlam; }
-@keyframes rcSlam { 0% { opacity: 0; transform: translate(-50%, -260%) scale(1.6); } 16% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 22% { transform: translate(-50%, -46%) scale(1.35, 0.9); } 30%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; } }
 .rc-title { position: absolute; left: 0; right: 0; top: 66%; text-align: center; white-space: nowrap; font-size: min(64px, 10cqh, calc(80cqw / var(--em))); font-weight: 900; color: #fff; letter-spacing: 0.08em; text-shadow: 0 0 6px #ff3b3b, 0 0 24px #ff3b3b, 3px 3px 0 #600; animation: rcTitle 2.2s ease-out forwards; }
 .rc-title small { display: block; font-size: 0.3em; letter-spacing: 0.6em; color: #ff8a8a; }
 @keyframes rcTitle { 0% { opacity: 0; transform: translateX(-30%) skewX(-20deg); } 16% { opacity: 1; transform: translateX(0) skewX(-8deg); } 80% { opacity: 1; transform: translateX(2%) skewX(-8deg); } 100% { opacity: 0; transform: translateX(30%) skewX(-20deg); } }
@@ -292,7 +290,7 @@ body.red-freeze canvas { transform: scale(1.14); filter: saturate(1.4) contrast(
 body canvas { transition: transform 0.35s ease-out, filter 0.35s; }
 .wslot.redslot { pointer-events: auto; cursor: pointer; }
 .wslot.redslot.passive { cursor: default; }
-.wslot.redslot .qkey { position: absolute; left: 2px; top: 2px; font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; background: #ff3b3b; color: #fff; font-weight: 900; z-index: 2; }
+.wslot.redslot .qkey { min-width: 0; height: auto; position: absolute; left: 2px; top: 2px; font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; background: #ff3b3b; color: #fff; font-weight: 900; z-index: 2; }
 .wslot.redslot .qready { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 900; color: #fff; background: #ff3b3b; padding: 2px 8px; border-radius: 999px; animation: qBob 0.6s ease-in-out infinite alternate; box-shadow: 0 0 10px #ff3b3b; }
 @keyframes qBob { to { transform: translate(-50%, -4px); } }
 
@@ -317,8 +315,6 @@ body canvas { transition: transform 0.35s ease-out, filter 0.35s; }
 @keyframes rcBurst2 { 0%, 30% { opacity: 0; transform: rotate(0) scale(0.6); } 33% { opacity: 1; transform: rotate(4deg) scale(1); } 80% { opacity: 0.6; } 100% { opacity: 0; transform: rotate(40deg) scale(1.25); } }
 .rc-icon { animation: rcIcon2 2.6s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
 @keyframes rcIcon2 { 0%, 30% { opacity: 0; transform: translate(-50%, -50%) scale(3.5); } 36% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 84% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } }
-.rc-catgod .rc-icon { animation: rcSlam2 2.6s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
-@keyframes rcSlam2 { 0%, 29% { opacity: 0; transform: translate(-50%, -300%) scale(2); } 31% { opacity: 1; transform: translate(-50%, -50%) scale(1.5, 0.8); } 36% { transform: translate(-50%, -50%) scale(1.25); animation-timing-function: ease-out; } 84% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
 .rc-title { animation: rcTitle2 2.6s ease-out forwards; }
 .rc-title::before, .rc-title::after { content: attr(data-text); position: absolute; left: 0; right: 0; bottom: 0; mix-blend-mode: screen; pointer-events: none; }
 .rc-title::before { color: #00e5ff; transform: translate(-4px, 0); opacity: 0.7; }
@@ -328,7 +324,6 @@ body canvas { transition: transform 0.35s ease-out, filter 0.35s; }
 /* red power stickers */
 .red-sticker { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rc-cutin-icon .red-sticker, .rc-icon .red-sticker { filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff); }
-.rc-catgod .rc-icon .red-sticker { transform: rotate(180deg); } /* the paw comes down from above */
 
 /* powers that act in the world after the cut-in: clear the view fast */
 .redcine.live .rc-icon { display: none; }

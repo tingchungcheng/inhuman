@@ -528,7 +528,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .pcard, .pc-info { min-width: 0; } .pc-bits { display: flex; flex-wrap: wrap; gap: 3px; } .pc-bits .gi { margin: 1px 0 0; }
 
 /* ---------- boss entrance (BossIntro.tsx) ---------- */
-.hud.cine > :not(.bossintro):not(.bscene):not(.pause2) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.15s; }
+.hud.cine > :not(.bossintro):not(.bscene):not(.godfilm):not(.pause2) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.15s; }
 .bossintro { container-type: size; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: auto; touch-action: none; cursor: pointer; }
 .bi-lines { position: absolute; inset: 0; width: 100%; height: 100%; animation: biIn 0.3s both; }
 .bi-bar { position: absolute; left: 0; right: 0; height: 10%; background: var(--ink); animation: biBar 0.35s cubic-bezier(0.2, 1, 0.3, 1) both; }
@@ -657,3 +657,23 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .tut-arrow path { fill: var(--yellow); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff); }
 @keyframes tutHop { to { transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .tut-arrow svg, .tut-hole { animation: none; } }
+
+/* ---------- the Cat God's film ---------- */
+.godfilm { container-type: size; pointer-events: auto; position: absolute; inset: 0; z-index: 30; overflow: hidden; }
+.gf-bar { position: absolute; left: 0; right: 0; height: 13%; background: #000; animation: gfBar 0.3s ease-out backwards; transition: transform 0.45s ease-in; }
+.gf-bar.top { top: 0; transform-origin: top; } .gf-bar.bottom { bottom: 0; transform-origin: bottom; }
+@keyframes gfBar { from { transform: scaleY(0); } }
+.s-out .gf-bar { transform: scaleY(0); }
+.gf-bar p { position: absolute; left: 0; right: 0; bottom: calc(100% + 3cqh); margin: 0; text-align: center; font-size: clamp(18px, min(5.4cqh, 5.6cqw), 40px); font-weight: 900; color: #fff; letter-spacing: 0.06em; -webkit-text-stroke: 0.18em #000c; paint-order: stroke fill; animation: gfLine 0.5s ease-out backwards; }
+@keyframes gfLine { from { opacity: 0; transform: translateY(12px); } }
+.gf-shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #0000 35%, #0a0412cc 100%); transition: opacity 0.4s; } .s-out .gf-shade { opacity: 0; }
+.gf-lines { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 34px, #fff3 34px 36px, #0000 36px 92px, #ffd23f33 92px 95px, #0000 95px 150px); mask: linear-gradient(90deg, #000, #0000 30%, #0000 70%, #000); }
+.gf-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: gfFlash 0.45s ease-out; } .s-line .gf-flash { animation: none; }
+@keyframes gfFlash { from { opacity: 1; } }
+/* its name comes down the way it does: letter by letter, straight down */
+.gf-name { position: absolute; left: 9cqw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; line-height: 1.06; font-weight: 900; font-size: min(15cqh, 17cqw); color: #ffd23f; }
+.gf-name.en { font-size: min(11cqh, 9cqw); align-items: flex-start; font-style: italic; }
+.gf-name b { -webkit-text-stroke: 0.16em #2a0810; paint-order: stroke fill; text-shadow: 0 0.08em 0 #2a0810, 0 0 0.5em #ff3b3b; animation: gfDrop 0.26s cubic-bezier(0.6, 0, 1, 0.7) calc(0.25s + var(--i) * 0.22s) backwards; }
+@keyframes gfDrop { from { transform: translateY(-120cqh); } }
+.gf-skip { position: absolute; right: 18px; bottom: 5cqh; color: #fff9; font-size: 13px; font-weight: 700; z-index: 1; }
+body.god-film canvas { filter: contrast(1.22) saturate(1.35) brightness(0.88); }

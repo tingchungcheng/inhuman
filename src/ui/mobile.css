@@ -11,7 +11,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
 
 /* keep clear of notches and the home bar; full-screen layers inside the HUD still reach the edges */
 .hud { top: var(--st); right: var(--sr); bottom: var(--sb); left: var(--sl); }
-.hud .overlay, .hud .pause2, .hud .redcine, .hud .bossintro, .hud .bscene, .hud .coneview, .hud .timestop, .hud .frenzy { top: calc(-1 * var(--st)); right: calc(-1 * var(--sr)); bottom: calc(-1 * var(--sb)); left: calc(-1 * var(--sl)); }
+.hud .overlay, .hud .pause2, .hud .redcine, .hud .bossintro, .hud .bscene, .hud .godfilm, .hud .coneview, .hud .timestop, .hud .frenzy { top: calc(-1 * var(--st)); right: calc(-1 * var(--sr)); bottom: calc(-1 * var(--sb)); left: calc(-1 * var(--sl)); }
 .overlay, .pause2, .mpanel-wrap, .res { padding: calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl)); }
 .tap-guard .btn { pointer-events: none; }
 

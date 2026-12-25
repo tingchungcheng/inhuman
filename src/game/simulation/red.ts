@@ -4,7 +4,8 @@ import { TAU, angleDiff } from "../core/math";
 import { hitEnemy } from "./combat";
 import { addEffect, nextId, toast } from "./entities";
 import { maxHpOf } from "./stats";
-import type { World } from "./types";
+import { GOD_SKIP_FROM, GOD_TOTAL } from "../descent";
+import type { InputState, World } from "./types";
 import { tr } from "../../i18n/lang";
 
 /**
@@ -13,10 +14,14 @@ import { tr } from "../../i18n/lang";
  * lands. Nine Lives stays passive (it saves you when you would die).
  */
 export const WINDUP = 0.8;
+/** The Cat God has a whole film instead (game/descent.ts). */
+const windupOf = (id: string): number => (id === "catgod" ? GOD_TOTAL : WINDUP);
+/** Seconds into that film, or null when it is not on. */
+export const filmTime = (world: World): number | null => (world.red?.id === "catgod" && world.red.windup > 0 ? GOD_TOTAL - world.red.windup : null);
 const STRIPES = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
 const SHIBA_RANGE = 16;
 const SHIBA_TIME = 2.2;
-/** Cat God: a giant cat leaps from crowd to crowd, then slams down next to you. */
+/** Cat God: giant paws come straight down on crowd after crowd, the last and biggest next to you. */
 const STOMP_GAP = 0.5;
 const STOMPS = 8;
 const STOMP_REACH = 8;
@@ -85,14 +90,18 @@ export function updateRed(world: World, dt: number): void {
 
 }
 
-/** How far a spot lies toward the top of the screen (camera yaw 40°). The cat is tall, so it stays below that. */
-const upScreen = (dx: number, dz: number): number => -(dx * 0.643 + dz * 0.766);
-const STOMP_UP = 0.5;
+/** How far a spot lies to the right on the screen, and towards the camera (yaw 40°). */
+const across = (dx: number, dz: number): number => dx * 0.766 - dz * 0.643;
+const towards = (dx: number, dz: number): number => dx * 0.643 + dz * 0.766;
+/** A leg goes up the whole screen, so none may stand in front of the player. */
+const hidesPlayer = (dx: number, dz: number): boolean => Math.abs(across(dx, dz)) < 2.4 && towards(dx, dz) > -1.2;
+
+export const stompRadius = (last: boolean): number => (last ? 11 : STOMP_RADIUS);
 
 /** The thickest crowd in reach that is not where the cat already stands. */
 function nextStomp(world: World, fromX: number, fromZ: number): { x: number; z: number } {
   const pl = world.player;
-  const near = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) <= STOMP_REACH && upScreen(e.x - pl.x, e.z - pl.z) < STOMP_UP);
+  const near = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) <= STOMP_REACH && !hidesPlayer(e.x - pl.x, e.z - pl.z));
   let best: { x: number; z: number } | null = null;
   let score = 0;
   for (const e of near) {
@@ -106,8 +115,9 @@ function nextStomp(world: World, fromX: number, fromZ: number): { x: number; z: 
   const d = world.rng.range(4, STOMP_REACH - 1);
   const dx = Math.cos(a) * d;
   const dz = Math.sin(a) * d;
-  const over = Math.max(0, upScreen(dx, dz) - STOMP_UP);
-  return { x: pl.x + dx + over * 0.643, z: pl.z + dz + over * 0.766 };
+  // move it sideways out of the way
+  const aside = hidesPlayer(dx, dz) ? (across(dx, dz) < 0 ? -2.4 : 2.4) - across(dx, dz) : 0;
+  return { x: pl.x + dx + aside * 0.766, z: pl.z + dz - aside * 0.643 };
 }
 
 function slam(world: World, x: number, z: number, radius: number, damage: number): void {
@@ -124,16 +134,17 @@ function updateStomp(world: World, s: NonNullable<NonNullable<World["red"]>["sto
   s.t += dt / STOMP_GAP;
   if (s.t < 1) return;
   s.t -= 1;
+  s.first = false;
   s.left--;
   if (s.left < 0) return; // leaving
-  slam(world, s.x, s.z, s.left === 0 ? 11 : STOMP_RADIUS, s.left === 0 ? 160 : 110);
+  slam(world, s.x, s.z, stompRadius(s.left === 0), s.left === 0 ? 160 : 110);
   s.fromX = s.x;
   s.fromZ = s.z;
   if (s.left > 1) Object.assign(s, nextStomp(world, s.x, s.z));
   else if (s.left === 1) {
-    // the last one lands beside the player (right on screen), so the cat never hides them
-    s.x = world.player.x + 2.7;
-    s.z = world.player.z - 2.2;
+    // the last one lands beside the player (right on screen), so the paw never hides them
+    s.x = world.player.x + 4.2;
+    s.z = world.player.z - 3.5;
   }
 }
 
@@ -156,7 +167,7 @@ export function releaseRed(world: World): boolean {
   const r = world.red;
   if (!r || !redReady(world)) return false;
   r.cd = RED_BY_ID[r.id]!.cooldown;
-  r.windup = WINDUP;
+  r.windup = windupOf(r.id);
   r.castT = 0;
   cinematic(world, r.id);
   return true;
@@ -166,10 +177,11 @@ export function releaseRed(world: World): boolean {
  * Runs instead of the normal step while the cinematic freeze is on.
  * Returns true while the world should stay frozen.
  */
-export function redFreeze(world: World, dt: number): boolean {
+export function redFreeze(world: World, dt: number, input: InputState): boolean {
   const r = world.red;
   if (!r || r.windup <= 0) return false;
-  r.windup -= dt;
+  if ((filmTime(world) ?? 0) > GOD_SKIP_FROM && (input.jump || input.skill || input.dash)) r.windup = 0;
+  else r.windup -= dt;
   for (const e of world.enemies) {
     e.px = e.x;
     e.pz = e.z;
@@ -196,8 +208,9 @@ function land(world: World, id: string): void {
   switch (id) {
     case "catgod": {
       const first = nextStomp(world, pl.x, pl.z);
-      r.stomp = { fromX: first.x, fromZ: first.z, x: first.x, z: first.z, t: 0.5, left: STOMPS };
+      r.stomp = { fromX: first.x, fromZ: first.z, x: first.x, z: first.z, t: 0, left: STOMPS, first: true };
       r.activeT = (STOMPS + 1) * STOMP_GAP;
+      pl.invulnT = Math.max(pl.invulnT, 0.8);
       break;
     }
     case "shiba":

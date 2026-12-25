@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
 import { createWorld, step } from "../src/game/simulation/world";
 import { makeLevelUp, resolveChoice, openChoice } from "../src/game/simulation/progression";
-import { giveRed, MEMES } from "../src/game/simulation/red";
+import { GOD_TOTAL } from "../src/game/descent";
+import { filmTime, giveRed, MEMES } from "../src/game/simulation/red";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
 import { REDS } from "../src/game/content/rarity";
@@ -61,7 +62,27 @@ describe("rarity and red powers", () => {
     }
   };
 
-  it("the giant cat stomps in many places and hurts what it lands on", () => {
+  it("the Cat God's film plays to the end before anything is hit, and can be skipped", () => {
+    for (const skip of [false, true]) {
+      const w = release("catgod");
+      const e = spawnEnemy(w, "basic", w.player.x + 5, w.player.z);
+      e.hp = e.maxHp = 1e6;
+      w.weapons = [];
+      step(w, { ...(idle as object), skill: true } as never);
+      let film = 0;
+      while (filmTime(w) !== null) {
+        expect(e.hp).toBe(1e6);
+        step(w, { ...(idle as object), jump: skip } as never);
+        film++;
+      }
+      if (skip) expect(film / 60).toBeLessThan(1.1);
+      else expect(film / 60).toBeCloseTo(GOD_TOTAL, 1);
+      seconds(w, 6);
+      expect(e.hp).toBeLessThan(1e6);
+    }
+  });
+
+  it("the giant paws come down in many places and hurts what it lands on", () => {
     const w = release("catgod");
     for (const [x, z] of [[5, 0], [-5, 0], [0, 5]]) spawnEnemy(w, "basic", w.player.x + x!, w.player.z + z!);
     const kills = w.kills;
@@ -69,7 +90,7 @@ describe("rarity and red powers", () => {
     const spots = new Set<string>();
     let landed = 0;
     let left = 99;
-    seconds(w, 6, () => {
+    seconds(w, 11, () => {
       const s = w.red!.stomp;
       if (!s || s.left === left) return;
       if (left !== 99) landed++;
@@ -100,7 +121,7 @@ describe("rarity and red powers", () => {
 
   it("every meme and red sprite has its picture", () => {
     const files = Object.keys(import.meta.glob("../src/assets/red/sprites/*.png"));
-    for (const id of ["stomp", "shiba", "scuba", ...Array.from({ length: MEMES }, (_, i) => `meme${i}`)]) {
+    for (const id of ["shiba", "scuba", ...Array.from({ length: MEMES }, (_, i) => `meme${i}`)]) {
       expect(files.some((f) => f.endsWith(`/${id}.png`)), id).toBe(true);
     }
   });

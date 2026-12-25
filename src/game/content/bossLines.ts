@@ -63,13 +63,13 @@ export const HUG_KISSED: Bilingual = t("被亲了一大口……", "Smooched. Th
 /** What the vet does to the patient in each phase. All of it stays on until the vet is beaten. */
 export const BIND_LINES: Record<BondId, Bilingual> = {
   cone: t("乖，戴上它，不准舔伤口。", "Wear this. No licking the stitches."),
-  numb: t("打一针麻醉，左右分不清很正常。", "A little anaesthetic. Mixing up left and right is normal."),
+  numb: t("打一针麻醉，往哪走就随缘了。", "A little anaesthetic. Where you end up is up to fate."),
   wrap: t("还敢动？裹起来，做成猫肉卷！", "Still moving? Then you become a purrito!"),
 };
 /** Short names for the list under the boss's HP. */
 export const BOND_NAMES: Record<BondId, Bilingual> = {
   cone: t("伊丽莎白圈", "Cone"),
-  numb: t("麻醉：方向相反", "Anaesthetic: steering reversed"),
+  numb: t("麻醉：方向随机", "Anaesthetic: random steering"),
   wrap: t("猫肉卷：不能冲刺", "Purrito: no dash"),
 };
 export const FREED: Bilingual = t("出院了！束缚全部解除！", "Discharged! Everything comes off!");
