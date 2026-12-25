@@ -10,13 +10,14 @@ import type { Bilingual } from "./types";
 
 /**
  * The boss comes after enough kills, or at this many seconds at the latest.
- * When it is down a portal opens; at this time it pulls in a player who stayed.
+ * When it is down a portal opens, and the player walks in when they choose.
  */
 export const LEVEL_MAX_SECONDS = 5 * 60;
 /**
- * From that moment until the boss is down there is a fever: far more mobs,
- * with more HP and harder hits, and it gets worse every `every` seconds. The
- * mobs it sends give no XP, so putting off the boss is never worth it.
+ * From that moment there is a fever, boss or no boss, until the player walks
+ * into the portal: far more mobs, with more HP and harder hits, and it gets
+ * worse every `every` seconds. The mobs it sends give no XP, so staying is
+ * never worth it.
  */
 export const FEVER = {
   /** Times the usual number of mobs. */
@@ -30,9 +31,9 @@ export const FEVER = {
   every: 30,
   /** A boss that only the clock brought gets this long before it starts. */
   grace: 10,
+  /** Beating the boss gives this many seconds without a fever, to pick things up. */
+  rest: 20,
 };
-/** ...but whoever beats the boss late still gets this many seconds to pick things up. */
-export const PORTAL_MIN_SECONDS = 20;
 /** Kills that bring the boss: in the first level of a run, how many more in every later one, and the most. */
 export const BOSS_KILLS = { first: 300, more: 150, most: 1500 };
 /** Elites arrive after this share of those kills, in the order of the level's `elites` list. */

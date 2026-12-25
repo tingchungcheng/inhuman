@@ -15,12 +15,12 @@ export const SHOT_SKIP_FROM = 0.9;
 export const SHOT_GRACE = 1;
 
 export interface BossShot {
-  /** Enemy id in the world. */
-  id: number;
+  /** Enemy id in the world; null = the portal, for a fever after the boss. */
+  id: number | null;
   /** Seconds since the start. */
   t: number;
   shake: boolean;
-  /** The start of a fever: the boss is already there, so it does not fall in, and its crowd stays in the picture. */
+  /** The start of a fever: the boss (or its portal) is already there, so nothing falls in, and the crowd stays in the picture. */
   fever: boolean;
 }
 

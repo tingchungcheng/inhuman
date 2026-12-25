@@ -33,7 +33,7 @@ describe("the arrow that shows the way", () => {
     const w = createWorld(3, EVENTS_BY_THEME.cat, "city");
     const e = w.mapEvents[0]!;
     const p = w.player;
-    w.portal = { x: p.x + 15, z: p.z, at: 0, pullAt: 99 };
+    w.portal = { x: p.x + 15, z: p.z, at: 0 };
     expect(wayTo(w, 0)?.color).toBe(WAY.portal);
     expect(wayTo(w, e.id)?.color).toBe(WAY.event);
     const b = w.buildings[0]!;

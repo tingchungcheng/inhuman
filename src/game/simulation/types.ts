@@ -449,12 +449,12 @@ export interface World {
   bossAt: number;
   /** Seconds each boss beaten in this run took, earlier levels included. */
   bossTimes: number[];
-  /** Level time when the fever starts (see FEVER in stages.ts); null = no boss there. */
+  /** Level time when the fever starts (see FEVER in stages.ts); null = the boss has not come yet. */
   feverAt: number | null;
   /** The fever is on. */
   fever: boolean;
-  /** The way to the next level, open once the boss is down. `pullAt`: level time when it pulls the player in. */
-  portal: { x: number; z: number; at: number; pullAt: number } | null;
+  /** The way to the next level, open once the boss is down. */
+  portal: { x: number; z: number; at: number } | null;
   /** Quiz questions already asked, oldest first; GameHost carries it over to the next run. */
   quizSeen: string[];
   /** Game time each crocodile and boat was last bounced on (see floats.ts). */

@@ -1,6 +1,6 @@
 import { buildingName } from "../../i18n/mapText";
 import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
-import { BOSS_KITS, ELITE_AT, FEVER, LEVEL_MAX_SECONDS, PORTAL_MIN_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
+import { BOSS_KITS, ELITE_AT, FEVER, LEVEL_MAX_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
 import { TAU, pointInRect } from "../core/math";
 import { walkableSpot } from "./flow";
 import { nextId, spawnEnemy, threatTime, toast } from "./entities";
@@ -129,10 +129,10 @@ const PORTAL_RADIUS = 1.1;
 /** The portal takes this long to open, so nobody falls into it by accident. */
 export const PORTAL_OPENS = 1.2;
 
-/** The way on: the player walks in when ready, or is pulled in when the time is up. */
+/** The way on: the player walks in when ready. */
 function openPortal(world: World, near: { x: number; z: number }): void {
   const spot = walkableSpot(world, 5, 9) ?? near;
-  world.portal = { ...spot, at: world.time, pullAt: Math.max(LEVEL_MAX_SECONDS, world.time + PORTAL_MIN_SECONDS) };
+  world.portal = { ...spot, at: world.time };
   toast(world, tr("传送门开了！准备好就走进去", "The portal is open! Walk in when you're ready"), "#7fd1ff");
 }
 
@@ -141,7 +141,7 @@ function updatePortal(world: World): void {
   if (!gate || world.pending) return;
   const p = world.player;
   const inside = world.time - gate.at > PORTAL_OPENS && Math.hypot(p.x - gate.x, p.z - gate.z) < PORTAL_RADIUS;
-  if (!inside && world.time < gate.pullAt) return;
+  if (!inside) return;
   // nobody leaves without the boss's red power
   const red = world.pickups.find((k) => k.kind === "red" && !k.dead);
   if (red) {
@@ -156,24 +156,36 @@ function updatePortal(world: World): void {
 function heat(world: World, e: Enemy): void {
   const steps = Math.floor((world.time - (world.feverAt ?? world.time)) / FEVER.every);
   const more = 1 + steps * FEVER.more;
-  e.hp *= FEVER.hp * more;
-  e.maxHp *= FEVER.hp * more;
+  // one that has been through a fever before keeps the HP it got then
+  if (!e.fever) {
+    e.hp *= FEVER.hp * more;
+    e.maxHp *= FEVER.hp * more;
+  }
   e.fever = FEVER.damage * more;
   e.damage *= e.fever;
 }
 
+/** A mob the fever sent: it gives no XP. */
+function heatNew(world: World, e: Enemy): void {
+  heat(world, e);
+  e.xp = 0;
+}
+
 function updateFever(world: World): void {
   if (world.fever || world.feverAt === null || world.time < world.feverAt) return;
-  // its cue needs a boss to look at
-  const boss = world.enemies.find((e) => e.id === world.bossId);
-  if (!boss || boss.ai?.hidden) return;
+  // its cue needs something to look at: the boss, or the portal it left
+  if (!world.portal) {
+    const boss = world.enemies.find((e) => e.id === world.bossId);
+    if (!boss || boss.ai?.hidden) return;
+  }
   world.fever = true;
   for (const e of world.enemies) if (!e.boss) heat(world, e);
 }
 
-function endFever(world: World): void {
+/** The boss is down: a short rest, then the fever is on until the player leaves. */
+function restFever(world: World): void {
   world.fever = false;
-  world.feverAt = null;
+  world.feverAt = Math.max(LEVEL_MAX_SECONDS, world.time + FEVER.rest);
   for (const e of world.enemies) {
     if (!e.fever) continue;
     e.damage /= e.fever;
@@ -211,10 +223,7 @@ export function updateDirector(world: World, dt: number): void {
       const pt = spawnPoint(world, 16, 20);
       if (!pt) continue;
       const e = spawnEnemy(world, pickEnemyType(world), pt.x, pt.z);
-      if (world.fever) {
-        heat(world, e);
-        e.xp = 0;
-      }
+      if (world.fever) heatNew(world, e);
     }
   }
 
@@ -223,7 +232,8 @@ export function updateDirector(world: World, dt: number): void {
   if (perch > 4 && Math.floor(perch / 2.2) > Math.floor((perch - dt) / 2.2) && alive < maxAlive) {
     const flyers = flyerIds(world);
     const pt = flyers.length ? spawnPoint(world, 13, 16) : null;
-    if (pt) spawnEnemy(world, world.rng.pick(flyers), pt.x, pt.z);
+    const e = pt && spawnEnemy(world, world.rng.pick(flyers), pt.x, pt.z);
+    if (e && world.fever) heatNew(world, e);
   }
 
   // Minute-mark swarms
@@ -362,7 +372,7 @@ export function onEnemyKilled(world: World, e: Enemy): void {
     if (m.kind === "elite" && e.id === m.eliteId) m.progress = m.goal;
   }
   if (e.boss && !world.training && !world.tutorial) {
-    endFever(world);
+    if (world.stage) restFever(world);
     world.bossTimes.push(world.time - world.bossAt);
     const next = world.stage && nextLevel(world.stage);
     if (world.stage && next) {

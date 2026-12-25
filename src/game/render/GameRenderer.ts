@@ -69,6 +69,8 @@ const SHADOW_EXTENT = 24;
 const SUN_DISTANCE = 130;
 /** The opening view of a stage: low, wide, slowly panning along the skyline. */
 const VISTA = { pitch: (9 * Math.PI) / 180, view: 58, y: 17, pan: 22 };
+/** Height of the open portal's ring. */
+const PORTAL_TALL = 3.1;
 /** The close-up of a boss: from low in front of it. Everything more than `front` in front of it is cut away, so no tree or wall hides it (an upright phone sees more of the floor, so more must stay). */
 const CLOSE = { pitch: (15 * Math.PI) / 180, front: 3.5, frontUpright: 4.8, clear: 5.5, crowd: 2.4 };
 /** Cat stage: fast weapons fire a small picture, and the weapon's GIF cat pops up next to the player instead. */
@@ -327,17 +329,17 @@ export class GameRenderer {
   }
 
   /** The way to the next level: a ring of blocks facing the camera, with a swirl inside. */
-  private drawPortal(gate: NonNullable<World["portal"]>, time: number, wall: number): void {
+  private drawPortal(gate: NonNullable<World["portal"]>, time: number, wall: number, yaw: number): void {
     const open = Math.min(1, (time - gate.at) / PORTAL_OPENS);
     const size = open * open * (3 - 2 * open);
     const y = this.groundY(gate.x, gate.z);
     // the ring stands across the line of sight
-    const sx = Math.cos(CAMERA_YAW);
-    const sz = -Math.sin(CAMERA_YAW);
+    const sx = Math.cos(yaw);
+    const sz = -Math.sin(yaw);
     const R = 1.35 * size;
     const mid = y + 0.25 + R;
     const block = (r: number, a: number, s: number, color: string, glow: number) =>
-      this.glow.box(gate.x + sx * Math.cos(a) * r, mid + Math.sin(a) * r, gate.z + sz * Math.cos(a) * r, s, s, s, color, CAMERA_YAW, 0, a, glow);
+      this.glow.box(gate.x + sx * Math.cos(a) * r, mid + Math.sin(a) * r, gate.z + sz * Math.cos(a) * r, s, s, s, color, yaw, 0, a, glow);
     for (let i = 0; i < 22; i++) block(R, (i / 22) * Math.PI * 2 + wall * 0.5, 0.3, i % 2 ? "#a974ff" : "#7a45d6", 1.1);
     for (let arm = 0; arm < 4; arm++)
       for (let i = 1; i < 9; i++) block((R * i) / 9.5, (arm / 4) * Math.PI * 2 - wall * 2.4 + i * 0.32, 0.12 + i * 0.022, i % 2 ? "#62e2f5" : "#e6d4ff", 1.2);
@@ -483,23 +485,25 @@ export class GameRenderer {
     this.pipeline.setDepthRange(FAR - near);
   }
 
-  /** What the camera looks at in the close-up of a boss, and how much of the world it sees. */
+  /** What the camera looks at in the close-up of a boss (or of the portal it left), and how much of the world it sees. */
   private closeUp(world: World, shot: BossShot): CloseUp | null {
     const e = world.enemies.find((x) => x.id === shot.id);
-    if (!e) return null;
-    const tall = (this.modelOf(e).height + 0.25) * BOSS_SCALE;
+    const gate = shot.id === null ? world.portal : null;
+    if (!e && !gate) return null;
+    const star = e ?? { ...gate!, y: this.groundY(gate!.x, gate!.z) };
+    const tall = e ? (this.modelOf(e).height + 0.25) * BOSS_SCALE : PORTAL_TALL;
     const aspect = this.width / this.height;
     const focus = shotFocus(this.width, this.height);
     // a slow push in, with a kick when the boss lands
     const since = shot.t - SHOT_LAND;
     const push = 1.08 - 0.14 * Math.min(1, Math.max(0, since / (SHOT_TOTAL - SHOT_LAND))) - (since > 0 ? 0.12 * Math.exp(-since * 7) : 0);
     // the long ones need more room, or their nose ends up behind the text
-    const wide = Math.max(tall, reachOf(this.modelOf(e)) * BOSS_SCALE * 1.8);
+    const wide = e ? Math.max(tall, reachOf(this.modelOf(e)) * BOSS_SCALE * 1.8) : tall;
     const view = Math.max(tall * 1.75, focus.upright ? (Math.max(tall * 1.5, wide)) / aspect : wide / (0.46 * aspect)) * push;
     // on an upright phone the floor sinks into the dark; elsewhere it has to reach the lower bar
     const front = focus.upright ? CLOSE.frontUpright : Math.max(CLOSE.front, (view * (0.9 - focus.y) - tall / 2) / Math.sin(CLOSE.pitch));
-    const boss = new THREE.Vector3(e.x, e.y + tall * 0.5, e.z);
-    if (this.angle.id !== `in${e.id}`) this.angle = { id: `in${e.id}`, yaw: this.clearYaw(world, boss, tall) };
+    const boss = new THREE.Vector3(star.x, star.y + tall * 0.5, star.z);
+    if (this.angle.id !== `in${shot.id}`) this.angle = { id: `in${shot.id}`, yaw: this.clearYaw(world, boss, tall) };
     const yaw = this.angle.yaw - 0.14 + (shot.t / SHOT_TOTAL) * 0.24;
     // shift the view so the boss stands at the focus instead of the middle
     const side = (0.5 - focus.x) * view * aspect;
@@ -1267,7 +1271,7 @@ export class GameRenderer {
     }
     uploadInstances(this.gems, gi);
 
-    if (world.portal) this.drawPortal(world.portal, world.time, wall);
+    if (world.portal) this.drawPortal(world.portal, world.time, wall, shot?.id === null && close ? lerp(CAMERA_YAW, close.yaw, k) : CAMERA_YAW);
 
     // Pickups: small voxel props, spinning
     for (const k of world.pickups) {
@@ -1545,6 +1549,7 @@ export class GameRenderer {
         else if (prev) prev.cast = cast;
         const at = this.popShown.get(w.id)!.start;
         const k = (world.time - at) / POPUP_TIME;
+        if (shot && close) continue; // frozen in front of the close-up
         if (k < 0 || k >= 1) continue;
         // each pop-up gets its own random size and spot (stable for that pop-up), always
         // to the left or right of the player so it never covers them

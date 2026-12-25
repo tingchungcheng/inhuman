@@ -238,14 +238,13 @@ describe("playing the campaign", () => {
     expect([bag, cap]).toEqual([14, 16]);
   }, 30000);
 
-  it("the clock brings the boss at the latest, and a beaten level pulls the player on", () => {
+  it("the clock brings the boss at the latest, and nobody is pulled into the portal", () => {
     const w = startStage(8, EVENTS, { stage: 2, level: 1 });
     run(w, 3);
     expect(w.bossSpawned).toBe(false);
     w.time = LEVEL_MAX_SECONDS;
     run(w, 1, () => w.bossSpawned);
     expect(w.bossSpawned).toBe(true);
-    // no pulling while the boss lives, and a moment to pick things up after it
     run(w, 3);
     expect(w.phase).not.toBe("cleared");
     settle(w);
@@ -254,10 +253,15 @@ describe("playing the campaign", () => {
     w.scene = null; // it may have started one on its own
     w.phase = "playing";
     hitEnemy(w, boss, 1e9, { raw: true });
-    const { pullAt } = w.portal!;
-    expect(pullAt - w.time).toBeGreaterThan(15);
+    // a moment to pick things up, then the fever, which only the portal ends
+    expect(w.feverAt! - w.time).toBeCloseTo(FEVER.rest);
     placePlayer(w, w.portal!.x + 4, w.portal!.z);
-    w.time = pullAt;
+    w.time = w.feverAt! + 60;
+    run(w, 5);
+    expect(w.fever).toBe(true);
+    expect(w.phase).toBe("playing");
+    settle(w);
+    placePlayer(w, w.portal!.x, w.portal!.z);
     run(w, 1, () => w.phase === "cleared");
     expect(w.phase).toBe("cleared");
   });
@@ -299,7 +303,9 @@ describe("playing the campaign", () => {
       hitEnemy(w, boss, 1e9, { raw: true });
       expect(w.pickups.some((k) => k.kind === "red")).toBe(level === 3);
       if (level === 2) continue;
-      w.time = w.portal!.pullAt;
+      run(w, PORTAL_OPENS + 1);
+      settle(w);
+      placePlayer(w, w.portal!.x, w.portal!.z);
       run(w, 2, () => w.pending?.kind === "red");
       expect(w.pending?.kind).toBe("red");
       resolveChoice(w, 0);
@@ -309,7 +315,7 @@ describe("playing the campaign", () => {
     }
   });
 
-  it("a boss left alive past the limit brings a fever, which pays no XP and ends with it", () => {
+  it("a boss left alive past the limit brings a fever, which pays no XP and rests when it falls", () => {
     const w = startStage(8, EVENTS, { stage: 1, level: 2 });
     const boss = toBoss(w);
     run(w, 20);
@@ -341,6 +347,33 @@ describe("playing the campaign", () => {
     hitEnemy(w, boss, 1e9, { raw: true });
     expect(w.fever).toBe(false);
     expect(w.portal).not.toBeNull();
+    // the second one makes no mob harder twice
+    const old = w.enemies.find((e) => e.fever)!;
+    const { maxHp } = old;
+    w.time = w.feverAt!;
+    run(w, 1, () => w.fever);
+    expect(w.fever).toBe(true);
+    expect(old.maxHp).toBe(maxHp);
+    expect(old.fever).toBeCloseTo(FEVER.damage);
+  });
+
+  it("the fever comes at the limit too when the boss is long down", () => {
+    const w = startStage(8, EVENTS, { stage: 1, level: 1 });
+    const boss = toBoss(w);
+    settle(w);
+    boss.ai!.gate = 9;
+    hitEnemy(w, boss, 1e9, { raw: true });
+    expect(w.feverAt).toBe(LEVEL_MAX_SECONDS);
+    run(w, 1);
+    expect(w.fever).toBe(false);
+    w.time = LEVEL_MAX_SECONDS;
+    w.weapons = [];
+    const before = new Set(w.enemies.map((e) => e.id));
+    run(w, 5);
+    expect(w.fever).toBe(true);
+    const sent = w.enemies.filter((e) => !before.has(e.id));
+    expect(sent.length).toBeGreaterThan(5);
+    expect(sent.every((e) => e.xp === 0)).toBe(true);
   });
 
   it("a player with few kills meets the boss first, then the fever", () => {

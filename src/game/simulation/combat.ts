@@ -140,7 +140,13 @@ export function killEnemy(world: World, e: Enemy): void {
   }
   if (e.def.splitInto) {
     for (let i = 0; i < 2; i++) {
-      spawnEnemy(world, e.def.splitInto, e.x + world.rng.range(-0.6, 0.6), e.z + world.rng.range(-0.6, 0.6));
+      const part = spawnEnemy(world, e.def.splitInto, e.x + world.rng.range(-0.6, 0.6), e.z + world.rng.range(-0.6, 0.6));
+      // the halves of a fever's mob pay as little as it did
+      if (e.fever && e.xp === 0) {
+        part.fever = e.fever;
+        part.damage *= e.fever;
+        part.xp = 0;
+      }
     }
   }
   onEnemyKilled(world, e);

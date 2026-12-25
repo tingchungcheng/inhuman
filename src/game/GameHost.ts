@@ -72,8 +72,6 @@ export interface UiState {
   bossTime: number;
   /** Campaign: how close the boss is in whole percent, until it is there. */
   hunt: number | null;
-  /** Seconds until the open portal pulls the player in. */
-  portalIn: number | null;
   /** Item slots, and weapon slots open so far. */
   bag: number;
   slots: number;
@@ -107,7 +105,8 @@ export interface UiState {
   /** The run ended with the Big Boss's money. */
   soldOut: boolean;
   /** The entrance of a boss is playing; `leaving` once the camera goes back. */
-  bossIntro: { id: number; defId: string; leaving: boolean; fever: boolean } | null;
+  /** `defId` null: no boss but its portal, for a fever after the boss. */
+  bossIntro: { id: number | null; defId: string | null; leaving: boolean; fever: boolean } | null;
   /** The fever is on; `feverIn`: seconds until it starts, once that is close. */
   fever: boolean;
   feverIn: number | null;
@@ -227,7 +226,7 @@ export class GameHost {
   private mapOpen = false;
   private trackedId = 0;
   /** The boss entrance being shown, and the last boss that had one. */
-  private intro: { id: number; defId: string; t: number; fever: boolean } | null = null;
+  private intro: { id: number | null; defId: string | null; t: number; fever: boolean } | null = null;
   /** The world whose fever has had its cue. */
   private fevered: World | null = null;
   private introduced: { world: World; id: number } | null = null;
@@ -575,7 +574,7 @@ export class GameHost {
       if (fever) this.fevered = w;
       else this.introduced = { world: w, id: w.bossId };
       const boss = w.enemies.find((e) => e.id === w.bossId);
-      if (boss) this.startIntro(boss, fever);
+      if (boss || (fever && w.portal)) this.startIntro(boss ?? null, fever);
       return;
     }
     const was = this.intro.t;
@@ -586,8 +585,9 @@ export class GameHost {
     if (this.intro.t >= SHOT_TOTAL) this.endIntro();
   }
 
-  private startIntro(boss: Enemy, fever = false): void {
-    this.intro = { id: boss.id, defId: boss.def.id, t: 0, fever };
+  /** The entrance of a boss, or the start of a fever: without a boss (null) it shows the portal. */
+  private startIntro(boss: Enemy | null, fever = false): void {
+    this.intro = { id: boss?.id ?? null, defId: boss?.def.id ?? null, t: 0, fever };
     this.sound?.bossEnters();
     this.publish();
   }
@@ -723,7 +723,6 @@ export class GameHost {
       time: w.time,
       bossTime: BOSS_TIME,
       hunt: w.stage && !w.bossSpawned ? Math.floor(bossProgress(w) * 100) : null,
-      portalIn: w.portal ? Math.max(0, w.portal.pullAt - w.time) : null,
       bag: bagSize(w),
       slots: weaponSlots(w),
       buffs: w.buffs.filter((b) => b.v > 0).map((b) => ({ stat: b.stat, t: b.t })).sort((a, b) => b.t - a.t),
@@ -753,7 +752,7 @@ export class GameHost {
       soldOut: !!w.soldOut,
       bossIntro: this.intro && { id: this.intro.id, defId: this.intro.defId, leaving: this.intro.t >= SHOT_TOTAL - SHOT_OUT, fever: this.intro.fever },
       fever: w.fever,
-      feverIn: w.stage && !w.tutorial && !w.portal && !w.fever && w.time > LEVEL_MAX_SECONDS - FEVER_WARNING ? Math.max(0, (w.feverAt ?? LEVEL_MAX_SECONDS) - w.time) : null,
+      feverIn: w.stage && !w.tutorial && !w.fever && w.time > LEVEL_MAX_SECONDS - FEVER_WARNING ? Math.max(0, (w.feverAt ?? LEVEL_MAX_SECONDS) - w.time) : null,
       toasts: w.toasts.map((t) => ({ ...t })),
       pending: w.pending,
       seed: w.seed,

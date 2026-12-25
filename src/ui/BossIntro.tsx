@@ -11,21 +11,22 @@ import { useTouch } from "./touch";
 /** The speed lines are redrawn this often, like the frames of a cartoon. */
 const LINES_MS = 70;
 
-/** The fever starts: the same close-up, with these words. */
+/** The fever starts: the same close-up of the boss, or of the portal when the boss is down, with these words. */
 const FEVER_COLOR = "#e5202e";
-const FEVER_TEXT = { title: { zh: "时间到！", en: "Time's up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才会停", en: "More, tougher, meaner, until the boss falls" } };
+const FEVER_TEXT = { title: { zh: "时间到！", en: "Time's up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才有出路", en: "More, tougher, meaner. The boss is your only way out" } };
+const FEVER_LEAVE = { ...FEVER_TEXT, line: { zh: "怪更多、更硬、更痛，快进传送门", en: "More, tougher, meaner. Run for the portal" } };
 
 /**
  * The entrance of a boss, on top of the close-up the game camera makes:
  * black bars, speed lines running at the boss, then nickname, name and a joke
  * slam in one after the other. A tap or a key skips it.
  */
-export function BossIntro({ defId, fever, leaving, onSkip }: { defId: string; fever: boolean; leaving: boolean; onSkip: () => void }) {
+export function BossIntro({ defId, fever, leaving, onSkip }: { defId: string | null; fever: boolean; leaving: boolean; onSkip: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const touch = useTouch();
-  const def = ENEMY_BY_ID[defId]!;
-  const color = fever ? FEVER_COLOR : enemyColor(def);
-  const text = fever ? FEVER_TEXT : bossIntro(defId);
+  const def = defId === null ? null : ENEMY_BY_ID[defId]!;
+  const color = fever || !def ? FEVER_COLOR : enemyColor(def);
+  const text = !def ? FEVER_LEAVE : fever ? FEVER_TEXT : bossIntro(def.id);
 
   const skip = useRef(onSkip);
   skip.current = onSkip;
@@ -62,7 +63,7 @@ export function BossIntro({ defId, fever, leaving, onSkip }: { defId: string; fe
   }, [color]);
 
   if (!text) return null;
-  const name = fever ? tr(FEVER_TEXT.name.zh, FEVER_TEXT.name.en) : enemyName(def);
+  const name = fever || !def ? tr(FEVER_TEXT.name.zh, FEVER_TEXT.name.en) : enemyName(def);
   const line = tr(text.line.zh, text.line.en);
   return (
     <div

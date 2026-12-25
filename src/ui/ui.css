@@ -227,7 +227,6 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .h2-chips .chip.hunt { background: linear-gradient(90deg, rgba(200, 24, 64, 0.95) var(--p), rgba(70, 14, 36, 0.85) var(--p)); }
 .h2-chips .chip.boost { background: #0f8a9d; }
 .wslot.shut { opacity: 0.45; }
-.h2-chips .chip.portal { background: #7a45d6; }
 .h2-chips .chip.fever { background: #e5202e; animation: feverChip 0.45s ease-in-out infinite alternate; }
 .h2-chips .chip.fever.soon { background: #b3541e; animation: none; }
 @keyframes feverChip { to { transform: scale(1.12); } }

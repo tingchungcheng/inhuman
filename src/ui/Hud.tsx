@@ -124,7 +124,6 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           ))}
           {ui.fever && <span className="chip fever">{tr("狂潮", "Fever")}</span>}
           {ui.feverIn !== null && <span className="chip fever soon">{tr("狂潮", "Fever")} {fmtTime(Math.ceil(ui.feverIn))}</span>}
-          {ui.portalIn !== null && <span className="chip portal">{tr("传送门", "Portal")} {fmtTime(ui.portalIn)}</span>}
           {ui.mapMode === "city" && ui.tutorial === null && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>
