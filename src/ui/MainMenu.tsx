@@ -25,6 +25,7 @@ const TITLE = "INHUMAN";
 /** The game plays itself behind the menu (attract mode). */
 function DemoBackground(props: { settings: Settings }) {
   const ref = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<GameHost | null>(null);
   useEffect(() => {
     if (!ref.current) return;
     let host: GameHost | null = null;
@@ -33,10 +34,12 @@ function DemoBackground(props: { settings: Settings }) {
     } catch {
       host = null; // no WebGL: the CSS skyline below still shows
     }
+    hostRef.current = host;
     return () => host?.dispose();
-    // The demo is created once; it ignores later settings changes.
+    // The demo is created once; settings changes go through applySettings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => hostRef.current?.applySettings({ ...props.settings, screenShake: false }, false), [props.settings]);
   return <div className="menu-demo" ref={ref} aria-hidden />;
 }
 

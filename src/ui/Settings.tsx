@@ -5,6 +5,7 @@ import { Ico } from "./Ico";
 import { useEffect, useState } from "react";
 import { sfx } from "./sfx";
 import { useTouch } from "./touch";
+import { FPS_LIMITS } from "../game/render/quality";
 
 function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -68,6 +69,32 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
           </div>
         </div>
       )}
+      <div className="srow info">
+        <span className="sl"><Ico n="star" /> {tr("画质", "Quality")}</span>
+        <Seg
+          value={s.quality}
+          label={tr("画质", "Quality")}
+          options={[
+            { v: "low", label: tr("低", "Low") },
+            { v: "medium", label: tr("中", "Medium") },
+            { v: "high", label: tr("高", "High") },
+          ]}
+          onChange={(quality) => set({ quality })}
+        />
+      </div>
+      <div className="srow info">
+        <span className="sl"><Ico n="clock" /> {tr("帧数上限", "Frame rate limit")}</span>
+        <Seg
+          value={s.fpsLimit}
+          label={tr("帧数上限", "Frame rate limit")}
+          options={FPS_LIMITS.map((v) => ({ v, label: v ? String(v) : tr("跟随屏幕", "Screen") }))}
+          onChange={(fpsLimit) => set({ fpsLimit })}
+        />
+      </div>
+      <div className="srow info">
+        <span className="sl"><Ico n="bolt" /> {tr("显示帧数", "Show frame rate")}</span>
+        <Toggle on={s.showFps} label={tr("显示帧数", "Show frame rate")} onChange={(showFps) => set({ showFps })} />
+      </div>
       <div className="srow info">
         <span className="sl"><Ico n="mute" /> {tr("静音", "Mute")}</span>
         <Toggle on={s.muted} label={tr("静音", "Mute")} onChange={(muted) => set({ muted })} />

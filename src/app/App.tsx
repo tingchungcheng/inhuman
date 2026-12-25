@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { GameHost, loadSettings, outputVolumes, type RunStart, type Settings, type UiState } from "../game/GameHost";
+import { GameHost, loadSettings, outputVolumes, saveSettings, type RunStart, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
+import { GpuNotice } from "../ui/GpuNotice";
 import { TrainingPanel } from "../ui/TrainingPanel";
 import { MainMenu } from "../ui/MainMenu";
 import { LoadingScreen } from "../ui/LoadingScreen";
@@ -132,39 +133,55 @@ export function App() {
   if (screen === "boot") {
     return <LoadingScreen ready={bootReady} minMs={1600} onDone={() => setScreen(profile ? "menu" : "creator")} />;
   }
+  const notice = (
+    <GpuNotice
+      low={settings.quality === "low"}
+      onLow={() => {
+        const s: Settings = { ...settings, quality: "low" };
+        saveSettings(s);
+        setSettings(s);
+      }}
+    />
+  );
   if (screen === "creator") {
     return (
-      <CharacterCreator
-        initial={editing}
-        meta={meta}
-        onMeta={setMeta}
-        onCancel={store.list.length > 0 ? () => go("menu") : undefined}
-        onDone={(p: Profile) => {
-          go("menu", () => {
-            commit(upsertProfile(store, p));
-            setEditing(null);
-          });
-        }}
-      />
+      <>
+        <CharacterCreator
+          initial={editing}
+          meta={meta}
+          onMeta={setMeta}
+          onCancel={store.list.length > 0 ? () => go("menu") : undefined}
+          onDone={(p: Profile) => {
+            go("menu", () => {
+              commit(upsertProfile(store, p));
+              setEditing(null);
+            });
+          }}
+        />
+        {notice}
+      </>
     );
   }
   if (screen === "bonds") return <BondScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} />;
   return screen === "menu" ? (
-    <MainMenu
-      meta={meta}
-      onBonds={() => go("bonds")}
-      settings={settings}
-      profile={profile}
-      profiles={store}
-      onEditProfile={(p) => {
-        go("creator", () => setEditing(p));
-      }}
-      onSelectProfile={(id) => commit({ ...store, active: id })}
-      onDeleteProfile={(id) => commit(removeProfile(store, id))}
-      onSettings={setSettings}
-      onStart={play}
-      onTutorial={() => play("city", "cat", false, "test", true)}
-    />
+    <>
+      <MainMenu
+        meta={meta}
+        onBonds={() => go("bonds")}
+        settings={settings}
+        profile={profile}
+        profiles={store}
+        onEditProfile={(p) => {
+          go("creator", () => setEditing(p));
+        }}
+        onSelectProfile={(id) => commit({ ...store, active: id })}
+        onDeleteProfile={(id) => commit(removeProfile(store, id))}
+        onSettings={setSettings}
+        onStart={play}
+        onTutorial={() => play("city", "cat", false, "test", true)}
+      />
+      {notice}
+    </>
   ) : (
     <Game key={round} tutorial={tutorial} onPlay={() => play("stage", "cat", false, loadRun() ? "resume" : "new")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
   );

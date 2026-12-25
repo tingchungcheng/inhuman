@@ -1,6 +1,7 @@
 import { tr } from "../../i18n/lang";
-import { TUTORIAL_EVENT, TUTORIAL_SEED, TUTORIAL_SPOTS, TUTOR_BOSS } from "../content/tutorial";
+import { TUTORIAL_EVENT, TUTORIAL_SEED, TUTORIAL_SPOTS, TUTORIAL_WEAPONS, TUTOR_BOSS } from "../content/tutorial";
 import { Random } from "../core/Random";
+import { CAMERA_YAW } from "../render/view";
 import { checkMapEvents, spawnPoint } from "./director";
 import { spawnEnemy, toast } from "./entities";
 import { walkableSpot } from "./flow";
@@ -65,6 +66,22 @@ function cucumbers(w: World, n: number): void {
     const p = spawnPoint(w, 8, 12);
     if (p) spawnEnemy(w, "basic", p.x, p.z);
   }
+}
+
+/** Where a foe makes its entrance: on screen on a narrow phone too, and away from trees and walls that would hide it. */
+function stageSpot(w: World, minSteps: number, maxSteps: number): { x: number; z: number } {
+  let best = { x: w.player.x + minSteps, z: w.player.z };
+  let top = -Infinity;
+  for (let i = 0; i < 60; i++) {
+    const p = walkableSpot(w, minSteps, maxSteps);
+    if (!p) break;
+    const aside = Math.abs((p.x - w.player.x) * Math.cos(CAMERA_YAW) - (p.z - w.player.z) * Math.sin(CAMERA_YAW));
+    let room = 5;
+    for (const b of w.solids.list) if (b.y1 > heightAt(w.terrain, p.x, p.z) + 1) room = Math.min(room, Math.hypot(Math.max(0, Math.abs(p.x - b.x) - b.hw), Math.max(0, Math.abs(p.z - b.z) - b.hd)));
+    const score = room - 2 * Math.max(0, aside - 3);
+    if (score > top) [best, top] = [p, score];
+  }
+  return best;
 }
 
 /** A level-up with a new weapon, a stronger weapon and a growth card, so all three can be explained. */
@@ -164,7 +181,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     text: () => tr("个头大，血也厚，头上有皇冠和血条。打倒它一定掉宝箱。", "Bigger and tougher, with a crown and a health bar. Beat one and it always drops a chest."),
     enter: (w, s) => {
       w.enemies = [];
-      const p = walkableSpot(w, 5, 7) ?? spawnPoint(w, 5, 8) ?? { x: w.player.x + 5, z: w.player.z };
+      const p = stageSpot(w, 5, 7);
       const e = spawnEnemy(w, "basic", p.x, p.z, { elite: true });
       e.hp = e.maxHp = 150; // a one-weapon build should not need a minute
       s.foe = e.id;
@@ -253,7 +270,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     text: () => tr("边躲边打", "Dodge and keep hitting"),
     enter: (w, s) => {
       w.enemies = [];
-      const p = walkableSpot(w, 6, 9) ?? { x: w.player.x + 6, z: w.player.z };
+      const p = stageSpot(w, 6, 9);
       const e = spawnEnemy(w, TUTOR_BOSS, p.x, p.z);
       s.foe = w.bossId = e.id;
       w.bossSpawned = true;
@@ -330,7 +347,7 @@ export function nextCard(w: World): void {
   const s = w.tutorial;
   const now = tutorialStep(w);
   if (!s || now?.kind !== "card" || s.step + 1 >= TUTORIAL_STEPS.length) return;
-  if (TUTORIAL_STEPS[s.step + 1]!.id === "weapon") openChoice(w, makeStartChoice(w));
+  if (TUTORIAL_STEPS[s.step + 1]!.id === "weapon") openChoice(w, makeStartChoice(w, TUTORIAL_WEAPONS));
   goTo(w, s.step + 1);
 }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BOSSES } from "../src/game/content/stages";
-import { TUTOR_BOSS } from "../src/game/content/tutorial";
+import { TUTORIAL_SPOTS, TUTORIAL_WEAPONS, TUTOR_BOSS } from "../src/game/content/tutorial";
 import { setTheme } from "../src/game/content/theme";
 import { BOSS_INTROS } from "../src/game/content/bossIntros";
 import { hurtPlayer } from "../src/game/simulation/combat";
@@ -66,6 +66,19 @@ describe("tutorial", () => {
     expect([...moves]).toEqual(expect.arrayContaining(["stomp", "rush", "wave"]));
     expect(w.phase).toBe("playing"); // no win, no loss: nothing is paid out
     expect(w.mapEvents.every((e) => e.used)).toBe(true);
+  });
+
+  it.each(TUTORIAL_WEAPONS.map((d) => d.id))("%s beats cucumbers for a beginner who stands still", (id) => {
+    const w = tutorialWorld(5);
+    Object.assign(w.player, TUTORIAL_SPOTS.plaza);
+    w.tutorial!.step = TUTORIAL_STEPS.findIndex((s) => s.id === "fight");
+    w.pending = { kind: "levelup", title: "", options: [{ kind: "newWeapon", id, title: "", desc: "", level: 1 }] };
+    resolveChoice(w, 0);
+    for (let i = 0; i < 60 * 25; i++) {
+      step(w, { moveX: 0, moveZ: 0, dash: false });
+      advanceTutorial(w, { paused: false, mapOpen: false, intro: false });
+    }
+    expect(w.kills).toBeGreaterThan(3);
   });
 
   it("the first level-up shows a new weapon, an upgrade and a growth card", () => {

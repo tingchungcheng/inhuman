@@ -3,6 +3,7 @@ import type { Biome } from "../content/stages";
 import { Random } from "../core/Random";
 import { BOAT, floatAt, sinceBounce } from "../simulation/floats";
 import type { World } from "../simulation/types";
+import { ease } from "./quality";
 import { CAMERA_YAW } from "./view";
 import { VoxelBuilder } from "./voxelBuilder";
 
@@ -73,6 +74,7 @@ function lightShafts(k: Kit, n: number): void {
     k.trash.push(mat);
     const m = new THREE.Mesh(geo, mat);
     m.renderOrder = 8;
+    m.userData.shaft = true;
     const width = k.rng.range(1.6, 4);
     const span = 34;
     const [offset, speed, phase, depth] = [(i / n) * span, k.rng.range(0.16, 0.34), k.rng.range(0, 6), k.rng.range(-7, 5)];
@@ -263,6 +265,7 @@ function vacuumCat(k: Kit, path: readonly (readonly [number, number])[], coat: s
   });
   const total = legs.reduce((s, l) => s + l.len, 0);
   let turn = 0;
+  let last = 0;
   k.moves.push((wall) => {
     let d = (wall * speed + start) % total;
     let i = 0;
@@ -271,7 +274,8 @@ function vacuumCat(k: Kit, path: readonly (readonly [number, number])[], coat: s
     const u = d / len;
     g.position.set(p[0] + (q[0] - p[0]) * u, 0.15, p[1] + (q[1] - p[1]) * u);
     const want = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
-    turn += Math.atan2(Math.sin(want - turn), Math.cos(want - turn)) * 0.12;
+    turn += Math.atan2(Math.sin(want - turn), Math.cos(want - turn)) * ease(0.12, Math.min(0.05, wall - last));
+    last = wall;
     g.rotation.y = turn;
   });
 }

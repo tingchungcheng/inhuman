@@ -1,9 +1,14 @@
 import type { EventDef } from "./types";
+import { STARTER_WEAPONS } from "./weapons";
 
 /** The tutorial always plays on the same city map; cards, chests and mobs stay random. */
 export const TUTORIAL_SEED = 13;
 /** The tutorial's own boss, met nowhere else. */
 export const TUTOR_BOSS = "b_tutor";
+
+/** First weapons that miss when a beginner stands still: they hit straight ahead, or only at one distance. */
+const TRICKY = new Set(["rotan", "belt", "pua", "aircond", "chair", "karaoke", "horn"]);
+export const TUTORIAL_WEAPONS = STARTER_WEAPONS.filter((w) => !TRICKY.has(w.id));
 
 /** Places of the walk through the city, in world units. */
 export const TUTORIAL_SPOTS = {

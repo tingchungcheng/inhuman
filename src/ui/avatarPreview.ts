@@ -37,7 +37,7 @@ export class AvatarPreview {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(this.renderer.domElement);
 
     this.hemi = new THREE.HemisphereLight("#cfe0ff", "#5a4a6a", 1.4);
@@ -171,6 +171,7 @@ export class AvatarPreview {
     window.removeEventListener("pointerup", this.onUp);
     this.batch.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 }

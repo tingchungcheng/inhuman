@@ -102,6 +102,10 @@ flowchart TD
 | 配套声音 | 8-bit 版 | 真实乐器版 |
 
 - 城市、角色和事件物件都是**用代码搭出来的方块模型**，没有 Blender 之类的模型文件。
+- 画质（低、中、高）在 `src/game/render/quality.ts`：阴影大小、3D 分辨率、抗锯齿、草的数量、光束。只影响画面，不影响规则。帧数上限也在这里（`FramePacer`）；暂停、选升级和大地图时最多 30 fps，主菜单最多 60。
+- 镜头和转身这类缓动要用 `ease(比例, dt)`，不要每帧乘固定数字，否则帧数不同时手感会不一样。
+- 地图切成 16 格一块（`src/game/render/tiles.ts`），镜头外的不画。
+- 浏览器没用显卡时，`src/ui/GpuNotice.tsx` 会提醒玩家怎么打开；检测在 `src/ui/gpu.ts`。
 - 角色的所有方块合成一批交给显卡（InstancedMesh），所以画面上有很多敌人时也不会一个一个地画。
 - 猫 GIF 会先转成连续帧图片，再当作 2D 贴图放进 3D 场景。
 
@@ -148,7 +152,7 @@ flowchart TD
 | `inhuman.meta.v1` | 金币、等级、亲密度、解锁、打过的小关 |
 | `inhuman.profiles.v1` | 创建的角色 |
 | `inhuman.training.v1` | 训练场的搭配 |
-| `inhuman.settings.v1` | 语言、画面、音量 |
+| `inhuman.settings.v1` | 语言、画面（模式、画质、帧数）、音量 |
 
 ## 常用命令
 
