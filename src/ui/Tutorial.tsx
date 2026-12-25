@@ -77,7 +77,7 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
   const isCard = step.kind === "card";
   // a hint beside level-up, chest and event cards; the player picks right there
   const choosing = !isCard && !!step.on;
-  const hidden = !isCard && (choosing ? ui.pending?.kind !== step.on || ui.paused : ui.phase !== "playing" || ui.paused || ui.mapOpen || !!ui.bossIntro);
+  const hidden = !isCard && (choosing ? ui.pending?.kind !== step.on || ui.paused : ui.phase !== "playing" || ui.paused || ui.mapOpen || !!ui.bossIntro || !!ui.red?.windup);
   const lit = isCard || choosing;
   const last = step.id === "end";
 
@@ -123,7 +123,7 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
   }, [host, isCard, last, step]);
 
   const text = step.text(touch);
-  const tip = step.id === "boss" ? bossTip(host.world, touch) : null;
+  const tip = step.id === "boss" || step.id === "finish" ? bossTip(host.world, touch) : null;
   return (
     <div className={`tut ${isCard ? "block" : ""}`} ref={root}>
       {!hidden && (lit || step.spot) && <div className={`tut-hole ${lit ? "dim" : ""} ${step.spot ? "" : "none"}`} ref={hole} />}

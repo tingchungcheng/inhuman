@@ -77,7 +77,7 @@ function glyph(g: Ctx, text: string, x: number, y: number, size: number, fill = 
   g.fillText(text, x, y);
 }
 
-const PICKUP_ICON = { chest: "gift", heal: "heart", magnet: "magnet" } as const;
+const PICKUP_ICON = { chest: "gift", heal: "heart", magnet: "magnet", red: "paw" } as const;
 
 /**
  * Everything that moves. `at` turns a world position into canvas pixels;

@@ -42,7 +42,7 @@ function play(seed: number, pick = 0) {
       if (foe?.ai?.move) moves.add(foe.ai.move);
       const to = goal ?? (s.id === "fight" && gem ? gem : foe);
       const at = to ?? w.player;
-      const input = go(w, at.x, at.z, { dash: s.id === "dash", jump: i % 40 === 0 });
+      const input = go(w, at.x, at.z, { skill: s.id === "reduse", dash: s.id === "dash", jump: i % 40 === 0 });
       if (!goal && foe && to === foe && Math.hypot(foe.x - w.player.x, foe.z - w.player.z) < 3 && i % 120 < 60) Object.assign(input, { moveX: -input.moveX, moveZ: -input.moveZ }); // in and out, so weapons that fire forwards hit too
       // walked into a wall: a few steps some other way
       if (i % 60 === 0) {
@@ -113,7 +113,39 @@ describe("tutorial", () => {
     const e = tutorialFoe(w)!;
     hitEnemy(w, e, 9999);
     expect(e.dead).toBe(false);
+    expect(tutorialStep(w)?.id).toBe("boss");
     e.ai!.count = 4;
+    hitEnemy(w, e, 9999);
+    expect(e.hp).toBe(e.maxHp / 2); // the Cat God comes first
+  });
+
+  it("drops the Cat God at half HP and waits until the player calls it", () => {
+    const w = tutorialWorld(1);
+    const view = { paused: false, mapOpen: false, intro: false };
+    const run = (n: number, more: Partial<InputState> = {}) => {
+      for (let i = 0; i < n; i++) {
+        step(w, go(w, w.tutorial!.goal?.x ?? w.player.x, w.tutorial!.goal?.z ?? w.player.z, more));
+        advanceTutorial(w, view);
+      }
+    };
+    w.tutorial!.step = TUTORIAL_STEPS.findIndex((s) => s.id === "bosscard");
+    nextCard(w);
+    run(1);
+    const e = tutorialFoe(w)!;
+    e.ai!.count = 4;
+    hitEnemy(w, e, 9999);
+    run(1);
+    expect(tutorialStep(w)?.id).toBe("redget");
+    run(60 * 8);
+    expect(w.red?.id).toBe("catgod");
+    expect(tutorialStep(w)?.id).toBe("redcard");
+    nextCard(w);
+    hitEnemy(w, e, 9999);
+    run(60 * 3);
+    expect(tutorialStep(w)?.id).toBe("reduse"); // no way past it
+    run(1, { skill: true });
+    run(60 * 14);
+    expect(["finish", "end"]).toContain(tutorialStep(w)?.id);
     hitEnemy(w, e, 9999);
     expect(e.dead).toBe(true);
   });
