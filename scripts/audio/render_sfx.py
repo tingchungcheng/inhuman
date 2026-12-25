@@ -1,11 +1,12 @@
 """Render every sound effect twice: bit/sfx/ (8-bit) and normal/sfx/ (natural).
 
-    python3 scripts/audio/render_sfx.py
+    python3 scripts/audio/render_sfx.py [name ...]
 
 To use your own recording, replace the mp3 with the same name; the game skips
 any silence at its start.
 """
 import os
+import sys
 
 import numpy as np
 
@@ -54,7 +55,79 @@ def bit_meow():
     return pulse(f, N(s), np.repeat(duty, 4)) * adsr(N(s), 0.02, 0.4, 0.5, 0.1) * 0.4
 
 
+# The Cat God's entrance (game/descent.ts): a bell, Bb and C while it falls, a breath of
+# silence, then D major when it lands at 2.8 s and a short fanfare. Same notes in both styles.
+FALL, LAND = 0.8, 2.8
+GOD_CHORDS = [(0.0, 0.75, (50, 57, 62), 0.45), (FALL, 0.98, (46, 53, 58, 62, 65), 0.8), (FALL + 1, 0.86, (48, 55, 60, 64, 67), 0.95),
+              (LAND, 0.95, (50, 57, 62, 66, 69), 1), (LAND + 1, 0.48, (55, 59, 62, 67, 71), 0.9), (LAND + 1.5, 1.05, (50, 57, 62, 66, 69), 1)]
+GOD_TUNE = [(LAND, 0.4, 74), (LAND + 0.5, 0.14, 69), (LAND + 0.667, 0.14, 69), (LAND + 0.833, 0.14, 74), (LAND + 1, 0.45, 79), (LAND + 1.5, 1.05, 81)]
+GOD_DRUMS = [FALL, FALL + 0.5, FALL + 0.75, FALL + 1, FALL + 1.25, FALL + 1.5, FALL + 1.625, FALL + 1.75, LAND, LAND + 0.5, LAND + 0.833, LAND + 1, LAND + 1.5]
+
+
+def god_run():
+    """Sixteenths climbing through the two chords of the fall."""
+    ps = [58, 62, 65, 70, 74, 77, 82, 86, 60, 64, 67, 72, 76, 79, 84]
+    return [(FALL + i * 0.125, p) for i, p in enumerate(ps)]
+
+
+def bit_descend():
+    out = [(0, seq([86, 98], 0.05, 0.25, last=0.6, vol=0.35))]
+    for t, d, ps, v in GOD_CHORDS:
+        # chords as fast arpeggios, the way a two-voice chip does it
+        n = N(d)
+        f = hz(np.array(ps)[(np.arange(n) / SR / 0.025).astype(int) % len(ps)])
+        out.append((t, pulse(f, n, 0.25) * adsr(n, 0.004, d, 0.6, 0.05) * 0.24 * v))
+        out.append((t, triangle(hz(ps[0] - 12), n) * adsr(n, 0.002, d, 0.8, 0.03) * 0.5 * v))
+    out += [(t, seq([p + 12], 0.12, 0.125, vol=0.12 + 0.012 * i)) for i, (t, p) in enumerate(god_run())]
+    for t, d, p in GOD_TUNE:
+        vib = 1 + 0.006 * np.sin(2 * np.pi * 6 * T(d)) * (T(d) > 0.15)
+        for q, v in ((p, 0.34), (p - 5 if p != 79 else p - 8, 0.16)):
+            out.append((t, pulse(hz(q) * vib, N(d), 0.5) * adsr(N(d), 0.003, 0.5, 0.7, 0.05) * v))
+    out += [(t, boom(0.2, 5000, 1200, 0.05) * (0.8 if t < LAND else 1)) for t in GOD_DRUMS]
+    out += [(FALL + 1 + i * 0.0625, boom(0.05, 14000, 9000, 0.02) * (0.1 + i * 0.04)) for i in range(14)]
+    out.append((FALL + 0.3, triangle(glide(2400, 380, 1.55), N(1.55)) * np.linspace(0.05, 0.3, N(1.55))))
+    out += [(LAND, boom(1.1, 7000, 500, 0.35) * 1.5), (LAND, triangle(glide(220, 38, 0.6), N(0.6)) * decay(N(0.6), 0.3))]
+    return mix(*out)
+
+
+def descend():
+    choir, brass, strings, kettle, bells, tuba = range(6)
+    notes = [(bells, 0, 2, 62, 0.9), (bells, 0, 2, 74, 0.6), (bells, LAND, 2.5, 62, 1), (bells, LAND, 2.5, 74, 0.8)]
+    notes += [(kettle, i * 0.08, 0.1, 38, 0.2 + i * 0.03) for i in range(10)]
+    for t, d, ps, v in GOD_CHORDS:
+        notes += [(choir, t, d, p + 12 if p < 60 else p, v) for p in ps]
+        notes += [(strings, t, d, p, v * 0.9) for p in ps]
+        notes += [(tuba, t, d, ps[0] - 12, v)]
+        if t > 0:
+            notes += [(brass, t, d * 0.95, p, v * (0.75 if t < LAND else 1)) for p in ps[1:]]
+    notes += [(strings, t, 0.12, p + 12, 0.55 + 0.03 * i) for i, (t, p) in enumerate(god_run())]
+    for t, d, p in GOD_TUNE:
+        notes += [(6, t, d, p, 1), (6, t, d, p - 12, 0.9), (choir, t, d, p, 0.9)]
+    for t in GOD_DRUMS:
+        notes += [(kettle, t, 0.4, 38 if t >= LAND or t < FALL + 1 else 36, 1), (9, t, 0.3, 41, 0.9), (9, t, 0.3, 36, 0.9)]
+    notes += [(9, FALL + 1 + i * 0.0625, 0.06, 38, 0.2 + i * 0.045) for i in range(14)]
+    notes += [(9, t, 2, 49, 1) for t in (LAND, LAND + 1.5)] + [(9, LAND, 2, 57, 1)]
+    x = fluid(notes, 5.9, {choir: (52, 110, 64), brass: (61, 104, 74), strings: (48, 92, 50), kettle: (47, 120, 64), bells: (14, 96, 64), tuba: (58, 100, 64), 6: (56, 104, 60), 9: (0, 110, 64)}, gain=0.6).mean(1)
+    # everything holds its breath just before it lands
+    x *= np.interp(np.arange(len(x)) / SR, [0, LAND - 0.13, LAND - 0.06, LAND - 0.005, LAND + 0.002], [1, 1, 0.08, 0.08, 1])
+    x /= np.abs(x).max()
+    return mix((0, x), (FALL, whoosh(1.9, 200, 5000, 0.93) * 0.55), (LAND, thump(110, 30, 1.2, 0.4) * 0.8), (LAND, rumble(1.6, 0.4, 3000, 250) * 0.5))
+
+
+def bit_nuke():
+    s = 2.6
+    chord = [(i * 0.03, pulse(hz(p), N(s - 0.2), 0.25) * decay(N(s - 0.2), 0.7) * 0.13) for i, p in enumerate((50, 57, 62, 66, 69, 74))]
+    return mix((0, boom(s, 9000, 250, 0.75) * 1.5), (0, triangle(glide(170, 26, 1.6), N(1.6)) * decay(N(1.6), 0.7)), (0.28, boom(1.5, 3000, 200, 0.5)), *chord)
+
+
+def nuke():
+    swell = inst(52, [(0, 2.2, p, 1) for p in (50, 57, 62, 66, 69, 74)], 3.4, 0.4)
+    return mix((0, burst(0.15, 0.03, 900, 9000) * 1.2), (0, thump(130, 24, 2.4, 0.8) * 1.3), (0, rumble(3.4, 1.0, 5000, 160) * 1.9), (0.3, rumble(2.6, 0.7, 1500, 120) * 1.2), (0.05, swell), (0, inst(61, [(0, 1.4, p, 1) for p in (38, 50, 57, 62, 66)], 2.4, 0.35)))
+
+
 BIT = {
+    "descend": bit_descend,
+    "nuke": bit_nuke,
     "hover": lambda: seq([88], 0.035, 0.25, vol=0.3),
     "click": lambda: seq([76, 83], 0.045, vol=0.45),
     "open": lambda: seq([67, 72, 79], 0.045, 0.25),
@@ -159,6 +232,8 @@ def meow(s=0.62, base=1.0):
 
 
 NORMAL = {
+    "descend": lambda: descend(),
+    "nuke": lambda: nuke(),
     "hover": lambda: inst(115, [(0, 0.05, 84, 0.5)], 0.12, 1, False),
     "click": lambda: mix((0, inst(115, [(0, 0.05, 76, 0.9)], 0.16, 1, False)), (0.035, inst(12, [(0, 0.1, 84, 0.7)], 0.3, 0.6, False))),
     "open": lambda: mix((0, whoosh(0.25, 500, 3500) * 1.2), (0.03, run(11, [72, 79], 0.06, 0.6, 0.7))),
@@ -218,10 +293,10 @@ def finish(x, peak):
 
 def main():
     assert BIT.keys() == NORMAL.keys(), BIT.keys() ^ NORMAL.keys()
-    for name in BIT:
+    for name in sys.argv[1:] or BIT:
         for style, table, level in (("bit", BIT, 0.2), ("normal", NORMAL, 0.26)):
             y = finish(table[name](), level)
-            save_mp3(f"{OUT}/{style}/sfx/{name}.mp3", np.concatenate([y, np.zeros(N(0.03))]), 64)
+            save_mp3(f"{OUT}/{style}/sfx/{name}.mp3", np.concatenate([y, np.zeros(N(0.03))]), 112 if name in ("descend", "nuke") else 64)
             print(f"{style:6s} {name:10s} {len(y) / SR:.2f}s peak {np.abs(y).max():.2f}", end="  " if style == "bit" else "\n")
 
 

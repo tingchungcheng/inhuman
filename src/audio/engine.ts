@@ -44,6 +44,8 @@ const MIX: Record<string, { gain: number; gap?: number }> = {
   rankdown: { gain: 0.4, gap: 0.15 },
   mythic: { gain: 0.95 },
   timestop: { gain: 0.95 },
+  descend: { gain: 0.9 },
+  nuke: { gain: 0.95 },
   warning: { gain: 0.85 },
 };
 const MAX_VOICES = 24;
@@ -72,6 +74,7 @@ class AudioEngine {
   private effects = new Map<string, { buf: AudioBuffer; skip: number } | null>();
   private lastPlay = new Map<string, number>();
   private voices = 0;
+  private cueing: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   /** What should be playing; the source follows once its file is ready. */
   private want: { id: MusicId; at: number } | null = null;
@@ -138,7 +141,7 @@ class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const curve = (x: number) => Math.max(0, Math.min(1, x)) ** 1.5; // feels even to the ear
-    this.musicBus.gain.setTargetAtTime(curve(this.volumes.music) * (this.muffled ? 0.75 : 1), t, ramp + 0.001);
+    this.musicBus.gain.setTargetAtTime(curve(this.volumes.music) * (this.cueing ? 0.1 : this.muffled ? 0.75 : 1), t, ramp + 0.001);
     this.sfxBus.gain.setTargetAtTime(curve(this.volumes.sfx) * 1.5, t, ramp + 0.001);
   }
 
@@ -318,6 +321,35 @@ class AudioEngine {
       g.disconnect();
     };
     src.start(t, s.skip);
+  }
+
+  /**
+   * One long sound that belongs to a film: call it every frame with the film's
+   * second. It joins in at that point (after a pause), the music steps back for
+   * it, and null ends it early.
+   */
+  cue(name: string | null, at = 0): void {
+    const c = this.ctx;
+    if (!c || (this.cueing?.name ?? null) === name) return;
+    if (this.cueing) {
+      const { src, gain } = this.cueing;
+      this.cueing = null;
+      gain.gain.setTargetAtTime(0, c.currentTime, 0.12);
+      src.stop(c.currentTime + 0.8);
+      this.applyVolumes(0.3);
+    }
+    const s = name ? this.effects.get(`../assets/audio/${this.style}/sfx/${name}.mp3`) : null;
+    if (!name || !s || c.state !== "running" || this.volumes.sfx <= 0) return;
+    const src = c.createBufferSource();
+    const gain = c.createGain();
+    src.buffer = s.buf;
+    gain.gain.value = MIX[name]?.gain ?? 0.6;
+    src.connect(gain).connect(this.sfxBus);
+    src.onended = () => gain.disconnect();
+    src.start(c.currentTime, s.skip + at);
+    this.lastPlay.set(name, c.currentTime);
+    this.cueing = { name, src, gain };
+    this.applyVolumes(0.08);
   }
 
   /** For tests and debugging. */

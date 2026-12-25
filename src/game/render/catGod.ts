@@ -3,32 +3,51 @@ import { TAU } from "../core/math";
 import { GOD_LAND, GOD_OUT, GOD_SKY, GOD_TOTAL, godHeight } from "../descent";
 import type { RedState } from "../simulation/types";
 import type { FxKit } from "./bossFx";
-import { P, catFolk } from "./catModels";
-import { restPose, type CharacterBatch } from "./characters";
+import { P } from "./catModels";
+import { humanoid, restPose, type CharacterBatch } from "./characters";
 
 /** The Cat God: how it looks, how it is filmed (game/descent.ts), and its paws in the fight. */
 
-const FUR = "#fff3dc";
+const BLUE = "#1c9be6";
 const GOLD = "#ffc531";
-const RED = "#d8262f";
-const INK = "#241a33";
+const RED = "#e0242f";
+const INK = "#1b2438";
 const SCALE = 4.4;
 const TALL = 1.75 * SCALE;
 const FLAT = -Math.PI / 2;
 
-const MODEL = catFolk({
-  fur: FUR, belly: "#ffffff", ear: "#ffb3c1", eye: "#ffb300", wide: 1.1,
+/** Blue and white, a red collar with a yellow bell, sunglasses, no ears. */
+const MODEL = humanoid({
+  skin: "#ffffff", hair: BLUE, hairStyle: "bald", top: BLUE, bottom: BLUE, shoes: "#ffffff", wide: 1.25,
   extras: [
-    // cape, collar and bell
-    P("body", [0.62, 0.8, 0.05], [0, -0.02, -0.24], RED),
-    P("body", [0.7, 0.16, 0.05], [0, -0.42, -0.27], "#a3141f"),
-    P("body", [0.52, 0.09, 0.42], [0, 0.45, 0], RED),
-    P("body", [0.13, 0.13, 0.08], [0, 0.38, 0.23], GOLD),
-    P("body", [0.09, 0.03, 0.09], [0, 0.35, 0.24], INK),
-    // brow: it is not amused
-    P("head", [0.15, 0.04, 0.02], [0.11, 0.33, 0.225], INK),
-    P("head", [0.15, 0.04, 0.02], [-0.11, 0.33, 0.225], INK),
-    P("head", [0.08, 0.14, 0.02], [0, 0.44, 0.21], GOLD),
+    // a round head: blue all over, white face
+    P("head", [0.58, 0.4, 0.5], [0, 0.25, 0], BLUE),
+    P("head", [0.48, 0.5, 0.44], [0, 0.25, 0], BLUE),
+    P("head", [0.48, 0.26, 0.03], [0, 0.17, 0.25], "#ffffff"),
+    P("head", [0.38, 0.07, 0.03], [0, 0.32, 0.25], "#ffffff"),
+    // sunglasses: one bar, two lenses that step inwards, arms along the head
+    P("head", [0.6, 0.05, 0.03], [0, 0.4, 0.275], INK),
+    ...[-0.145, 0.145].flatMap((x) => [
+      P("head", [0.25, 0.1, 0.03], [x, 0.345, 0.278], "#0c0f18"),
+      P("head", [0.17, 0.05, 0.03], [x, 0.275, 0.278], "#0c0f18"),
+      P("head", [0.04, 0.05, 0.01], [x + 0.07, 0.36, 0.296], "#8fd8ff"),
+      P("head", [0.04, 0.04, 0.01], [x + 0.03, 0.32, 0.296], "#4a7fa8"),
+      P("head", [0.03, 0.05, 0.5], [x < 0 ? -0.302 : 0.302, 0.4, 0.03], INK),
+    ]),
+    P("head", [0.075, 0.05, 0.04], [0, 0.23, 0.275], INK),
+    P("head", [0.014, 0.1, 0.01], [0, 0.165, 0.268], INK),
+    P("head", [0.28, 0.016, 0.01], [0, 0.11, 0.268], INK),
+    // collar, bell, white belly with its pocket, red ball of a tail
+    P("body", [0.54, 0.08, 0.44], [0, 0.47, 0], RED),
+    P("body", [0.14, 0.14, 0.1], [0, 0.4, 0.23], "#ffe640"),
+    P("body", [0.15, 0.02, 0.11], [0, 0.415, 0.23], "#e0b010"),
+    P("body", [0.04, 0.04, 0.02], [0, 0.365, 0.28], INK),
+    P("body", [0.46, 0.34, 0.03], [0, 0.2, 0.185], "#ffffff"),
+    P("body", [0.32, 0.016, 0.01], [0, 0.23, 0.203], INK),
+    P("body", [0.32, 0.016, 0.01], [0, 0.08, 0.203], INK),
+    ...[-0.155, 0.155].map((x) => P("body", [0.016, 0.16, 0.01], [x, 0.155, 0.203], INK)),
+    P("body", [0.05, 0.05, 0.12], [0, 0.08, -0.24], INK),
+    P("body", [0.13, 0.13, 0.13], [0, 0.08, -0.34], RED),
   ],
 });
 
@@ -159,11 +178,14 @@ function drawGod(k: FxKit, chars: CharacterBatch, t: number, spot: THREE.Vector3
     const a = (i / 20) * TAU + k.wall * 0.8;
     k.glow.box(spot.x + Math.cos(a) * 1.35, top + 1, spot.z + Math.sin(a) * 1.35, 0.2, 0.16, 0.48, GOLD, -a, 0, 0, 1.7);
   }
-  // eyes that light up
-  const on = since < 0 ? 1 : Math.exp(-since * 0.9) + 0.25;
-  for (const s of [-0.1, 0.1]) {
-    const [ex, ez] = [spot.x + fx * 0.24 * SCALE - fz * s * SCALE, spot.z + fz * 0.24 * SCALE + fx * s * SCALE];
-    if (dip < 0.35) k.glow.box(ex, y + 1.17 * SCALE, ez, 0.42, 0.13 + on * 0.1, 0.1, "#ffd23f", Math.PI / 2 - facing, 0, 0, 1 + on);
+  // a flash runs over the sunglasses once it stands
+  const u = (since - 0.75) / 0.4;
+  if (u > 0 && u < 1) {
+    const side = (0.5 - u) * 0.5;
+    const [gx, gz] = [spot.x + fx * 0.31 * SCALE - fz * side * SCALE, spot.z + fz * 0.31 * SCALE + fx * side * SCALE];
+    const size = Math.sin(u * Math.PI);
+    k.glow.box(gx, y + 1.25 * SCALE, gz, 0.1, 1.3 * size, 0.06, "#ffffff", Math.PI / 2 - facing, 0, 0, 1.6);
+    k.glow.box(gx, y + 1.25 * SCALE, gz, 1.3 * size, 0.1, 0.06, "#ffffff", Math.PI / 2 - facing, 0, 0, 1.6);
   }
 }
 
