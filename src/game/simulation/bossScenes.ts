@@ -178,7 +178,7 @@ export function startScene(world: World, kind: SceneKind, e: Enemy): void {
 export function openDueScene(world: World): void {
   if (world.phase !== "playing" || !world.player.grounded) return;
   const r = world.red;
-  if (r && (r.windup > 0 || (r.castT ?? 9) < 1.6)) return;
+  if (r && (r.windup > 0 || r.nuke || (r.castT ?? 9) < 1.6)) return;
   const e = world.enemies.find((x) => x.ai?.due && !x.dead);
   if (!e?.ai) return;
   const gate = GATES[e.def.id]?.[e.ai.gate];

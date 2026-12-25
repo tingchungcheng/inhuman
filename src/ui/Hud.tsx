@@ -196,6 +196,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       )}
       {ui.red?.active && ui.red.id === "catnip" && <div className="frenzy" />}
       {film && <GodFilm host={host} />}
+      {ui.red?.id === "catgod" && ui.red.active && !film && <><div className="nuke" /><div className="nuke-flash" /></>}
       {ui.redFx.id > 0 && ui.redFx.redId !== "catgod" && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 

@@ -1,6 +1,7 @@
 import { healPercent } from "./heal";
 import { RED_BY_ID } from "../content/rarity";
 import { TAU, angleDiff } from "../core/math";
+import { hasNextPhase, stunBoss } from "./bosses/kit";
 import { hitEnemy } from "./combat";
 import { addEffect, nextId, toast } from "./entities";
 import { maxHpOf } from "./stats";
@@ -21,11 +22,14 @@ export const filmTime = (world: World): number | null => (world.red?.id === "cat
 const STRIPES = ["#ff4d5e", "#ffffff", "#ff4d5e", "#ffffff", "#ff4d5e"];
 const SHIBA_RANGE = 16;
 const SHIBA_TIME = 2.2;
-/** Cat God: giant paws come straight down on crowd after crowd, the last and biggest next to you. */
-const STOMP_GAP = 0.5;
-const STOMPS = 8;
-const STOMP_REACH = 8;
-const STOMP_RADIUS = 4;
+/** Cat God: one blast behind the player that runs out over the whole map. */
+export const NUKE_TIME = 3;
+/** Seconds until the wave has crossed the map, and how far that is. */
+const NUKE_WAVE = 1.1;
+const NUKE_REACH = 130;
+const NUKE_BACK = 7;
+/** What a boss without phases (or past its last one) loses, of its max HP. */
+export const NUKE_BOSS = 0.25;
 /** Catnip: seconds between memes, and how many different ones there are (src/assets/red/sprites/meme<n>.png). */
 const MEME_GAP = 0.07;
 export const MEMES = 16;
@@ -77,7 +81,7 @@ export function updateRed(world: World, dt: number): void {
         }
       });
     }
-    if (r.id === "catgod" && r.stomp) updateStomp(world, r.stomp, dt);
+    if (r.nuke) updateNuke(world, r.nuke, dt);
     if (r.id === "catnip") {
       r.memeT = (r.memeT ?? 0) - dt;
       while (r.memeT <= 0) {
@@ -85,66 +89,31 @@ export function updateRed(world: World, dt: number): void {
         throwMeme(world);
       }
     }
-    if (r.activeT <= 0) r.activeT = 0;
+    if (r.activeT <= 0) {
+      r.activeT = 0;
+      r.nuke = undefined;
+    }
   }
 
 }
 
-/** How far a spot lies to the right on the screen, and towards the camera (yaw 40°). */
-const across = (dx: number, dz: number): number => dx * 0.766 - dz * 0.643;
-const towards = (dx: number, dz: number): number => dx * 0.643 + dz * 0.766;
-/** A leg goes up the whole screen, so none may stand in front of the player. */
-const hidesPlayer = (dx: number, dz: number): boolean => Math.abs(across(dx, dz)) < 2.4 && towards(dx, dz) > -1.2;
+/** How far the wave is, `t` seconds after the blast: slow while it is in view, then ever faster. */
+export const nukeRadius = (t: number): number => NUKE_REACH * Math.min(1, t / NUKE_WAVE) ** 1.8;
 
-export const stompRadius = (last: boolean): number => (last ? 11 : STOMP_RADIUS);
-
-/** The thickest crowd in reach that is not where the cat already stands. */
-function nextStomp(world: World, fromX: number, fromZ: number): { x: number; z: number } {
-  const pl = world.player;
-  const near = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) <= STOMP_REACH && !hidesPlayer(e.x - pl.x, e.z - pl.z));
-  let best: { x: number; z: number } | null = null;
-  let score = 0;
-  for (const e of near) {
-    if (Math.hypot(e.x - fromX, e.z - fromZ) < STOMP_RADIUS * 0.8) continue;
-    const n = near.filter((o) => Math.hypot(o.x - e.x, o.z - e.z) < STOMP_RADIUS).length;
-    if (n > score) [best, score] = [{ x: e.x, z: e.z }, n];
-  }
-  if (best) return best;
-  // nobody there: keep rampaging in a circle around the player
-  const a = Math.atan2(fromZ - pl.z, fromX - pl.x) + world.rng.range(1.4, 2.4);
-  const d = world.rng.range(4, STOMP_REACH - 1);
-  const dx = Math.cos(a) * d;
-  const dz = Math.sin(a) * d;
-  // move it sideways out of the way
-  const aside = hidesPlayer(dx, dz) ? (across(dx, dz) < 0 ? -2.4 : 2.4) - across(dx, dz) : 0;
-  return { x: pl.x + dx + aside * 0.766, z: pl.z + dz - aside * 0.643 };
-}
-
-function slam(world: World, x: number, z: number, radius: number, damage: number): void {
-  world.screenShake = 1;
+/** Everything the wave reaches is gone. A boss is thrown into its next phase. */
+function updateNuke(world: World, n: NonNullable<NonNullable<World["red"]>["nuke"]>, dt: number): void {
+  n.t += dt;
+  const r = nukeRadius(n.t);
+  world.screenShake = Math.max(world.screenShake, 1 - n.t / 1.6);
   for (const e of world.enemies) {
-    if (e.dead || Math.hypot(e.x - x, e.z - z) > radius + e.radius) continue;
-    hitEnemy(world, e, scaled(world, damage), { knockback: 5, fromX: x, fromZ: z });
-  }
-  addEffect(world, "explosion", x, z, 0.6, { radius, color: "#ffc531" });
-  addEffect(world, "ring", x, z, 0.7, { radius: radius * 1.5, color: "#ff3b3b" });
-}
-
-function updateStomp(world: World, s: NonNullable<NonNullable<World["red"]>["stomp"]>, dt: number): void {
-  s.t += dt / STOMP_GAP;
-  if (s.t < 1) return;
-  s.t -= 1;
-  s.first = false;
-  s.left--;
-  if (s.left < 0) return; // leaving
-  slam(world, s.x, s.z, stompRadius(s.left === 0), s.left === 0 ? 160 : 110);
-  s.fromX = s.x;
-  s.fromZ = s.z;
-  if (s.left > 1) Object.assign(s, nextStomp(world, s.x, s.z));
-  else if (s.left === 1) {
-    // the last one lands beside the player (right on screen), so the paw never hides them
-    s.x = world.player.x + 4.2;
-    s.z = world.player.z - 3.5;
+    if (e.dead || Math.hypot(e.x - n.x, e.z - n.z) > r) continue;
+    if (!e.boss) hitEnemy(world, e, e.hp, { raw: true });
+    else if (!n.hit.includes(e.id)) {
+      n.hit.push(e.id);
+      hitEnemy(world, e, hasNextPhase(e) ? e.hp : e.maxHp * NUKE_BOSS, { raw: true });
+      // knocked silly while the cloud stands, so nothing comes flying out of the smoke
+      if (!e.dead) stunBoss(world, e, NUKE_TIME - n.t);
+    }
   }
 }
 
@@ -207,10 +176,12 @@ function land(world: World, id: string): void {
   world.screenShake = 1;
   switch (id) {
     case "catgod": {
-      const first = nextStomp(world, pl.x, pl.z);
-      r.stomp = { fromX: first.x, fromZ: first.z, x: first.x, z: first.z, t: 0, left: STOMPS, first: true };
-      r.activeT = (STOMPS + 1) * STOMP_GAP;
-      pl.invulnT = Math.max(pl.invulnT, 0.8);
+      // straight up the screen from the player, so the cloud never hides them (the camera looks along yaw 40°)
+      r.nuke = { x: pl.x - 0.643 * NUKE_BACK, z: pl.z - 0.766 * NUKE_BACK, t: 0, hit: [] };
+      r.activeT = NUKE_TIME;
+      world.enemyBullets = [];
+      world.hazards = [];
+      pl.invulnT = Math.max(pl.invulnT, 1.5);
       break;
     }
     case "shiba":

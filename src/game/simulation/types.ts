@@ -352,8 +352,8 @@ export interface RedState {
   cd: number;
   /** Time left in its active phase (sweep, frenzy, time stop). */
   activeT: number;
-  /** Cat God: where the last paw hit (from) and where the next one comes down (t 0..1). `first`: none has hit yet. */
-  stomp?: { first?: boolean; fromX: number; fromZ: number; x: number; z: number; t: number; left: number };
+  /** Cat God: where the blast is, seconds since, and the bosses it has already hit. */
+  nuke?: { x: number; z: number; t: number; hit: number[] };
   /** Catnip: time until the next meme is thrown. */
   memeT?: number;
   /** Shiba beam angle. */
