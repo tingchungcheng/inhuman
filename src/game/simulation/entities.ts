@@ -58,6 +58,12 @@ export function hpScale(world: World): number {
   return 1 + m * 0.35 + m * m * 0.04;
 }
 
+/**
+ * The same for how hard enemies hit. Low at first, since the first death ends
+ * the run. Bosses hit hard to begin with, so theirs grows more slowly.
+ */
+export const damageScale = (world: World, boss = false): number => 0.8 + threatTime(world) / (boss ? 1000 : 600);
+
 export function spawnEnemy(
   world: World,
   defId: string,
@@ -85,7 +91,7 @@ export function spawnEnemy(
     hp,
     maxHp: hp,
     speed: def.speed * (elite ? 1.1 : 1),
-    damage: def.damage * (elite ? 1.6 : 1) * (1 + threatTime(world) / 600),
+    damage: def.damage * (elite ? 1.6 : 1) * damageScale(world, boss),
     radius: def.radius * (elite ? 1.6 : 1),
     xp: def.xp * (elite ? 15 : 1),
     elite,

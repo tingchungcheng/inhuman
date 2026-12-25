@@ -16,7 +16,7 @@ export const LEVEL_MAX_SECONDS = 7 * 60;
 /** ...but whoever beats the boss late still gets this many seconds to pick things up. */
 export const PORTAL_MIN_SECONDS = 20;
 /** Kills that bring the boss: in the first level of a run, how many more in every later one, and the most. */
-export const BOSS_KILLS = { first: 500, more: 200, most: 2000 };
+export const BOSS_KILLS = { first: 300, more: 200, most: 2000 };
 /** Elites arrive after this share of those kills, in the order of the level's `elites` list. */
 export const ELITE_AT = [0.25, 0.5, 0.75];
 /** Signature buildings per level: a random number in this range out of the stage's ten. */
@@ -30,7 +30,7 @@ export const CAT_EVENTS_PER_LEVEL = [1, 2] as const;
 /** Every level of a run starts this many seconds further along the difficulty curve than the one before. */
 export const HEAD_START = 140;
 /** Boss HP by place in the run, not by level: building stage 3 moves stage 4 further down the list. */
-export const BOSS_HP = [3500, 9000, 16000, 26000, 40000, 58000, 80000, 108000, 142000, 184000, 236000, 300000, 380000, 480000, 600000];
+export const BOSS_HP = [1000, 4000, 7000, 14000, 24000, 35000, 45000, 58000, 72000, 90000, 112000, 140000, 175000, 215000, 260000];
 /** Going through the portal keeps the whole build and restores this share of max HP. */
 export const NEXT_LEVEL_HEAL = 0.5;
 /** Every big stage reached makes the bag this much bigger... */

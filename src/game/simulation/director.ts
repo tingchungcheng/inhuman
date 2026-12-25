@@ -16,6 +16,8 @@ import { getTheme } from "../content/theme";
 
 export const BOSS_TIME = 8 * 60;
 const MAX_ALIVE_BASE = 90;
+/** While the boss of a level is there, only this share of the usual mobs comes, so weapons get to the boss. */
+const BOSS_CROWD = 0.6;
 
 export function spawnPoint(world: World, minR: number, maxR: number): { x: number; z: number } | null {
   const p = world.player;
@@ -156,7 +158,8 @@ export function updateDirector(world: World, dt: number): void {
 
   // Regular trickle
   if (world.stage || !world.bossSpawned || t < BOSS_TIME + 60) {
-    const rate = Math.min(9, 0.8 + pace / 38);
+    const fighting = world.stage && world.bossSpawned && !world.portal;
+    const rate = Math.min(9, 0.8 + pace / 38) * (fighting ? BOSS_CROWD : 1);
     world.spawnAcc += rate * dt;
     while (world.spawnAcc >= 1) {
       world.spawnAcc -= 1;
