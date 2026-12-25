@@ -6,6 +6,7 @@ import { GOD_TOTAL } from "../src/game/descent";
 import { filmTime, giveRed, MEMES, NUKE_TIME } from "../src/game/simulation/red";
 import { hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
+import { GOD_LINES, nextGodLine } from "../src/game/content/godLines";
 import { REDS } from "../src/game/content/rarity";
 
 const idle = { moveX: 0, moveZ: 0, dash: false } as never;
@@ -122,6 +123,17 @@ describe("rarity and red powers", () => {
       }
       expect(scene, id).toBe({ b_shiba: "qte", b_croc: "morph", b_cucumber: "" }[id]);
     }
+  });
+
+  it("the Cat God says something else every time", () => {
+    let was = nextGodLine();
+    const seen = new Set([was.zh]);
+    for (let i = 0; i < 200; i++) {
+      const now = nextGodLine();
+      expect(now).not.toBe(was);
+      seen.add((was = now).zh);
+    }
+    expect(seen.size).toBe(GOD_LINES.length);
   });
 
   it("catnip spams memes, never on top of the player", () => {

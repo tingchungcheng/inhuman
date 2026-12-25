@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameHost } from "../game/GameHost";
 import { GOD_SKIP_FROM, godStep, type GodStep } from "../game/descent";
+import { nextGodLine } from "../game/content/godLines";
 import { filmTime } from "../game/simulation/red";
 import { tr } from "../i18n/lang";
 import { useTouch } from "./touch";
@@ -10,6 +11,7 @@ export function GodFilm({ host }: { host: GameHost }) {
   const touch = useTouch();
   const [step, setStep] = useState<GodStep>("ground");
   const [skip, setSkip] = useState(false);
+  const [line] = useState(() => nextGodLine());
   const raf = useRef(0);
   useEffect(() => {
     const tick = () => {
@@ -41,7 +43,7 @@ export function GodFilm({ host }: { host: GameHost }) {
       {step === "land" && <div className={`gf-name ${tr("zh", "en")}`}>{name.map((c, i) => <b key={i} style={{ "--i": i } as React.CSSProperties}>{c}</b>)}</div>}
       <div className="gf-bar top" />
       <div className="gf-bar bottom" />
-      {step === "sky" && <p className="gf-line">{tr("强者都是垂直落地的", "The strong land straight down")}</p>}
+      {step === "sky" && <p className={`gf-line ${tr("zh", "en")}`}>{tr(line.zh, line.en).split("|").map((part) => <span key={part}>{part} </span>)}</p>}
       {skip && step !== "out" && <small className="gf-skip">{touch ? tr("点一下跳过", "Tap to skip") : tr("空格跳过", "Space to skip")}</small>}
     </div>
   );

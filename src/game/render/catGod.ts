@@ -12,6 +12,8 @@ const BLUE = "#1c9be6";
 const GOLD = "#ffc531";
 const RED = "#e0242f";
 const INK = "#1b2438";
+/** The propeller: colour and tip of each blade. */
+const BLADES = [["#ff3b4e", "#ffffff"], ["#ffc21f", "#ff8a1f"], ["#34c759", "#d9ff5a"], ["#a45bff", "#ff8ad8"]] as const;
 const SCALE = 4.4;
 const TALL = 1.75 * SCALE;
 const FLAT = -Math.PI / 2;
@@ -30,7 +32,7 @@ const mosaic = (cols: number, rows: number, y: number, z: number, shift: number)
   });
 const TILE = 0.062;
 
-/** Blue and white, a red collar with a yellow bell, sunglasses, no ears; the pocket is censored. */
+/** Blue and white, a red collar with a yellow bell, sunglasses, a propeller, no ears; the pocket is censored. */
 const model = (shift: number) => humanoid({
   skin: "#ffffff", hair: BLUE, hairStyle: "bald", top: BLUE, bottom: BLUE, shoes: "#ffffff", wide: 1.25,
   extras: [
@@ -182,12 +184,18 @@ function drawGod(k: FxKit, chars: CharacterBatch, t: number, spot: THREE.Vector3
   const hot = since < 0 ? 0.16 : 0.16 * (1 - clamp(since / 0.7));
   chars.draw(MODELS[Math.floor(k.wall * 5) % MODELS.length]!, pose, spot.x, y - dip * 0.5, spot.z, facing, SCALE, 0, "#ff9aa8", hot);
   const [fx, fz] = [Math.cos(facing), Math.sin(facing)];
-  const top = y + TALL * 0.97 - dip * 1.2;
-  // halo
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * TAU + k.wall * 0.8;
-    k.glow.box(spot.x + Math.cos(a) * 1.35, top + 1, spot.z + Math.sin(a) * 1.35, 0.2, 0.16, 0.48, GOLD, -a, 0, 0, 1.7);
-  }
+  // the propeller on its head: a blur in the fall, running down on the ground
+  const top = y + 6.15 - dip * 1.2;
+  const spin = since < 0 ? t * 21 : GOD_LAND * 21 + 21 * (1 - Math.exp(-since * 0.9)) + since * 3;
+  k.solid.box(spot.x, top + 0.45, spot.z, 0.2, 1.1, 0.2, GOLD, facing);
+  k.solid.box(spot.x, top + 1.12, spot.z, 0.5, 0.42, 0.5, "#ffffff", -spin);
+  BLADES.forEach(([c, edge], i) => {
+    const a = spin + (i / BLADES.length) * TAU;
+    for (const [from, len, wide, color] of [[0.2, 1.5, 0.55, c], [1.7, 0.5, 0.72, edge]] as const) {
+      const r = from + len / 2;
+      k.glow.box(spot.x + Math.cos(a) * r, top + 1.12, spot.z + Math.sin(a) * r, len, 0.12, wide, color, -a, 0.35);
+    }
+  });
   // a flash runs over the sunglasses once it stands
   const u = (since - 0.75) / 0.4;
   if (u > 0 && u < 1) {

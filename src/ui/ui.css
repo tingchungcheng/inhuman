@@ -684,7 +684,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 @keyframes gfCore { to { transform: translate(-50%, -50%) scale(1.1, 1.05); } }
 .gf-light .flare { top: 69%; width: 74cqmin; height: 5cqmin; transform: translate(-50%, -50%) rotate(-38deg); background: radial-gradient(closest-side, #fff, #ff5a7acc 30%, #0000); animation: gfShaft 0.13s infinite alternate; }
 .gf-light .flare.cross { width: 40cqmin; height: 3cqmin; transform: translate(-50%, -50%) rotate(24deg); }
-.gf-line { position: absolute; left: 0; right: 0; bottom: 15.5%; margin: 0; text-align: center; white-space: nowrap; font-size: min(11cqh, 8.8cqw); line-height: 1.2; font-weight: 900; font-style: italic; color: #ff2a12; -webkit-text-stroke: 0.09em #2a0000; paint-order: stroke fill; text-shadow: 0.05em 0.07em 0 #000, 0 0 0.35em #000a; animation: gfLine 0.18s ease-out 0.15s backwards; }
+.gf-line { position: absolute; left: 0; right: 0; bottom: 15.5%; margin: 0; padding: 0 2cqw; text-align: center; font-size: min(10.5cqh, 8.6cqw); line-height: 1.2; font-weight: 900; font-style: italic; color: #ff2a12; -webkit-text-stroke: 0.09em #2a0000; paint-order: stroke fill; text-shadow: 0.05em 0.07em 0 #000, 0 0 0.35em #000a; animation: gfLine 0.18s ease-out 0.15s backwards; }
+.gf-line span { display: inline-block; margin: 0 0.04em; } .gf-line.en { font-size: min(9cqh, 7.4cqw); } .gf-line.en span { margin: 0 0.15em; }
 @keyframes gfLine { from { opacity: 0; } }
 .gf-flash { position: absolute; inset: 0; background: #ffe3e8; opacity: 0; animation: gfFlash 0.45s ease-out; }
 @keyframes gfFlash { from { opacity: 1; } }
