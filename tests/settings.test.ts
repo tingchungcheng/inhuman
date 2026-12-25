@@ -37,19 +37,25 @@ describe("settings", () => {
     expect(outputVolumes({ ...s, muted: false })).toEqual({ music: 0.8, sfx: 0.3 });
   });
 
-  it("music is quieter on the character creator, and muting still silences it", () => {
+  it("starts at 15, also for saves that kept the old louder start volumes", () => {
     fakeStorage({});
-    const s = { ...loadSettings(), volume: 0.3, musicVolume: 0.8 };
-    const calm = outputVolumes(s, true);
-    expect(calm.music).toBeGreaterThan(0);
-    expect(calm.music).toBeLessThan(outputVolumes(s).music);
-    expect(calm.sfx).toBe(0.3);
-    expect(outputVolumes({ ...s, muted: true }, true)).toEqual({ music: 0, sfx: 0 });
+    expect(loadSettings()).toMatchObject({ volume: 0.15, musicVolume: 0.15 });
+    for (const musicVolume of [0.5, 0.4]) {
+      fakeStorage({ "inhuman.settings.v1": JSON.stringify({ volume: 0.6, musicVolume, muted: false }) });
+      expect(loadSettings()).toMatchObject({ volume: 0.15, musicVolume: 0.15 });
+    }
+  });
+
+  it("keeps volumes the player chose, also when they equal an old start volume", () => {
+    fakeStorage({ "inhuman.settings.v1": JSON.stringify({ volume: 0.3, musicVolume: 0.8, muted: false }) });
+    expect(loadSettings()).toMatchObject({ volume: 0.3, musicVolume: 0.8 });
+    saveSettings({ ...loadSettings(), volume: 0.6, musicVolume: 0.5 });
+    expect(loadSettings()).toMatchObject({ volume: 0.6, musicVolume: 0.5 });
   });
 
   it("someone who pressed the old mute button stays muted", () => {
     fakeStorage({ "inhuman.settings.v1": JSON.stringify({ volume: 0, musicVolume: 0.5 }) });
-    expect(loadSettings()).toMatchObject({ muted: true, volume: 0.6, musicVolume: 0.5 });
+    expect(loadSettings()).toMatchObject({ muted: true, volume: 0.15, musicVolume: 0.15 });
   });
 
   it("saves without the picture settings get the usual look, and nonsense is ignored", () => {

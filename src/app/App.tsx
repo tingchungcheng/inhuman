@@ -113,8 +113,8 @@ export function App() {
   // sound follows the render mode: 8-bit for pixel, real instruments for full 3D
   useEffect(() => {
     audio.setStyle(styleFor(settings.renderMode));
-    audio.setVolumes(outputVolumes(settings, screen === "creator"));
-  }, [screen, settings.renderMode, settings.musicVolume, settings.volume, settings.muted]);
+    audio.setVolumes(outputVolumes(settings));
+  }, [settings.renderMode, settings.musicVolume, settings.volume, settings.muted]);
   // in a run, GameAudio picks the music
   useEffect(() => {
     if (screen === "menu" || screen === "creator") audio.playMusic("menu");
