@@ -12,7 +12,7 @@ export function HowTo() {
         <div className="info"><b>{tr("左手", "Left thumb")}</b> <span>{tr("按住屏幕左边拖动，摇杆会出现在手指下", "Hold and drag anywhere on the left: the joystick appears under your thumb")}</span></div>
         <div className="info"><b>{tr("跳", "Jump")}</b> <span>{tr("跳上车、栏杆和屋顶", "Onto cars, fences and roofs")}</span></div>
         <div className="info"><b>{tr("冲刺", "Dash")}</b> <span>{tr("短暂无敌，转满一圈就能再用", "Briefly invincible; ready again when the ring is full")}</span></div>
-        <div className="info"><b>{tr("大招", "Power")}</b> <span>{tr("拿到红色能力后，亮起来就能放", "Needs a red power; tap it when it glows")}</span></div>
+        <div className="info"><b>{tr("大招", "Ult")}</b> <span>{tr("拿到红色能力后，亮起来就能放", "Pick up a red ultimate first, then tap this when it glows")}</span></div>
         <div className="info"><b>{tr("小地图", "Minimap")}</b> <span>{tr("点一下打开大地图", "Tap it to open the big map")}</span></div>
         <div className="info"><b>{tr("暂停键", "Pause")}</b> <span>{tr("看属性、道具和设置", "Stats, items and settings")}</span></div>
       </div>
@@ -27,11 +27,11 @@ export function HowTo() {
       </div>
       )}
       <ul>
-        <li>{tr("武器自动攻击。武器槽会随关卡开放，最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. Slots open along the run, up to 5, locked once picked; level-ups upgrade them, max level awakens them.")}</li>
-        <li>{tr("道具改变玩法，最多 10 个，满了要丢一个才能拿新的。数值靠升级，可以一直加。", "Items change how you play: up to 10, and when full, drop one to take another. Growth comes from level-ups and has no limit.")}</li>
-        <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to trigger an event: choices bring rewards or trouble. The minimap points to them.")} /></li>
+        <li>{tr("武器自动攻击。武器槽会随关卡开放，最多 5 把，选了就不能换；升级时可以强化已有武器，满级会觉醒。", "Weapons fire automatically. You unlock up to 5 slots along the way, and a weapon you pick stays for the whole run. Level-ups make them stronger, and at max level they awaken.")}</li>
+        <li>{tr("道具改变玩法，最多 10 个，满了要丢一个才能拿新的。数值靠升级，可以一直加。", "Items change how you play. You can carry 10; after that, drop one to take another. Stats come from level-ups and can grow forever.")}</li>
+        <li><Rich text={tr("走近地图上标着「{excl}」的东西触发事件，选择会带来奖励或麻烦。小地图会指出它们的方向。", "Walk up to anything marked {excl} to start an event. Your choice brings a reward, or trouble. The minimap shows the way.")} /></li>
         <li>{tr("车、墙和树会挡住子弹。地面的怪只能绕路，会飞的猫却能追上屋顶。踩着大纸箱一层层跳上去。", "Cars, walls and trees stop bullets. Ground mobs have to walk around, but flying cats follow you onto roofs. Hop up the giant parcels to get there.")}</li>
-        <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。每一小关打倒够多敌人，Boss 就会登场，打倒它就带着武器和道具进入下一关。", "Timed missions, elites and stairs between levels change the fight. The boss arrives once you have beaten enough enemies; beat it to take your weapons and items on to the next.")}</li>
+        <li>{tr("限时任务、精英怪和楼梯上下的高低差都会改变战斗。每一小关打倒够多敌人，Boss 就会登场，打倒它就带着武器和道具进入下一关。", "Timed missions, elites and high ground all change the fight. Beat enough enemies and the boss shows up; beat the boss and you move on to the next level with everything you have.")}</li>
       </ul>
     </div>
   );

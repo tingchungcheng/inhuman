@@ -60,7 +60,7 @@ const randomThings = (): [string, string][] => [
   ["star", tr("升级卡片", "Level-up cards")],
   ["gift", tr("宝箱道具", "Chest items")],
   ["clock", tr("限时任务", "Timed missions")],
-  ["bolt", tr("稀有的红色大招", "Rare red powers")],
+  ["bolt", tr("稀有的红色大招", "Rare red ultimates")],
 ];
 
 /**
@@ -148,7 +148,7 @@ export function Tutorial({ ui, host, onPlay, onQuit }: { ui: UiState; host: Game
             {last && (
               <div className="tut-btns">
                 <Btn variant="main" sound="start" onClick={onPlay}><Ico n="play" /> {loadRun() ? tr("继续游戏", "Continue my run") : tr("开始游戏", "Start game")}</Btn>
-                <Btn onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("再学一遍", "Again")}</Btn>
+                <Btn onClick={() => wipeTo(() => host.restart())}><Ico n="restart" /> {tr("再学一遍", "One more time")}</Btn>
                 <Btn sound="back" onClick={onQuit}><Ico n="home" /> {tr("主菜单", "Main menu")}</Btn>
               </div>
             )}

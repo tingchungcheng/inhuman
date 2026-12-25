@@ -105,7 +105,7 @@ const lessonOver = (e: Enemy): boolean => (e.ai?.count ?? 0) > 3 || (e.ai?.count
 export function bossTip(w: World, touch: boolean): string | null {
   switch (tutorialFoe(w)?.ai?.move) {
     case "stomp":
-      return tr("地上的圈快砸下来了，走出去！", "Something will land on that circle. Walk out of it!");
+      return tr("地上的圈快砸下来了，走出去！", "Something is about to land on that circle. Get out of it!");
     case "rush":
       return touch ? tr("它要沿着红线冲过来，点「冲刺」躲开！", "It charges along the red line. Tap Dash to get away!") : tr("它要沿着红线冲过来，按 Shift 冲刺躲开！", "It charges along the red line. Dash away with Shift!");
     case "wave":
@@ -118,8 +118,8 @@ export function bossTip(w: World, touch: boolean): string | null {
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "hello", kind: "card",
-    title: () => tr("跟我走一圈！", "Come for a walk!"),
-    text: () => tr("我是 Happy Cat。边走边学，三四分钟就会了。这里倒下也不会输。", "I'm Happy Cat. We learn as we walk, it takes three or four minutes. You can't lose here."),
+    title: () => tr("跟我走一圈！", "Let's go for a walk!"),
+    text: () => tr("我是 Happy Cat。边走边学，三四分钟就会了。这里倒下也不会输。", "I'm Happy Cat. I'll teach you as we walk. It takes three or four minutes, and you can't lose here."),
   },
   {
     id: "walk", kind: "do",
@@ -160,7 +160,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "weapon", kind: "do", on: "levelup", spot: CARDS,
     title: () => tr("选一把武器", "Pick a weapon"),
-    text: () => tr("武器会自动攻击，你只管走位。", "Weapons attack by themselves. You just move."),
+    text: () => tr("武器会自动攻击，你只管走位。", "Weapons attack by themselves. You just worry about moving."),
     done: (w) => !w.pending,
   },
   {
@@ -219,7 +219,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "stats", kind: "card", on: "pause", spot: ".p2-grid",
     title: () => tr("数值、武器和道具", "Stats, weapons and items"),
-    text: () => tr("现在的能力全在这里，随时可以暂停来看。", "Everything you have right now is here. Pause whenever you want to check."),
+    text: () => tr("现在的能力全在这里，随时可以暂停来看。", "Everything you've got is listed here. Pause any time to check."),
   },
   {
     id: "map", kind: "do", spot: ".minimap",
@@ -235,7 +235,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "visit", kind: "do",
     title: () => tr("走去看那个纸箱", "Go and see that box"),
-    text: () => tr("顺便逛逛街，走近就会触发", "Enjoy the city on the way. Walk up to it to start"),
+    text: () => tr("顺便逛逛街，走近就会触发", "Enjoy the city on the way. Walk up to the box to open it"),
     enter: (w, s) => {
       const e = w.mapEvents[0];
       if (e) s.goal = at(w, e.x, e.z, 1.4);
@@ -289,7 +289,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: "redget", kind: "do",
-    title: () => tr("红色大招掉下来了！", "A red power dropped!"),
+    title: () => tr("红色大招掉下来了！", "An ultimate dropped!"),
     text: () => tr("跟着箭头去捡", "Follow the arrow and pick it up"),
     enter: (w, s) => {
       const p = stageSpot(w, 3, 5, true);
@@ -300,16 +300,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: "redcard", kind: "card", spot: RED_BUTTON,
-    title: () => tr("红色大招：猫神降临", "Red power: the Cat God"),
+    title: () => tr("红色大招：猫神降临", "Red ultimate: the Cat God"),
     text: (touch) =>
       touch
-        ? tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. The last boss of every big stage drops a random one, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
-        : tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就按 Q，放完要等冷却。", "The rarest kind of weapon. The last boss of every big stage drops a random one, and you can carry one per run. It never fires by itself: press Q when it glows, then wait for it to recharge."),
+        ? tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. The last boss of every stage drops a random one, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
+        : tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就按 Q，放完要等冷却。", "The rarest kind of weapon. The last boss of every stage drops a random one, and you can carry one per run. It never fires by itself: press Q when it glows, then wait for it to recharge."),
   },
   {
     id: "reduse", kind: "do", spot: RED_BUTTON,
     title: () => tr("召唤猫神！", "Call the Cat God!"),
-    text: (touch) => (touch ? tr("点发亮的「大招」", "Tap the glowing Power button") : tr("按 Q", "Press Q")),
+    text: (touch) => (touch ? tr("点发亮的「大招」", "Tap the glowing Ult button") : tr("按 Q", "Press Q")),
     done: (w) => w.red?.castT !== undefined && w.red.windup <= 0,
   },
   {

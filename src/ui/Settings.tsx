@@ -50,7 +50,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         <Seg value={s.lang} options={[{ v: "zh", label: "中文" }, { v: "en", label: "English" }]} onChange={(lang) => set({ lang })} />
       </div>
       <div className="srow info">
-        <span className="sl"><Ico n="screen" /> {tr("画面模式", "Render mode")}</span>
+        <span className="sl"><Ico n="screen" /> {tr("画面模式", "Graphics style")}</span>
         <Seg
           value={s.renderMode}
           options={[
@@ -83,17 +83,17 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         />
       </div>
       <div className="srow info">
-        <span className="sl"><Ico n="clock" /> {tr("帧数上限", "Frame rate limit")}</span>
+        <span className="sl"><Ico n="clock" /> {tr("帧数上限", "FPS limit")}</span>
         <Seg
           value={s.fpsLimit}
-          label={tr("帧数上限", "Frame rate limit")}
-          options={FPS_LIMITS.map((v) => ({ v, label: v ? String(v) : tr("跟随屏幕", "Screen") }))}
+          label={tr("帧数上限", "FPS limit")}
+          options={FPS_LIMITS.map((v) => ({ v, label: v ? String(v) : tr("跟随屏幕", "Auto") }))}
           onChange={(fpsLimit) => set({ fpsLimit })}
         />
       </div>
       <div className="srow info">
-        <span className="sl"><Ico n="bolt" /> {tr("显示帧数", "Show frame rate")}</span>
-        <Toggle on={s.showFps} label={tr("显示帧数", "Show frame rate")} onChange={(showFps) => set({ showFps })} />
+        <span className="sl"><Ico n="bolt" /> {tr("显示帧数", "Show FPS")}</span>
+        <Toggle on={s.showFps} label={tr("显示帧数", "Show FPS")} onChange={(showFps) => set({ showFps })} />
       </div>
       <div className="srow info">
         <span className="sl"><Ico n="mute" /> {tr("静音", "Mute")}</span>
@@ -107,7 +107,7 @@ export function SettingsPanel(props: { settings: Settings; onChange: (s: Setting
         </div>
       </div>
       <div className="srow info">
-        <span className="sl"><Ico n="sound" /> {tr("音效音量", "Sound volume")}</span>
+        <span className="sl"><Ico n="sound" /> {tr("音效音量", "Effects volume")}</span>
         <div className="slider">
           <input
             type="range"

@@ -183,15 +183,15 @@ export function statDesc(stat: StatKey): string {
   const d: Partial<Record<StatKey, string>> = {
     str: tr("所有武器伤害提升", "All weapons deal more damage"),
     agi: tr("移动更快", "Move faster"),
-    dex: tr("武器冷却更短", "Shorter weapon cooldowns"),
-    int: tr("攻击范围更大", "Bigger attack area"),
+    dex: tr("武器冷却更短", "Weapons fire more often"),
+    int: tr("攻击范围更大", "Attacks cover a bigger area"),
     vit: tr("可以多挨几下", "Survive a few more hits"),
-    luk: tr("暴击伤害是两倍；超过 100% 后，暴击更痛", "Crits deal double. Beyond 100% they hit even harder"),
+    luk: tr("暴击伤害是两倍；超过 100% 后，暴击更痛", "Crits deal double damage. Past 100%, they hit even harder"),
     def: tr("每次受伤减少", "Take less damage per hit"),
-    regen: tr("一直慢慢回血", "Slowly heals all the time"),
+    regen: tr("一直慢慢回血", "Slowly heals you all the time"),
     atkHeal: tr(`每秒最多回 ${HEALS_PER_SECOND} 次`, `Up to ${HEALS_PER_SECOND} times a second`),
     killHeal: tr(`每秒最多回 ${HEALS_PER_SECOND} 次`, `Up to ${HEALS_PER_SECOND} times a second`),
-    healPlus: tr("攻击、击杀、点心、急救每次都多回", "Every heal from hits, kills, snacks and first aid gives more"),
+    healPlus: tr("攻击、击杀、点心、急救每次都多回", "Hits, kills, snacks and first aid all heal you a bit more"),
     magnet: tr("更远就能捡到经验", "Pick up XP from further away"),
     xpGain: tr("升级更快", "Level up faster"),
   };
@@ -334,7 +334,7 @@ function takeRed(world: World): void {
     return;
   }
   const { id } = world.rng.pick(REDS.filter((r) => r.id !== world.red?.id));
-  openChoice(world, { kind: "red", id, title: tr("Boss 掉落了红武！", "The boss dropped a red power!") });
+  openChoice(world, { kind: "red", id, title: tr("Boss 掉落了红武！", "The boss dropped an ultimate!") });
 }
 
 export function openChest(world: World, title: string): void {
@@ -358,7 +358,7 @@ export function openChest(world: World, title: string): void {
 export function addItem(world: World, id: string): void {
   if (!ITEM_BY_ID[id]) return;
   if (world.items.length >= bagSize(world)) {
-    openChoice(world, { kind: "swap", title: tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?"), newItem: id });
+    openChoice(world, { kind: "swap", title: tr("道具满了！要丢掉哪一个？", "Bag full! Which item goes?"), newItem: id });
     return;
   }
   world.items.push(id);

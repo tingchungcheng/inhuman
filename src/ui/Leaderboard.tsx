@@ -55,13 +55,13 @@ export function Leaderboard() {
       ) : page === null ? (
         <div className="rk-note">
           <Ico n="warn" s={40} />
-          {tr("连不上排行榜", "The leaderboard can't be reached")}
+          {tr("连不上排行榜", "Can't reach the leaderboard")}
           <Btn onClick={() => setTries((n) => n + 1)}>{tr("再试一次", "Try again")}</Btn>
         </div>
       ) : page.rows.length === 0 ? (
         <div className="rk-note">
           <Ico n="trophy" s={40} />
-          {tr("还没有人上榜", "Nobody is on this board yet")}
+          {tr("还没有人上榜", "Nobody here yet. Be the first!")}
         </div>
       ) : (
         <div className="rk-list">

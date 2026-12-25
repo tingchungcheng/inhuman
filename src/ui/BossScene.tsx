@@ -173,7 +173,7 @@ function Talk({ s, host, name, paused }: { s: BossScene; host: GameHost; name: s
 const CAP: Record<QteKey, { key: string; zh: string; en: string }> = {
   dash: { key: "Shift", zh: "冲刺", en: "Dash" },
   jump: { key: "Space", zh: "跳跃", en: "Jump" },
-  skill: { key: "Q", zh: "大招", en: "Power" },
+  skill: { key: "Q", zh: "大招", en: "Ult" },
 };
 const Glyph = ({ k }: { k: QteKey }) => (k === "skill" ? <b>Q</b> : <svg viewBox="0 0 32 32" aria-hidden><path d={k === "dash" ? "M5 6l10 10L5 26M16 6l10 10-10 10" : "M6 17L16 7l10 10M16 8v18"} /></svg>);
 

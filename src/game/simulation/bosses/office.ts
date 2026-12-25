@@ -32,7 +32,7 @@ export const printer: Plan = {
       },
     },
     ink: {
-      name: { zh: "彩色墨水喷射！", en: "Colour ink jet!" }, weight: 2, time: 1.6,
+      name: { zh: "彩色墨水喷射！", en: "Full-colour ink spray!" }, weight: 2, time: 1.6,
       run: (b) => {
         b.ai.pose = "throw";
         if (!b.every(0.18, 0.4, b.angry ? 1.6 : 1.1)) return;
@@ -49,7 +49,7 @@ export const printer: Plan = {
       },
     },
     helpers: {
-      name: { zh: "呼叫 IT！", en: "Calling IT!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      name: { zh: "呼叫 IT！", en: "Somebody call IT!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
       run: (b) => {
         b.ai.pose = "raise";
         if (b.at(0.4)) b.helpers(b.angry ? 8 : 5);
@@ -87,7 +87,7 @@ export const manager: Plan = {
       },
     },
     notes: {
-      name: { zh: "需求又改了！", en: "Requirements changed!" }, weight: 2, time: 2.1,
+      name: { zh: "需求又改了！", en: "The requirements changed again!" }, weight: 2, time: 2.1,
       run: (b) => {
         b.ai.pose = "throw";
         if (b.every(0.4, 0.4, 2)) b.fan(b.angry ? 6 : 4, 0.7, 6, "note", { slow: 0.4, radius: 0.34 });

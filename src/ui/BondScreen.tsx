@@ -96,7 +96,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
           <div className="bond-stage">
             <span className="st">{en ? STAGE_NAMES[stage]!.en : STAGE_NAMES[stage]!.zh}</span>
             <div className="heartbar"><i style={{ width: `${pct}%` }} /></div>
-            <small>{next === undefined ? tr("亲密度已满！", "Max bond!") : tr(`亲密度 ${aff} / ${next}`, `Bond ${aff} / ${next}`)}</small>
+            <small>{next === undefined ? tr("亲密度已满！", "Best friends, maxed out!") : tr(`亲密度 ${aff} / ${next}`, `Bond ${aff} / ${next}`)}</small>
           </div>
           <ol className="bond-ladder">
             {STAGE_REWARDS[sel].map((r, i) => {
@@ -117,7 +117,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
               );
             })}
           </ol>
-          <p className="bond-how"><Rich text={tr("{bulb} 亲密度只能在局内提升：地图上的 {paw} 事件里，答对它的梗知识问答。", "{bulb} Your bond only grows during runs: find it at a {paw} on the map and answer its meme quiz.")} /></p>
+          <p className="bond-how"><Rich text={tr("{bulb} 亲密度只能在局内提升：地图上的 {paw} 事件里，答对它的梗知识问答。", "{bulb} Bonds only grow during runs. Find a {paw} on the map and ace the cat's meme quiz.")} /></p>
         </div>
       </div>
 

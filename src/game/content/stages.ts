@@ -123,7 +123,7 @@ const m = (id: string, weight: number, from = 0): MobEntry => ({ id, weight, fro
 export const STAGES: StageDef[] = [
   {
     id: 1,
-    name: { zh: "西马都市", en: "West Malaysia City" },
+    name: { zh: "西马都市", en: "West Malaysia Metro" },
     build: {
       biome: "city",
       buildings: ["twintowers", "skytower", "mall", "university", "kopitiam", "mamak", "shoplot", "condo", "lrt", "construction"],
@@ -155,7 +155,7 @@ export const STAGES: StageDef[] = [
   { id: 3, name: { zh: "阳光沙滩", en: "Sunny Beach" } },
   {
     id: 4,
-    name: { zh: "牛马办公室", en: "Workhorse Office" },
+    name: { zh: "牛马办公室", en: "The 9-to-9 Office" },
     build: {
       biome: "office",
       buildings: ["cubicles", "meetingroom", "pantry", "copier", "servers", "ceo", "punchclock", "vending", "lift", "kpiboard"],
@@ -236,7 +236,7 @@ export const BOSS_KITS: Record<string, BossKit> = {
     minionName: t("小黄瓜", "Gherkin"),
   },
   b_shiba: {
-    arrive: t("{warn} 肌肉柴犬来了：“今天练你。”", "{warn} Swole Shiba arrives: “Today I train on you.”"),
+    arrive: t("{warn} 肌肉柴犬来了：“今天练你。”", "{warn} Swole Shiba arrives: “Today is YOU day.”"),
     minion: "rempit",
   },
   b_owner: {
@@ -250,13 +250,13 @@ export const BOSS_KITS: Record<string, BossKit> = {
     minionName: t("小野猪", "Piglet"),
   },
   b_croc: {
-    arrive: t("{warn} 鳄鱼大哥浮上来了：“我只是来晒太阳的。”", "{warn} Big Croc surfaces: “I only came to sunbathe.”"),
+    arrive: t("{warn} 鳄鱼大哥浮上来了：“我只是来晒太阳的。”", "{warn} Big Croc surfaces: “I'm just here for the sun.”"),
     minion: "leech",
   },
   b_printer: {
     arrive: t("{warn} 卡纸打印机醒了：“PC LOAD LETTER”", "{warn} The Jammed Printer wakes up: “PC LOAD LETTER”"),
     minion: "clock",
-    minionName: t("还没修好的闹钟", "Unfixed Clock"),
+    minionName: t("还没修好的闹钟", "Still-Broken Clock"),
   },
   b_manager: {
     arrive: t("{warn} 主管来了：“有空吗？五分钟就好。”", "{warn} The Manager arrives: “Got five minutes?”"),

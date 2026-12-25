@@ -5,12 +5,12 @@ import { finishLoading } from "./wipe";
 
 const TIPS: [string, string][] = [
   ["正在给猫咪梳毛……", "Brushing the cats..."],
-  ["正在说服鳄鱼不要咬人……", "Convincing the croc not to bite..."],
+  ["正在说服鳄鱼不要咬人……", "Asking the croc nicely not to bite..."],
   ["正在把黄瓜藏在你身后……", "Hiding cucumbers behind you..."],
   ["正在把桌上的东西推下去……", "Knocking things off the table..."],
   ["正在充电激光笔……", "Charging the laser pointer..."],
   ["猴子在偷你的香蕉……", "A monkey is stealing your banana..."],
-  ["正在加载不是人类的东西……", "Loading inhuman things..."],
+  ["正在加载不是人类的东西……", "Loading things that are not human..."],
 ];
 
 /**
@@ -68,7 +68,7 @@ export function LoadingScreen(props: { ready: boolean; onDone: () => void; minMs
         <span>IN</span>
         <span className="w">HUMAN</span>
       </div>
-      <div className="ld-sub">{tr("简直不是人类", "Simply not human")}</div>
+      <div className="ld-sub">{tr("简直不是人类", "Definitely not human")}</div>
       <div className="ld-track">
         <div className="ld-fill" style={{ width: `${pct * 100}%` }} />
         <div className="ld-runner" data-icon-rider style={{ left: `${pct * 100}%` }}>

@@ -20,13 +20,13 @@ export function GpuNotice(props: { low: boolean; onLow: () => void }) {
     <div className="mpanel-wrap gpu-notice" role="alertdialog" aria-labelledby="gpu-title">
       <div className="mpanel sheet ask">
         <div className="mpanel-head">
-          <h2 id="gpu-title"><Ico n="warn" s={30} /> {tr("浏览器没有用显卡", "The graphics card is off")}</h2>
+          <h2 id="gpu-title"><Ico n="warn" s={30} /> {tr("浏览器没有用显卡", "Your graphics card is napping")}</h2>
         </div>
         <div className="askrun">
           <p>
             {state === "none"
               ? tr("现在画不出 3D 画面，游戏开不了。", "The browser cannot draw 3D right now, so the game cannot start.")
-              : tr("现在靠处理器画 3D，会很卡。", "The processor is drawing the 3D, so the game will be slow.")}
+              : tr("现在靠处理器画 3D，会很卡。", "The processor is drawing all the 3D by itself, so the game will be slow.")}
           </p>
           <ol>
             <li>{tr("打开浏览器的设置，找到「系统」", "Open the browser's settings and find “System”")}</li>

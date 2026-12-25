@@ -122,7 +122,7 @@ function updateElites(world: World, dt: number): void {
     world.nextEliteT = world.rng.range(70, 110);
   }
   const e = spawnElite(world, id);
-  if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} appeared!`), "#ffd700");
+  if (e) toast(world, tr(`精英怪「${e.label()}」出现了！`, `Elite ${e.label()} showed up!`), "#ffd700");
 }
 
 const PORTAL_RADIUS = 1.1;
@@ -133,7 +133,7 @@ export const PORTAL_OPENS = 1.2;
 function openPortal(world: World, near: { x: number; z: number }): void {
   const spot = walkableSpot(world, 5, 9) ?? near;
   world.portal = { ...spot, at: world.time, pullAt: Math.max(LEVEL_MAX_SECONDS, world.time + PORTAL_MIN_SECONDS) };
-  toast(world, tr("传送门开了！准备好就走进去", "The portal is open! Walk in when you are ready"), "#7fd1ff");
+  toast(world, tr("传送门开了！准备好就走进去", "The portal is open! Walk in when you're ready"), "#7fd1ff");
 }
 
 function updatePortal(world: World): void {
@@ -236,7 +236,7 @@ export function updateDirector(world: World, dt: number): void {
     toast(
       world,
       world.stage && !redDots
-        ? tr(`一大群「${enemyName(ENEMY_BY_ID[kind]!)}」包围了你！`, `Surrounded by a crowd of ${enemyName(ENEMY_BY_ID[kind]!)}!`)
+        ? tr(`一大群「${enemyName(ENEMY_BY_ID[kind]!)}」包围了你！`, `${enemyName(ENEMY_BY_ID[kind]!)} party! You're surrounded!`)
         : redDots
           ? getTheme() === "cat"
             ? tr("{reddot} 一大群红点来了！", "{reddot} A swarm of red dots!")
@@ -309,7 +309,7 @@ function startMission(world: World): void {
     base.zoneRadius = 2.5;
     base.goal = 8;
     base.timeLeft = 35;
-    base.title = () => tr(`在亮起路灯的「${buildingName(pick.themeId)}」旁边待满 ${base.goal} 秒`, `Stay inside the lamps around ${buildingName(pick.themeId)} for ${base.goal}s`);
+    base.title = () => tr(`在亮起路灯的「${buildingName(pick.themeId)}」旁边待满 ${base.goal} 秒`, `Stand in the lamplight at the ${buildingName(pick.themeId)} for ${base.goal}s`);
   } else {
     const e = spawnElite(world, undefined, undefined, "wanted");
     if (!e) return;
@@ -331,7 +331,7 @@ function finishMission(world: World, success: boolean): void {
     toast(world, tr("任务完成！", "Mission complete!"), "#7CFC00");
     giveReward(world, tr("任务奖励", "Mission reward"));
   } else {
-    toast(world, tr("任务失败……", "Mission failed…"), "#ff6b6b");
+    toast(world, tr("任务失败……", "Mission failed..."), "#ff6b6b");
   }
 }
 

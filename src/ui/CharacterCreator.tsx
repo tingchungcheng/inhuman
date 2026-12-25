@@ -24,9 +24,9 @@ const STEPS: Step[] = [
   { key: "color", zh: "颜色", en: "Colour", focus: "full", hintZh: "选一个你喜欢的颜色", hintEn: "Pick a colour you like" },
   { key: "hat", zh: "头饰", en: "Headwear", focus: "head", hintZh: "越蠢越好", hintEn: "The sillier the better" },
   { key: "eyes", zh: "眼睛", en: "Eyes", focus: "face", hintZh: "灵魂之窗", hintEn: "Windows to the soul" },
-  { key: "outfit", zh: "衣服", en: "Outfit", focus: "body", hintZh: "今天穿什么出门", hintEn: "What are you wearing out?" },
-  { key: "extra", zh: "嘴巴 / 手上", en: "Mouth / hand", focus: "full", hintZh: "最后一点灵魂", hintEn: "A final touch of soul" },
-  { key: "name", zh: "名字", en: "Name", focus: "full", hintZh: "大家要怎么叫你？", hintEn: "What should everyone call you?" },
+  { key: "outfit", zh: "衣服", en: "Outfit", focus: "body", hintZh: "今天穿什么出门", hintEn: "What's today's look?" },
+  { key: "extra", zh: "嘴巴 / 手上", en: "Mouth / hand", focus: "full", hintZh: "最后一点灵魂", hintEn: "One last bit of personality" },
+  { key: "name", zh: "名字", en: "Name", focus: "full", hintZh: "大家要怎么叫你？", hintEn: "What should we call you?" },
 ];
 
 const label = (c: { zh: string; en: string }) => (getLang() === "en" ? c.en : c.zh);
@@ -65,7 +65,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
     if (n < 0) return;
     if (n >= STEPS.length) {
       sfx.start();
-      props.onDone({ ...p, name: p.name.trim() || NAME_IDEAS[0]! });
+      props.onDone({ ...p, name: p.name.trim() || NAME_IDEAS[getLang()][0]! });
       return;
     }
     d > 0 ? sfx.open() : sfx.back();
@@ -89,7 +89,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
     const l = lockOf(id);
     if (!l) return "";
     if (l.kind === "level") return tr(`{lock} 玩家 Lv${l.level}`, `{lock} Player Lv${l.level}`);
-    if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("{gift} 去猫猫小屋领取", "{gift} Claim it in the Cat corner");
+    if (l.kind === "cat" && meta.bestStage[l.cat] >= l.stage) return tr("{gift} 去猫猫小屋领取", "{gift} Claim it in the Cat Corner");
     if (l.kind === "cat") return tr(`{lock} ${CAT_BY_ID[l.cat].zh} 亲密度「${STAGE_NAMES[l.stage]!.zh}」`, `{lock} ${CAT_BY_ID[l.cat].name}: ${STAGE_NAMES[l.stage]!.en}`);
     if (l.kind === "promo") return tr("{lock} 大老板给你升职", "{lock} Get promoted by the Big Boss");
     return `{coin} ${l.price}`;
@@ -235,7 +235,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
                 onKeyDown={(e) => e.key === "Enter" && go(1)}
               />
               <div className="cc-ideas">
-                {NAME_IDEAS.map((n) => (
+                {NAME_IDEAS[getLang()].map((n) => (
                   <Btn key={n} size="sm" onClick={() => set({ name: n })}>
                     {n}
                   </Btn>

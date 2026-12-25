@@ -13,7 +13,7 @@ const LINES_MS = 70;
 
 /** The fever starts: the same close-up, with these words. */
 const FEVER_COLOR = "#e5202e";
-const FEVER_TEXT = { title: { zh: "时间到！", en: "Time is up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才会停", en: "More, tougher, meaner, until the boss falls" } };
+const FEVER_TEXT = { title: { zh: "时间到！", en: "Time's up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才会停", en: "More, tougher, meaner, until the boss falls" } };
 
 /**
  * The entrance of a boss, on top of the close-up the game camera makes:

@@ -104,12 +104,12 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
     const r = place(live.current, g.kind, g.id, slot, from);
     if (r.note === "full") {
       sfx.back();
-      setNote(tr("格子满了：把它拖到想换掉的那一格上。", "Slots are full: drag it onto the one you want to replace."));
+      setNote(tr("格子满了：把它拖到想换掉的那一格上。", "Slots are full. Drag it onto the one you want to replace."));
       return;
     }
-    if (r.note === "mainSwapped") setNote(tr("主角猫一次只能带一只，已经换掉原来那只。", "Only one main cat at a time: the other one stepped out."));
-    else if (g.kind === "red" && g.id === "ninelives" && options.invincible) setNote(tr("九条命要关掉「无敌」，被打倒才会触发。", "Nine Lives only triggers when you get knocked out: turn off Invincible."));
-    else if (g.kind === "red" && g.id !== "ninelives") setNote(isTouch() ? tr("装好了：点红色按钮释放。", "Equipped: tap the red button to release it.") : tr("装好了：按 Q 释放。", "Equipped: press Q to release it."));
+    if (r.note === "mainSwapped") setNote(tr("主角猫一次只能带一只，已经换掉原来那只。", "Only one main cat at a time, so the other one went for a nap."));
+    else if (g.kind === "red" && g.id === "ninelives" && options.invincible) setNote(tr("九条命要关掉「无敌」，被打倒才会触发。", "Nine Lives only kicks in when you get knocked out, so turn off Invincible."));
+    else if (g.kind === "red" && g.id !== "ninelives") setNote(isTouch() ? tr("装好了：点红色按钮释放。", "Equipped! Tap the red button to unleash it.") : tr("装好了：按 Q 释放。", "Equipped! Press Q to unleash it."));
     commit(r.loadout);
   };
   const unequip = (g: Gear, at?: number) => commit(remove(live.current, g.kind, g.id, at));
@@ -243,7 +243,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
       <section className="tp-build" data-drop="loadout">
         <div className="tp-row">
           <h3>{tr("武器", "Weapons")} <small>{loadout.weapons.length}/{MAX_WEAPONS}</small></h3>
-          <h3>{tr("红色", "Red")}</h3>
+          <h3>{tr("红色", "Ult")}</h3>
         </div>
         <div className="tp-weapons">
           {Array.from({ length: MAX_WEAPONS }, (_, i) => {
@@ -278,7 +278,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
         options={[
           { v: "weapon", label: `${tr("武器", "Weapons")} ${WEAPONS.length}` },
           { v: "item", label: `${tr("道具", "Items")} ${ITEMS.length}` },
-          { v: "red", label: `${tr("红色", "Red")} ${REDS.length}` },
+          { v: "red", label: `${tr("红色", "Ult")} ${REDS.length}` },
           { v: "boss", label: `Boss ${BOSSES.length}` },
         ]}
         onChange={setTab}
@@ -307,7 +307,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
           </>
         ) : (
           tab === "boss" ? tr("点一个 Boss，它就会登场。", "Pick a boss and it makes its entrance.") : tab === "item"
-            ? tr("同一个道具可以叠加：再点一次就多一个。点上面的格子拿掉一个。", "Items stack: click again to add another copy. Click a slot above to take one off.")
+            ? tr("同一个道具可以叠加：再点一次就多一个。点上面的格子拿掉一个。", "Items stack! Click again to add another. Click a slot above to take one off.")
             : touch
               ? tr("点一下装上，再点一下拿掉。按住不放可以拖到想要的格子。", "Tap to equip, tap again to remove. Hold to drag it onto a slot.")
               : tr("拖到上面的格子，或直接拖进画面里。从格子拖出来就是拿掉。", "Drag onto a slot above or straight into the game. Drag out of a slot to remove.")
@@ -319,7 +319,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
         <Seg value={options.map} label={tr("地图", "Map")} options={maps} onChange={(map) => map !== options.map && wipeTo(() => host.changeMap(map))} />
         <div className="tp-acts">
           <Btn size="sm" on={options.invincible} aria-pressed={options.invincible} onClick={() => setOptions({ invincible: !options.invincible })}>{options.invincible ? "✓ " : ""}{tr("无敌", "Invincible")}</Btn>
-          <Btn size="sm" on={options.fastRed} aria-pressed={options.fastRed} onClick={() => setOptions({ fastRed: !options.fastRed })}>{options.fastRed ? "✓ " : ""}{tr("红色 3 秒冷却", "3 s red cooldown")}</Btn>
+          <Btn size="sm" on={options.fastRed} aria-pressed={options.fastRed} onClick={() => setOptions({ fastRed: !options.fastRed })}>{options.fastRed ? "✓ " : ""}{tr("红色 3 秒冷却", "3 s ult cooldown")}</Btn>
         </div>
       </section>
 

@@ -26,7 +26,7 @@ export const owner: Plan = {
   },
   moves: {
     hug: {
-      name: { zh: "宝贝，抱抱！", en: "Baby, hug!" }, weight: 3, time: tillCharged,
+      name: { zh: "宝贝，抱抱！", en: "Baby, come here!" }, weight: 3, time: tillCharged,
       run: (b) => {
         const { ai } = b;
         ai.pose = "hug";
@@ -47,7 +47,7 @@ export const owner: Plan = {
       },
     },
     clipper: {
-      name: { zh: "剪指甲咯！", en: "Nail time!" }, weight: 2, time: (b) => (b.angry ? 3 : 2.2),
+      name: { zh: "剪指甲咯！", en: "Nail trim time!" }, weight: 2, time: (b) => (b.angry ? 3 : 2.2),
       run: (b) => {
         b.ai.pose = "aim";
         if (!b.every(0.8, 0.2, b.angry ? 2.5 : 1.7)) return;
@@ -63,7 +63,7 @@ export const owner: Plan = {
       },
     },
     vacuum: {
-      name: { zh: "吸尘器，启动！", en: "Vacuum cleaner, on!" }, weight: 2, time: 3.4,
+      name: { zh: "吸尘器，启动！", en: "Vacuum, activate!" }, weight: 2, time: 3.4,
       run: (b) => {
         const { ai, p, e } = b;
         ai.pose = "aim";
@@ -76,7 +76,7 @@ export const owner: Plan = {
       },
     },
     laser: {
-      name: { zh: "看，红点！抓呀！", en: "Look, the red dot! Catch it!" }, weight: 2, time: (b) => (b.angry ? 4 : 3.1),
+      name: { zh: "看，红点！抓呀！", en: "Red dot! Get it, get it!" }, weight: 2, time: (b) => (b.angry ? 4 : 3.1),
       run: (b) => {
         b.ai.pose = "aim";
         // the dot runs after the player, stops, and a big hand comes down to pet it
@@ -87,7 +87,7 @@ export const owner: Plan = {
       },
     },
     photo: {
-      name: { zh: "看镜头！笑一个！", en: "Look here! Smile!" }, weight: 2, time: (b) => (b.angry ? 2.9 : 1.7),
+      name: { zh: "看镜头！笑一个！", en: "Say cheese!" }, weight: 2, time: (b) => (b.angry ? 2.9 : 1.7),
       run: (b) => {
         const { e } = b;
         b.ai.pose = "raise";
@@ -98,7 +98,7 @@ export const owner: Plan = {
       },
     },
     helpers: {
-      name: { zh: "叫全家来看猫！", en: "The whole family wants to see!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      name: { zh: "叫全家来看猫！", en: "Everyone, come see the cat!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
       run: (b) => {
         b.ai.pose = "raise";
         if (b.at(0.4)) b.helpers(b.angry ? 8 : 5);
@@ -227,7 +227,7 @@ export const croc: Plan = {
       },
     },
     helpers: {
-      name: { zh: "水蛭快来！", en: "Leeches, come!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
+      name: { zh: "水蛭快来！", en: "Release the leeches!" }, weight: 1, time: 1, when: (b) => b.world.enemies.length < 50,
       run: (b) => {
         b.ai.pose = "raise";
         if (b.at(0.4)) b.helpers(6);

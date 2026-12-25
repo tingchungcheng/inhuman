@@ -14,7 +14,7 @@
 选项: 用头蹭蹭它 | 回血 30
 英文名称: Vase on the Table
 英文地图文字: Vase
-英文问题: A very expensive vase sits on the edge of the table. It is looking at you.
+英文问题: A very expensive vase sits on the edge of the table. It's looking at you funny.
 英文选项: Slowly push it off
 英文选项: Just stare at it
 英文选项: Rub your head on it
@@ -24,12 +24,12 @@
 地图文字: 黄瓜？
 颜色: #4caf50
 问题: 你一回头，身后居然有一根黄瓜！
-选项: 跳三尺高 | 增益 AGI 4 45, 提示 吓死猫了 || That nearly killed me
-选项: 冷静地闻一闻 | 经验 50, 提示 原来只是黄瓜 || It's just a cucumber
+选项: 跳三尺高 | 增益 AGI 4 45, 提示 吓死猫了 || There goes one of my nine lives
+选项: 冷静地闻一闻 | 经验 50, 提示 原来只是黄瓜 || It was just a cucumber
 选项: 先下手为强！ | 怪群 cucumber 12, 经验 80, 提示 黄瓜大军来了 || The cucumber army is here
 英文名称: Cucumber Surprise
 英文地图文字: Cucumber?
-英文问题: You turn around and there is a cucumber right behind you!
+英文问题: You turn around, and there's a cucumber right behind you!
 英文选项: Jump three feet in the air
 英文选项: Calmly sniff it
 英文选项: Strike first!
@@ -44,8 +44,8 @@
 选项: 坐在旁边的小纸箱上（明显太小） | 增益 LUK 6 60, 提示 还是坐进去了 || You fit anyway
 英文名称: Empty Box
 英文地图文字: Box
-英文问题: An empty cardboard box. If I fits I sits.
-英文选项: Climb in
+英文问题: An empty cardboard box. If I fits, I sits.
+英文选项: Squeeze in
 英文选项: Tear it apart
 英文选项: Sit in the tiny box next to it (clearly too small)
 
@@ -61,8 +61,8 @@
 英文地图文字: Red Dot
 英文问题: A red dot appears on the ground... it moved!
 英文选项: Chase it!
-英文选项: No. I am a mature cat
-英文选项: Find where it comes from
+英文选项: Nope, I'm a mature cat
+英文选项: Hunt down whoever is holding it
 
 === bath_time
 名称: 洗澡时间
@@ -74,8 +74,8 @@
 选项: 躲进床底 | 经验 30, 提示 没找到你 || They couldn't find you
 英文名称: Bath Time
 英文地图文字: Bath?
-英文问题: The human is slowly walking over with a towel...
-英文选项: Take the bath
+英文问题: Your human is slowly walking over, holding a towel...
+英文选项: Take the bath like a good kitty
 英文选项: Run!
 英文选项: Hide under the bed
 
@@ -89,7 +89,7 @@
 选项: 猫薄荷 | 道具 catnip
 英文名称: Cat Café Samples
 英文地图文字: Cat Café
-英文问题: Free samples at the cat café today. One per cat.
+英文问题: Free samples at the cat café today! One per cat.
 英文选项: A bowl of kibble
 英文选项: Canned tuna
 英文选项: Catnip
@@ -103,7 +103,7 @@
 选项: 装死 | 随机[回血 30 & 提示 骗过去了 || Fooled them / 精英 tutor 追来的兽医 || Chasing Vet & 提示 兽医：别装了 || Vet: Nice try]
 英文名称: Vet Visit
 英文地图文字: Vet
-英文问题: Time for your vaccine at the vet.
+英文问题: Time to go to the vet for your vaccine.
 英文选项: Go bravely (costs 20 HP)
 英文选项: Play dead
 
@@ -117,7 +117,7 @@
 选项: 继续睡 | 回血 60
 英文名称: 3 AM
 英文地图文字: 3 AM
-英文问题: It is 3 AM and you are suddenly full of energy.
+英文问题: It's 3 AM, and you are suddenly full of energy.
 英文选项: Parkour around the house
 英文选项: Yowl at the wall
 英文选项: Go back to sleep
@@ -131,7 +131,7 @@
 选项: 把它偷走 | 道具 lucky_cat, 精英 alley_boss 店门口的老大 || Shop Guard Cat
 英文名称: Lucky Cat
 英文地图文字: Lucky Cat
-英文问题: The beckoning cat at the shop door keeps waving at you.
+英文问题: The lucky cat at the shop door keeps waving at you.
 英文选项: Make a wish (costs 20 HP)
 英文选项: Steal it
 
@@ -141,10 +141,10 @@
 颜色: #9bc53d
 问题: 这片草看起来很好吃。你知道吃了会怎样。
 选项: 还是吃 | 随机[回血 40 & 提示 好吃！ || Tasty! / 道具 ate_grass & 提示 吐在地毯上了 || Threw up on the carpet]
-选项: 不吃 | 提示 今天很理智 || Very sensible today
+选项: 不吃 | 提示 今天很理智 || So mature today
 英文名称: Tasty Grass
 英文地图文字: Grass
-英文问题: This grass looks delicious. You know what happens if you eat it.
+英文问题: This grass looks delicious. You know exactly what happens if you eat it.
 英文选项: Eat it anyway
 英文选项: Don't
 
@@ -155,12 +155,12 @@
 保底: 回血
 问题: 一整块阳光正好照在窗台的垫子上。暖的。
 选项: 躺下来晒（回复 40% 生命，再慢慢回血） | 回血 40%, 增益 REGEN 2 45, 提示 呼噜呼噜呼噜 || Purrrrrr
-选项: 把已经睡在上面的猫挤走（回满血） | 回血 100%, 精英 alley_boss 被挤下去的橘猫 || Orange Cat You Pushed Off
+选项: 把已经睡在上面的猫挤走（回满血） | 回血 100%, 精英 alley_boss 被挤下去的橘猫 || Evicted Orange Cat
 选项: 把垫子叼走 | 道具 sun_nap
 英文名称: Sunny Windowsill
 英文地图文字: Sunny Spot
 英文问题: A perfect square of sunlight on a cushion by the window. It's warm.
-英文选项: Lie down (40% HP now and more over time)
+英文选项: Lie down (40% HP now, more over time)
 英文选项: Push off the cat already sleeping there (full HP)
 英文选项: Steal the cushion
 
@@ -175,9 +175,9 @@
 选项: 问老板有没有外送 | 道具 auto_feeder
 英文名称: Late-Night Fish Soup
 英文地图文字: Fish Soup
-英文问题: A steaming pot of fish soup. The boss has turned away to take a call.
-英文选项: Queue for a big bowl (60% HP but too full to run)
-英文选项: Stick your whole head in the pot (full HP or a burnt tongue)
+英文问题: A steaming pot of fish soup. The owner has turned away to take a call.
+英文选项: Queue for a big bowl (60% HP, but too full to run)
+英文选项: Stick your whole head in the pot (full HP, or a burnt tongue)
 英文选项: Ask if they deliver
 
 === cat_spa
@@ -192,9 +192,9 @@
 英文名称: Cat Spa
 英文地图文字: Cat Spa
 英文问题: Welcome! Please pick one treatment today.
-英文选项: Full-body biscuit massage (50% HP and more max HP for 60 s)
-英文选项: Nail trim (costs 10 HP but sharper claws)
-英文选项: Just take the free gift and leave
+英文选项: Full-body biscuit massage (50% HP, plus more max HP for 60 s)
+英文选项: Nail trim (costs 10 HP, but sharper claws)
+英文选项: Take the free gift and run
 
 # ------------------------------------------------------------
 # 剧情事件（像 visual novel）：加「立绘: 猫」和几行「台词:」就会变成剧情对话。
@@ -215,7 +215,7 @@
 立绘: happy
 台词: 旁白 | 广场中央传来“happy happy happy”的歌声。 || "Happy happy happy" echoes from the middle of the plaza.
 台词: happy | 啊！你来啦！我一个人跳了三个小时，腿都软了！ || Oh! You came! I've been dancing alone for three hours. My legs are jelly!
-台词: happy | 想跟我一起跳的话，先过我这一关！梗知识大考验！ || If you wanna dance with me you have to pass my test first! Meme quiz time!
+台词: happy | 想跟我一起跳的话，先过我这一关！梗知识大考验！ || If you wanna dance with me, you have to pass my test first! Meme quiz time!
 答对: 亲密 happy 3, 增益 AGI 3 60, 回应 happy 答对啦！一起跳！ || Correct! Let's dance!
 答错: 经验 20, 回应 happy 哈哈哈哈答错了！ || Hahahaha wrong!
 英文名称: Happy Cat's Dance
@@ -226,8 +226,8 @@
 地图文字: {paw} Happy?
 颜色: #ffe066
 立绘: happy
-台词: happy | 呜……这里是哪里……我跟着一只蝴蝶跑，然后……就不知道了。 || Uh... where am I... I chased a butterfly and then... I don't know.
-台词: 你 | （它看起来马上要哭了，但嘴角还在笑。） || (It looks about to cry but it's still smiling.)
+台词: happy | 呜……这里是哪里……我跟着一只蝴蝶跑，然后……就不知道了。 || *sniff* ... where am I... I was chasing a butterfly, and then... I don't know.
+台词: 你 | （它看起来马上要哭了，但嘴角还在笑。） || (It looks ready to cry, but it's still smiling.)
 台词: happy | 蝴蝶说，答对它的问题才可以回家。你帮我答好不好？ || The butterfly said I can only go home if I answer its question. Can you answer it for me?
 答对: 亲密 happy 3, 回血 40, 回应 happy 哇你好聪明！可以回家了！ || Wow you're so smart! We can go home!
 答错: 怪群 cucumber 10, 回应 happy 答错了！啊啊啊那不是蝴蝶是黄瓜！ || Wrong! And AAAH that's not a butterfly that's a CUCUMBER!
@@ -239,9 +239,9 @@
 地图文字: {paw} 香蕉
 颜色: #ffe135
 立绘: banana
-台词: 旁白 | 墙角有一根……会哭的香蕉。 || In the corner there is a... crying banana.
-台词: banana | 呜哇啊啊啊——没有人记得今天是我生日！ || Waaaaah! Nobody remembered it's my birthday!
-台词: banana | 我准备了生日派对的有奖问答……可是没有人来玩……呜…… || I even made a quiz for my party... and nobody came to play... uh...
+台词: 旁白 | 墙角有一根……会哭的香蕉。 || In the corner there's a... crying banana.
+台词: banana | 呜哇啊啊啊——没有人记得今天是我生日！ || Waaaaah! Nobody remembered my birthday!
+台词: banana | 我准备了生日派对的有奖问答……可是没有人来玩……呜…… || I even made a quiz for my party... and nobody came... *sniff*
 答对: 亲密 banana 3, 回血 30, 回应 banana 你猜对了……呜哇啊啊（开心地哭） || You got it... WAAAH (happy crying)
 答错: 经验 20, 回应 banana 呜哇！答错了啦！ || Waaah! That's wrong!
 英文名称: Banana Cat Is Crying
@@ -254,9 +254,9 @@
 立绘: banana
 台词: banana | 下雨了……香蕉皮淋湿就会变黑的…… || It's raining... banana peels go brown when wet...
 台词: banana | 我会不会……就这样烂掉…… || Will I just... rot away like this...
-台词: 你 | （它把自己裹得更紧了。） || (It wraps itself up tighter.)
+台词: 你 | （它把自己裹得更紧了。） || (It wraps its peel a little tighter.)
 台词: banana | 我在旧报纸上看到一件事……你猜猜看…… || I read something in an old newspaper... take a guess...
-答对: 亲密 banana 3, 增益 DEF 3 60, 回应 banana 噗……答对了……好像没那么冷了。 || Pfft... correct... I'm not so cold anymore.
+答对: 亲密 banana 3, 增益 DEF 3 60, 回应 banana 噗……答对了……好像没那么冷了。 || Pfft... correct... it doesn't feel so cold anymore.
 答错: 受伤 10, 经验 30, 回应 banana 答错了……雨都笑到下更大了。 || Wrong... even the rain is laughing harder.
 英文名称: Banana in the Rain
 英文地图文字: {paw} Banana?
@@ -266,8 +266,8 @@
 地图文字: {paw} 握手
 颜色: #9ad1ff
 立绘: handshake
-台词: 旁白 | 一只黑猫用后腿站着，挡在你面前，咧嘴一笑。 || A black cat stands on its hind legs in your way and grins.
-台词: handshake | 嘿嘿嘿。我有一个很好的提议。 || Hehehe. I have an excellent proposal.
+台词: 旁白 | 一只黑猫用后腿站着，挡在你面前，咧嘴一笑。 || A black cat stands up on its hind legs, blocks your way, and grins.
+台词: handshake | 嘿嘿嘿。我有一个很好的提议。 || Hehehe. I have an excellent proposal for you.
 台词: handshake | 答对一题，我们就是合作伙伴。答错的话……我有请保镖。 || Answer one question and we're partners. Answer wrong and... well. I hired a bodyguard.
 答对: 亲密 handshake 3, 金币 30, 增益 LUK 4 60, 回应 handshake 嘿嘿嘿！答对了！握手！ || Hehehe! Correct! Shake on it!
 答错: 精英 owner 握手猫请来的保镖 || Handshake Cat's Bodyguard, 回应 handshake 答错了。嘿嘿。保镖！ || Wrong. Hehe. Bodyguard!
@@ -281,7 +281,7 @@
 立绘: handshake
 台词: 旁白 | 握手猫站在路边，对每个路过的人伸出爪子。没有人理它。 || Handshake Cat stands by the road holding out its paw to everyone. Nobody stops.
 台词: handshake | ……今天握了零次手。 || ...zero handshakes today.
-台词: handshake | 我想到了，先出题，答对的人就要跟我握手。你来猜？ || I have an idea. I ask a question and whoever gets it right has to shake my paw. Wanna try?
+台词: handshake | 我想到了，先出题，答对的人就要跟我握手。你来猜？ || I have an idea. I ask a question, and whoever gets it right has to shake my paw. Wanna try?
 答对: 亲密 handshake 3, 回血 30, 回应 handshake 答对了！嘿嘿嘿……今天握了一次！ || Correct! Hehehe... one handshake today!
 答错: 经验 30, 回应 handshake 答错了……还是零次手。 || Wrong... still zero handshakes.
 英文名称: The Cat Who Wants a Handshake
@@ -292,9 +292,9 @@
 地图文字: {paw} Sigma
 颜色: #e5e7eb
 立绘: sigma
-台词: 旁白 | 天台的风很大。Sigma Cat 背对着你，看着整座城市。 || The rooftop wind is strong. Sigma Cat stands with its back to you watching the city.
+台词: 旁白 | 天台的风很大。Sigma Cat 背对着你，看着整座城市。 || It's windy on the rooftop. Sigma Cat stands with its back to you, watching over the city.
 台词: sigma | Sigma 不需要朋友。 || A sigma needs no friends.
-台词: sigma | ……想站在这里，先回答一个问题。Sigma 级别的。 || ...if you want to stand here then answer one question. Sigma level.
+台词: sigma | ……想站在这里，先回答一个问题。Sigma 级别的。 || ...want to stand here? Answer one question first. Sigma level.
 答对: 亲密 sigma 3, 增益 STR 3 60, 回应 sigma ……答对了。你可以站在这里。 || ...correct. You may stand here.
 答错: 经验 20, 回应 sigma （挑眉）错。 || (raises an eyebrow) Wrong.
 英文名称: Sigma on the Rooftop
@@ -306,7 +306,7 @@
 颜色: #e5e7eb
 立绘: sigma
 台词: sigma | 凌晨五点。冷水澡。猫抓板一百下。 || 5 AM. Cold shower. One hundred scratching-post reps.
-台词: sigma | 身体练完了。现在练脑。跟上。 || Body is done. Now we train the brain. Keep up.
+台词: sigma | 身体练完了。现在练脑。跟上。 || Body: done. Now the brain. Keep up.
 答对: 亲密 sigma 3, 经验 100, 回应 sigma 不错。明天五点。 || Not bad. Tomorrow. 5 AM.
 答错: 受伤 10, 经验 30, 回应 sigma 错。罚你一百下猫抓板。 || Wrong. One hundred scratching-post reps.
 英文名称: Sigma's 5 AM
@@ -327,11 +327,11 @@
 地图文字: 闸门
 颜色: #4aa8ff
 问题: 是人就开门，不是人就别开。
-过关: 宝箱, 增益 AGI 4 60, 提示 闸门：你被录用了 || Gate: you are hired
-失败: 受伤 10, 经验 30, 提示 闸门：你是来捣乱的吧 || Gate: you are here to make trouble
+过关: 宝箱, 增益 AGI 4 60, 提示 闸门：你被录用了 || Gate: You're hired!
+失败: 受伤 10, 经验 30, 提示 闸门：你是来捣乱的吧 || Gate: You're just here to cause trouble
 英文名称: The Gate That Doesn't Know Cats
 英文地图文字: Gate
-英文问题: Open for people. Not for anybody else.
+英文问题: Open up for humans. Nobody else.
 
 === teh_tarik_show
 关卡: 1
@@ -342,9 +342,9 @@
 问题: 茶壶飞走了，茶还在倒。用杯子接住 65%。
 过关: 回血 60%, 增益 DEX 4 90, 经验 60, 提示 一滴都没浪费（差不多） || Not a drop wasted (almost)
 失败: 回血 10%, 提示 地板喝得比你多 || The floor drank more than you
-英文名称: Tea Pulling Contest
-英文地图文字: Pulled tea
-英文问题: The teapot flew away and it is still pouring. Catch 65% in your cup.
+英文名称: Teh Tarik Contest
+英文地图文字: Teh tarik
+英文问题: The teapot is flying away, and it's still pouring. Catch 65% in your cup.
 
 === parking_cone
 关卡: 1
@@ -353,11 +353,11 @@
 地图文字: 有人的
 颜色: #ff7a2e
 问题: 趁车位的主人回来之前，把路锥推出去！
-过关: 金币 40, 经验 80, 增益 STR 3 60, 提示 这个车位有猫了 || This spot has a cat now
+过关: 金币 40, 经验 80, 增益 STR 3 60, 提示 这个车位有猫了 || This spot belongs to a cat now
 失败: 精英 shiba 车位的主人 || Owner of the Spot
 英文名称: The Cone Saving a Parking Spot
 英文地图文字: Taken
-英文问题: Push the cone out before the owner of the spot comes back!
+英文问题: Shove the cone out of the spot before its owner comes back!
 
 === durian_drop
 关卡: 2
@@ -365,14 +365,14 @@
 地图文字: 小心头上
 颜色: #b5c23a
 问题: 头顶的榴莲晃了一下。又晃了一下。
-选项: 站在下面张嘴等 | 随机[回血 60 & 提示 精准入口 || Right in the mouth / 受伤 20 & 道具 cone_of_shame]
-选项: 用力摇树 | 怪群 monkey 6, 宝箱, 提示 树上的猴子也掉下来了 || Monkeys fell out too
-选项: 闻一下就走 | 增益 AGI 5 45, 提示 这个味道让你跑得飞快 || The smell makes you run very fast
+选项: 站在下面张嘴等 | 随机[回血 60 & 提示 精准入口 || Straight into the mouth / 受伤 20 & 道具 cone_of_shame]
+选项: 用力摇树 | 怪群 monkey 6, 宝箱, 提示 树上的猴子也掉下来了 || Some monkeys fell out too
+选项: 闻一下就走 | 增益 AGI 5 45, 提示 这个味道让你跑得飞快 || That smell makes you run really fast
 英文名称: Durian About to Fall
-英文地图文字: Look up
+英文地图文字: Watch your head
 英文问题: The durian above your head wobbles. Then it wobbles again.
 英文选项: Stand below with your mouth open
-英文选项: Shake the tree hard
+英文选项: Shake the tree as hard as you can
 英文选项: Take one sniff and leave
 
 === river_boat
@@ -381,12 +381,12 @@
 地图文字: 小船
 颜色: #e0a050
 问题: 小船上有一条鱼、一把桨，还有一张写着「马上回来」的纸条。
-选项: 吃鱼 | 回血 35, 提示 纸条上没说不能吃 || The note didn't say no
-选项: 划走 | 增益 AGI 3 60, 金币 15, 提示 划了三圈又回到原地 || Three circles later you are back
-选项: 等主人回来 | 经验 70, 精英 owner 马上回来的人 || Back In Five Minutes
-英文名称: Boat With Nobody In It
+选项: 吃鱼 | 回血 35, 提示 纸条上没说不能吃 || The note never said no
+选项: 划走 | 增益 AGI 3 60, 金币 15, 提示 划了三圈又回到原地 || Three circles later you're back where you started
+选项: 等主人回来 | 经验 70, 精英 owner 马上回来的人 || Mr Be-Right-Back
+英文名称: The Empty Boat
 英文地图文字: Boat
-英文问题: The boat has a fish and a paddle and a note that says back in five minutes.
+英文问题: In the boat: one fish, one paddle, and a note that says "Be right back".
 英文选项: Eat the fish
 英文选项: Row away
 英文选项: Wait for the owner
@@ -397,15 +397,15 @@
 地图文字: 以物换物
 颜色: #d9672b
 问题: 红毛猩猩摆了一个地摊：香蕉、石头、你昨天弄丢的玩具。
-选项: 用一根猫毛换 | 宝箱, 提示 它觉得赚了 || It thinks it won
+选项: 用一根猫毛换 | 宝箱, 提示 它觉得赚了 || It thinks it ripped you off
 选项: 换那颗很普通的石头 | 随机[增益 STR 5 60 & 提示 真的是好石头 || It really is a good rock / 经验 30 & 提示 就是石头 || Just a rock]
-选项: 那是我的玩具！ | 道具 bell_collar, 受伤 8, 提示 它拍了拍你的头 || It patted your head quite hard
+选项: 那是我的玩具！ | 道具 bell_collar, 受伤 8, 提示 它拍了拍你的头 || It patted your head. Quite hard
 英文名称: The Orangutan's Stall
 英文地图文字: Swap shop
-英文问题: An orangutan has set up a stall with bananas and rocks and the toy you lost yesterday.
+英文问题: An orangutan has set up a stall: bananas, rocks, and the toy you lost yesterday.
 英文选项: Trade one cat hair
 英文选项: Trade for the very ordinary rock
-英文选项: Hey that's my toy!
+英文选项: Hey, that's my toy!
 
 === firefly_tree
 关卡: 2
@@ -413,9 +413,9 @@
 地图文字: 会发光的树
 颜色: #d8f25a
 问题: 整棵树一闪一闪。每一只你都想抓。
-选项: 全部都要！ | 增益 DEX 5 45, 怪群 laser_dot 14, 提示 有些不是萤火虫 || Some of those were not fireflies
+选项: 全部都要！ | 增益 DEX 5 45, 怪群 laser_dot 14, 提示 有些不是萤火虫 || Some of those weren't fireflies
 选项: 坐下来安静地看 | 回血 40, 经验 40
-选项: 学它们屁股发光 | 随机[增益 LUK 6 60 & 提示 好像真的亮了一下 || Did it just glow? / 经验 60 & 提示 没亮，但是很努力 || No glow but great effort]
+选项: 学它们屁股发光 | 随机[增益 LUK 6 60 & 提示 好像真的亮了一下 || Did it just glow? / 经验 60 & 提示 没亮，但是很努力 || No glow. A for effort]
 英文名称: Firefly Tree
 英文地图文字: Glowing tree
 英文问题: The whole tree is blinking. You want to catch every single one.
@@ -429,12 +429,12 @@
 地图文字: 会议中
 颜色: #60a5fa
 问题: 这场会议是为了讨论下一场会议的时间。
-选项: 在桌上睡觉 | 回血 40, 提示 大家以为你在思考 || Everyone thinks you are thinking
-选项: 踩过投影机 | 经验 60, 增益 INT 4 60, 提示 猫的剪影拿到了掌声 || Your silhouette got applause
+选项: 在桌上睡觉 | 回血 40, 提示 大家以为你在思考 || Everyone thinks you're deep in thought
+选项: 踩过投影机 | 经验 60, 增益 INT 4 60, 提示 猫的剪影拿到了掌声 || Your silhouette got a standing ovation
 选项: 提议取消会议 | 宝箱, 精英 ox 会议主持人 || Meeting Host
 英文名称: The Endless Meeting
 英文地图文字: In a meeting
-英文问题: This meeting is about when to have the next meeting.
+英文问题: This meeting is about when to hold the next meeting.
 英文选项: Sleep on the table
 英文选项: Walk across the projector
 英文选项: Suggest cancelling the meeting
@@ -450,8 +450,8 @@
 选项: 把工资单撕碎 | 增益 STR 4 60, 提示 爽 || So good
 英文名称: This Month's Payslip
 英文地图文字: Payslip
-英文问题: You open the payslip. After the litter fee and the box fee and the breathing fee there are three kibbles left.
-英文选项: Eat the three kibbles
+英文问题: You open your payslip. After the litter fee, the box fee and the breathing fee, you're left with three pieces of kibble.
+英文选项: Eat all three pieces
 英文选项: Ask for a raise
 英文选项: Shred the payslip
 
@@ -466,7 +466,7 @@
 选项: 在角落假装是地毯 | 增益 DEF 3 60, 回血 20
 英文名称: The Lift With Many Buttons
 英文地图文字: Lift
-英文问题: The lift has forty buttons. You have four paws.
+英文问题: The lift has forty buttons. You have four paws. Perfect.
 英文选项: Press all of them
 英文选项: Press the top floor
 英文选项: Lie in the corner and pretend to be a rug
@@ -478,14 +478,14 @@
 颜色: #ff9fd0
 问题: 冰箱里的蛋糕写着「阿伟的，不要动」。你不认识字。
 选项: 吃掉 | 回血 50, 精英 horse 阿伟 || Ah Wai
-选项: 只舔奶油 | 回血 25, 提示 没有人会发现的 || Nobody will ever notice
-选项: 把名字改成你的 | 增益 LUK 5 60, 经验 30, 提示 现在是你的了 || It is yours now
-英文名称: The Labelled Snack
+选项: 只舔奶油 | 回血 25, 提示 没有人会发现的 || Nobody will ever know
+选项: 把名字改成你的 | 增益 LUK 5 60, 经验 30, 提示 现在是你的了 || It's yours now
+英文名称: The Snack With a Name On It
 英文地图文字: Snack
-英文问题: The cake in the fridge says it belongs to Ah Wai and do not touch. You cannot read.
+英文问题: The cake in the fridge is labelled "Ah Wai's. Do not touch." You can't read.
 英文选项: Eat it
 英文选项: Only lick the cream
-英文选项: Change the name to yours
+英文选项: Write your own name on it
 
 # ------------------------------------------------------------
 # 草稿 / idea 区

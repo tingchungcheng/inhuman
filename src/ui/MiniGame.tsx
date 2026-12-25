@@ -24,13 +24,13 @@ const RESULT_LOCK_MS = 900;
 function howTo(id: MiniGame["id"], touch: boolean): string {
   if (id === "gate")
     return touch
-      ? tr(`有人走进黄格时点一下，不是人就别点。${GATE_TOTAL} 个里对 ${GATE_NEED} 个过关。`, `Tap when a person is on the yellow spot. Leave the others. ${GATE_NEED} of ${GATE_TOTAL} right to pass.`)
-      : tr(`有人走进黄格时按空格或点击，不是人就别按。${GATE_TOTAL} 个里对 ${GATE_NEED} 个过关。`, `Press Space or click when a person is on the yellow spot. Leave the others. ${GATE_NEED} of ${GATE_TOTAL} right to pass.`);
+      ? tr(`有人走进黄格时点一下，不是人就别点。${GATE_TOTAL} 个里对 ${GATE_NEED} 个过关。`, `Tap when a human steps on the yellow spot. Not a human? Paws off. ${GATE_NEED} of ${GATE_TOTAL} right to pass.`)
+      : tr(`有人走进黄格时按空格或点击，不是人就别按。${GATE_TOTAL} 个里对 ${GATE_NEED} 个过关。`, `Press Space or click when a human steps on the yellow spot. Not a human? Paws off. ${GATE_NEED} of ${GATE_TOTAL} right to pass.`);
   if (id === "tea")
-    return touch ? tr("手指左右滑，杯子跟着走。", "Slide your finger and the cup follows.") : tr("用鼠标或 A / D 移动杯子。", "Move the cup with the mouse or A / D.");
+    return touch ? tr("手指左右滑，杯子跟着走。", "Slide your finger to move the cup.") : tr("用鼠标或 A / D 移动杯子。", "Move the cup with the mouse or A / D.");
   return touch
-    ? tr(`${CONE_SECONDS} 秒内拼命点，推到 100%。两只手一起上。`, `Tap like mad: push it to 100% in ${CONE_SECONDS} seconds. Use both hands.`)
-    : tr(`${CONE_SECONDS} 秒内拼命点击或按空格，推到 100%。`, `Click or press Space like mad: push it to 100% in ${CONE_SECONDS} seconds.`);
+    ? tr(`${CONE_SECONDS} 秒内拼命点，推到 100%。两只手一起上。`, `Tap like crazy! Push it to 100% in ${CONE_SECONDS} seconds. Use both hands.`)
+    : tr(`${CONE_SECONDS} 秒内拼命点击或按空格，推到 100%。`, `Click or mash Space like crazy! Push it to 100% in ${CONE_SECONDS} seconds.`);
 }
 
 export function MiniGameModal(props: { subject: object; def: EventDef; level: number; onDone: (option: number) => void }) {

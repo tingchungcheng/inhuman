@@ -136,8 +136,8 @@ export function Results(props: {
                 : props.victory
                 ? props.headline ? props.headline : props.catTheme
                   ? tr("你打倒了院长！今天不用打针！", "You beat the Chief Vet! No shots today!")
-                  : tr("你打倒了大老板！准时下班！", "You beat the Big Boss! Home on time!")
-                : tr("你倒下了……但是猫猫们记住你了", "You fell... but the cats remember you")}
+                  : tr("你打倒了大老板！准时下班！", "You beat the Big Boss! You get to go home on time!")
+                : tr("你倒下了……但是猫猫们记住你了", "You're down... but the cats will remember you")}
             </h2>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function Results(props: {
                       <Rich text={a.gained > 0 ? "{paw}".repeat(Math.min(5, a.gained)) : "{angry}"} /> {a.gained > 0 ? `+${a.gained}` : a.gained}
                     </span>
                     {sold && sold.id === a.cat && <em className="stageup shame">{a.after === 0 ? tr("不认识你了", "Pretends not to know you") : tr("看到你收钱了", "Saw you take the money")}</em>}
-                    {up && <em className="stageup">{tr("现在它会：", "Now it: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
+                    {up && <em className="stageup">{tr("现在它会：", "Bond level: ")}{en ? STAGE_NAMES[a.stageAfter]!.en : STAGE_NAMES[a.stageAfter]!.zh}</em>}
                   </div>
                 </div>
               );
@@ -214,7 +214,7 @@ export function Results(props: {
           </div>
         )}
         {r && step >= 4 && r.affection.length === 0 && props.catTheme && (
-          <p className="res-tip"><Rich text={tr("{bulb} 答对地图上 {paw} 主角猫的梗知识问答，可以提升亲密度", "{bulb} Answer the main cats' meme quiz ({paw} on the map) to raise your bond")} /></p>
+          <p className="res-tip"><Rich text={tr("{bulb} 答对地图上 {paw} 主角猫的梗知识问答，可以提升亲密度", "{bulb} Find a {paw} on the map and ace the cat's meme quiz to raise your bond")} /></p>
         )}
 
         {r && step >= 5 && r.unlocked.length > 0 && (
@@ -228,7 +228,7 @@ export function Results(props: {
         {r && step >= 5 && r.stageRewards.length > 0 && (
           <div className="res-row info waiting">
             <b><Ico n="gift" /> {tr(`${r.stageRewards.length} 份亲密度奖励等你领`, `Bond rewards to claim: ${r.stageRewards.length}`)}</b>
-            <small>{tr("在主菜单的猫猫小屋", "In the Cat corner, from the main menu")}</small>
+            <small>{tr("在主菜单的猫猫小屋", "Waiting in the Cat Corner, on the main menu")}</small>
             <RedDot />
           </div>
         )}

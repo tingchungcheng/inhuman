@@ -61,7 +61,7 @@ function Logo() {
           </span>
         ))}
       </span>
-      <span className="logo-sub">{tr("简直不是人类 · 猫咪梗弹幕生存", "A cat meme survivor")}</span>
+      <span className="logo-sub">{tr("简直不是人类 · 猫咪梗弹幕生存", "A cat meme survival game")}</span>
     </h1>
   );
 }
@@ -113,11 +113,11 @@ export function MainMenu(props: {
         ]
       : [{ icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new"), big: true }]),
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "paw", label: tr("猫猫小屋", "Cat corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
+    { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
     { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
-    { icon: "trophy", label: tr("排行榜", "Ranks"), act: () => open("ranks"), small: true },
-    { icon: "book", label: tr("图鉴", "Codex"), act: () => open("codex"), small: true },
+    { icon: "trophy", label: tr("排行榜", "Leaderboard"), act: () => open("ranks"), small: true },
+    { icon: "book", label: tr("图鉴", "Inhumandex"), act: () => open("codex"), small: true },
     { icon: "help", label: tr("玩法", "How to play"), act: () => (sfx.start(), props.onTutorial()), small: true },
     { icon: "gear", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
   ];
@@ -229,7 +229,7 @@ export function MainMenu(props: {
         >
           <div className={`mpanel sheet ${panel === "restart" ? "ask" : ""}`}>
             <div className="mpanel-head">
-              <h2>{panel === "restart" ? tr("从 1-1 重新开始？", "Start again from 1-1?") : panel === "settings" ? tr("设置", "Settings") : panel === "ranks" ? tr("排行榜", "Leaderboard") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Codex")}</h2>
+              <h2>{panel === "restart" ? tr("从 1-1 重新开始？", "Start over from 1-1?") : panel === "settings" ? tr("设置", "Settings") : panel === "ranks" ? tr("排行榜", "Leaderboard") : panel === "profiles" ? tr("我的角色", "My characters") : tr("图鉴", "Inhumandex")}</h2>
               <Btn icon sound="back" onClick={() => setPanel(null)} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
                 ✕
               </Btn>
@@ -237,7 +237,7 @@ export function MainMenu(props: {
             {panel === "restart" && saved && (
               <div className="askrun">
                 <Journey at={saved} />
-                <p>{tr(`现在这局打到 ${at}，重新开始就没有了。`, `This run has reached ${at}. Starting again deletes it.`)}</p>
+                <p>{tr(`现在这局打到 ${at}，重新开始就没有了。`, `This run has reached ${at}. Starting over wipes it.`)}</p>
                 <div>
                   <Btn variant="danger" onClick={() => start("stage", "cat", false, "new")}>{tr("重新开始", "New run")}</Btn>
                   <Btn sound="back" onClick={() => setPanel(null)}>{tr("留着", "Keep it")}</Btn>

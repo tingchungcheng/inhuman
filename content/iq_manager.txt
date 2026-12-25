@@ -3,7 +3,7 @@
 # 每题要有：题、对、两个错、解（答完后主管说的解释）。
 
 === bat_ball
-题: 一根逗猫棒加一颗毛球一共 110 元，逗猫棒比毛球贵 100 元。毛球多少钱？ || A cat wand and a yarn ball cost 110 together. The wand costs 100 more than the ball. How much is the ball?
+题: 一根逗猫棒加一颗毛球一共 110 元，逗猫棒比毛球贵 100 元。毛球多少钱？ || A cat wand and a yarn ball cost 110 together. The wand costs 100 more than the ball. How much is the yarn ball?
 对: 5 元 || 5
 错: 10 元 || 10
 错: 15 元 || 15
@@ -35,7 +35,7 @@
 对: 第二名 || Second
 错: 第一名 || First
 错: 第三名 || Third
-解: 你只是换掉了第二名。 || You only took over second place.
+解: 你只是换掉了第二名。 || You only took their spot, second place.
 
 === fibonacci
 题: 1、1、2、3、5、8、13，下一个是？ || 1, 1, 2, 3, 5, 8, 13. What comes next?
@@ -66,10 +66,10 @@
 解: 那 15 分钟里，时针也往前走了 7.5 度。 || In those 15 minutes the hour hand moved 7.5 degrees too.
 
 === discount
-题: 罐头先涨价 20%，再打八折，和原价比呢？ || Canned food goes up 20%, then gets 20% off. Compared to the first price?
+题: 罐头先涨价 20%，再打八折，和原价比呢？ || Canned food goes up 20%, then gets 20% off. How does it compare to the original price?
 对: 便宜 4% || 4% cheaper
 错: 一样 || The same
-错: 贵 4% || 4% dearer
+错: 贵 4% || 4% more expensive
 解: 1.2 乘 0.8 等于 0.96。 || 1.2 times 0.8 is 0.96.
 
 === weekday
@@ -108,7 +108,7 @@
 解: 12 下之间只有 11 个间隔。 || 12 strikes have 11 gaps between them.
 
 === cube
-题: 把外面涂红的方块切成 27 个一样的小方块，三面都是红色的有几个？ || A cube painted red outside is cut into 27 equal small cubes. How many have three red sides?
+题: 把外面涂红的方块切成 27 个一样的小方块，三面都是红色的有几个？ || A cube painted red on the outside is cut into 27 equal small cubes. How many have three red sides?
 对: 8 个 || 8
 错: 6 个 || 6
 错: 12 个 || 12

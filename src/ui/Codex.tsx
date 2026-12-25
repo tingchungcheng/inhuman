@@ -65,7 +65,7 @@ export function Codex() {
         </div>
       ) : (
         <div className="cgrid" key={`${tab}${staged ? stage : ""}`}>
-          {tab === "weapons" && <h4 className="chead">{tr("红色武器：大关 Boss 随机掉落，一局只能带一个", "Red powers: dropped by the last boss of a stage, one per run")}</h4>}
+          {tab === "weapons" && <h4 className="chead">{tr("红色武器：大关 Boss 随机掉落，一局只能带一个", "Red ultimates: dropped at random by each stage's last boss, one per run")}</h4>}
           {tab === "weapons" &&
             REDS.map((r, i) => (
               <div key={r.id} className="ccard info isred" style={{ borderLeftColor: RARITY_COLOR.red, animationDelay: `${i * 0.025}s` }}>
@@ -75,7 +75,7 @@ export function Codex() {
                 <small>{forTouch(redDesc(r.id))}</small>
               </div>
             ))}
-          {tab === "weapons" && <h4 className="chead">{tr("普通武器", "Weapons")}</h4>}
+          {tab === "weapons" && <h4 className="chead">{tr("普通武器", "Regular weapons")}</h4>}
           {tab === "weapons" &&
             byRarity(WEAPONS, (w) => weaponRarity(w.id)).map((w, i) => (
               <div key={w.id} className="ccard info" style={{ borderLeftColor: RARITY_COLOR[weaponRarity(w.id)], animationDelay: `${i * 0.025}s` }}>

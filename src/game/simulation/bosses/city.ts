@@ -140,7 +140,7 @@ export const vet: Plan = {
   gates: GATES.boss!,
   moves: {
     syringe: {
-      name: { zh: "乖，打针！", en: "Hold still, shots!" }, weight: 3, time: (b) => (b.angry ? 3.1 : 2.3),
+      name: { zh: "乖，打针！", en: "Hold still, it's just a shot!" }, weight: 3, time: (b) => (b.angry ? 3.1 : 2.3),
       run: (b) => {
         const { ai } = b;
         const gap = 0.8;
@@ -152,7 +152,7 @@ export const vet: Plan = {
       },
     },
     pills: {
-      name: { zh: "一天三次，饭后吃！", en: "Three times a day!" }, weight: 2, time: 2,
+      name: { zh: "一天三次，饭后吃！", en: "Three times a day, after meals!" }, weight: 2, time: 2,
       run: (b) => {
         b.ai.pose = "throw";
         if (b.every(0.45, 0.5, 1.9)) b.fan(b.angry ? 7 : 5, 0.8, 6, "pill");

@@ -250,9 +250,9 @@ const stageTitle = (r: StageRef) => `${levelTag(r)} ${tr(STAGE_BY_ID[r.stage].na
 type LegendRow = [Ground, string, string];
 const STAIRS: LegendRow = [Ground.Stairs, "楼梯", "Stairs"];
 const LEGEND: Record<Biome, LegendRow[]> = {
-  city: [[Ground.Road, "马路", "Road"], STAIRS, [Ground.Grass, "草地", "Grass"], [Ground.Water, "河，不能走", "Water, no entry"]],
-  forest: [[Ground.Road, "小路", "Trail"], STAIRS, [Ground.Grass, "丛林", "Jungle"], [Ground.Water, "河，不能走", "River, no entry"]],
-  office: [[Ground.Road, "走道", "Walkway"], STAIRS, [Ground.Grass, "人造草皮", "Fake lawn"], [Ground.Water, "打翻的咖啡，不能走", "Spilled coffee, no entry"]],
+  city: [[Ground.Road, "马路", "Road"], STAIRS, [Ground.Grass, "草地", "Grass"], [Ground.Water, "河，不能走", "River, can't cross"]],
+  forest: [[Ground.Road, "小路", "Trail"], STAIRS, [Ground.Grass, "丛林", "Jungle"], [Ground.Water, "河，不能走", "River, can't cross"]],
+  office: [[Ground.Road, "走道", "Walkway"], STAIRS, [Ground.Grass, "人造草皮", "Fake lawn"], [Ground.Water, "打翻的咖啡，不能走", "Spilled coffee, can't cross"]],
 };
 
 /** Shifts a centred label sideways so a narrow map does not cut it off. */
@@ -375,12 +375,12 @@ export function BigMap({ ui, host }: { ui: UiState; host: GameHost }) {
                 </Btn>
               ))}
             </div>
-            <p className="bm-tip">{tr("点一个事件，小地图会一直指着它。", "Pick an event and the minimap keeps pointing to it.")}</p>
+            <p className="bm-tip">{tr("点一个事件，小地图会一直指着它。", "Pick an event and the minimap will keep pointing to it.")}</p>
             <div className="bm-legend">
               {LEGEND[w.terrain.biome ?? "city"].map(([k, zh, en]) => (
                 <span key={k}><i style={{ background: colors[k] }} />{tr(zh, en)}</span>
               ))}
-              <span><i className="lv">+1</i>{tr("高低层，走楼梯", "Level, use stairs")}</span>
+              <span><i className="lv">+1</i>{tr("高低层，走楼梯", "Height, use stairs")}</span>
               <span><i className="foe" />{tr("敌人", "Enemy")}</span>
               <span><i className="elite">!</i>{tr("精英", "Elite")}</span>
             </div>

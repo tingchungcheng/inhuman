@@ -65,7 +65,7 @@ export function firstAid(world: World): void {
   p.aidCdT = AID_COOLDOWN * 0.8 ** (n - 1); // extra copies recharge faster
   healPercent(world, 0.4);
   addEffect(world, "ring", p.x, p.z, 0.8, { radius: 2.2, color: "#7CFC9A", y: p.y });
-  toast(world, tr("急救箱：回复 40% 生命", "First aid: 40% HP restored"), "#7CFC00");
+  toast(world, tr("急救箱：回复 40% 生命", "First aid: 40% HP back"), "#7CFC00");
 }
 
 /** How likely a normal enemy drops a snack. Doubled when the player is in trouble. */

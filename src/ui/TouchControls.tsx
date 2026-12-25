@@ -108,16 +108,16 @@ export function TouchControls({ ui, host, active }: { ui: UiState; host: GameHos
       </div>
       {!red && (
         // a boss may ask for this key, so it is always in its place
-        <Btn sound="none" className="tc-btn tc-red none" aria-label={tr("大招（还没有红色能力）", "Power (no red power yet)")} aria-disabled onPointerDown={press("skill")}>
+        <Btn sound="none" className="tc-btn tc-red none" aria-label={tr("大招（还没有红色能力）", "Ult (you don't have one yet)")} aria-disabled onPointerDown={press("skill")}>
           <b className="q">Q</b>
-          <span>{tr("大招", "Power")}</span>
+          <span>{tr("大招", "Ult")}</span>
         </Btn>
       )}
       {red && (
         <Btn sound="none" className={`tc-btn tc-red ${redReady ? "ready" : ""} ${red.passive ? "passive" : ""}`} style={turn(1 - red.cd / red.max)} aria-label={redName(red.id)} aria-disabled={red.passive || !redReady} onPointerDown={press("skill")}>
           <RedSticker id={red.id} />
           {red.cd > 0 && <b>{Math.ceil(red.cd)}</b>}
-          <span>{red.passive ? tr("自动", "Auto") : tr("大招", "Power")}</span>
+          <span>{red.passive ? tr("自动", "Auto") : tr("大招", "Ult")}</span>
         </Btn>
       )}
       <Btn sound="none" className={`tc-btn tc-dash ${ui.dashReady >= 1 ? "ready" : ""}`} style={turn(ui.dashReady)} aria-label={tr("冲刺", "Dash")} onPointerDown={press("dash")}>

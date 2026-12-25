@@ -29,7 +29,7 @@ const BUILDINGS = {
   stilthouse: ["高脚木屋", "Stilt House"],
   canopy: ["树冠吊桥", "Canopy Walk"],
   batcave: ["蝙蝠洞", "Bat Cave"],
-  pinnacles: ["石林尖峰", "The Pinnacles"],
+  pinnacles: ["石林尖峰", "Pinnacles"],
   rafflesia: ["大王花", "Rafflesia"],
   gianttree: ["千年巨树", "Ancient Giant Tree"],
   boathouse: ["河边船屋", "River Boathouse"],

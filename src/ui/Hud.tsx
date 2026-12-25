@@ -141,7 +141,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           const w = ui.weapons[i];
           const def = w ? WEAPON_BY_ID[w.id] : undefined;
           return (
-            <div key={i} className={`wslot ${w ? "" : i < ui.slots ? "empty" : "empty shut"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : i < ui.slots ? tr("空", "Empty") : tr("后面的关卡会开放", "Opens in a later level")}>
+            <div key={i} className={`wslot ${w ? "" : i < ui.slots ? "empty" : "empty shut"} ${w?.maxed ? "max" : ""}`} style={def ? { borderColor: weaponColor(def), color: weaponColor(def) } : undefined} title={w ? `${w.name} Lv${w.level}` : i < ui.slots ? tr("空", "Empty") : tr("后面的关卡会开放", "Unlocks in a later level")}>
               {!w && i >= ui.slots && <Ico n="lock" />}
               {def && getTheme() === "cat" && weaponGif(def.id) ? <img className="wgif" src={weaponGif(def.id)} alt="" /> : def ? weaponGlyph(def).slice(0, 1) : ""}
               {w && <i>{w.level === MAX_WEAPON_LEVEL ? "★" : w.level}</i>}
@@ -365,10 +365,10 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
     ["agi", tr("移动速度", "Move speed")],
     ["vit", tr("最大生命", "Max HP")],
     ["def", tr("受到的伤害", "Damage taken")],
-    ["regen", tr("每秒回血", "Regen per second")],
+    ["regen", tr("每秒回血", "HP per second")],
     ["atkHeal", tr("打中敌人回血", "Heal on hit")],
     ["killHeal", tr("击败敌人回血", "Heal on kill")],
-    ["healPlus", tr("每次回血多回", "Extra per heal")],
+    ["healPlus", tr("每次回血多回", "Bonus per heal")],
     ["magnet", tr("拾取范围", "Pickup range")],
     ["xpGain", tr("经验获得", "XP gain")],
   ];
@@ -457,7 +457,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
   const def = WEAPON_BY_ID[o.id];
   switch (o.kind) {
     case "newWeapon":
-      return { title: def ? weaponName(def) : o.title, desc: def ? weaponDesc(def) : o.desc, tag: tr("新武器（选了不能换）", "New weapon (locked once picked)") };
+      return { title: def ? weaponName(def) : o.title, desc: def ? weaponDesc(def) : o.desc, tag: tr("新武器（选了不能换）", "New weapon (yours for the whole run)") };
     case "upgradeWeapon": {
       const lv = o.level ?? 1;
       return {
@@ -469,7 +469,7 @@ function optionText(o: UpgradeOption): { title: string; desc: string; tag: strin
     case "stat": {
       const k = o.id as StatKey;
       const v = o.v ?? STAT_PICKS.find((s) => s.stat === k)?.v ?? 1;
-      return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("数值，可以一直加", "Growth, no limit") };
+      return { title: statEffectText(k, v), desc: statDesc(k), tag: tr("数值，可以一直加", "Stat, no limit") };
     }
   }
 }
@@ -527,7 +527,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
           </div>
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
-              {tr(`武器槽 ${ui.weapons.length}/${ui.slots}${ui.slots < MAX_WEAPONS ? "，后面的关卡会开放更多" : "，选满后只能升级已有武器"}`, `Weapon slots ${ui.weapons.length}/${ui.slots}. ${ui.slots < MAX_WEAPONS ? "Later levels open more" : "When full you can only upgrade"}`)}
+              {tr(`武器槽 ${ui.weapons.length}/${ui.slots}${ui.slots < MAX_WEAPONS ? "，后面的关卡会开放更多" : "，选满后只能升级已有武器"}`, `Weapon slots ${ui.weapons.length}/${ui.slots}. ${ui.slots < MAX_WEAPONS ? "Later levels unlock more." : "Once full, you can only upgrade."}`)}
             </div>
           )}
         </div>
@@ -565,7 +565,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
                 <Btn key={id} tile className={`card rar-${itemRarity(id)}`} style={{ "--rar": RARITY_COLOR[itemRarity(id)] } as React.CSSProperties} onClick={() => host.choose(i)}>
                   <CardTop rarity={itemRarity(id)} n={i + 1} />
                   <div className="ttl">{itemName(it)}</div>
-                  {have > 0 && <div className="tagline">{tr(`已有 ${have} 个，效果叠加`, `You have ${have}: they stack`)}</div>}
+                  {have > 0 && <div className="tagline">{tr(`已有 ${have} 个，效果叠加`, `You have ${have}. They stack!`)}</div>}
                   <div className="desc">{itemDesc(it)}</div>
                 </Btn>
               );
@@ -582,9 +582,9 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
           </div>
           <div className="small">
             {tr("道具", "Items")} {ui.items.length}/{ui.bag}
-            {ui.items.length >= ui.bag ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full: a new item means dropping one, or take the growth") : ""}
+            {ui.items.length >= ui.bag ? tr("，已满：换新道具要丢掉一个，也可以改拿数值", ". Full! Drop one for a new item, or take the stat instead") : ""}
           </div>
-          <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "Take none")}</Btn>
+          <Btn sound="back" onClick={() => host.choose(-1)}>{tr("都不要", "No thanks")}</Btn>
         </div>
       </div>
     );
@@ -596,7 +596,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
       <Btn tile className="card rar-red" style={{ "--rar": RARITY_COLOR.red } as React.CSSProperties} onClick={() => host.choose(take ? 0 : -1)}>
         <div className="card-top"><span>{rarityName("red")}</span></div>
         <div className="red-icon"><RedSticker id={id} /></div>
-        {old && <div className="tagline">{take ? tr("换成这个", "Swap to this") : tr("留着现在的", "Keep yours")}</div>}
+        {old && <div className="tagline">{take ? tr("换成这个", "Swap to this") : tr("留着现在的", "Keep the old one")}</div>}
         <div className="ttl">{redName(id)}</div>
         <div className="desc">{forTouch(redDesc(id))}</div>
       </Btn>
@@ -604,7 +604,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
     return (
       <div className="overlay">
         <div className="modal wide sheet">
-          <h2>{tr("Boss 掉落了红武！", "The boss dropped a red power!")}</h2>
+          <h2>{tr("Boss 掉落了红武！", "The boss dropped an ultimate!")}</h2>
           <div className="cards">
             {card(c.id, true)}
             {old && card(old, false)}
@@ -621,7 +621,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   return (
     <div className="overlay">
       <div className="modal wide sheet">
-        <h2>{tr("道具满了！要丢掉哪一个？", "Bag full! Drop which item?")}</h2>
+        <h2>{tr("道具满了！要丢掉哪一个？", "Bag full! Which item goes?")}</h2>
         {incoming && (
           <p>
             {tr("新道具：", "New item: ")}<b>{itemName(incoming)}</b> <RarityTag r={itemRarity(incoming.id)} />　{itemDesc(incoming)}

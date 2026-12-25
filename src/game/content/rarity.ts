@@ -118,7 +118,7 @@ export const REDS: RedDef[] = [
     id: "catgod",
     kind: "weapon",
     name: ["猫神降临", "Cat God Descends"],
-    desc: ["按 Q：猫神垂直降临，一掌引爆核爆，清光全场小怪；Boss 直接打进下一阶段，没有阶段的扣 25% 血（冷却 45 秒）。", "Press Q: the Cat God comes straight down and sets off one nuclear blast that wipes out every mob. Bosses are thrown into their next phase, or lose 25% HP if they have none (45 s cooldown)."],
+    desc: ["按 Q：猫神垂直降临，一掌引爆核爆，清光全场小怪；Boss 直接打进下一阶段，没有阶段的扣 25% 血（冷却 45 秒）。", "Press Q: the Cat God drops from the sky and one slap of its paw goes nuclear, wiping out every mob. Bosses get knocked into their next phase, or lose 25% HP if they have none (45 s cooldown)."],
     cooldown: 45,
   },
   {
@@ -146,7 +146,7 @@ export const REDS: RedDef[] = [
     id: "catnip",
     kind: "item",
     name: ["猫薄荷狂欢", "Catnip Frenzy"],
-    desc: ["按 Q：猫猫发狂 6 秒，疯狂往敌人脸上甩表情包；武器冷却快一倍、移动更快，并回复 30% 生命（冷却 25 秒）。", "Press Q: 6 s frenzy. A cat spams memes in your enemies' faces, with weapons cooling twice as fast, faster movement and 30% HP restored (25 s cooldown)."],
+    desc: ["按 Q：猫猫发狂 6 秒，疯狂往敌人脸上甩表情包；武器冷却快一倍、移动更快，并回复 30% 生命（冷却 25 秒）。", "Press Q: 6 s frenzy. A cat spams memes in your enemies' faces while your weapons cool down twice as fast, you run faster and you get 30% HP back (25 s cooldown)."],
     cooldown: 25,
   },
 ];

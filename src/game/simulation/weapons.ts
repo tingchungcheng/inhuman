@@ -580,7 +580,7 @@ function collideShot(world: World, s: Shot): void {
     s.hitCd.set(e.id, s.hitInterval === Infinity ? Infinity : world.time + s.hitInterval);
 
     const mult = s.lottery > 0 ? lotteryRoll(world, s.lottery) : 1;
-    if (mult >= 4) addEffect(world, "text", e.x, e.z + 0.5, 0.8, { text: mult >= 8 ? tr("头奖!!", "JACKPOT!!") : tr("中奖!", "Win!"), color: "#ffd23f", big: true });
+    if (mult >= 4) addEffect(world, "text", e.x, e.z + 0.5, 0.8, { text: mult >= 8 ? tr("头奖!!", "JACKPOT!!") : tr("中奖!", "Winner!"), color: "#ffd23f", big: true });
     hitEnemy(world, e, s.damage, {
       knockback: s.knockback,
       fromX: s.kind === "orbit" ? world.player.x : s.x - s.vx * 0.05,

@@ -1,3 +1,4 @@
+import type { Lang } from "../../i18n/lang";
 import { HUMAN_JOINTS, humanoid, type Model, type Part, type Role } from "./characters";
 import { catFolk } from "./catModels";
 
@@ -96,7 +97,10 @@ export const EXTRAS: Choice[] = [
   ch("aura", "霸气光环", "Power aura"), ch("manager", "主管的咖啡和报表", "Manager coffee and report"),
 ];
 
-export const NAME_IDEAS = ["喵大侠", "Captain Nap", "鳄鱼哥", "Kopi Peng", "不是人", "Sir Meow", "铲屎官", "Tikus Hunter"];
+export const NAME_IDEAS: Record<Lang, string[]> = {
+  zh: ["喵大侠", "Captain Nap", "鳄鱼哥", "Kopi Peng", "不是人", "Sir Meow", "铲屎官", "Tikus Hunter"],
+  en: ["Sir Meow", "Captain Nap", "Professor Croc", "Kopi Peng", "Not A Human", "Meowzart", "Litter Boss", "Tikus Hunter"],
+};
 
 export const newProfileId = (): string => `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 export const defaultProfile = (): Profile => ({ id: newProfileId(), name: "", species: "cat", color: 0, hat: "none", eyes: "normal", outfit: "none", extra: "none" });

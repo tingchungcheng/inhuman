@@ -105,7 +105,7 @@ export function recordDamage(world: World, amount: number): void {
 export function trainingRevive(world: World): void {
   world.player.hp = maxHpOf(world.stats);
   world.player.invulnT = 1.5;
-  toast(world, tr("倒下了！训练场帮你补满血", "Knocked out! Training ground refilled your HP"), "#7CFC00");
+  toast(world, tr("倒下了！训练场帮你补满血", "Knocked out! The training ground patched you up"), "#7CFC00");
 }
 
 function updateMeter(world: World, dt: number): void {

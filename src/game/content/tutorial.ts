@@ -27,7 +27,7 @@ export const TUTORIAL_EVENT: EventDef = {
   mapLabelEn: "Mystery box",
   color: "#c8945a",
   question: "路边有一个纸箱，里面有东西在动。",
-  questionEn: "A cardboard box by the road. Something inside is moving.",
+  questionEn: "There's a cardboard box by the road. Something inside is moving.",
   options: [
     {
       label: "打开看看：可能是宝箱、点心，也可能是一群黄瓜",

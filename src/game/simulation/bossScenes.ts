@@ -282,7 +282,7 @@ function finish(world: World, s: BossScene): void {
     case "offer":
       if (s.picked === 0) {
         if (world.training) {
-          toast(world, tr("训练场不收钱：老板下班了", "No deals in the training ground: the boss went home"), "#ffd700");
+          toast(world, tr("训练场不收钱：老板下班了", "No bribes in the training ground, so the boss went home"), "#ffd700");
           e.dead = true;
           world.enemies = world.enemies.filter((x) => x !== e);
           return;

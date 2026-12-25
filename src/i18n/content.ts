@@ -199,13 +199,13 @@ export function statEffectText(k: StatKey, v: number): string {
     case "jumpH":
       return tr(`跳跃高度 ${pct(v)}`, `Jump height ${pct(v)}`);
     case "regen":
-      return tr(`每秒回血 ${num(v)}`, `Regen ${num(v)}/s`);
+      return tr(`每秒回血 ${num(v)}`, `${num(v)} HP per second`);
     case "atkHeal":
-      return tr(`打中敌人回血 ${num(v)}`, `Heal ${num(v)} on hit`);
+      return tr(`打中敌人回血 ${num(v)}`, `${num(v)} HP on hit`);
     case "killHeal":
-      return tr(`击败敌人回血 ${num(v)}`, `Heal ${num(v)} on kill`);
+      return tr(`击败敌人回血 ${num(v)}`, `${num(v)} HP on kill`);
     case "healPlus":
-      return tr(`每次回血多回 ${num(v)}`, `Every heal ${num(v)}`);
+      return tr(`每次回血多回 ${num(v)}`, `${num(v)} HP per heal`);
     default:
       return `${statLabel(k)} ${num(v)}`;
   }
