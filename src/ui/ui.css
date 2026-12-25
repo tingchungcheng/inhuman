@@ -137,10 +137,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .bossbar .name { font-weight: 900; color: var(--yellow); text-shadow: 2px 2px 0 var(--ink); font-size: 18px; }
 .mission { min-width: 320px; padding: 8px 12px; background: #1d1530d9; border-radius: var(--r); }
 .mission .title { font-weight: 800; color: var(--yellow); }
-.mission .bar, .bossbar .bar { overflow: hidden; margin: 6px 0 4px; height: 12px; background: #000a; border: 2px solid var(--ink); border-radius: 6px; }
-.mission .bar .fill { height: 100%; background: var(--cyan); }
-.bossbar .bar { height: 16px; }
-.bossbar .bar .fill { height: 100%; background: linear-gradient(90deg, #ff3b3b, #ffb703); }
+.mission .bar, .bossbar .bar { margin: 8px 3px 6px; } .mission .bar { height: 18px; border-radius: 9px; }
+.mission .bar { --c: var(--cyan); --c2: var(--cyan-lip); }
 .mission .small { font-size: 12px; opacity: 0.85; }
 
 /* ---------- main menu ---------- */
