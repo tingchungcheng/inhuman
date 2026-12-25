@@ -43,7 +43,7 @@ export const OFFERS: Offer[] = [
     coins: 0, promo: true,
     pitch: t("等……等等！有话好说！公司需要你！", "W-wait! Let's talk! The company needs you!"),
     ask: t("我给你升职！当主管！送你一件主管套装。只要你现在停手。", "I'll promote you! Manager! With a piece of the Manager outfit. Just stop now."),
-    accept: t("接受升职，结束这局", "Accept the promotion, end this run"),
+    accept: t("接受升职", "Accept the promotion"),
     no: t("我要的是准时下班", "What I want is to go home on time"),
   },
 ];
@@ -51,7 +51,7 @@ export const CEO_SOLD: Bilingual[] = [t("识相。保安，送客。", "Smart. S
 export const CEO_REFUSED: Bilingual[] = [t("敬酒不吃吃罚酒！", "Then we do this the hard way!"), t("你会后悔的！全公司，给我上！", "You'll regret it! Everyone, get them!"), t("不……我的……股价……", "No... my... share price...")];
 
 /** The Shiba's drill, before each round and after it. */
-export const DRILL: Bilingual[] = [t("热身结束！跟着我，五下！", "Warm-up over! Follow me, five reps!"), t("第二组！快一点！", "Second set! Faster!"), t("最后一组！不准停！", "Last set! No stopping!")];
+export const DRILL: Bilingual[] = [t("热身结束！跟着我，五下！", "Warm-up over! Follow me, five reps!"), t("才刚热身！快一点！", "That was easy! Faster!"), t("最后冲刺！不准停！", "Final push! No stopping!")];
 export const DRILL_PERFECT: Bilingual = t("完美！连我都跟不上了……", "Perfect! Even I can't keep up...");
 export const DRILL_OK: Bilingual = t("还行，再练练。", "Not bad. Keep training.");
 export const DRILL_BAD: Bilingual = t("姿势错误！出去跑圈！", "Terrible form! Go run laps!");

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { GameHost } from "../game/GameHost";
-import { MANAGER_ASKS, MORPH_NAME, OFFERS } from "../game/content/bossLines";
+import { DRILL, MANAGER_ASKS, MORPH_NAME, OFFERS } from "../game/content/bossLines";
 import { ENEMY_BY_ID } from "../game/content/enemies";
 import { sceneShot } from "../game/sceneShot";
 import { HUG_TIME, MORPH_ON, SCENE_IN, sceneLine, type BossScene, type QteKey } from "../game/simulation/bossScenes";
@@ -187,7 +187,7 @@ function Drill({ s, host }: { s: BossScene; host: GameHost }) {
   };
   return (
     <>
-      <div className="bs-shout" key={s.step === 2 ? "end" : "go"}><span>{tr(line.zh, line.en)}</span></div>
+      <div className="bs-shout" key={s.step === 2 ? "end" : "go"}><span><b>{tr(`第 ${s.round + 1}/${DRILL.length} 组`, `Set ${s.round + 1}/${DRILL.length}`)}</b>{tr(line.zh, line.en)}</span></div>
       <div className={`bs-keys ${s.step === 0 ? "wait" : ""}`}>
         {s.keys.map((k, i) => {
           const state = i < now ? (s.hits[i] ? "ok" : "bad") : i === now && s.step === 1 ? "now" : "";

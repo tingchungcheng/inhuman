@@ -1,3 +1,4 @@
+import { getTheme } from "../../content/theme";
 import type { Bilingual } from "../../content/types";
 import { BOSS_KITS } from "../../content/stages";
 import { TAU, angleDiff } from "../../core/math";
@@ -95,8 +96,8 @@ export const STUN_DAMAGE = 1.5;
 
 /** What is left of a hit on a boss: a gate stops it, and nothing gets through until its scene has played. */
 export function bossTakes(e: Enemy, damage: number): number {
-  const ai = e.ai;
-  if (!e.boss || !ai) return damage;
+  if (!e.boss || (!e.ai && (!GATES[e.def.id] || getTheme() !== "cat"))) return damage;
+  const ai = (e.ai ??= newAi(1.2)); // hit before its first step
   if (ai.due) return 0;
   const dmg = ai.stun > 0 ? damage * STUN_DAMAGE : damage;
   const gates = GATES[e.def.id];

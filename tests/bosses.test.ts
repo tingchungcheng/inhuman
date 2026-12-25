@@ -154,7 +154,18 @@ describe("the Shiba's drill", () => {
     expect(p.flung).not.toBeNull();
     expect(w.phase).toBe("playing");
   });
-  it("comes three times", () => expect(GATES.b_shiba!.map((g) => g.at)).toEqual([0.75, 0.5, 0.25]));
+  it("comes three times in one fight, five keys each, however hard he is hit", () => {
+    const { w, e } = fight("b_shiba");
+    const sets: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      hurt(w, e, 1);
+      const s = toScene(w, e, "qte");
+      expect(s.keys).toHaveLength(5);
+      sets.push(s.round);
+      finish(w);
+    }
+    expect(sets).toEqual([0, 1, 2]);
+  });
 });
 
 describe("the crocodile", () => {
