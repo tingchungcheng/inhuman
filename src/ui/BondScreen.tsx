@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { CAT_IDS, GIFTS, claim, giftBond, giftsLeft, giveGift, markRead, storyOpen, waitingCats, waitingStages, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type GiftId, type Meta, type Reward } from "../game/meta";
 import { getLang, tr } from "../i18n/lang";
 import { statEffectText } from "../i18n/content";
@@ -6,8 +6,8 @@ import { BOND_LINES } from "./bondLines";
 import { Btn, RedDot } from "./Button";
 import { ACT_MS, actSteps } from "./catActs";
 import { CatFigure, CatHug, YarnWrap, catBox, spotsOf } from "./CatFigure";
-import { CatFx, GiftComic } from "./GiftComic";
-import { CAT_ROOM, GIFT_NAME, NATURE, TOYS, TOY_SPOT, dayPart, type L, type Reaction, type ToyId, type ToyReaction } from "./catRoom";
+import { CatFx, GiftComic, gladOf } from "./GiftComic";
+import { CAT_ROOM, GIFT_NAME, NATURE, TOYS, TOY_SPOT, dayPart, type L, type Move, type Reaction, type ToyId, type ToyReaction } from "./catRoom";
 import { ROOM_PIC, cozyArtReady, loadCozyArt } from "./cozyArt";
 import { STORIES } from "./catStories";
 import { decoLabel } from "./decoLabel";
@@ -20,6 +20,8 @@ const VOICE: Record<CatId, number> = { happy: 1.35, banana: 1.5, handshake: 1, s
 const say = (l: L) => tr(l[0], l[1]);
 const any = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** How each cat says thank you once the comic is over. */
+const THANKS: Record<CatId, Move> = { happy: "hop", banana: "squash", handshake: "nod", sigma: "still" };
 /** How far the cat trusts you, in three steps, for its resting face. */
 const tier = (stage: number) => (stage < 2 ? 0 : stage < 4 ? 1 : 2);
 /** Left alone this long at night, it goes back to sleep. */
@@ -71,7 +73,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   const [talk, setTalk] = useState<{ lines: L[]; i: number; story?: boolean }>(() => ({ lines: CAT_ROOM[sel].idle[part].lines, i: 0 }));
   const [shown, setShown] = useState(0);
   const [picking, setPicking] = useState(false);
-  const [comic, setComic] = useState<{ gift: GiftId; bond: number; stage: number; up: boolean } | null>(null);
+  const [comic, setComic] = useState<{ gift: GiftId; bond: number; aff: number; stage: number; up: boolean } | null>(null);
   const [ready, setReady] = useState(cozyArtReady);
   useEffect(() => {
     let on = true;
@@ -89,6 +91,15 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     return () => window.clearTimeout(t);
   }, [house]);
   const cam = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // the cat stays the same element, so that its face can change over; the movement starts anew
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+  }, [now]);
   const stage = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const count = useRef(0);
@@ -213,7 +224,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     setAsleep(false);
     setPicking(false);
     const st = stageOf(after.affection[sel]);
-    setComic({ gift: id, bond: giftBond(sel, id), stage: st, up: st > lv });
+    setComic({ gift: id, bond: giftBond(sel, id), aff: after.affection[sel], stage: st, up: st > lv });
     props.onMeta(after); // saved at once; the comic only shows it
   };
   const read = (ch: number) => {
@@ -256,8 +267,8 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
                   <Weather cat={c} />
                   {act?.act === "party" && <div className="cz-disco" aria-hidden />}
                   <i className="cz-shadow" />
-                  <div key={`c${act?.n ?? 0}`} className={`cz-cat ${dozing ? "asleep" : ""} ${act ? `mv-${act.r.move}` : ""} ${act?.act ? `act-${act.act}` : ""}`} style={catBox(c)}>
-                    <CatFigure cat={c} face={act ? act.r.face : dozing ? CAT_ROOM[c].idle.night.face : CAT_ROOM[c].mood[tier(stageOf(m.affection[c]))]!} />
+                  <div ref={here ? body : undefined} className={`cz-cat ${dozing ? "asleep" : ""} ${act ? `mv-${act.r.move}` : ""} ${act?.act ? `act-${act.act}` : ""}`} style={catBox(c)}>
+                    <CatFigure cat={c} mood={act ? act.r.face : dozing ? "asleep" : CAT_ROOM[c].mood[tier(stageOf(m.affection[c]))]!} />
                     {act?.act === "tangle" && <YarnWrap cat={c} />}
                     <Btn variant="bare" sound="none" className="cz-touch" onClick={poke} aria-label={tr(`摸摸${CAT_BY_ID[c].zh}`, `Pet ${CAT_BY_ID[c].name}`)} />
                   </div>
@@ -419,7 +430,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
           onDone={() => {
             const line = room.gifts[comic.gift];
             setComic(null);
-            react({ move: "hop", face: { eyes: "joy", mouth: sel === "happy" || sel === "handshake" ? "own" : "smile", blush: true }, fx: "heart", lines: [line] });
+            react({ move: THANKS[sel], face: gladOf(sel, comic.bond), fx: "heart", lines: [line] });
           }}
         />
       )}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CAT_IDS, GIFTS, claim, giftBond, giftsLeft, giveGift, markRead, newMeta, storyOpen, talentState, waitingStages } from "../src/game/meta";
 import { ACT_MS, actSteps, type Act } from "../src/ui/catActs";
 import { CAT_ROOM, GIFT_NAME, TOYS, dayPart, type L, type Reaction } from "../src/ui/catRoom";
+import { EXPRS, poseOf } from "../src/ui/catFaces";
 import { STORIES } from "../src/ui/catStories";
 
 const D = "2026-12-26";
@@ -62,4 +63,16 @@ describe("room", () => {
     }
   });
   it("knows the time of day", () => expect([3, 8, 14, 20, 23].map(dayPart)).toEqual(["night", "morning", "day", "evening", "night"]));
+});
+
+describe("faces", () => {
+  it("every mood looks different on a cat, and no two cats share the same set", () => {
+    const set = (c: (typeof CAT_IDS)[number]) => EXPRS.map((e) => JSON.stringify(poseOf(c, e)));
+    for (const c of CAT_IDS) expect(new Set(set(c)).size, c).toBe(EXPRS.length);
+    expect(new Set(CAT_IDS.map((c) => set(c).join())).size).toBe(CAT_IDS.length);
+  });
+  it("only a sad cat cries, and Sigma never opens its mouth", () => {
+    for (const c of CAT_IDS) for (const e of EXPRS) if (e !== "sad") expect(poseOf(c, e).tears, `${c} ${e}`).toBe(0);
+    for (const e of EXPRS) expect([poseOf("sigma", e).mo, poseOf("sigma", e).oh], e).toEqual([0, 0]);
+  });
 });

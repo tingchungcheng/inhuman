@@ -82,7 +82,7 @@ flowchart TD
 | `api/scores.ts`、`supabase/leaderboard.sql`、`src/game/leaderboard.ts`、`src/ui/Leaderboard.tsx` | 排行榜的服务器、数据库、发送成绩、界面 | 改排行榜 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
 | `src/game/content/talents.ts`、`src/game/simulation/talents.ts`、`src/ui/TalentScreen.tsx` | 天赋树的数据和价格、局内效果、画面 | 改天赋、加天赋 |
-| `src/ui/catRoom.ts`、`src/ui/catStories.ts`、`src/ui/BondScreen.tsx`、`src/ui/CatFigure.tsx` | 猫猫小屋：每只猫的反应和台词、故事、画面、会动的猫 | 改猫的性格、加玩具、加礼物 |
+| `src/ui/catRoom.ts`、`src/ui/catFaces.ts`、`src/ui/catStories.ts`、`src/ui/BondScreen.tsx`、`src/ui/CatFigure.tsx`、`src/ui/GiftComic.tsx` | 猫猫小屋：每只猫的反应和台词、故事、画面、会动的猫、送礼漫画 | 改猫的性格、表情，加玩具、加礼物 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
 | `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（一套，像素和 3D 共用；数值是彩色按键，其他是贴纸；每个有 1x、2x、3x 透明 PNG），代替 emoji | 加图标：在 `icons()` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
 | `src/ui/avatarPhoto.ts` | 角色和装扮的图片，直接拍 3D 模型 | 新装扮不用画图 |
