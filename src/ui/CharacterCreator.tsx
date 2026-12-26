@@ -30,6 +30,9 @@ const STEPS: Step[] = [
   { key: "name", zh: "名字", en: "Name", focus: "full", hintZh: "大家要怎么叫你？", hintEn: "What should we call you?" },
 ];
 
+/** Everything before the name. */
+const LOOKS = STEPS.filter((s) => s.key !== "name").map((s) => s.key);
+
 const label = (c: { zh: string; en: string }) => (getLang() === "en" ? c.en : c.zh);
 
 export function CharacterCreator(props: { initial: Profile | null; settings: Settings; onSettings: (s: Settings) => void; onDone: (p: Profile) => void; onCancel?: () => void; meta: Meta; onMeta: (m: Meta) => void }) {
@@ -38,6 +41,8 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
   const free = (slot: string, id: string) => isUnlocked(meta, `${slot}:${id}`);
   const [p, setP] = useState<Profile>(props.initial ?? defaultProfile());
   const [step, setStep] = useState(0);
+  /** Steps with a tick: chosen, passed with Next, or filled in by Random. */
+  const [done, setDone] = useState<ReadonlySet<Step["key"]>>(new Set());
   const [showSettings, setShowSettings] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<AvatarPreview | null>(null);
@@ -73,8 +78,19 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
   }, [showSettings]);
 
   const set = (patch: Partial<Profile>) => setP((old) => ({ ...old, ...patch }));
+  /** A choice on the step that is open. */
+  const pick = (patch: Partial<Profile>) => {
+    set(patch);
+    setDone((old) => new Set(old).add(cur.key));
+  };
   const go = (d: number) => {
-    const n = step + d;
+    let n = step + d;
+    if (d > 0) {
+      const ticked = new Set(done).add(cur.key);
+      setDone(ticked);
+      // nothing left to choose: straight to the name
+      if (cur.key !== "name" && LOOKS.every((k) => ticked.has(k))) n = STEPS.length - 1;
+    }
     if (n < 0) return;
     if (n >= STEPS.length) {
       sfx.start();
@@ -87,6 +103,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
   const randomize = () => {
     const r = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]!;
     const species = r(SPECIES).id;
+    setDone(new Set(LOOKS));
     setP((old) => ({
       ...old,
       species,
@@ -124,12 +141,12 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
             style={{ animationDelay: `${i * 0.03}s` }}
             title={open ? undefined : plainText(lockText(id))}
             onClick={() => {
-              if (open) return set({ [key]: c.id } as Partial<Profile>);
+              if (open) return pick({ [key]: c.id });
               const after = buy(meta, id);
               if (after) {
                 sfx.start();
                 props.onMeta(after);
-                setP((old) => ({ ...old, [key]: c.id }));
+                pick({ [key]: c.id });
               } else sfx.back();
             }}
           >
@@ -153,11 +170,11 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
           <small>{label(SPECIES.find((s) => s.id === p.species)!)}</small>
         </div>
         <div className="cc-tools">
-          <Btn sound="open" onClick={() => setShowSettings(true)} aria-haspopup="dialog">
-            <Ico n="gear" /> {tr("设置", "Settings")}
+          <Btn icon sound="open" onClick={() => setShowSettings(true)} aria-haspopup="dialog" aria-label={tr("设置", "Settings")} title={tr("设置", "Settings")}>
+            <Ico n="gear" />
           </Btn>
-          <div className={`cc-volume sheet ${settings.muted ? "off" : ""}`}>
-            <Btn icon onClick={() => onSettings({ ...settings, muted: !settings.muted })} aria-pressed={settings.muted} aria-label={tr("静音", "Mute")} title={settings.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
+          <div className={`cc-volume ${settings.muted ? "off" : ""}`}>
+            <Btn icon variant="bare" onClick={() => onSettings({ ...settings, muted: !settings.muted })} aria-pressed={settings.muted} aria-label={tr("静音", "Mute")} title={settings.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
               <Ico n={settings.muted ? "mute" : "sound"} />
             </Btn>
             <div className="slider">
@@ -191,10 +208,10 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
               key={s.key}
               size="sm"
               on={i === step}
-              className={`cc-step ${i < step ? "done" : ""}`}
+              className={`cc-step ${done.has(s.key) ? "done" : ""}`}
               onClick={() => setStep(i)}
             >
-              <i>{i < step ? "✓" : i + 1}</i>
+              <i>{done.has(s.key) ? "✓" : i + 1}</i>
               <span>{label(s)}</span>
             </Btn>
           ))}
@@ -213,7 +230,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
                   on={p.species === s.id}
                   className="cc-opt"
                   style={{ animationDelay: `${i * 0.04}s` }}
-                  onClick={() => set({ species: s.id, color: 0 })}
+                  onClick={() => pick({ species: s.id, color: 0 })}
                 >
                   <Ico n={`species:${s.id}`} s={60} className="cc-ico" />
                   <span>{label(s)}</span>
@@ -230,7 +247,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
                   on={p.color === i}
                   className="cc-sw"
                   style={{ animationDelay: `${i * 0.03}s` }}
-                  onClick={() => set({ color: i })}
+                  onClick={() => pick({ color: i })}
                 >
                   <span className="dot" style={{ background: c.c }} />
                   <span>{label(c)}</span>
