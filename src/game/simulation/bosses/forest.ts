@@ -1,6 +1,7 @@
 import { angleDiff } from "../../core/math";
 import { startScene } from "../bossScenes";
 import { sendFlying } from "./city";
+import { moveSpeed } from "../stats";
 import { GATES, tillCharged, type Plan } from "./kit";
 
 /** Bosses of the rainforest. */
@@ -9,6 +10,12 @@ import { GATES, tillCharged, type Plan } from "./kit";
 const VACUUM_ON = 0.8;
 const VACUUM_PULL = 3.4;
 const VACUUM_REACH = 11;
+
+/** The hug: seconds of aiming, how long the line stands still before the run, its speed, and how near it stops turning. */
+const HUG_AIM = 0.7;
+const HUG_LOCK = 0.2;
+const HUG_SPEED = 17;
+const HUG_COMMIT = 5;
 
 /** Loves you too much: always close, always reaching for a hug. */
 export const owner: Plan = {
@@ -19,7 +26,7 @@ export const owner: Plan = {
   },
   touch: (b) => {
     const { ai, world, p, e } = b;
-    if (!(ai.move === "hug" && ai.t > 0.6) && !(ai.move === "vacuum" && ai.t > VACUUM_ON)) return false;
+    if (!(ai.move === "hug" && ai.t > HUG_AIM) && !(ai.move === "vacuum" && ai.t > VACUUM_ON)) return false;
     if (p.invulnT > 0 || p.dashT > 0 || !p.grounded) return true; // jumped clear
     startScene(world, "hug", e);
     return true;
@@ -30,13 +37,15 @@ export const owner: Plan = {
       run: (b) => {
         const { ai } = b;
         ai.pose = "hug";
-        if (b.at(0)) b.aimCharge(0.6, 9, 2, "#ff7ac0");
-        if (ai.t < 0.6) return;
-        // leans after the player a little, so one step aside is not enough
-        const a = Math.atan2(ai.dz, ai.dx) + Math.max(-0.9 * b.dt, Math.min(0.9 * b.dt, angleDiff(b.aim, Math.atan2(ai.dz, ai.dx))));
-        ai.dx = Math.cos(a);
-        ai.dz = Math.sin(a);
-        b.charge(10.5);
+        // always much faster than the player, however quick that build is
+        const speed = Math.max(HUG_SPEED, moveSpeed(b.world.stats) * 2.6) * (b.angry ? 1.12 : 1);
+        if (b.at(0)) b.aimCharge(HUG_AIM, 9, 3, "#ff7ac0");
+        if (ai.t < HUG_AIM - HUG_LOCK) b.follows(speed);
+        if (ai.t < HUG_AIM) return;
+        // walking away does not help; from close by it no longer turns, so a dash or a jump at the last moment does
+        ai.locked ||= b.dist < HUG_COMMIT || b.p.dashT > 0;
+        if (!ai.locked) b.steer(2.4);
+        b.charge(speed);
       },
     },
     litter: {

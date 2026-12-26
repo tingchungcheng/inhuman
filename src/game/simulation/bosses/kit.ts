@@ -49,6 +49,8 @@ export interface BossAi {
   /** Second of the move at which the charge sets off, and how many more follow. */
   goAt: number;
   again: number;
+  /** This charge no longer turns after the player. */
+  locked: boolean;
   x: number;
   z: number;
   /** Speed asked for in the last step, and where it started. */
@@ -61,7 +63,7 @@ export interface BossAi {
 
 export const newAi = (rest: number): BossAi => ({
   move: null, t: 0, was: 0, rest, last: null, count: 0, gate: 0, due: false, stun: 0, fury: 0, farT: 0, face: 0, pose: "", lift: 0, roll: 0,
-  hidden: false, dx: 1, dz: 0, reach: 0, goAt: 0, again: 0, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
+  hidden: false, dx: 1, dz: 0, reach: 0, goAt: 0, again: 0, locked: false, x: 0, z: 0, speed: 0, fromX: 0, fromZ: 0, blocked: false,
 });
 
 export interface Move {
@@ -199,8 +201,34 @@ export class Boss {
   /** Takes aim for a charge that goes through the spot where the player is now, however far away, and `past` it. */
   aimCharge(seconds: number, least: number, past = 3, color?: string): void {
     const { ai, e } = this;
-    Object.assign(ai, { reach: Math.max(least, this.dist + past), goAt: ai.t + seconds, again: 0, x: e.x, z: e.z });
+    Object.assign(ai, { reach: Math.max(least, this.dist + past), goAt: ai.t + seconds, again: 0, locked: false, x: e.x, z: e.z });
     this.takeAim(ai.reach, seconds, color);
+  }
+  /** While it aims: the red line follows the player, to where a player who keeps walking will be when a charge this fast gets there. */
+  follows(speed: number, past = 3): void {
+    const { ai, e, p, world } = this;
+    // a dash or a flight says nothing about where the player walks next
+    const free = p.dashT > 0 || p.flung ? 0 : 1 / this.dt;
+    const [vx, vz] = [(p.x - p.px) * free, (p.z - p.pz) * free];
+    let [x, z] = [p.x, p.z];
+    for (let i = 0; i < 3; i++) {
+      const t = ai.goAt - ai.t + Math.max(0, Math.hypot(x - e.x, z - e.z) - e.radius) / speed;
+      [x, z] = [p.x + vx * t, p.z + vz * t];
+    }
+    const far = Math.hypot(x - e.x, z - e.z) || 1;
+    ai.dx = (x - e.x) / far;
+    ai.dz = (z - e.z) / far;
+    ai.reach = Math.max(ai.reach, far + past);
+    const line = world.effects.find((f) => f.kind === "dashline" && f.x === ai.x && f.z === ai.z);
+    if (line) Object.assign(line, { x2: e.x + ai.dx * ai.reach, z2: e.z + ai.dz * ai.reach });
+  }
+  /** Turns a running charge after the player, at most `rate` radians a second. */
+  steer(rate: number): void {
+    const { ai } = this;
+    const was = Math.atan2(ai.dz, ai.dx);
+    const a = was + Math.max(-rate * this.dt, Math.min(rate * this.dt, angleDiff(this.aim, was)));
+    ai.dx = Math.cos(a);
+    ai.dz = Math.sin(a);
   }
   /** Runs the charge once the aiming is done. False = it is over: far enough, or a wall. */
   charge(speed: number): boolean {

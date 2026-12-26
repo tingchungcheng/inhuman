@@ -216,6 +216,29 @@ describe("charges reach the player", () => {
       expect(over, "it ends").toBe(true);
     }
   });
+  it("the owner's hug catches a player who only walks, but not one who jumps or dashes in time", () => {
+    const hug = (from: number, turn: number, way: "walk" | "jump" | "dash") => {
+      const { w, p } = open();
+      const e = spawnEnemy(w, "b_owner", p.x + Math.cos(turn) * from, p.z + Math.sin(turn) * from);
+      w.enemies = [e];
+      w.bossId = e.id;
+      Object.assign(e.ai ??= newAi(0), { move: "hug", t: 0, was: 0 });
+      let used = false;
+      for (let i = 0; i < 60 * 4 && w.phase === "playing" && e.ai!.move === "hug"; i++) {
+        const now: boolean = way !== "walk" && !used && e.ai!.t > 0.7 && Math.hypot(e.x - p.x, e.z - p.z) < 3;
+        used ||= now;
+        // round the owner in a circle; the dash and the jump come when it is almost there
+        const a = Math.atan2(p.z - e.z, p.x - e.x);
+        step(w, { ...idle, moveX: -Math.sin(a), moveZ: Math.cos(a), dash: now && way === "dash", jump: now && way === "jump" });
+      }
+      return w.scene?.kind === "hug";
+    };
+    const tries = [4, 8, 12, 15].flatMap((d) => [0, 1.5, 3, 4.5].map((a) => [d, a] as const));
+    const share = (way: "walk" | "jump" | "dash") => tries.filter(([d, a]) => hug(d, a, way)).length / tries.length;
+    expect(share("walk")).toBeGreaterThan(0.8);
+    expect(share("jump")).toBeLessThan(0.1);
+    expect(share("dash")).toBeLessThan(0.25);
+  });
   it("the small Shiba, from the edge of its range too", () => {
     let charged = 0;
     for (const d of [3, 6, 9.5]) {
