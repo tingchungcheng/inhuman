@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS_BY_THEME } from "../src/game/content/events";
-import { TALENT, TALENTS, TALENT_BY_ID, TREE_LEVEL, talentsOf, type Talents } from "../src/game/content/talents";
+import { TALENT, TALENTS, TALENT_BY_ID, talentsOf, type Talents } from "../src/game/content/talents";
 import { CAT_IDS, applyRun, buyTalent, loadMeta, newMeta, resetTalents, talentCoins, talentState, type Meta } from "../src/game/meta";
 import { packUp, startStage, unpack } from "../src/game/simulation/campaign";
 import { hurtPlayer, killEnemy } from "../src/game/simulation/combat";
@@ -13,7 +13,7 @@ import { applyTalents, snackBeforeBoss } from "../src/game/simulation/talents";
 import { readdirSync } from "node:fs";
 import { talentText } from "../src/ui/TalentScreen";
 
-const rich = (over: Partial<Meta> = {}): Meta => ({ ...newMeta(), level: TREE_LEVEL, coins: 100_000, bestStage: { happy: 5, banana: 5, handshake: 5, sigma: 5 }, ...over });
+const rich = (over: Partial<Meta> = {}): Meta => ({ ...newMeta(), coins: 100_000, bestStage: { happy: 5, banana: 5, handshake: 5, sigma: 5 }, ...over });
 /** 1-1 with these talents, first weapon taken and every window closed. */
 const run = (talents: Talents, seed = 3) => {
   const w = startStage(seed, EVENTS_BY_THEME.cat, { stage: 1, level: 1 });
@@ -68,21 +68,8 @@ describe("the tree", () => {
     const { talents: _, ...old } = newMeta();
     vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(old) });
     expect(loadMeta().talents).toEqual({});
-    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ ...old, level: TREE_LEVEL, talents: { belly: 99, gone: 2, fur: "x" } }) });
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ ...old, talents: { belly: 99, gone: 2, fur: "x" } }) });
     expect(loadMeta().talents).toEqual({ belly: 5 });
-    vi.unstubAllGlobals();
-  });
-
-  it("opens at its level; talents learnt earlier are paid back once", () => {
-    expect(buyTalent(rich({ level: TREE_LEVEL - 1 }), "belly")).toBeNull();
-    expect(buyTalent(rich(), "belly")).not.toBeNull();
-    const early = { ...rich({ level: 7 }), coins: 5, talents: { belly: 2 } };
-    let save = JSON.stringify(early);
-    vi.stubGlobal("localStorage", { getItem: () => save });
-    const back = loadMeta();
-    expect([back.coins, back.talents]).toEqual([5 + talentCoins(early), {}]);
-    save = JSON.stringify(back);
-    expect(loadMeta()).toEqual(back);
     vi.unstubAllGlobals();
   });
 });

@@ -4,7 +4,7 @@
  * localStorage wrapper, so the rules are easy to test.
  */
 import type { StatKey } from "./content/types";
-import { CAPSTONE_STAGE, TALENT, TALENTS, TALENT_BY_ID, TREE_LEVEL, type TalentId, type Talents } from "./content/talents";
+import { CAPSTONE_STAGE, TALENT, TALENTS, TALENT_BY_ID, type TalentId, type Talents } from "./content/talents";
 
 export type CatId = "happy" | "banana" | "handshake" | "sigma";
 export const CAT_IDS: CatId[] = ["happy", "banana", "handshake", "sigma"];
@@ -154,8 +154,6 @@ export function buy(m: Meta, id: string): Meta | null {
 
 // ------------------------------------------------------------ talents
 
-export const treeOpen = (m: Pick<Meta, "level">): boolean => m.level >= TREE_LEVEL;
-
 /** Why a talent cannot be bought right now, or its price when only coins are the question. */
 export type TalentState = { kind: "max" } | { kind: "needs"; ids: TalentId[] } | { kind: "bond"; stage: number } | { kind: "price"; coins: number; enough: boolean };
 
@@ -170,7 +168,6 @@ export function talentState(m: Meta, id: TalentId): TalentState {
 
 export function buyTalent(m: Meta, id: TalentId): Meta | null {
   const s = talentState(m, id);
-  if (!treeOpen(m)) return null;
   if (s.kind !== "price" || !s.enough) return null;
   return { ...m, coins: m.coins - s.coins, talents: { ...m.talents, [id]: (m.talents[id] ?? 0) + 1 } };
 }
@@ -365,8 +362,7 @@ export function loadMeta(): Meta {
       const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], talents: cleanTalents(p.talents) };
       // saves from before claiming existed were paid automatically
       if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
-      // talents learnt before the tree had a level: the coins come back
-      return treeOpen(m) ? m : resetTalents(m);
+      return m;
     }
   } catch {
     /* corrupted save: start over */
