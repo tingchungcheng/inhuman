@@ -152,7 +152,7 @@ export function Results(props: {
             <div className="info"><Ico n="stat_kills" s={48} /><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
             <div className="info"><Ico n="stat_level" s={48} /><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
             {(props.bestStyle ?? -1) >= 0 && (
-              <div className={`info res-style r${props.bestStyle}`}><Ico n="stat_style" s={48} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+              <div className={`info res-style r${props.bestStyle}`}><Ico n="stat_style" s={48} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best combo")}</small></div>
             )}
           </div>
         )}
@@ -167,7 +167,7 @@ export function Results(props: {
               <small>
                 {tr(`击杀和存活 ${r.coinsFromRun}`, `Kills & time ${r.coinsFromRun}`)}
                 {r.coinsFromEvents ? tr(`　剧情 ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`, `  Story ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`) : ""}
-                {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Style +${r.coinsFromStyle}`) : ""}
+                {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Combo +${r.coinsFromStyle}`) : ""}
                 {levelCoins ? tr(`　升级奖励 +${levelCoins}`, `  Level bonus +${levelCoins}`) : ""}
               </small>
             </div>
@@ -256,7 +256,7 @@ function Score({ run, ranks }: { run: RunRecord; ranks: Ranks | null }) {
     [tr("击杀", "Kills"), s.kills],
     [tr("过关", "Levels"), s.levels],
     [tr("Boss 速度", "Boss speed"), s.boss],
-    [tr("连击", "Style"), s.style],
+    [tr("连击", "Combo"), s.style],
   ];
   return (
     <div className="res-row info score">

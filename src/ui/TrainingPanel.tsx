@@ -212,7 +212,7 @@ export function TrainingPanel({ ui, host, open, onOpen, onQuit }: { ui: UiState;
   const maxed = loadout.weapons.length > 0 && loadout.weapons.every((w) => w.level >= MAX_WEAPON_LEVEL);
   const foes: { v: Foe; label: string }[] = [
     { v: "dummy", label: tr("站桩", "Dummies") },
-    { v: "crowd", label: tr("怪群", "Crowd") },
+    { v: "crowd", label: tr("怪群", "Horde") },
     { v: "elite", label: tr("精英", "Elite") },
     { v: "boss", label: "Boss" },
   ];
