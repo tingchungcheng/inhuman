@@ -147,3 +147,7 @@ The room and its toys come from the person's own design picture (2026-12-26): bu
 ## Font (src/assets/fonts/)
 
 Nunito Black by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (OFL.txt).
+
+## Cat corner (src/assets/cozy/)
+
+Furniture, plants, yarn, fish and banana come from the person's own design picture (2026-12-26), enlarged with Real-ESRGAN; walls, floors, windows and the cats' own things are drawn by script. The cats are the portraits above, taken apart (body, tail, eyes, mouth) with LaMa filling in behind; other eyes and mouths are drawn in src/ui/CatFigure.tsx.

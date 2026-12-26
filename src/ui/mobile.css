@@ -168,14 +168,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .res-stats.four { grid-template-columns: repeat(4, 1fr); } .res-stats { gap: 6px; } .res-stats > div { padding: 6px 2px; } .res-stats b { font-size: 18px; } .res-stats small { font-size: 11px; }
   .res-row { gap: 9px; padding: 8px 10px; } .res-row .count { font-size: 22px; }
 
-  /* cat corner scrolls: picture and speech first, rewards below */
-  .bond-scr { overflow-y: auto; padding-bottom: calc(16px + var(--sb)); }
   .bond-top { padding: calc(10px + var(--st)) 12px 10px; gap: 8px; } .bond-top h2 { font-size: 19px; white-space: nowrap; } .bond-top .btn { white-space: nowrap; } .bond-top .mini-xp { display: none; }
-  .bond-tabs { padding: 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .bond-main { position: relative; inset: auto; display: flex; flex-direction: column; }
-  .bond-portrait { position: relative; left: 0; height: 32vh; max-width: 80vw; margin: 8px auto -26px; opacity: 1; }
-  .bond-side { order: 3; margin: 122px 12px 0; }
-  .bond-scr .bond-dlg { top: calc(32vh + 178px + var(--st)); bottom: auto; left: 12px; right: 12px; position: absolute; }
 }
 
 /* ---------- phone on its side ---------- */
@@ -247,11 +240,6 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .res-btns { position: sticky; bottom: -12px; margin: 8px -4px -4px; padding: 8px 0; background: var(--paper); } .res-btns .btn.lg { min-height: 44px; padding-top: 5px; padding-bottom: 10px; }
 
   .bond-top { padding: 6px calc(12px + var(--sr)) 6px calc(12px + var(--sl)); } .bond-top h2 { font-size: 19px; }
-  .bond-tabs { padding: 0 calc(12px + var(--sr)) 0 calc(12px + var(--sl)); flex-wrap: nowrap; gap: 6px; } .bond-tabs .btn { flex: 1; min-width: 0; padding: 2px 8px 6px 4px; } .bond-tabs img { width: 34px; height: 34px; }
-  .bond-main { inset: 108px 0 0 0; }
-  .bond-portrait { opacity: 1; max-width: 30vw; left: calc(1% + var(--sl)); }
-  .bond-side { position: absolute; right: calc(12px + var(--sr)); top: 4px; bottom: 8px; width: 44%; margin: 0; overflow-y: auto; padding: 10px 14px; }
-  .bond-dlg { left: calc(20% + var(--sl)); right: calc(48% + var(--sr)); bottom: 10px; } .bond-dlg .vn-box { min-height: 80px; }
 }
 
 /* ---------- training ground ---------- */

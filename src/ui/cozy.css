@@ -1,0 +1,172 @@
+/*
+ * The cat corner, from the person's two designs of 2026-12-26. One room picture per cat, 1783 x 882;
+ * --u is the size on screen of one of its pixels, and the cat, the toys and the weather are placed with it.
+ */
+.cz { --panel: clamp(380px, 37.5vw, 660px); --free: calc(100vw - var(--panel) - 2.2vw); --u: max(100vw / 1783, 100dvh / 882);
+  --left: clamp(100vw - 1783 * var(--u), var(--free) / 2 - 535 * var(--u), 0px);
+  position: fixed; inset: 0; overflow: hidden; color: var(--ink); background: #1d1f4d; user-select: none; -webkit-user-select: none; }
+.cz-view { position: absolute; inset: 0; overflow: hidden; }
+.cz-stage { position: absolute; left: var(--left); bottom: 0; width: calc(1783 * var(--u)); height: calc(882 * var(--u)); animation: czIn 0.35s ease-out; }
+@keyframes czIn { from { opacity: 0; } }
+.cz-room { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cz-sky { position: absolute; left: calc(604 * var(--u)); top: calc(128 * var(--u)); width: calc(288 * var(--u)); }
+.cz-sky path { fill: none; stroke-linecap: round; }
+.cz-sky .rain { stroke: #a9d4ff; stroke-width: 3; opacity: 0.55; animation: czRain 1.1s linear infinite; }
+@keyframes czRain { to { transform: translate(-85px, 330px); } }
+.cz-sky .boom { stroke-width: 5; animation: czBoom 3.3s ease-out infinite backwards; }
+@keyframes czBoom { 0% { transform: scale(0); opacity: 1; } 22% { transform: scale(1); opacity: 1; } 34%, 100% { transform: scale(1.15); opacity: 0; } }
+.cz-sky .shoot { stroke: #fff; stroke-width: 4; opacity: 0; animation: czShoot 6.8s ease-in infinite; }
+@keyframes czShoot { 0% { transform: translate(60px, -26px); opacity: 0; } 3% { opacity: 0.9; } 9%, 100% { transform: translate(-90px, 40px); opacity: 0; } }
+.cz-disco { position: absolute; inset: 0; mix-blend-mode: screen; background: radial-gradient(circle at 26% 24%, #ff4fa866, transparent 26%), radial-gradient(circle at 48% 62%, #44e0fc55, transparent 24%), radial-gradient(circle at 12% 70%, #ffdb1455, transparent 24%); animation: czDisco 0.9s linear infinite; }
+@keyframes czDisco { 50% { filter: hue-rotate(140deg); transform: translateX(3%); } }
+
+/* ---------- the cat ---------- */
+.cz-shadow { position: absolute; left: calc(400 * var(--u)); top: calc(684 * var(--u)); width: calc(270 * var(--u)); height: calc(34 * var(--u)); background: #2a1450; opacity: 0.28; border-radius: 50%; }
+.cz-cat, .cz-paws, .cz-fxat { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transform-origin: 50% 100%; }
+.cz-cat { z-index: 3; } .cz-paws { z-index: 5; pointer-events: none; animation: czPaws 3s both; } .cz-fxat { z-index: 6; pointer-events: none; }
+.catfig { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.cz-cat > .catfig { transform-origin: 50% 100%; animation: czBreathe 3.4s ease-in-out infinite; }
+@keyframes czBreathe { 50% { transform: scale(1.012, 0.985); } }
+.cz-cat.asleep > .catfig { animation: czSleep 4.6s ease-in-out infinite; }
+@keyframes czSleep { 0%, 100% { transform: rotate(2.5deg) scale(1.01, 0.97); } 50% { transform: rotate(3.5deg) scale(1.03, 0.945); } }
+.cat-tail { animation: czTail 1.7s ease-in-out infinite alternate; }
+@keyframes czTail { from { transform: rotate(calc(-4deg * var(--swing))); } to { transform: rotate(calc(7deg * var(--swing))); } }
+.cz.happy .cat-tail { animation-duration: 0.55s; } .cz.sigma .cat-tail { animation-duration: 2.8s; } .asleep .cat-tail { animation-duration: 4s !important; }
+.cz-touch.btn { position: absolute; inset: 2% 8% 0; z-index: 2; width: auto; cursor: grab; border-radius: 45% 45% 20% 20%; } .cz-touch.btn:hover, .cz-touch.btn:active { transform: none; box-shadow: none; filter: none; }
+.cz-paws { animation-name: czPaws; animation-timing-function: linear; }
+@keyframes czPaws { 0%, 13% { opacity: 0; transform: translateY(5%) scale(0.98); } 16%, 85% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: translateY(5%); } }
+.cz-paws.act-lift .catfig { animation: czLiftPaws 3.6s both; }
+@keyframes czLiftPaws { 0%, 14%, 36%, 60%, 86%, 100% { transform: none; } 24%, 48%, 72% { transform: translateY(-10.5%); } }
+.mv-hop { animation: czHop 0.5s var(--pop) 2; } @keyframes czHop { 0%, 100% { transform: scale(1.04, 0.95); } 45% { transform: translateY(-9%) scale(0.97, 1.05); } }
+.mv-dance { animation: czDance 0.62s ease-in-out infinite; } @keyframes czDance { 0%, 100% { transform: rotate(-5deg) translateY(0); } 25%, 75% { transform: translateY(-4%); } 50% { transform: rotate(5deg); } }
+.mv-wobble { animation: czWobble 0.45s ease-in-out infinite; } @keyframes czWobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scale(1.02, 0.98); } }
+.mv-shiver { animation: czShiver 0.13s linear infinite; } @keyframes czShiver { 0%, 100% { transform: translateX(-1%); } 50% { transform: translateX(1%); } }
+.mv-turn { animation: czTurn 3.4s ease-in-out both; } @keyframes czTurn { 0%, 30% { transform: none; } 38%, 84% { transform: scaleX(-1); } 92%, 100% { transform: none; } }
+.mv-lean { animation: czLean 2.6s ease-in-out; } @keyframes czLean { 30%, 70% { transform: rotate(-7deg); } }
+.mv-nod { animation: czNod 0.9s ease-in-out 3; } @keyframes czNod { 50% { transform: scale(1.02, 0.965) rotate(1.5deg); } }
+.mv-squash { animation: czSquash 0.7s ease-in-out 3; } @keyframes czSquash { 50% { transform: scale(1.05, 0.94); } }
+.mv-lift { animation: czLift 3.6s ease-in-out; } @keyframes czLift { 0%, 14%, 36%, 60%, 86%, 100% { transform: scale(1.03, 0.96); } 24%, 48%, 72% { transform: scale(0.98, 1.025); } }
+.mv-chase { animation: czChase 3.2s ease-in-out; } @keyframes czChase { 0%, 100% { transform: none; } 16% { transform: translateX(6%) rotate(5deg); } 28% { transform: translate(-14%, -8%) rotate(-9deg); } 40% { transform: translateX(-36%) scaleY(0.9); } 56% { transform: translate(4%, -9%) rotate(9deg); } 72% { transform: translateX(34%) scaleY(0.9); } 88% { transform: translate(12%, -6%) rotate(-5deg); } }
+.mv-stretch { animation: czStretch 2.6s ease-in-out; } @keyframes czStretch { 30% { transform: scale(1.08, 0.86); } 60% { transform: scale(0.94, 1.09) rotate(-3deg); } }
+.mv-peek { animation: czPeek 2.6s ease-in-out; } @keyframes czPeek { 25%, 45% { transform: rotate(-6deg) translateX(-3%); } 65%, 80% { transform: rotate(6deg) translateX(3%); } }
+
+/* ---------- toys: idle, hover, played with ---------- */
+.cz-toy.btn { position: absolute; z-index: 4; left: calc((var(--x) - var(--w) / 2) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); margin-top: calc(var(--w) * var(--u) * -0.4); }
+.cz-toy.btn:hover, .cz-toy.btn:active { transform: none; box-shadow: none; filter: none; }
+.cz-toy img { display: block; width: 100%; filter: drop-shadow(0 calc(5 * var(--u)) 0 #2a145040); transition: filter 0.15s; }
+.cz-toy::before { content: ""; position: absolute; inset: -14%; } /* easier to hit with a finger */
+.cz-dash { position: absolute; left: 82%; top: -26%; width: 34%; opacity: 0; transform-origin: 0 100%; }
+.cz-toy:is(:hover, :focus-visible):not(.used) img { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #ffd21f); animation: czBounce 0.5s ease-in-out infinite alternate; }
+.cz-toy:is(:hover, :focus-visible):not(.used) .cz-dash { opacity: 1; animation: czDash 0.5s steps(2) infinite; }
+.cz-toy.used { pointer-events: none; } .cz-toy.used img { filter: none; }
+@keyframes czBounce { to { transform: translateY(-9%) rotate(-4deg); } }
+@keyframes czDash { to { transform: scale(1.18) rotate(6deg); } }
+.yarnwrap path { stroke-dasharray: 2600; animation: czWrap 3.6s ease-in-out both; } @keyframes czWrap { 0%, 14% { stroke-dashoffset: 2600; } 50%, 80% { stroke-dashoffset: 0; } 96%, 100% { stroke-dashoffset: -2600; } }
+
+/* ---------- signs ---------- */
+.cz-fx { position: absolute; inset: 0; }
+.cz-fx i { position: absolute; left: calc(6% + var(--i) * 16%); top: 32%; width: 15%; font-style: normal; animation: czFx 1.5s calc(0.12s * var(--i) + 0.25s) ease-out both; }
+.cz-fx i:nth-child(even) { top: 16%; }
+.cz-fx .gi { width: 100%; height: auto; margin: 0; } .cz-fx svg { width: 62%; }
+.cz-fx.loop i { animation: czFx 2.1s calc(0.33s * var(--i)) ease-out infinite both; }
+@keyframes czFx { 0% { transform: translateY(40%) scale(0); opacity: 0; } 25% { transform: translateY(-20%) scale(1.15) rotate(-8deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-170%) scale(0.9) rotate(10deg); opacity: 0; } }
+.cz-fx.tear i, .cz-fx.sweat i, .cz-fx.crumb i { animation-name: czDrop; } .cz-fx.crumb i { top: 34%; left: calc(24% + var(--i) * 8%); width: 7%; }
+@keyframes czDrop { 0% { transform: scale(0); opacity: 0; } 20% { transform: translateY(-60%) scale(1); opacity: 1; } 100% { transform: translate(calc((var(--i) - 2.5) * 40%), 260%); opacity: 0; } }
+.cz-fx b { font: 900 calc(84 * var(--u)) / 1 var(--display); color: #fff; -webkit-text-stroke: calc(16 * var(--u)) var(--ink); paint-order: stroke fill; }
+.cz-fx.bang b { color: var(--yellow); } .cz-fx:is(.bang, .dots) i { left: 78%; top: -2%; animation: czPopUp 2.2s var(--pop) both; }
+@keyframes czPopUp { 0% { transform: scale(0) rotate(-20deg); } 14%, 80% { transform: rotate(6deg); opacity: 1; } 100% { transform: rotate(6deg); opacity: 0; } }
+.cz-fx.zzz i { left: calc(78% + var(--i) * 3%); top: 4%; } .cz-fx.zzz b { font-size: calc(54 * var(--u)); -webkit-text-stroke-width: calc(11 * var(--u)); } .cz-fx.zzz.loop i { animation: czFx 3.6s calc(1.2s * var(--i)) linear infinite both; }
+
+/* ---------- around the room ---------- */
+.cz-top { position: absolute; inset: 0 0 auto; z-index: 4; pointer-events: none; } .cz-top > * { pointer-events: auto; }
+.cz-top h2 { display: flex; align-items: center; gap: 8px; font: 900 clamp(24px, 2.2vw, 38px) / 1 var(--display); color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.cz-top .btn { white-space: nowrap; }
+.cz-cats { position: absolute; left: 22px; top: 76px; z-index: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: calc(var(--free) - 26px); max-width: 800px; }
+.cz-cats .btn { gap: 8px; min-width: 0; padding: 4px 8px 9px 6px; } .cz-cats .btn.on { outline: 3px solid var(--yellow); outline-offset: 1px; }
+.cz-cats img:not(.gi) { flex: none; width: 42px; height: 42px; object-fit: cover; object-position: top; border: 2px solid var(--ink); border-radius: 9px; background: #fff; }
+.cz-cats .nm { display: grid; gap: 1px; min-width: 0; font-size: 14px; white-space: nowrap; }
+.cz-hearts { display: inline-flex; } .cz-hearts > i { position: relative; flex: none; line-height: 0; } .cz-hearts .gi { margin: 0; } .cz-hearts > i > .gi { filter: grayscale(1) brightness(1.3); opacity: 0.4; } .cz-hearts > i > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; } .cz-hearts > i > span .gi { max-width: none; }
+.cz-cats .cz-hearts .gi { width: 18px; height: 18px; } .cz-cats .cz-hearts > i { margin-right: -1px; }
+.cz-arrow.btn { position: absolute; z-index: 4; top: 52%; width: 48px; height: 48px; padding: 0 0 5px; border-radius: 50%; font-size: 28px; }
+.cz-arrow.l { left: calc(var(--free) / 2 - 245 * var(--u)); } .cz-arrow.r { left: calc(var(--free) / 2 + 205 * var(--u)); }
+.cz-dlg.vn-dlg { left: max(20px, 3vw); right: auto; bottom: 22px; width: min(var(--free) - 5vw, 900px); z-index: 7; cursor: pointer; }
+.cz-dlg .vn-box { min-height: clamp(84px, 13dvh, 124px); padding: 26px 40px 18px 30px; font-size: clamp(16px, 1.45vw, 21px); }
+
+/* ---------- the panel ---------- */
+.cz-panel { position: absolute; z-index: 5; right: 2.2vw; top: 84px; width: var(--panel); max-height: calc(100dvh - 104px); display: flex; flex-direction: column; padding: 16px 18px 14px; }
+.cz-panel.sheet { background: #eef2ff; box-shadow: 0 0 0 5px #fff, 0 0 0 8px var(--ink), 0 18px 40px #0a0a3088; }
+.cz-id { display: flex; align-items: center; gap: 12px; } .cz-id > div { flex: 1; min-width: 0; }
+.cz-id > img { flex: none; width: 74px; height: 82px; object-fit: cover; object-position: top; }
+.cz-id b { display: block; font: 900 26px/1.15 var(--display); } .cz-id small { display: block; font-size: 13px; line-height: 1.3; color: var(--mute); }
+.cz-id .st { display: inline-block; margin-top: 4px; padding: 1px 14px 2px; font: 900 14px/1.5 var(--display); background: var(--yellow); border-radius: 8px; }
+.cz-gift.btn { flex: none; flex-direction: column; gap: 1px; min-width: 100px; padding: 6px 10px 11px; font-size: 15px; } .cz-gift .gi { margin: 0; } .cz-gift.btn:not(:disabled) { --face: linear-gradient(#ffd7ea, #ffb3d6); --lip: #f0689f; } .cz-gift.btn.plain:not(.on):hover { --face: #ffe3f0; --lip: #f0689f; }
+.cz-gift em { position: absolute; right: -9px; top: -10px; display: grid; place-items: center; width: 25px; height: 25px; font: 900 13px/1 var(--display); color: #fff; background: var(--pink); border: 3px solid var(--ink); border-radius: 50%; }
+.cz-bond { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 8px 0 10px; font: 900 16px/1.2 var(--display); } .cz-bond .cz-hearts { gap: 3px; } .cz-bond .cz-hearts .gi { width: 34px; height: 34px; }
+.cz-bar { position: relative; flex: 0 0 100%; height: 22px; overflow: hidden; background: #c6cff5; border: 3px solid var(--ink); border-radius: 12px; }
+.cz-bar i { display: block; height: 100%; background: linear-gradient(#ff9cc2 45%, #f56a9f 45%); border-right: 3px solid var(--ink); transition: width 0.7s ease-out; } .cz-bar i[style*=" 0%"], .cz-bar i[style="width: 0%;"] { border: none; }
+.cz-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.cz-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 6px; }
+.cz-tabs .btn { gap: 4px; min-height: 44px; padding: 4px 6px; font-size: 16px; --face: #cdd6fb; box-shadow: none; border-bottom: none; border-radius: 14px 14px 0 0; } .cz-tabs .btn:hover { transform: none; } .cz-tabs .btn.now { --face: var(--yellow) !important; }
+.cz-tabs .gi { margin: 0; } .cz-tabs em, .cz-story em { position: absolute; right: 4px; top: -9px; padding: 1px 8px 2px; font: 900 11px/1.4 var(--display); color: #fff; background: var(--pink); border-radius: 7px; }
+.cz-body { flex: 0 1 auto; min-height: min(296px, 36dvh); overflow: auto; padding: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; animation: czIn 0.2s; }
+.cz-body .bond-ladder { margin: 0; gap: 7px; } .cz-body .bond-ladder li { min-height: 44px; padding: 5px 10px; font-size: 14px; border-radius: 13px; flex-wrap: wrap; gap: 2px 10px; }
+.cz-body .lv { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); } .cz-body .lv .gi { margin: 0; } .cz-body .rw em { margin-right: 6px; padding: 1px 8px; font-style: normal; font-weight: 800; color: #a3228a; background: #ffe0f4; border-radius: 7px; }
+.cz-traits { display: grid; gap: 7px; font-size: 14px; } .cz-traits .info { padding: 6px 12px; } .cz-traits p { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin: 0; } .cz-traits p > span:first-child, .cz-traits .perk span { flex: none; color: var(--mute); }
+.cz-traits b { display: inline-flex; align-items: center; gap: 5px; text-align: right; font-weight: 800; } .cz-traits b .gi { margin: 0; } .cz-traits b img:not(.gi) { width: 32px; }
+.cz-traits .paws .gi { margin: 0; opacity: 0.2; filter: grayscale(1); } .cz-traits .paws .gi.on { opacity: 1; filter: none; }
+.cz-traits .perk { display: flex; align-items: center; gap: 8px; } .cz-traits .perk .gi { margin: 0; } .cz-traits .perk b { margin-left: auto; } .cz-traits .perk.got { background: #fff5bd; border-color: #efcb3c; }
+.cz-story { display: grid; gap: 8px; } .cz-story .btn { width: 100%; min-height: 46px; padding: 5px 12px 9px; } .cz-story .btn:disabled { opacity: 0.6; } .cz-story .gi { margin: 0; } .cz-story small { margin-left: auto; font-weight: 700; color: var(--mute); } .cz-story em { position: static; margin-left: auto; }
+@media (max-height: 760px) and (min-width: 901px) { .cz-panel { top: 72px; max-height: calc(100dvh - 88px); padding: 10px 16px 12px; } .cz-id > img { height: 70px; } .cz-id .st { margin-top: 2px; } .cz-bond { margin: 4px 0 8px; } .cz-body .bond-ladder { gap: 5px; } .cz-body .bond-ladder li { min-height: 38px; padding: 2px 10px; } .cz-tabs .btn { min-height: 38px; } .cz-traits { gap: 5px; } .cz-traits p { min-height: 25px; } .cz-traits .info { padding: 3px 12px; } .cz-story { gap: 5px; } .cz-story .btn { min-height: 40px; padding: 2px 12px 6px; } }
+@media (max-width: 1180px) { .cz-cats .btn { justify-content: center; padding: 4px 4px 9px; } .cz-cats .nm { font-size: 12px; } .cz-cats img:not(.gi) { width: 32px; height: 36px; } .cz-cats .cz-hearts .gi { width: 14px; height: 14px; } .cz-cats .btn { gap: 5px; } }
+
+/* ---------- presents ---------- */
+.cz-pick.overlay { position: fixed; z-index: 30; } .cz-pick .modal { width: min(720px, 94vw); }
+.cz-gifts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.cz-gifts .btn { flex-direction: column; gap: 3px; padding: 10px 6px 14px; } .cz-gifts b { font-size: 14px; } .cz-gifts .gi { margin: 0; } .cz-gifts span { display: inline-flex; align-items: center; gap: 3px; } .cz-gifts .up { color: #d3266a; }
+.cz-comic { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #0b0b2ee0; cursor: pointer; animation: czIn 0.2s; }
+.cz-strip { display: grid; grid-template: 1fr 1.15fr / repeat(9, 1fr); gap: 14px; width: min(94vw, 150dvh); height: min(88dvh, 62vw); }
+.cz-strip .pn { position: relative; overflow: hidden; border: 5px solid var(--ink); box-shadow: 0 0 0 5px #fff; border-radius: 10px; animation: czPanel 0.42s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.cz-strip :is(.p1, .p4) { grid-column: span 4; } .cz-strip :is(.p2, .p3) { grid-column: span 5; }
+.cz-strip .p1 { background: linear-gradient(#cfc5ff, #eadcff); transform: rotate(-1deg); } .cz-strip .p2 { background: #4b3c9a; transform: rotate(0.8deg); } .cz-strip .p3 { background: repeating-conic-gradient(from 4deg at 45% 60%, #ffb7d6 0 9deg, #ffd0e4 9deg 18deg); transform: rotate(0.6deg); } .cz-strip .p4 { background: radial-gradient(circle, #fff, #ffb7d6 75%); transform: rotate(-0.7deg); }
+@keyframes czPanel { from { opacity: 0; scale: 1.35; } }
+.cz-comic .gi { margin: 0; }
+.p1 .catfig { left: -4%; width: 62%; top: 12%; height: 92%; } .p1 .box { position: absolute; right: 9%; bottom: 10%; width: 27%; animation: czShake 0.5s ease-in-out infinite; } .p1 .box .gi { width: 100%; height: auto; }
+@keyframes czShake { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) scale(1.04); } }
+.p1 .bub { position: absolute; right: 26%; top: 7%; width: 20%; aspect-ratio: 1.15; display: grid; place-items: center; background: #fff; border: 4px solid var(--ink); border-radius: 50%; animation: czPopIn 0.35s 0.35s var(--pop) both; } .p1 .bub .gi { width: 66%; height: auto; }
+@keyframes czPopIn { from { transform: scale(0); } }
+.p2 .ray { position: absolute; inset: -40% -30% -40% 38%; background: repeating-conic-gradient(#ffd83a 0 8deg, #fff2a8 8deg 16deg); clip-path: polygon(28% 0, 100% 0, 100% 100%, 8% 100%); } .p2 .catfig { left: -3%; width: 60%; top: 3%; height: 100%; animation: czJolt 0.3s ease-out 2; }
+@keyframes czJolt { 40% { transform: translateY(-7%); } }
+.p2 .it { position: absolute; right: 9%; top: 24%; width: 28%; height: auto; animation: czPopIn 0.5s 0.12s var(--pop) both; } .p2 .huh { position: absolute; left: 47%; top: 2%; z-index: 2; }
+.cz-comic .huh, .cz-comic .p4 > b { font: 900 clamp(34px, 6.4vmin, 74px) / 1.1 var(--display); color: var(--yellow); -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill; transform: rotate(8deg); }
+.p3 .catfig { left: 16%; width: 68%; top: 0; height: 100%; animation: czSquash 0.8s ease-in-out infinite; transform-origin: 50% 100%; } .p3 .it { position: absolute; left: 9%; bottom: 25%; width: 21%; height: auto; rotate: -12deg; }
+.p3 .cz-fx i { width: 9%; left: calc(4% + var(--i) * 17%); } .p3 p { position: absolute; left: 4%; right: 4%; bottom: 4%; margin: 0; padding: 8px 16px; font-weight: 800; font-size: clamp(14px, 2.4vmin, 22px); line-height: 1.35; text-align: center; background: #fff; border: 4px solid var(--ink); border-radius: 14px; }
+.cz-comic .p4 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; text-align: center; } .p4 .hs { display: flex; gap: 6px; } .p4 .hs .gi { width: clamp(50px, 10vmin, 110px); height: auto; animation: czPopIn 0.45s var(--pop) both; } .cz-comic .p4 > b { color: #fff; transform: none; }
+.p4 em { padding: 3px 18px 5px; font: 900 clamp(15px, 2.6vmin, 24px) / 1.4 var(--display); background: var(--yellow); border: 3px solid var(--ink); border-radius: 10px; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  .cz { --view: clamp(330px, 50dvh, 470px); --free: 100vw; --u: calc((var(--view) - 6px) / 800); --left: calc(50vw - 560 * var(--u)); overflow-y: auto; background: #cfd8fb; }
+  .cz-view { position: relative; inset: auto; height: calc(var(--view) + 108px + var(--st)); background: #1d1f4d; } .cz-stage { bottom: calc(-10 * var(--u)); }
+  .cz-top { padding: calc(8px + var(--st)) 12px 6px; gap: 8px; position: absolute; } .cz-top h2 { font-size: 20px; } .cz-top h2 .gi { display: none; } .cz-top .btn { min-width: 40px; padding: 3px 10px 7px; } .cz-top .btn > span { display: none; } .cz-top .wallet-chip .mini-xp { display: none; }
+  .cz-cats { left: 10px; top: calc(56px + var(--st)); width: calc(100% - 20px); gap: 6px; } .cz-cats .btn { flex-direction: column; gap: 0; padding: 3px 2px 7px; } .cz-cats .btn img:not(.gi) { width: 34px; height: 32px; } .cz-cats .nm { font-size: 0; }
+  .cz-cats .cz-hearts .gi { width: 15px; height: 15px; }
+  .cz-toy.btn { translate: 0 -30px; }
+  .cz-body .bond-ladder .rw { flex: 1 1 150px; }
+  .cz-arrow.btn { top: 58%; width: 40px; height: 40px; } .cz-arrow.l { left: 10px; } .cz-arrow.r { left: auto; right: 10px; }
+  .cz-dlg.vn-dlg { left: 12px; right: 12px; width: auto; bottom: 10px; } .cz-dlg .vn-box { min-height: 76px; padding: 20px 30px 10px 16px; font-size: 15px; line-height: 1.4; }
+  .cz-panel.sheet { position: relative; inset: auto; width: auto; max-height: none; margin: 14px 12px calc(20px + var(--sb)); padding: 12px; }
+  .cz-id b { font-size: 21px; } .cz-id > img { width: 58px; height: 66px; } .cz-gift.btn { min-width: 84px; } .cz-tabs .btn { font-size: 14px; } .cz-body { overflow: visible; padding: 8px; }
+  .cz-gifts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cz-gifts .btn:last-child { grid-column: 1 / -1; }
+  .cz-strip { grid-template: 1fr 1.1fr 1.35fr 0.9fr / 1fr; gap: 12px; width: 88vw; height: 90dvh; } .cz-strip .pn.pn { grid-column: auto; }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  .cz { --panel: clamp(300px, 43vw, 400px); }
+  .cz-top { padding: calc(6px + var(--st)) calc(12px + var(--sr)) 4px calc(12px + var(--sl)); } .cz-top h2 { font-size: 19px; } .cz-top .btn { min-height: 34px; padding: 1px 12px 5px; }
+  .cz-cats { top: 48px; left: calc(12px + var(--sl)); width: auto; grid-template-columns: repeat(4, 46px); gap: 7px; } .cz-cats .nm { display: none; } .cz-cats .btn { padding: 2px 0 6px; min-height: 0; } .cz-cats img:not(.gi) { width: 32px; height: 30px; }
+  .cz-dlg.vn-dlg { bottom: 10px; left: calc(12px + var(--sl)); width: calc(var(--free) - 24px - var(--sl)); } .cz-dlg .vn-box { min-height: 54px; padding: 16px 28px 7px 14px; font-size: 14px; line-height: 1.35; }
+  .cz-arrow.btn { width: 36px; height: 36px; top: 44%; }
+  .cz-panel { top: 50px; bottom: 12px; max-height: none; right: calc(12px + var(--sr)); display: block; overflow-y: auto; padding: 8px 12px; } .cz-body { overflow: visible; }
+  .cz-id > img { width: 44px; height: 50px; } .cz-id b { font-size: 18px; } .cz-id small { display: none; } .cz-gift .gi { width: 34px; height: 34px; }
+  .cz-pick .modal { padding: 10px 14px; gap: 6px; } .cz-gifts .btn { padding: 4px 4px 8px; } .cz-gifts .gi.s60 { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .cz *, .cz *::before { animation: none !important; transition: none !important; } .cz-sky .shoot, .cz-sky .boom { opacity: 0; } }

@@ -29,11 +29,15 @@ export interface Meta {
   claimed: Record<CatId, number[]>;
   /** Ranks bought in the talent tree. */
   talents: Talents;
+  /** Presents: the day of the last one, who got one that day, and what each cat has ever been given. */
+  gifts: { day: string; to: CatId[]; tried: Record<CatId, GiftId[]> };
+  /** Story chapters read, per cat. */
+  read: Record<CatId, number[]>;
   runs: number;
   totalKills: number;
 }
 
-export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, talents: {}, runs: 0, totalKills: 0 });
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, talents: {}, gifts: { day: "", to: [], tried: { happy: [], banana: [], handshake: [], sigma: [] } }, read: { happy: [], banana: [], handshake: [], sigma: [] }, runs: 0, totalKills: 0 });
 
 // ------------------------------------------------------------ affection
 
@@ -92,6 +96,44 @@ export function runPerks(m: Meta): Partial<Record<StatKey, number>> {
   }
   return out;
 }
+
+// ------------------------------------------------------------ presents
+
+export type GiftId = "yarn" | "lick_treat" | "mouse" | "coffee" | "tuna";
+/** Every cat likes one of the small presents best; the feast works on all of them. */
+export const GIFTS: { id: GiftId; price: number; loves?: CatId }[] = [
+  { id: "yarn", price: 40, loves: "happy" },
+  { id: "lick_treat", price: 40, loves: "banana" },
+  { id: "mouse", price: 40, loves: "handshake" },
+  { id: "coffee", price: 40, loves: "sigma" },
+  { id: "tuna", price: 120 },
+];
+/** Presents each cat takes in a day. */
+export const GIFTS_A_DAY = 1;
+
+export const today = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const giftsLeft = (m: Meta, c: CatId, day = today()): number => GIFTS_A_DAY - (m.gifts.day === day ? m.gifts.to.filter((x) => x === c).length : 0);
+export const giftBond = (c: CatId, id: GiftId): number => (id === "tuna" ? 3 : GIFTS.find((g) => g.id === id)!.loves === c ? 2 : 1);
+
+/** Pay for a present and hand it over. Null if it cannot be given now. */
+export function giveGift(m: Meta, c: CatId, id: GiftId, day = today()): Meta | null {
+  const g = GIFTS.find((x) => x.id === id);
+  if (!g || m.coins < g.price || giftsLeft(m, c, day) <= 0) return null;
+  const bond = m.affection[c] + giftBond(c, id);
+  return {
+    ...m,
+    coins: m.coins - g.price,
+    affection: { ...m.affection, [c]: bond },
+    bestStage: { ...m.bestStage, [c]: Math.max(m.bestStage[c], stageOf(bond)) },
+    gifts: { day, to: [...(m.gifts.day === day ? m.gifts.to : []), c], tried: { ...m.gifts.tried, [c]: [...new Set([...m.gifts.tried[c], id])] } },
+  };
+}
+
+// ------------------------------------------------------------ stories
+
+/** A chapter opens with each bond stage, and stays open. */
+export const storyOpen = (m: Meta, c: CatId, chapter: number): boolean => chapter <= m.bestStage[c];
+export const markRead = (m: Meta, c: CatId, chapter: number): Meta => (m.read[c].includes(chapter) ? m : { ...m, read: { ...m.read, [c]: [...m.read[c], chapter] } });
 
 // ------------------------------------------------------------ decorations
 
@@ -362,7 +404,7 @@ export function loadMeta(): Meta {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Meta>;
       const d = newMeta();
-      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], talents: cleanTalents(p.talents) };
+      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], talents: cleanTalents(p.talents), gifts: { ...d.gifts, ...(p.gifts ?? {}), tried: { ...d.gifts.tried, ...(p.gifts?.tried ?? {}) } }, read: { ...d.read, ...(p.read ?? {}) } };
       // saves from before claiming existed were paid automatically
       if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
       // talents learnt before the tree had a level: the coins come back

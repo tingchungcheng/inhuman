@@ -1,51 +1,183 @@
-import { useEffect, useState } from "react";
-import { CAT_IDS, claim, waitingCats, waitingStages, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type Meta, type Reward } from "../game/meta";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CAT_IDS, GIFTS, claim, giftBond, giftsLeft, giveGift, markRead, storyOpen, waitingCats, waitingStages, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type GiftId, type Meta, type Reward } from "../game/meta";
 import { getLang, tr } from "../i18n/lang";
-import { CAT_BY_ID } from "./mainCats";
-import { BOND_LINES } from "./bondLines";
-import { decoLabel } from "./decoLabel";
-import { Btn, RedDot } from "./Button";
-import { Ico, Rich } from "./Ico";
-import { Wallet } from "./Wallet";
-import { sfx } from "./sfx";
 import { statEffectText } from "../i18n/content";
+import happyRoom from "../assets/cozy/room_happy.webp";
+import bananaRoom from "../assets/cozy/room_banana.webp";
+import handshakeRoom from "../assets/cozy/room_handshake.webp";
+import sigmaRoom from "../assets/cozy/room_sigma.webp";
+import { BOND_LINES } from "./bondLines";
+import { Btn, RedDot } from "./Button";
+import { ACT_MS, HOLDS, actSteps } from "./catActs";
+import { CatFigure, CatPaws, YarnWrap, catBox, spotsOf } from "./CatFigure";
+import { CatFx, GiftComic } from "./GiftComic";
+import { CAT_ROOM, GIFT_NAME, NATURE, TOYS, TOY_SPOT, dayPart, type L, type Reaction, type ToyId, type ToyReaction } from "./catRoom";
+import { STORIES } from "./catStories";
+import { decoLabel } from "./decoLabel";
+import { Ico, Rich } from "./Ico";
+import { CAT_BY_ID } from "./mainCats";
+import { sfx } from "./sfx";
+import { Wallet } from "./Wallet";
+
+const ROOMS: Record<CatId, string> = { happy: happyRoom, banana: bananaRoom, handshake: handshakeRoom, sigma: sigmaRoom };
+const VOICE: Record<CatId, number> = { happy: 1.35, banana: 1.5, handshake: 1, sigma: 0.75 };
+const say = (l: L) => tr(l[0], l[1]);
+const any = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** How far the cat trusts you, in three steps, for its resting face. */
+const tier = (stage: number) => (stage < 2 ? 0 : stage < 4 ? 1 : 2);
+/** Left alone this long at night, it goes back to sleep. */
+const SLEEPY_MS = 25000;
 
 function rewardText(r: Reward, stage: number): string {
-  const extra = stage === 5 ? tr(` + {coin}${SOULMATE_COINS}`, ` + {coin}${SOULMATE_COINS}`) : "";
+  const extra = stage === 5 ? ` + {coin}${SOULMATE_COINS}` : "";
   if (r.kind === "coins") return `{coin} ${r.v}`;
-  if (r.kind === "deco") return `${tr("限定装饰", "Exclusive")} ${decoLabel(r.id)}`;
+  if (r.kind === "deco") return decoLabel(r.id);
   return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`) + extra;
 }
 
-/** Out-of-run pet room for the four main cats. */
+/** Five hearts for the bond level; the next one fills up slowly. */
+function Hearts({ aff, s }: { aff: number; s: 20 | 30 }) {
+  const st = stageOf(aff);
+  const next = STAGE_AT[st + 1];
+  const part = next === undefined ? 0 : (aff - STAGE_AT[st]!) / (next - STAGE_AT[st]!);
+  return (
+    <span className="cz-hearts">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <i key={i}>
+          <Ico n="heart" s={s} />
+          <span style={{ width: `${(i < st ? 1 : i === st ? part : 0) * 100}%` }}><Ico n="heart" s={s} /></span>
+        </i>
+      ))}
+    </span>
+  );
+}
+
+interface Now {
+  n: number;
+  r: Reaction;
+  toy?: ToyId;
+  act?: ToyReaction["act"];
+}
+type Tab = "bond" | "traits" | "story";
+
+/** The cat corner: the four main cats at home. Time spent together, not a place to get stronger. */
 export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBack: () => void }) {
   const m = props.meta;
-  const [sel, setSel] = useState<CatId>(() => waitingCats(m)[0] ?? "happy");
-  const [line, setLine] = useState(0);
-  const [shown, setShown] = useState(0);
-  const cat = CAT_BY_ID[sel];
-  const aff = m.affection[sel];
-  const stage = stageOf(aff);
-  const waiting = waitingStages(m, sel);
-  const next = STAGE_AT[stage + 1];
-  const pct = next === undefined ? 100 : ((aff - STAGE_AT[stage]!) / (next - STAGE_AT[stage]!)) * 100;
-  const pool = BOND_LINES[sel].slice(0, stage + 1).flat();
-  const say = pool[line % pool.length] ?? ["", ""];
-  const text = getLang() === "en" ? say[1] : say[0];
   const en = getLang() === "en";
+  const [sel, setSel] = useState<CatId>(() => waitingCats(m)[0] ?? "happy");
+  const [tab, setTab] = useState<Tab>("bond");
+  const part = dayPart(new Date().getHours());
+  const [asleep, setAsleep] = useState(part === "night");
+  const [now, setNow] = useState<Now | null>(null);
+  const [talk, setTalk] = useState<{ lines: L[]; i: number; story?: boolean }>(() => ({ lines: CAT_ROOM[sel].idle[part].lines, i: 0 }));
+  const [shown, setShown] = useState(0);
+  const [picking, setPicking] = useState(false);
+  const [comic, setComic] = useState<{ gift: GiftId; bond: number; stage: number; up: boolean } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const count = useRef(0);
+  const flying = useRef<Animation | null>(null);
 
-  useEffect(() => {
-    setShown(0);
-  }, [sel, line]);
+  const cat = CAT_BY_ID[sel];
+  const room = CAT_ROOM[sel];
+  const aff = m.affection[sel];
+  const lv = stageOf(aff);
+  const next = STAGE_AT[lv + 1];
+  const waiting = waitingStages(m, sel);
+  const left = giftsLeft(m, sel);
+  const text = say(talk.lines[talk.i] ?? ["", ""]);
+  const toys: ToyId[] = [room.own, "banana", "yarn", "fish"];
+  const spotOf = (id: ToyId) => TOY_SPOT[id === room.own ? "own" : (id as "banana" | "yarn" | "fish")];
+
+  useEffect(() => setShown(0), [talk]);
   useEffect(() => {
     if (shown >= text.length) return;
-    const t = window.setTimeout(() => setShown((n) => n + 1), 30);
+    const t = window.setTimeout(() => {
+      if (shown % 3 === 0) sfx.blip(VOICE[sel]);
+      setShown((n) => n + 1);
+    }, 30);
     return () => window.clearTimeout(t);
-  }, [shown, text.length]);
+  }, [shown, text.length, sel]);
+
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    flying.current?.cancel();
+    flying.current = null;
+    setNow(null);
+  };
+  useEffect(() => stop, []);
+
+  /** The one way a cat reacts to anything. `quiet` = it does this by itself and says nothing. */
+  const react = (r: Reaction, toy?: ToyId, quiet = false) => {
+    stop();
+    setAsleep(false);
+    const act = toy ? (r as ToyReaction).act : undefined;
+    const ms = act ? ACT_MS[act] : 2600;
+    setNow({ n: ++count.current, r, toy, act });
+    if (!quiet) setTalk({ lines: [any(r.warm && lv >= 3 ? [...r.lines, ...r.warm] : r.lines)], i: 0 });
+    const el = toy && stage.current?.querySelector(`[data-toy="${toy}"]`);
+    if (el && act && !calm()) {
+      const home = spotOf(toy);
+      const u = stage.current!.clientWidth / 1783;
+      flying.current = el.animate(
+        actSteps(act, home, spotsOf(sel)).map((p) => ({
+          offset: p.t,
+          transform: `translate(${(p.x - home[0]) * u}px, ${(p.y - home[1]) * u}px) rotate(${p.r ?? 0}deg) scale(${p.s ?? 1})`,
+          zIndex: p.behind ? 2 : 4,
+          opacity: p.gone ? 0 : 1,
+          easing: "ease-in-out",
+        })),
+        { duration: ms },
+      );
+    }
+    timer.current = window.setTimeout(() => setNow(null), ms);
+  };
+
+  const play = (id: ToyId) => {
+    sfx.click();
+    react(room.toys[id]!, id);
+  };
+  const poke = () => {
+    if (lv < 2) sfx.click();
+    else sfx.right();
+    react(any(lv < 2 ? room.poke.shy : room.poke.pet));
+  };
+
+  // things it gets up to by itself; which ones depends on the time of day
+  const busy = now !== null || picking || comic !== null || talk.story;
+  useEffect(() => {
+    if (busy || asleep) return;
+    const t = window.setTimeout(
+      () => {
+        if (part === "night") return setAsleep(true);
+        const toy = any(toys);
+        if (part === "day" && Math.random() < 0.5) react(room.toys[toy]!, toy, true);
+        else react(room.idle[part], undefined, true);
+      },
+      part === "night" ? SLEEPY_MS : 8000 + Math.random() * 5000,
+    );
+    return () => window.clearTimeout(t);
+  }, [busy, asleep, sel, talk]);
 
   const pick = (c: CatId) => {
+    stop();
     setSel(c);
-    setLine(BOND_LINES[c].slice(0, stageOf(m.affection[c]) + 1).flat().length - 1);
+    setAsleep(part === "night");
+    setTalk({ lines: Math.random() < 0.5 || part === "night" ? CAT_ROOM[c].idle[part].lines : [any(BOND_LINES[c][stageOf(m.affection[c])]!)], i: 0 });
+  };
+  const step = (d: number) => {
+    sfx.open();
+    pick(CAT_IDS[(CAT_IDS.indexOf(sel) + d + CAT_IDS.length) % CAT_IDS.length]!);
+  };
+
+  const forward = () => {
+    if (shown < text.length) return setShown(text.length);
+    sfx.click();
+    if (talk.i + 1 < talk.lines.length) return setTalk({ ...talk, i: talk.i + 1 });
+    const pool = BOND_LINES[sel].slice(0, lv + 1).flat().filter((l) => l !== talk.lines[talk.i]);
+    setAsleep(false);
+    setTalk({ lines: [any(pool)], i: 0 });
   };
 
   const take = (st: number) => {
@@ -55,82 +187,237 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     else sfx.levelup();
     props.onMeta(after);
   };
+  const give = (id: GiftId) => {
+    const after = giveGift(m, sel, id);
+    if (!after) return sfx.wrong();
+    sfx.coins();
+    stop();
+    setAsleep(false);
+    setPicking(false);
+    const st = stageOf(after.affection[sel]);
+    setComic({ gift: id, bond: giftBond(sel, id), stage: st, up: st > lv });
+    props.onMeta(after); // saved at once; the comic only shows it
+  };
+  const read = (ch: number) => {
+    sfx.open();
+    stop();
+    setTalk({ lines: STORIES[sel][ch]!.text, i: 0, story: true });
+    props.onMeta(markRead(m, sel, ch));
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (comic) return;
+      if (e.code === "Escape") picking ? setPicking(false) : props.onBack();
+      else if (!picking && e.code === "ArrowLeft") step(-1);
+      else if (!picking && e.code === "ArrowRight") step(1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const face = now ? now.r.face : asleep ? room.idle.night.face : room.mood[tier(lv)]!;
+  const holds = now?.act && HOLDS.includes(now.act);
+  const fresh = STORIES[sel].some((_, i) => storyOpen(m, sel, i) && !m.read[sel].includes(i));
+  const favourite = GIFTS.find((g) => g.loves === sel)!.id;
+  const found = m.gifts.tried[sel].includes(favourite);
 
   return (
-    <div className="bond-scr" style={{ "--cat": cat.color } as React.CSSProperties}>
-      <div className="bond-bg" aria-hidden>
-        {Array.from({ length: 16 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i * 0.6) % 6}s` }}><Ico n={i % 4 === 0 ? "yarn" : "paw"} s={i % 3 ? 20 : 40} /></i>
-        ))}
+    <div className={`cz ${sel}`} style={{ "--cat": cat.color } as CSSProperties}>
+      <div className="cz-view">
+        <div className="cz-stage" ref={stage} key={sel}>
+          <img className="cz-room" src={ROOMS[sel]} alt="" draggable={false} />
+          <Weather cat={sel} />
+          {now?.act === "party" && <div className="cz-disco" aria-hidden />}
+          <i className="cz-shadow" />
+          <div key={`c${now?.n ?? 0}`} className={`cz-cat ${asleep ? "asleep" : ""} ${now ? `mv-${now.r.move}` : ""} ${now?.act ? `act-${now.act}` : ""}`} style={catBox(sel)}>
+            <CatFigure cat={sel} face={face} />
+            {now?.act === "tangle" && <YarnWrap cat={sel} />}
+            <Btn variant="bare" sound="none" className="cz-touch" onClick={poke} aria-label={tr(`摸摸${cat.zh}`, `Pet ${cat.name}`)} />
+          </div>
+          {toys.map((id) => {
+            const [x, y] = spotOf(id);
+            return (
+              <Btn key={id} data-toy={id} variant="bare" sound="none" className={`cz-toy ${now?.toy === id ? "used" : ""}`} style={{ "--x": x, "--y": y, "--w": TOYS[id].w } as CSSProperties} onClick={() => play(id)} aria-label={say(TOYS[id].name)} title={say(TOYS[id].name)}>
+                <img src={TOYS[id].src} alt="" draggable={false} />
+                <Dashes />
+              </Btn>
+            );
+          })}
+          {holds && !calm() && <div key={`p${now!.n}`} className={`cz-paws act-${now!.act}`} style={{ ...catBox(sel), animationDuration: `${ACT_MS[now!.act!]}ms` }}><CatPaws cat={sel} high={now!.act === "bite" || now!.act === "wipe"} /></div>}
+          {(now || asleep) && <div key={`f${now?.n ?? 0}`} className="cz-fxat" style={catBox(sel)}><CatFx kind={now ? now.r.fx : "zzz"} loop={!now} /></div>}
+        </div>
+        <Btn icon className="cz-arrow l" sound="none" onClick={() => step(-1)} aria-label={tr("上一只猫", "Previous cat")}>‹</Btn>
+        <Btn icon className="cz-arrow r" sound="none" onClick={() => step(1)} aria-label={tr("下一只猫", "Next cat")}>›</Btn>
+        <div className="vn-dlg cz-dlg" onClick={forward}>
+          <div className="vn-name">{en ? cat.name : cat.zh}</div>
+          <div className="vn-box sheet">
+            <p>
+              {text.slice(0, shown)}
+              <span className="ghost">{text.slice(shown)}</span>
+            </p>
+            {shown >= text.length && <span className="vn-next">▼</span>}
+          </div>
+        </div>
       </div>
-      <header className="bond-top">
-        <Btn sound="back" onClick={props.onBack}>‹ {tr("返回", "Back")}</Btn>
-        <h2><Ico n="paw" s={30} /> {tr("猫猫小屋", "Cat Corner")}</h2>
+
+      <header className="bond-top cz-top">
+        <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
+        <h2><Ico n="paw" s={40} /> {tr("猫猫小屋", "Cat Corner")}</h2>
         <Wallet meta={m} />
       </header>
 
-      <nav className="bond-tabs">
-        {CAT_IDS.map((c) => {
-          const k = CAT_BY_ID[c];
-          const st = stageOf(m.affection[c]);
-          return (
-            <Btn key={c} tile on={c === sel} sound="open" onClick={() => pick(c)}>
-              <img src={k.portrait} alt="" />
-              {waitingStages(m, c).length > 0 && <RedDot />}
-              <span className="nm">
-                {en ? k.name : k.zh}
-                <small className="paws">{Array.from({ length: 5 }, (_, j) => <Ico key={j} n="paw" className={j < st ? "on" : ""} />)}</small>
-              </span>
-            </Btn>
-          );
-        })}
+      <nav className="cz-cats">
+        {CAT_IDS.map((c) => (
+          <Btn key={c} tile on={c === sel} sound="open" onClick={() => pick(c)} aria-label={CAT_BY_ID[c].name}>
+            <img src={CAT_BY_ID[c].portrait} alt="" />
+            {waitingStages(m, c).length > 0 && <RedDot />}
+            <span className="nm">{en ? CAT_BY_ID[c].name : CAT_BY_ID[c].zh}<Hearts aff={m.affection[c]} s={20} /></span>
+          </Btn>
+        ))}
       </nav>
 
-      <div className="bond-main">
-        <img key={sel} className="bond-portrait" src={cat.portrait} alt={cat.name} onClick={() => setLine((l) => l + 1)} />
-        <div className="bond-side sheet" key={`s-${sel}`}>
-          <div className="bond-name">
+      <section className="cz-panel sheet">
+        <div className="cz-id">
+          <img src={cat.portrait} alt="" />
+          <div>
             <b>{en ? cat.name : cat.zh}</b>
             <small>{en ? cat.tagEn : cat.tagZh}</small>
+            <span className="st">{en ? STAGE_NAMES[lv]!.en : STAGE_NAMES[lv]!.zh}</span>
           </div>
-          <div className="bond-stage">
-            <span className="st">{en ? STAGE_NAMES[stage]!.en : STAGE_NAMES[stage]!.zh}</span>
-            <div className="heartbar"><i style={{ width: `${pct}%` }} /></div>
-            <small>{next === undefined ? tr("亲密度已满！", "Best friends, maxed out!") : tr(`亲密度 ${aff} / ${next}`, `Bond ${aff} / ${next}`)}</small>
-          </div>
-          <ol className="bond-ladder">
-            {STAGE_REWARDS[sel].map((r, i) => {
-              const st = i + 1;
-              const got = m.claimed[sel].includes(st);
-              const ready = waiting.includes(st);
-              return (
-                <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
-                  <span className="lv"><Ico n={got ? "paw" : ready ? "gift" : "lock"} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
-                  <span className="rw"><Rich text={rewardText(r, st)} /></span>
-                  {ready && (
-                    <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>
-                      {tr("领取", "Claim")}
-                      <RedDot />
-                    </Btn>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <p className="bond-how"><Rich text={tr("{bulb} 亲密度只能在局内提升：地图上的 {paw} 事件里，答对它的梗知识问答。", "{bulb} Bonds only grow during runs. Find a {paw} on the map and ace the cat's meme quiz.")} /></p>
+          <Btn className="cz-gift" sound="open" disabled={left <= 0} title={left <= 0 ? tr("今天已经收过礼物了", "Already got a present today") : undefined} onClick={() => setPicking(true)}>
+            <Ico n="gift" s={48} />
+            {left > 0 ? tr("送礼", "Gift") : tr("明天再来", "Tomorrow")}
+            {left > 0 && <em>{left}</em>}
+          </Btn>
         </div>
-      </div>
+        <div className="cz-bond">
+          <Hearts aff={aff} s={30} />
+          <b>{tr("亲密度", "Bond")} Lv {lv} / 5</b>
+          <div className="cz-bar"><i style={{ width: `${next === undefined ? 100 : ((aff - STAGE_AT[lv]!) / (next - STAGE_AT[lv]!)) * 100}%` }} /><span>{next === undefined ? tr("满了！", "Maxed out!") : `${aff} / ${next}`}</span></div>
+        </div>
+        <div className="cz-tabs" role="tablist">
+          {([["bond", "paw", tr("亲密度", "Bond")], ["traits", "star", tr("个性", "Traits")], ["story", "book", tr("故事", "Story")]] as const).map(([id, icon, name]) => (
+            <Btn key={id} role="tab" aria-selected={tab === id} className={tab === id ? "now" : ""} sound="open" onClick={() => setTab(id)}>
+              <Ico n={icon} s={30} /> {name}
+              {id === "bond" && waiting.length > 0 && <RedDot />}
+              {id === "story" && fresh && <em>{tr("新", "New")}</em>}
+            </Btn>
+          ))}
+        </div>
+        <div className="cz-body" key={`${sel}${tab}`}>
+          {tab === "bond" && (
+            <ol className="bond-ladder">
+              {STAGE_REWARDS[sel].map((r, i) => {
+                const st = i + 1;
+                const got = m.claimed[sel].includes(st);
+                const ready = waiting.includes(st);
+                return (
+                  <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
+                    <span className="lv"><Ico n={got ? "heart" : ready ? "gift" : "lock"} s={30} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
+                    <span className="rw">{r.kind === "deco" && <em>{tr("限定", "Exclusive")}</em>}<Rich text={rewardText(r, st)} /></span>
+                    {ready && <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>{tr("领取", "Claim")}<RedDot /></Btn>}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {tab === "traits" && (
+            <div className="cz-traits">
+              <div className="info">
+                {NATURE.map((n, i) => (
+                  <p key={i}><span>{say(n)}</span><span className="paws">{[0, 1, 2, 3, 4].map((j) => <Ico key={j} n="paw" className={j < room.nature[i]! ? "on" : ""} />)}</span></p>
+                ))}
+              </div>
+              <div className="info">
+                <p><span>{tr("最爱的礼物", "Favourite gift")}</span><b>{found ? <><Ico n={favourite} s={30} /> {say(GIFT_NAME[favourite])}</> : "???"}</b></p>
+                <p><span>{tr("自己的玩具", "Own toy")}</span><b><img src={TOYS[room.own].src} alt="" /> {say(TOYS[room.own].name)}</b></p>
+                {room.habit.map((h, i) => <p key={i}><span>{tr("习惯", "Habit")}</span><b>{lv > i ? say(h) : "???"}</b></p>)}
+              </div>
+              {STAGE_REWARDS[sel].map((r, i) => r.kind === "perk" && (
+                <div key={i} className={`info perk ${m.claimed[sel].includes(i + 1) && lv > i ? "got" : ""}`}>
+                  <Ico n={m.claimed[sel].includes(i + 1) && lv > i ? "paw" : "lock"} s={30} />
+                  <span>{tr("被动", "Passive")}</span>
+                  <b>{tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`)}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === "story" && (
+            <div className="cz-story">
+              {STORIES[sel].map((s, i) => {
+                const open = storyOpen(m, sel, i);
+                return (
+                  <Btn key={i} tile disabled={!open} sound="none" on={talk.story && talk.lines === s.text} onClick={() => read(i)}>
+                    <Ico n={open ? "book" : "lock"} s={30} />
+                    <span>{open ? say(s.title) : "???"}</span>
+                    {open && !m.read[sel].includes(i) && <em>{tr("新", "New")}</em>}
+                    {!open && <small>{en ? STAGE_NAMES[i]!.en : STAGE_NAMES[i]!.zh}</small>}
+                  </Btn>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
-      <div className="vn-dlg bond-dlg" onClick={() => (shown < text.length ? setShown(text.length) : (sfx.click(), setLine((l) => l + 1)))}>
-        <div className="vn-name">{cat.name}</div>
-        <div className="vn-box sheet">
-          <p>
-            {text.slice(0, shown)}
-            <span className="ghost">{text.slice(shown)}</span>
-          </p>
-          {shown >= text.length && <span className="vn-next">▼</span>}
+      {picking && (
+        <div className="overlay cz-pick" onClick={() => setPicking(false)}>
+          <div className="modal sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>{tr(`送${cat.zh}什么？`, `What does ${cat.name} get?`)}</h2>
+            <div className="cz-gifts">
+              {GIFTS.map((g) => {
+                const known = m.gifts.tried[sel].includes(g.id);
+                return (
+                  <Btn key={g.id} sound="none" disabled={m.coins < g.price} onClick={() => give(g.id)}>
+                    <Ico n={g.id} s={60} />
+                    <b>{say(GIFT_NAME[g.id])}</b>
+                    <span className="up"><Ico n="heart" /> {known || g.id === "tuna" ? `+${giftBond(sel, g.id)}` : "+?"}</span>
+                    <span><Ico n="coin" /> {g.price}</span>
+                  </Btn>
+                );
+              })}
+            </div>
+            <Btn sound="back" onClick={() => setPicking(false)}>{tr("再想想", "Not now")}</Btn>
+          </div>
         </div>
-      </div>
+      )}
+      {comic && (
+        <GiftComic
+          cat={sel}
+          {...comic}
+          onDone={() => {
+            const line = room.gifts[comic.gift];
+            setComic(null);
+            react({ move: "hop", face: { eyes: "joy", mouth: sel === "happy" || sel === "handshake" ? "own" : "smile", blush: true }, fx: "heart", lines: [line] });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Three yellow strokes next to something that wants to be touched. */
+const Dashes = () => (
+  <svg className="cz-dash" viewBox="0 0 46 52" aria-hidden>
+    <path d="M6 20 12 2l6 3-5 17zM17 28 34 11l5 6-17 15zM21 38l22-4v9l-21 3z" fill="#ffdb14" stroke="#14123a" strokeWidth="2.5" strokeLinejoin="round" />
+  </svg>
+);
+
+/** What goes on outside: everyone has their own night. */
+function Weather({ cat }: { cat: CatId }) {
+  return (
+    <svg className={`cz-sky ${cat}`} viewBox="0 0 288 262" aria-hidden>
+      <clipPath id="cz-pane"><path d="M4 258V116A132 113 0 0 1 134 4V98H4ZM154 4A132 113 0 0 1 284 98H154ZM4 116H134V256H4ZM154 116H284V256H154Z" /></clipPath>
+      <g clipPath="url(#cz-pane)">
+        {cat === "banana" && Array.from({ length: 26 }, (_, i) => <path key={i} className="rain" d={`M${(i * 53) % 310} -40l-7 26`} style={{ animationDelay: `${-((i * 0.37) % 1.1)}s` }} />)}
+        {cat === "happy" && [[70, 70, "#ffd91a"], [215, 60, "#ff8fba"], [205, 150, "#44e0fc"]].map(([x, y, c], i) => (
+          <g key={i} transform={`translate(${x} ${y})`}><g className="boom" stroke={c as string} style={{ animationDelay: `${i * 1.1}s` }}>{Array.from({ length: 10 }, (_, j) => <path key={j} d="M0 -14V-36" transform={`rotate(${j * 36})`} />)}</g></g>
+        ))}
+        {(cat === "sigma" || cat === "handshake") && [0, 1].map((i) => <path key={i} className="shoot" d="M0 0L46 -20" style={{ animationDelay: `${i * 3.4}s`, translate: `${230 - i * 120}px ${20 + i * 40}px` } as CSSProperties} />)}
+      </g>
+    </svg>
   );
 }
