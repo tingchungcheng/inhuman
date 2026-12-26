@@ -24,7 +24,7 @@ export function GodFilm({ host }: { host: GameHost }) {
     tick();
     return () => cancelAnimationFrame(raf.current);
   }, [host]);
-  const name = tr("猫|神|降|临", "CAT|GOD|DESCENDS").split("|");
+  const name = tr("超级|猫咪|降临", "SUPER|KITTY|LANDING").split("|");
   return (
     <div className={`godfilm s-${step}`} onPointerDown={() => host.press("jump")}>
       <div className="gf-shade" />

@@ -33,7 +33,7 @@ Main cats in `src/assets/main/` (menu, loading screen, end screens), also from T
 | happy.gif (Happy Cat) | https://media.tenor.com/srw_GoyVs2kAAAAM/happy-cat-dancing-cat.gif |
 | banana.gif (Banana Cat) | https://media.tenor.com/NUkFKD8W4kgAAAAC/banana-cat-cat-banana.gif |
 | banana_cry.gif | https://media.tenor.com/u8M7kk5ZXmwAAAAM/banana-cat-crying.gif |
-| handshake.gif (Handshake Cat) | https://tenor.com/view/handshake-cat-meme-black-cat-ai-black-cat-memecat-gif-3910325972591826807 |
+| handshake.webp (Handshake Cat) | https://tenor.com/view/handshake-cat-meme-black-cat-ai-black-cat-memecat-gif-3910325972591826807 |
 | sigma.gif (Sigma Cat) | https://media.tenor.com/_gNFUr2NCnAAAAAM/sigma-cat.gif |
 
 The GIF backgrounds were removed with [rembg](https://github.com/danielgatis/rembg) (`scripts/cutout_gifs.py`).

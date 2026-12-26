@@ -5,6 +5,7 @@ import { getLang, tr } from "../i18n/lang";
 import { AvatarPreview, type Focus } from "./avatarPreview";
 import { Btn } from "./Button";
 import { Ico, Rich } from "./Ico";
+import { SettingsPanel } from "./Settings";
 import { plainText } from "../game/render/icons";
 import { sfx } from "./sfx";
 import { buy, isUnlocked, lockOf, STAGE_NAMES, type Meta } from "../game/meta";
@@ -37,6 +38,7 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
   const free = (slot: string, id: string) => isUnlocked(meta, `${slot}:${id}`);
   const [p, setP] = useState<Profile>(props.initial ?? defaultProfile());
   const [step, setStep] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<AvatarPreview | null>(null);
   const cur = STEPS[step]!;
@@ -58,6 +60,17 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
   }, []);
   useEffect(() => previewRef.current?.setModel(model), [model]);
   useEffect(() => previewRef.current?.setFocus(cur.focus), [cur.focus]);
+
+  const closeSettings = () => {
+    sfx.back();
+    setShowSettings(false);
+  };
+  useEffect(() => {
+    if (!showSettings) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && closeSettings();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [showSettings]);
 
   const set = (patch: Partial<Profile>) => setP((old) => ({ ...old, ...patch }));
   const go = (d: number) => {
@@ -139,21 +152,26 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
           <b>{p.name.trim() || "???"}</b>
           <small>{label(SPECIES.find((s) => s.id === p.species)!)}</small>
         </div>
-        <div className={`cc-volume sheet ${settings.muted ? "off" : ""}`}>
-          <Btn icon onClick={() => onSettings({ ...settings, muted: !settings.muted })} aria-pressed={settings.muted} aria-label={tr("静音", "Mute")} title={settings.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
-            <Ico n={settings.muted ? "mute" : "sound"} />
+        <div className="cc-tools">
+          <Btn sound="open" onClick={() => setShowSettings(true)} aria-haspopup="dialog">
+            <Ico n="gear" /> {tr("设置", "Settings")}
           </Btn>
-          <div className="slider">
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              aria-label={tr("音乐音量", "Music volume")}
-              title={tr("音乐音量", "Music volume")}
-              value={Math.round(settings.musicVolume * 100)}
-              onChange={(e) => onSettings({ ...settings, musicVolume: Number(e.target.value) / 100, muted: false })}
-            />
+          <div className={`cc-volume sheet ${settings.muted ? "off" : ""}`}>
+            <Btn icon onClick={() => onSettings({ ...settings, muted: !settings.muted })} aria-pressed={settings.muted} aria-label={tr("静音", "Mute")} title={settings.muted ? tr("打开声音", "Unmute") : tr("静音", "Mute")}>
+              <Ico n={settings.muted ? "mute" : "sound"} />
+            </Btn>
+            <div className="slider">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                aria-label={tr("音乐音量", "Music volume")}
+                title={tr("音乐音量", "Music volume")}
+                value={Math.round(settings.musicVolume * 100)}
+                onChange={(e) => onSettings({ ...settings, musicVolume: Number(e.target.value) / 100, muted: false })}
+              />
+            </div>
           </div>
         </div>
         <div className="cc-drag"><Ico n="restart" /> {tr("拖动旋转", "Drag to rotate")}</div>
@@ -260,6 +278,20 @@ export function CharacterCreator(props: { initial: Profile | null; settings: Set
           </Btn>
         </div>
       </div>
+
+      {showSettings && (
+        <div className="mpanel-wrap" onClick={(e) => e.target === e.currentTarget && closeSettings()}>
+          <div className="mpanel sheet" role="dialog" aria-modal="true" aria-label={tr("设置", "Settings")}>
+            <div className="mpanel-head">
+              <h2>{tr("设置", "Settings")}</h2>
+              <Btn icon autoFocus sound="none" onClick={closeSettings} aria-label={tr("关闭", "Close")} title={tr("关闭", "Close")}>
+                ✕
+              </Btn>
+            </div>
+            <SettingsPanel settings={settings} onChange={onSettings} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,11 +3,11 @@ import * as THREE from "three";
 /**
  * 2D animated weapon sprites (cat stage).
  *   src/assets/sprites/cat/<weaponId>.gif / .png   original pixel art (committed)
- *   src/assets/gif/<weaponId>.gif / .png            GIFs from Tenor (see CREDITS.md), override the above
- * The .png is a horizontal strip of square frames for the 3D game; the .gif is for the UI.
+ *   src/assets/gif/<weaponId>.gif or .webp / .png   GIFs from Tenor (see CREDITS.md), override the above
+ * The .png is a horizontal strip of square frames for the 3D game; the .gif or .webp is for the UI.
  */
 const base = import.meta.glob("../../assets/sprites/cat/*.{gif,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const mine = import.meta.glob("../../assets/gif/*.{gif,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const mine = import.meta.glob("../../assets/gif/*.{gif,webp,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 function index(files: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -30,7 +30,7 @@ const BASE = index(base);
 const MINE = index(mine);
 const find = (file: string): string | undefined => MINE[file] ?? BASE[file];
 
-export const weaponGif = (id: string): string | undefined => find(`${id}.gif`);
+export const weaponGif = (id: string): string | undefined => MINE[`${id}.webp`] ?? find(`${id}.gif`);
 export const weaponStripUrl = (id: string): string | undefined => find(`${id}.png`);
 
 interface Anim {

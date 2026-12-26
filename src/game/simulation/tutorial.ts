@@ -300,7 +300,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: "redcard", kind: "card", spot: RED_BUTTON,
-    title: () => tr("红色大招：猫神降临", "Red ultimate: the Cat God"),
+    title: () => tr("红色大招：超级猫咪降临", "Red ultimate: Super Kitty Landing"),
     text: (touch) =>
       touch
         ? tr("最稀有的武器。打倒每个大关的最后一个 Boss 会随机掉一个，每局只能带一个。它不会自动攻击：亮起来就点它，放完要等冷却。", "The rarest kind of weapon. The last boss of every stage drops a random one, and you can carry one per run. It never fires by itself: tap it when it glows, then wait for it to recharge.")
@@ -308,7 +308,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: "reduse", kind: "do", spot: RED_BUTTON,
-    title: () => tr("召唤猫神！", "Call the Cat God!"),
+    title: () => tr("召唤超级猫咪！", "Call Super Kitty!"),
     text: (touch) => (touch ? tr("点发亮的「大招」", "Tap the glowing Ult button") : tr("按 Q", "Press Q")),
     done: (w) => w.red?.castT !== undefined && w.red.windup <= 0,
   },

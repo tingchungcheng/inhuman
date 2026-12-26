@@ -150,8 +150,8 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .cc-grid.big { grid-template-columns: repeat(3, 1fr); }
   .cc-nameplate { left: 14px; bottom: 14px; transform: none; padding: 2px 14px 4px; } .cc-nameplate b { font-size: 16px; } .cc-nameplate small { font-size: 11px; }
   .cc-foot .btn { padding-left: 12px; padding-right: 12px; }
-  .cc-volume { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 62px; }
-  .cc-drag { right: 18px; top: calc(20px + var(--st)); }
+  .cc-tools { left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); top: calc(12px + var(--st)); flex-direction: row-reverse; justify-content: space-between; pointer-events: none; } .cc-tools > * { pointer-events: auto; } .cc-volume { padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 62px; }
+  .cc-drag { right: 18px; top: calc(68px + var(--st)); }
 
   .vn-dlg { left: 12px; right: 12px; bottom: calc(24px + var(--sb)); }
   .vn-box { padding: 24px 16px 20px; min-height: 104px; }
@@ -211,6 +211,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .mbtn.btn.go { min-height: 62px; font-size: 23px; padding: 4px 24px 15px; border-width: 4px; border-radius: 22px; box-shadow: inset 0 -9px 0 var(--lip), 0 0 0 3px #a5e6ffcc; } .mbtn.go .mico, .mplay { width: 28px; height: 32px; }
   .mbtn.btn.again { width: 62px; border-width: 4px; border-radius: 20px; } .mbtn.again .mico, .mbtn.again .gi.gi { width: 36px; height: 36px; }
   .mbtn.btn.row { min-height: 46px; padding: 1px 4px 7px 6px; gap: 5px; font-size: 13px; line-height: 1.05; box-shadow: inset 0 -6px 0 var(--lip); } .mbtn.row .mico, .mbtn.row .mico .gi.gi { width: 32px; height: 32px; } .mbtn.row .marrow { display: none; }
+  .mbtn.locked .mtxt { flex-direction: column; align-items: flex-start; gap: 1px; } .mbtn.locked .mtag { margin: 0; padding: 0 6px; font-size: 11px; } .mico .gi.mlock.mlock { width: 20px; height: 20px; right: -4px; bottom: -4px; }
   .menu-tiles .mbtn.btn { min-height: 66px; padding: 3px 2px 9px; gap: 1px; font-size: 11.5px; letter-spacing: -0.03em; box-shadow: inset 0 -6px 0 var(--lip); } .menu-tiles .mico, .menu-tiles .mico .gi.gi { width: 30px; height: 30px; }
   .mbtn.btn.row.focus { translate: none; }
   .maincats { display: none; }
@@ -224,7 +225,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .cc-grid { grid-template-columns: repeat(4, 1fr); }
   .cc-foot .btn { min-height: 36px; padding-top: 2px; padding-bottom: 6px; }
   .cc-nameplate { left: calc(14px + var(--sl)); transform: none; padding: 2px 14px 4px; } .cc-nameplate b { font-size: 16px; }
-  .cc-volume { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 104px; }
+  .cc-tools { left: calc(12px + var(--sl)); top: calc(12px + var(--st)); gap: 12px; } .cc-volume { padding: 4px 12px 4px 6px; } .cc-volume .slider input { width: 72px; }
   .cc-drag { right: auto; left: calc(18px + var(--sl)); top: calc(74px + var(--st)); }
 
   .ld-logo { font-size: 44px; -webkit-text-stroke-width: 8px; } .ld-sub { margin-bottom: 84px; }
