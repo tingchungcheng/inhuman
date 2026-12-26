@@ -11,7 +11,7 @@ type Wear = Pick<Profile, "species" | "color" | "hat" | "eyes" | "outfit" | "ext
 
 /** Nearly from the front, so the face shows. */
 const VIEW = new THREE.Vector3(0.4, 0.22, 1).normalize();
-const INK = "#14123a";
+const INK = "#14123a"; // as in scripts/icons.py
 const SIZE = 180;
 const CROPS: Record<Crop, (r: Role) => boolean> = {
   head: (r) => r === "head",

@@ -390,7 +390,7 @@ function PausePanel(props: { ui: UiState; host: GameHost; settings: Settings; on
             <div className="p2-stats">
               {rows.map(([k, name]) => (
                 <div key={k} className="info">
-                  <Ico n={`stat_${k}`} />
+                  <Ico n={`stat_${k}`} s={30} />
                   <span className="k">{name}</span>
                   <b>{statNow(k, ui.stats)}</b>
                 </div>

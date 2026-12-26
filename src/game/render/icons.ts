@@ -3,11 +3,15 @@
  * One set for Pixel 2.5D and Full 3D, drawn by scripts/icons.py. In React use
  * <Ico n="coin" />; inside any game text, signs in the world included, write {coin}.
  */
-const files = import.meta.glob("../../assets/icons/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const files = import.meta.glob("../../assets/icons/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const URLS: Record<string, string> = {};
-for (const [path, url] of Object.entries(files)) URLS[path.split("/").pop()!.replace(".svg", "")] = url;
+for (const [path, url] of Object.entries(files)) URLS[path.split("/").pop()!.replace(".png", "")] = url;
 
-export const iconUrl = (name: string): string | undefined => URLS[name];
+/** The 128 pixel picture, for canvases and textures. */
+export const iconUrl = (name: string): string | undefined => URLS[`${name}@2x`];
+
+/** The same picture at 64, 128 and 192 pixels; the browser takes the one that fits its screen. */
+export const iconSrcSet = (name: string): string | undefined => URLS[name] && `${URLS[name]} 1x, ${URLS[`${name}@2x`]} 2x, ${URLS[`${name}@3x`]} 3x`;
 
 // ---------------------------------------------------------------- render mode, for pictures of the world (mini-games)
 

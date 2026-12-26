@@ -403,7 +403,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .p2-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 16px; margin-top: 14px; }
 .p2-stats { display: grid; gap: 4px; }
 .p2-stats > div { display: flex; align-items: center; gap: 8px; padding: 2px 10px; }
-.p2-stats .k { flex: 1; color: var(--mute); } .p2-stats b { font-size: 15px; line-height: 1.5; }
+.p2-stats .gi { margin: -5px 0; } .p2-stats .k { flex: 1; color: var(--mute); } .p2-stats b { font-size: 15px; line-height: 1.5; }
 .p2-weapons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
 .p2-w { display: flex; gap: 8px; align-items: center; padding: 4px 10px 4px 6px; border-left-width: 6px; }
 .p2-w img, .p2-w .glyph { width: 40px; height: 40px; object-fit: contain; display: grid; place-items: center; font-weight: 900; }
@@ -605,9 +605,9 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 
 /* ---------- pictures (Ico): never make a line of text taller ---------- */
 .gi { width: 24px; height: 24px; margin: -8px 1px; vertical-align: calc(0.35em - 5px); flex: none; object-fit: contain; }
-.gi.s30 { width: 30px; height: 30px; vertical-align: calc(0.35em - 9px); } .gi.s40 { width: 40px; height: 40px; } .gi.s60 { width: 60px; height: 60px; }
+.gi.s30 { width: 30px; height: 30px; vertical-align: calc(0.35em - 9px); } .gi.s40 { width: 40px; height: 40px; } .gi.s48 { width: 48px; height: 48px; } .gi.s60 { width: 60px; height: 60px; }
 .mico .gi, .pc-av .gi, .res-stats .gi, .cc-ico.gi, .btn.icon .gi { margin: 0; }
-.tp-slot .tp-ico.gi, .tp-card .tp-ico.gi { width: 40px; height: 40px; margin: 0; }
+.tp-slot .tp-ico.gi { width: 48px; height: 48px; margin: 0; } .tp-card .tp-ico.gi { width: 56px; height: 56px; margin: 0; }
 .tp-slot.item .tp-ico.gi { width: 20px; height: 20px; }
 .pcard, .pc-info { min-width: 0; } .pc-bits { display: flex; flex-wrap: wrap; gap: 3px; } .pc-bits .gi { margin: 1px 0 0; }
 
