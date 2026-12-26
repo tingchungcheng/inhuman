@@ -4,6 +4,7 @@ import { App } from "./app/App";
 import "./ui/styles.css";
 import "./ui/ui.css";
 import "./ui/mobile.css";
+import "./ui/talents.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");

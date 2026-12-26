@@ -14,6 +14,7 @@ import type { Theme } from "../game/content/theme";
 import { Tutorial } from "../ui/Tutorial";
 import { loadRun } from "../game/runSave";
 import { BondScreen } from "../ui/BondScreen";
+import { TalentScreen } from "../ui/TalentScreen";
 import { audio, styleFor } from "../audio/engine";
 import { wipeTo, whenWipeIdle } from "../ui/wipe";
 import { loadMeta, saveMeta, type Meta } from "../game/meta";
@@ -55,7 +56,7 @@ function themeFromUrl(): Theme {
   return new URLSearchParams(window.location.search).has("kl") ? "kl" : "cat";
 }
 
-type Screen = "boot" | "creator" | "menu" | "game" | "bonds";
+type Screen = "boot" | "creator" | "menu" | "game" | "bonds" | "talents";
 
 export function App() {
   const urlMode = modeFromUrl();
@@ -118,7 +119,7 @@ export function App() {
   // in a run, GameAudio picks the music
   useEffect(() => {
     if (screen === "menu" || screen === "creator") audio.playMusic("menu");
-    else if (screen === "bonds") audio.playMusic("cozy");
+    else if (screen === "bonds" || screen === "talents") audio.playMusic("cozy");
   }, [screen]);
 
   useEffect(() => {
@@ -168,11 +169,14 @@ export function App() {
     );
   }
   if (screen === "bonds") return <BondScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} />;
+  const playOn = () => play("stage", "cat", false, loadRun() ? "resume" : "new");
+  if (screen === "talents") return <TalentScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} onStart={playOn} />;
   return screen === "menu" ? (
     <>
       <MainMenu
         meta={meta}
         onBonds={() => go("bonds")}
+        onTalents={() => go("talents")}
         settings={settings}
         profile={profile}
         profiles={store}
@@ -188,11 +192,11 @@ export function App() {
       {notice}
     </>
   ) : (
-    <Game key={round} tutorial={tutorial} onPlay={() => play("stage", "cat", false, loadRun() ? "resume" : "new")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
+    <Game key={round} tutorial={tutorial} onPlay={playOn} onTalents={() => go("talents")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; tutorial: boolean; stage: StageRef | null; run: RunStart; onPlay: () => void; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; tutorial: boolean; stage: StageRef | null; run: RunStart; onPlay: () => void; onTalents: () => void; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost | null>(null);
   const [ui, setUi] = useState<UiState | null>(null);
@@ -241,7 +245,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     <div onContextMenu={(e) => e.preventDefault()} className={`game-root ${props.training ? "training" : ""} ${panelOpen ? "open" : ""}`}>
       <div className="game-canvas" ref={ref} />
       {ui && hostRef.current && (
-        <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} />
+        <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} onTalents={props.onTalents} />
       )}
       {ui?.training && hostRef.current && <TrainingPanel ui={ui} host={hostRef.current} open={panelOpen} onOpen={setPanelOpen} onQuit={props.onQuit} />}
       {ui && ui.tutorial !== null && hostRef.current && !loading && <Tutorial ui={ui} host={hostRef.current} onPlay={props.onPlay} onQuit={props.onQuit} />}

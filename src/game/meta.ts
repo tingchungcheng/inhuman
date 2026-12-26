@@ -4,6 +4,7 @@
  * localStorage wrapper, so the rules are easy to test.
  */
 import type { StatKey } from "./content/types";
+import { CAPSTONE_STAGE, TALENT, TALENTS, TALENT_BY_ID, type TalentId, type Talents } from "./content/talents";
 
 export type CatId = "happy" | "banana" | "handshake" | "sigma";
 export const CAT_IDS: CatId[] = ["happy", "banana", "handshake", "sigma"];
@@ -26,11 +27,13 @@ export interface Meta {
   bestStage: Record<CatId, number>;
   /** Stages (1..5) whose reward the player has collected, per cat. */
   claimed: Record<CatId, number[]>;
+  /** Ranks bought in the talent tree. */
+  talents: Talents;
   runs: number;
   totalKills: number;
 }
 
-export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, runs: 0, totalKills: 0 });
+export const newMeta = (): Meta => ({ coins: 0, level: 1, xp: 0, affection: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, bought: [], bestStage: { happy: 0, banana: 0, handshake: 0, sigma: 0 }, claimed: { happy: [], banana: [], handshake: [], sigma: [] }, talents: {}, runs: 0, totalKills: 0 });
 
 // ------------------------------------------------------------ affection
 
@@ -149,6 +152,41 @@ export function buy(m: Meta, id: string): Meta | null {
   return { ...m, coins: m.coins - l.price, bought: [...m.bought, id] };
 }
 
+// ------------------------------------------------------------ talents
+
+/** Why a talent cannot be bought right now, or its price when only coins are the question. */
+export type TalentState = { kind: "max" } | { kind: "needs"; ids: TalentId[] } | { kind: "bond"; stage: number } | { kind: "price"; coins: number; enough: boolean };
+
+export function talentState(m: Meta, id: TalentId): TalentState {
+  const t = TALENT_BY_ID[id];
+  const cost = t.costs[m.talents[id] ?? 0];
+  if (cost === undefined) return { kind: "max" };
+  if (t.needs.length && !t.needs.some((n) => m.talents[n])) return { kind: "needs", ids: t.needs };
+  if (t.kind === "capstone" && m.bestStage[t.cat] < CAPSTONE_STAGE) return { kind: "bond", stage: CAPSTONE_STAGE };
+  return { kind: "price", coins: cost, enough: m.coins >= cost };
+}
+
+export function buyTalent(m: Meta, id: TalentId): Meta | null {
+  const s = talentState(m, id);
+  if (s.kind !== "price" || !s.enough) return null;
+  return { ...m, coins: m.coins - s.coins, talents: { ...m.talents, [id]: (m.talents[id] ?? 0) + 1 } };
+}
+
+/** Coins that sit in the tree. */
+export const talentCoins = (m: Meta): number => TALENTS.reduce((sum, t) => sum + t.costs.slice(0, m.talents[t.id] ?? 0).reduce((a, c) => a + c, 0), 0);
+/** Forget everything and get every coin back, as often as the player likes. */
+export const resetTalents = (m: Meta): Meta => ({ ...m, coins: m.coins + talentCoins(m), talents: {} });
+
+/** Only talents that still exist, with ranks they can have: an update may have changed the tree. */
+function cleanTalents(raw: unknown): Talents {
+  const out: Talents = {};
+  for (const t of TALENTS) {
+    const n = Math.min(t.costs.length, Math.floor(Number((raw as Talents | undefined)?.[t.id] ?? 0)));
+    if (n > 0) out[t.id] = n;
+  }
+  return out;
+}
+
 // ------------------------------------------------------------ end of run
 
 export interface RunSummary {
@@ -160,6 +198,8 @@ export interface RunSummary {
   /** Bonus for the best combo rank. */
   styleCoins?: number;
   affection: Record<string, number>;
+  /** Rank of the coin talent the run was played with. */
+  thrift?: number;
   /** Ended by taking the Big Boss's offer; `promo` = the one that comes with a piece of the outfit. */
   soldOut?: { promo: boolean } | null;
 }
@@ -184,7 +224,7 @@ export interface RunResult {
   soldOut?: { cat: CatId } | null;
 }
 
-export const runCoins = (s: RunSummary): number => Math.floor(s.kills / 5) + Math.floor(s.time / 20) + (s.victory ? 150 : 0);
+export const runCoins = (s: RunSummary): number => Math.floor((Math.floor(s.kills / 5) + Math.floor(s.time / 20) + (s.victory ? 150 : 0)) * (1 + TALENT.thrift * (s.thrift ?? 0)));
 export const runXp = (s: RunSummary): number => s.kills + (s.victory ? 100 : 0);
 
 /** What was already paid out earlier in the same run, and what that gave. */
@@ -319,7 +359,7 @@ export function loadMeta(): Meta {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Meta>;
       const d = newMeta();
-      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [] };
+      const m: Meta = { ...d, ...p, affection: { ...d.affection, ...(p.affection ?? {}) }, bestStage: { ...d.bestStage, ...(p.bestStage ?? {}) }, claimed: { ...d.claimed, ...(p.claimed ?? {}) }, bought: p.bought ?? [], talents: cleanTalents(p.talents) };
       // saves from before claiming existed were paid automatically
       if (!p.claimed) for (const c of CAT_IDS) m.claimed[c] = STAGE_REWARDS[c].map((_, i) => i + 1).filter((st) => st <= m.bestStage[c]);
       return m;

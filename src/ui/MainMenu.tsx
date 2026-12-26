@@ -83,6 +83,7 @@ export function MainMenu(props: {
   onStart: (mode: MapMode, theme: Theme, training: boolean, run?: RunStart) => void;
   meta: Meta;
   onBonds: () => void;
+  onTalents: () => void;
   onTutorial: () => void;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -105,16 +106,17 @@ export function MainMenu(props: {
   const [at] = useState(() => loadRun()?.carry.to ?? null);
   const saved = parseStageRef(at);
   const waiting = waitingCats(props.meta);
-  const items: { icon: string; label: string; act: () => void; tag?: string; big?: boolean; small?: boolean; dot?: boolean }[] = [
+  const items: { icon: string; label: string; act: () => void; tag?: string; big?: boolean; small?: boolean; half?: boolean; dot?: boolean }[] = [
     ...(at
       ? [
           { icon: "play", label: tr("继续游戏", "Continue"), tag: at, act: () => start("stage", "cat", false, "resume"), big: true },
           { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") },
         ]
       : [{ icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new"), big: true }]),
+    { icon: "cat_tree", label: tr("天赋树", "Talent Tree"), act: () => (sfx.open(), props.onTalents()) },
     // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
-    { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
+    { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0, half: true },
+    { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles"), half: true },
     { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
     { icon: "trophy", label: tr("排行榜", "Leaderboard"), act: () => open("ranks"), small: true },
     { icon: "book", label: tr("图鉴", "Inhumandex"), act: () => open("codex"), small: true },
@@ -188,7 +190,7 @@ export function MainMenu(props: {
               key={i}
               tile
               variant={it.big ? "main" : "plain"}
-              className={`mbtn ${it.small ? "small" : ""} ${focus === i ? "focus" : ""}`}
+              className={`mbtn ${it.small ? "small" : it.half ? "half" : ""} ${focus === i ? "focus" : ""}`}
               style={{ animationDelay: `${0.5 + i * 0.08}s` }}
               onMouseEnter={() => setFocus(i)}
               sound="none"

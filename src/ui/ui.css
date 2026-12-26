@@ -78,6 +78,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .modal { width: min(560px, 92vw); padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 12px; text-align: center; animation: resIn 0.3s var(--pop); }
 .modal.wide { width: min(880px, 94vw); }
 .modal > .btn, .modal > .kicker { align-self: center; }
+.reroll .gi { width: 26px; height: 26px; margin: 0; }
 .modal p { margin: 0; }
 .question { font-size: 20px; line-height: 1.5; }
 .options { display: grid; gap: 10px; }
@@ -109,7 +110,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .mg-bar u { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--pink); }
 
 /* cards: level-up and chest. The strip carries the rarity colour. */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 14px; }
 .btn.card { --lip: var(--rar); flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; min-height: 180px; padding: 0 0 18px; overflow: hidden; font-weight: 400; }
 .btn.card.plain:hover { --face: #fff; --lip: var(--rar); transform: translateY(-5px); }
 .btn.card:active { transform: translateY(1px); }
@@ -144,8 +145,8 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 /* ---------- main menu ---------- */
 .menu-top { position: absolute; top: 18px; right: 20px; display: flex; align-items: center; gap: 10px; z-index: 5; animation: slideDown 0.6s 0.3s backwards var(--pop); }
 .pc-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
-.mbtn { grid-column: span 5; gap: 14px; animation: slideIn 0.5s backwards cubic-bezier(.2,1.2,.4,1); }
+.menu-nav { display: grid; grid-template-columns: repeat(10, 1fr); gap: 9px; }
+.mbtn { grid-column: span 10; gap: 14px; animation: slideIn 0.5s backwards cubic-bezier(.2,1.2,.4,1); }
 .menu-nav .btn.tile { padding: 6px 14px 11px 8px; }
 @keyframes slideIn { from { opacity: 0; transform: translateX(-60px); } }
 .mico { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-size: 18px; }
@@ -159,10 +160,11 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .menu-nav .mbtn.main { padding: 10px 18px 16px 12px; }
 .mbtn.main .mico { width: 46px; height: 46px; font-size: 22px; }
 .mbtn.main .mtxt b { font-size: 22px; }
-.menu-nav .mbtn.small { grid-column: span 1; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px 12px; text-align: center; }
-.mbtn.small .marrow { display: none; }
+.menu-nav .mbtn.half { grid-column: span 5; }
+.menu-nav .mbtn.small { grid-column: span 2; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px 12px; text-align: center; }
+.mbtn.small .marrow, .mbtn.half .marrow { display: none; }
 .mbtn.small .mtxt b { font-size: 14px; }
-.mbtn.btn.small.focus, .mbtn.btn.small.focus:hover { transform: translateY(-4px); }
+.mbtn.btn.small.focus, .mbtn.btn.small.focus:hover, .mbtn.btn.half.focus, .mbtn.btn.half.focus:hover { transform: translateY(-4px); }
 .mbtn.btn:active { transform: translateY(2px) !important; }
 .maincats { position: absolute; right: 24px; bottom: 44px; display: flex; gap: 12px; z-index: 4; }
 .btn.mcat { animation: dropIn 0.6s backwards var(--pop), mcatBob 2.6s ease-in-out infinite; }

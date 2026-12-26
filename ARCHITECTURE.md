@@ -81,6 +81,7 @@ flowchart TD
 | `src/game/score.ts` | 评分怎么算、哪些成绩算合理（游戏和服务器共用） | 改评分 |
 | `api/scores.ts`、`supabase/leaderboard.sql`、`src/game/leaderboard.ts`、`src/ui/Leaderboard.tsx` | 排行榜的服务器、数据库、发送成绩、界面 | 改排行榜 |
 | `src/game/meta.ts` | 金币、等级、亲密度、解锁 | 改局外成长 |
+| `src/game/content/talents.ts`、`src/game/simulation/talents.ts`、`src/ui/TalentScreen.tsx` | 天赋树的数据和价格、局内效果、画面 | 改天赋、加天赋 |
 | `src/ui/`、`src/app/` | React 画面和 CSS | 改菜单、HUD |
 | `scripts/icons.py`、`src/game/render/icons.ts`、`src/ui/Ico.tsx` | 游戏自己的小图标（一套，像素和 3D 共用；数值是彩色按键，其他是猫脸贴纸），代替 emoji | 加图标：在 `icons()` 加一项，跑 `python3 scripts/icons.py`，用 `<Ico n="名字" />`，或在文字里写 `{名字}` |
 | `src/ui/avatarPhoto.ts` | 角色和装扮的图片，直接拍 3D 模型 | 新装扮不用画图 |
@@ -165,7 +166,7 @@ flowchart TD
 
 | 键 | 内容 |
 | --- | --- |
-| `inhuman.meta.v1` | 金币、等级、亲密度、解锁、打过的小关 |
+| `inhuman.meta.v1` | 金币、天赋、等级、亲密度、解锁、打过的小关 |
 | `inhuman.profiles.v1` | 创建的角色 |
 | `inhuman.training.v1` | 训练场的搭配 |
 | `inhuman.settings.v1` | 语言、画面（模式、画质、帧数）、音量 |

@@ -1,3 +1,4 @@
+import { snackBeforeBoss } from "./talents";
 import { buildingName } from "../../i18n/mapText";
 import { BOSS_ID, ENEMIES, ENEMY_BY_ID } from "../content/enemies";
 import { BOSS_KITS, ELITE_AT, FEVER, LEVEL_MAX_SECONDS, bossKills, levelDef, nextLevel, orderOf, type StageRef } from "../content/stages";
@@ -267,6 +268,7 @@ export function updateDirector(world: World, dt: number): void {
     const pt = (world.stage && walkableSpot(world, 11, 16)) || spawnPoint(world, 11, 13) || { x: world.player.x + 12, z: world.player.z };
     const boss = spawnEnemy(world, bossId, pt.x, pt.z);
     world.bossId = boss.id;
+    snackBeforeBoss(world);
     world.bossAt = world.time;
     if (world.stage && !world.tutorial) world.feverAt = Math.max(LEVEL_MAX_SECONDS, world.time + FEVER.grace);
     toast(

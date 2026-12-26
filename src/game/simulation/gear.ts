@@ -11,6 +11,8 @@ import { tr } from "../../i18n/lang";
 export interface GearState {
   /** Until the next shield is ready. */
   shieldT: number;
+  /** Hits the Canned Protection talent still blocks on this level. */
+  guard: number;
   /** Kills towards the next zoomies, and time left of the current ones. */
   zoomKills: number;
   zoomT: number;
@@ -27,7 +29,7 @@ export interface GearState {
   killHealT: number;
 }
 
-export const newGear = (): GearState => ({ shieldT: 0, zoomKills: 0, zoomT: 0, stillT: 0, charmT: 3, puddleT: 0, pullT: 5, gems: 0, rammed: new Set(), atkHealT: 0, killHealT: 0 });
+export const newGear = (): GearState => ({ shieldT: 0, guard: 0, zoomKills: 0, zoomT: 0, stillT: 0, charmT: 3, puddleT: 0, pullT: 5, gems: 0, rammed: new Set(), atkHealT: 0, killHealT: 0 });
 
 const ZOOM_KILLS = 60;
 const ZOOM_TIME = 6;
@@ -38,13 +40,16 @@ const GEMS_PER_NOVA = 25;
 /** Wait between two triggers of an effect that comes back sooner with every copy, but never sooner than `least`. */
 const every = (seconds: number, copies: number, least = 0) => Math.max(least, seconds * 0.8 ** (copies - 1));
 
-export const shieldUp = (world: World): boolean => flagCount(world, "shield") > 0 && world.gear.shieldT <= 0;
+const itemShieldUp = (world: World): boolean => flagCount(world, "shield") > 0 && world.gear.shieldT <= 0;
+export const shieldUp = (world: World): boolean => world.gear.guard > 0 || itemShieldUp(world);
 
 /** Called when a hit would land. True if the shield took it. */
 export function shieldBlocks(world: World, damage: number): boolean {
   if (damage <= 1 || !shieldUp(world)) return false; // not wasted on a scratch
   const p = world.player;
-  world.gear.shieldT = every(20, flagCount(world, "shield"), 5);
+  // the one that grows back goes first
+  if (itemShieldUp(world)) world.gear.shieldT = every(20, flagCount(world, "shield"), 5);
+  else world.gear.guard--;
   p.invulnT = 0.6;
   addEffect(world, "ring", p.x, p.z, 0.45, { y: p.y, radius: 1.8, color: "#62e2f5" });
   addEffect(world, "text", p.x, p.z, 0.8, { y: p.y + 0.4, text: tr("挡住了！", "Blocked!"), color: "#62e2f5", big: true });
