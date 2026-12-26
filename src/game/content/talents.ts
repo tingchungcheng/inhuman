@@ -67,6 +67,8 @@ export interface TalentDef {
   text?: (ranks: number) => Bilingual;
 }
 
+/** Player level (the lasting one) that opens the tree. */
+export const TREE_LEVEL = 10;
 /** Bond stage (ever reached) that a cat's capstone needs. */
 export const CAPSTONE_STAGE = 2;
 
