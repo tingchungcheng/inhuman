@@ -2,16 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CAT_IDS, GIFTS, claim, giftBond, giftsLeft, giveGift, markRead, storyOpen, waitingCats, waitingStages, SOULMATE_COINS, STAGE_AT, STAGE_NAMES, STAGE_REWARDS, stageOf, type CatId, type GiftId, type Meta, type Reward } from "../game/meta";
 import { getLang, tr } from "../i18n/lang";
 import { statEffectText } from "../i18n/content";
-import happyRoom from "../assets/cozy/room_happy.webp";
-import bananaRoom from "../assets/cozy/room_banana.webp";
-import handshakeRoom from "../assets/cozy/room_handshake.webp";
-import sigmaRoom from "../assets/cozy/room_sigma.webp";
 import { BOND_LINES } from "./bondLines";
 import { Btn, RedDot } from "./Button";
-import { ACT_MS, HOLDS, actSteps } from "./catActs";
-import { CatFigure, CatPaws, YarnWrap, catBox, spotsOf } from "./CatFigure";
+import { ACT_MS, actSteps } from "./catActs";
+import { CatFigure, CatHug, YarnWrap, catBox, spotsOf } from "./CatFigure";
 import { CatFx, GiftComic } from "./GiftComic";
 import { CAT_ROOM, GIFT_NAME, NATURE, TOYS, TOY_SPOT, dayPart, type L, type Reaction, type ToyId, type ToyReaction } from "./catRoom";
+import { ROOM_PIC, cozyArtReady, loadCozyArt } from "./cozyArt";
 import { STORIES } from "./catStories";
 import { decoLabel } from "./decoLabel";
 import { Ico, Rich } from "./Ico";
@@ -19,7 +16,6 @@ import { CAT_BY_ID } from "./mainCats";
 import { sfx } from "./sfx";
 import { Wallet } from "./Wallet";
 
-const ROOMS: Record<CatId, string> = { happy: happyRoom, banana: bananaRoom, handshake: handshakeRoom, sigma: sigmaRoom };
 const VOICE: Record<CatId, number> = { happy: 1.35, banana: 1.5, handshake: 1, sigma: 0.75 };
 const say = (l: L) => tr(l[0], l[1]);
 const any = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
@@ -28,6 +24,8 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const tier = (stage: number) => (stage < 2 ? 0 : stage < 4 ? 1 : 2);
 /** Left alone this long at night, it goes back to sleep. */
 const SLEEPY_MS = 25000;
+/** The walk to another room; the same as in cozy.css. */
+const WALK_MS = 850;
 
 function rewardText(r: Reward, stage: number): string {
   const extra = stage === 5 ? ` + {coin}${SOULMATE_COINS}` : "";
@@ -74,6 +72,23 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   const [shown, setShown] = useState(0);
   const [picking, setPicking] = useState(false);
   const [comic, setComic] = useState<{ gift: GiftId; bond: number; stage: number; up: boolean } | null>(null);
+  const [ready, setReady] = useState(cozyArtReady);
+  useEffect(() => {
+    let on = true;
+    void loadCozyArt().then(() => on && setReady(true));
+    return () => {
+      on = false;
+    };
+  }, []);
+  /** The rooms stand next to each other in one long house, and the camera goes along it to room `at`. */
+  const [house, setHouse] = useState<{ at: number; rooms: Record<number, CatId> }>(() => ({ at: 0, rooms: { 0: sel } }));
+  useEffect(() => {
+    if (Object.keys(house.rooms).length < 2) return;
+    // the rooms behind the camera go once it has arrived
+    const t = window.setTimeout(() => setHouse((h) => ({ at: h.at, rooms: { [h.at]: h.rooms[h.at]! } })), WALK_MS + 60);
+    return () => window.clearTimeout(t);
+  }, [house]);
+  const cam = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const count = useRef(0);
@@ -87,8 +102,8 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   const waiting = waitingStages(m, sel);
   const left = giftsLeft(m, sel);
   const text = say(talk.lines[talk.i] ?? ["", ""]);
-  const toys: ToyId[] = [room.own, "banana", "yarn", "fish"];
-  const spotOf = (id: ToyId) => TOY_SPOT[id === room.own ? "own" : (id as "banana" | "yarn" | "fish")];
+  const toysOf = (c: CatId): ToyId[] => [CAT_ROOM[c].own, "banana", "yarn", "fish"];
+  const spotOf = (id: ToyId, c = sel) => TOY_SPOT[id === CAT_ROOM[c].own ? "own" : (id as "banana" | "yarn" | "fish")];
 
   useEffect(() => setShown(0), [talk]);
   useEffect(() => {
@@ -151,7 +166,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     const t = window.setTimeout(
       () => {
         if (part === "night") return setAsleep(true);
-        const toy = any(toys);
+        const toy = any(toysOf(sel));
         if (part === "day" && Math.random() < 0.5) react(room.toys[toy]!, toy, true);
         else react(room.idle[part], undefined, true);
       },
@@ -160,15 +175,18 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     return () => window.clearTimeout(t);
   }, [busy, asleep, sel, talk]);
 
-  const pick = (c: CatId) => {
+  const pick = (c: CatId, way = Math.sign(CAT_IDS.indexOf(c) - CAT_IDS.indexOf(sel))) => {
+    if (c === sel) return;
     stop();
+    setHouse((h) => ({ at: h.at + way, rooms: { ...h.rooms, [h.at + way]: c } }));
+    if (!calm()) cam.current?.animate([{ transform: "none" }, { transform: "scale(1.07)", offset: 0.45 }, { transform: "none" }], { duration: WALK_MS, easing: "ease-in-out" });
     setSel(c);
     setAsleep(part === "night");
     setTalk({ lines: Math.random() < 0.5 || part === "night" ? CAT_ROOM[c].idle[part].lines : [any(BOND_LINES[c][stageOf(m.affection[c])]!)], i: 0 });
   };
   const step = (d: number) => {
     sfx.open();
-    pick(CAT_IDS[(CAT_IDS.indexOf(sel) + d + CAT_IDS.length) % CAT_IDS.length]!);
+    pick(CAT_IDS[(CAT_IDS.indexOf(sel) + d + CAT_IDS.length) % CAT_IDS.length]!, d);
   };
 
   const forward = () => {
@@ -218,8 +236,6 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const face = now ? now.r.face : asleep ? room.idle.night.face : room.mood[tier(lv)]!;
-  const holds = now?.act && HOLDS.includes(now.act);
   const fresh = STORIES[sel].some((_, i) => storyOpen(m, sel, i) && !m.read[sel].includes(i));
   const favourite = GIFTS.find((g) => g.loves === sel)!.id;
   const found = m.gifts.tried[sel].includes(favourite);
@@ -227,27 +243,39 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   return (
     <div className={`cz ${sel}`} style={{ "--cat": cat.color } as CSSProperties}>
       <div className="cz-view">
-        <div className="cz-stage" ref={stage} key={sel}>
-          <img className="cz-room" src={ROOMS[sel]} alt="" draggable={false} />
-          <Weather cat={sel} />
-          {now?.act === "party" && <div className="cz-disco" aria-hidden />}
-          <i className="cz-shadow" />
-          <div key={`c${now?.n ?? 0}`} className={`cz-cat ${asleep ? "asleep" : ""} ${now ? `mv-${now.r.move}` : ""} ${now?.act ? `act-${now.act}` : ""}`} style={catBox(sel)}>
-            <CatFigure cat={sel} face={face} />
-            {now?.act === "tangle" && <YarnWrap cat={sel} />}
-            <Btn variant="bare" sound="none" className="cz-touch" onClick={poke} aria-label={tr(`摸摸${cat.zh}`, `Pet ${cat.name}`)} />
+        <div className="cz-cam" ref={cam}>
+          <div className="cz-house" style={{ "--at": house.at } as CSSProperties}>
+            {ready && Object.entries(house.rooms).map(([k, c]) => {
+              const slot = Number(k);
+              const here = slot === house.at;
+              const act = here ? now : null;
+              const dozing = here ? asleep : part === "night";
+              return (
+                <div className={`cz-stage ${c}`} ref={here ? stage : undefined} key={slot} style={{ "--slot": slot } as CSSProperties} inert={!here}>
+                  <img className="cz-room" src={ROOM_PIC[c]} alt="" decoding="sync" draggable={false} />
+                  <Weather cat={c} />
+                  {act?.act === "party" && <div className="cz-disco" aria-hidden />}
+                  <i className="cz-shadow" />
+                  <div key={`c${act?.n ?? 0}`} className={`cz-cat ${dozing ? "asleep" : ""} ${act ? `mv-${act.r.move}` : ""} ${act?.act ? `act-${act.act}` : ""}`} style={catBox(c)}>
+                    <CatFigure cat={c} face={act ? act.r.face : dozing ? CAT_ROOM[c].idle.night.face : CAT_ROOM[c].mood[tier(stageOf(m.affection[c]))]!} />
+                    {act?.act === "tangle" && <YarnWrap cat={c} />}
+                    <Btn variant="bare" sound="none" className="cz-touch" onClick={poke} aria-label={tr(`摸摸${CAT_BY_ID[c].zh}`, `Pet ${CAT_BY_ID[c].name}`)} />
+                  </div>
+                  {toysOf(c).map((id) => {
+                    const [x, y] = spotOf(id, c);
+                    return (
+                      <Btn key={id} data-toy={id} variant="bare" sound="none" className={`cz-toy ${act?.toy === id ? "used" : ""}`} style={{ "--x": x, "--y": y, "--w": TOYS[id].w } as CSSProperties} onClick={() => play(id)} aria-label={say(TOYS[id].name)} title={say(TOYS[id].name)}>
+                        <img src={TOYS[id].src} alt="" draggable={false} decoding="sync" />
+                        <Dashes />
+                      </Btn>
+                    );
+                  })}
+                  {act?.act === "hug" && !calm() && <div key={`h${act.n}`} className={`cz-cat cz-hug mv-${act.r.move}`} style={catBox(c)}><CatHug cat={c} /></div>}
+                  {(act || dozing) && <div key={`f${act?.n ?? 0}`} className="cz-fxat" style={catBox(c)}><CatFx kind={act ? act.r.fx : "zzz"} loop={!act} /></div>}
+                </div>
+              );
+            })}
           </div>
-          {toys.map((id) => {
-            const [x, y] = spotOf(id);
-            return (
-              <Btn key={id} data-toy={id} variant="bare" sound="none" className={`cz-toy ${now?.toy === id ? "used" : ""}`} style={{ "--x": x, "--y": y, "--w": TOYS[id].w } as CSSProperties} onClick={() => play(id)} aria-label={say(TOYS[id].name)} title={say(TOYS[id].name)}>
-                <img src={TOYS[id].src} alt="" draggable={false} />
-                <Dashes />
-              </Btn>
-            );
-          })}
-          {holds && !calm() && <div key={`p${now!.n}`} className={`cz-paws act-${now!.act}`} style={{ ...catBox(sel), animationDuration: `${ACT_MS[now!.act!]}ms` }}><CatPaws cat={sel} high={now!.act === "bite" || now!.act === "wipe"} /></div>}
-          {(now || asleep) && <div key={`f${now?.n ?? 0}`} className="cz-fxat" style={catBox(sel)}><CatFx kind={now ? now.r.fx : "zzz"} loop={!now} /></div>}
         </div>
         <Btn icon className="cz-arrow l" sound="none" onClick={() => step(-1)} aria-label={tr("上一只猫", "Previous cat")}>‹</Btn>
         <Btn icon className="cz-arrow r" sound="none" onClick={() => step(1)} aria-label={tr("下一只猫", "Next cat")}>›</Btn>

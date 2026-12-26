@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { CatId } from "../game/meta";
 import type { Spots } from "./catActs";
 import type { Eyes, Face, Mouth } from "./catRoom";
@@ -26,7 +26,6 @@ interface Look {
   line: string;
   lid: string;
   white: string;
-  fur: string;
   cheeks: Pt[];
   chest: Pt;
   head: Pt;
@@ -38,23 +37,23 @@ interface Look {
 const LOOK: Record<CatId, Look> = {
   happy: {
     w: 567, pivot: [432, 668], swing: 1, tilt: 10,
-    box: { edge: [-11, -10, 530, 921], tailedge: [394, 436, 184, 287], tail: [405, 443, 162, 270], body: [0, 0, 510, 900], eyes: [142, 161, 257, 168], mouth: [188, 258, 123, 117] },
-    eyes: [[196, 223, 42, 46], [344, 269, 42, 46]], mouth: [254, 288, 1.75], line: "#17120f", lid: "#a5a1a6", white: "#fff", fur: "#fbf5ee", cheeks: [[150, 288], [372, 345]], chest: [262, 505], head: [268, 95], paws: [[62, 300], [345, 440]], face: [0, 60, 540, 440],
+    box: { edge: [-11, -10, 530, 921], tailedge: [394, 436, 184, 287], tail: [405, 443, 162, 270], body: [0, 0, 510, 900], eyes: [134, 161, 272, 173], mouth: [176, 248, 138, 131] },
+    eyes: [[196, 223, 42, 46], [344, 269, 42, 46]], mouth: [254, 288, 1.75], line: "#17120f", lid: "#a5a1a6", white: "#fff", cheeks: [[150, 288], [372, 345]], chest: [262, 505], head: [268, 95], paws: [[62, 300], [345, 440]], face: [0, 60, 540, 440],
   },
   banana: {
     w: 534, pivot: [420, 770], swing: 1, tilt: 6,
-    box: { edge: [-11, -11, 492, 922], tailedge: [391, 572, 153, 261], tail: [402, 580, 132, 244], body: [0, 0, 472, 900], eyes: [110, 299, 267, 139], mouth: [201, 388, 56, 47], dry: [110, 299, 267, 133] },
-    eyes: [[164, 352, 38, 40], [318, 376, 38, 40]], mouth: [229, 402, 1.25], line: "#17120f", lid: "#f3d9ba", white: "#fff", fur: "#fbe6cb", cheeks: [[128, 408], [334, 440]], chest: [232, 640], head: [318, 12], paws: [[60, 560], [380, 600]], face: [-10, 130, 480, 392],
+    box: { edge: [-11, -11, 492, 922], tailedge: [391, 572, 153, 261], tail: [402, 580, 132, 244], body: [0, 0, 472, 900], eyes: [103, 294, 272, 149], mouth: [196, 386, 67, 55], dry: [103, 294, 272, 139] },
+    eyes: [[164, 352, 38, 40], [318, 376, 38, 40]], mouth: [229, 402, 1.25], line: "#17120f", lid: "#f3d9ba", white: "#fff", cheeks: [[128, 408], [334, 440]], chest: [232, 640], head: [318, 12], paws: [[60, 560], [380, 600]], face: [-10, 130, 480, 392],
   },
   handshake: {
     w: 509, pivot: [182, 606], swing: -1, tilt: -13,
-    box: { edge: [81, -9, 439, 920], tailedge: [-11, 322, 234, 364], tail: [0, 330, 212, 346], body: [86, 0, 423, 900], eyes: [156, 138, 201, 113], mouth: [202, 208, 129, 77] },
-    eyes: [[205, 215, 31, 23], [313, 179, 29, 30]], mouth: [267, 240, 1.3], line: "#a9b6e6", lid: "#1c1f2e", white: "#ffd84d", fur: "#23283b", cheeks: [[186, 252], [342, 214]], chest: [285, 470], head: [235, 70], paws: [[212, 480], [462, 250]], face: [70, 0, 440, 359],
+    box: { edge: [81, -9, 439, 920], tailedge: [-11, 322, 234, 364], tail: [0, 330, 212, 346], body: [86, 0, 423, 900], eyes: [147, 131, 217, 126], mouth: [196, 200, 141, 93] },
+    eyes: [[205, 215, 31, 23], [313, 179, 29, 30]], mouth: [267, 240, 1.3], line: "#a9b6e6", lid: "#1c1f2e", white: "#ffd84d", cheeks: [[186, 252], [342, 214]], chest: [285, 470], head: [235, 70], paws: [[212, 480], [462, 250]], face: [70, 0, 440, 359],
   },
   sigma: {
     w: 564, pivot: [150, 795], swing: -1, tilt: 5,
-    box: { edge: [95, -11, 480, 922], tailedge: [-11, 533, 224, 341], tail: [0, 529, 202, 334], body: [101, 0, 463, 900], eyes: [221, 186, 224, 66], mouth: [280, 258, 135, 47] },
-    eyes: [[278, 214, 42, 18], [408, 228, 28, 14]], mouth: [371, 263, 1.35], line: "#aab3d6", lid: "#262527", white: "#fff3c9", fur: "#fbf5ee", cheeks: [[262, 246], [430, 256]], chest: [300, 610], head: [300, 95], paws: [[232, 800], [330, 830]], face: [90, 10, 460, 375],
+    box: { edge: [95, -11, 480, 922], tailedge: [-11, 533, 224, 341], tail: [0, 529, 202, 334], body: [101, 0, 463, 900], eyes: [213, 179, 241, 80], mouth: [276, 254, 146, 57] },
+    eyes: [[278, 214, 42, 18], [408, 228, 28, 14]], mouth: [371, 263, 1.35], line: "#aab3d6", lid: "#262527", white: "#fff3c9", cheeks: [[262, 246], [430, 256]], chest: [300, 610], head: [300, 95], paws: [[232, 800], [330, 830]], face: [90, 10, 460, 375],
   },
 };
 
@@ -70,7 +69,7 @@ export const catBox = (c: CatId): CSSProperties => ({ "--x": CAT_AT.x - (LOOK[c]
 
 function Pic({ cat, part }: { cat: CatId; part: Part }) {
   const b = LOOK[cat].box[part];
-  return b ? <image href={PICS[`../assets/cozy/cat_${cat}_${part}.webp`]} x={b[0]} y={b[1]} width={b[2]} height={b[3]} /> : null;
+  return b ? <image href={PICS[`../assets/cozy/cat_${cat}_${part}.webp`]} x={b[0]} y={b[1]} width={b[2]} height={b[3]} {...{ decoding: "sync" }} /> : null;
 }
 
 function EyesOf({ cat, kind }: { cat: CatId; kind: Eyes }) {
@@ -110,7 +109,8 @@ function EyesOf({ cat, kind }: { cat: CatId; kind: Eyes }) {
 
 function MouthOf({ cat, kind }: { cat: CatId; kind: Mouth }) {
   const l = LOOK[cat];
-  if (kind === "own") return <Pic cat={cat} part="mouth" />;
+  // Sigma's own mouth is as flat as a mouth gets
+  if (kind === "own" || (kind === "flat" && cat === "sigma")) return <Pic cat={cat} part="mouth" />;
   const [x, y, k] = l.mouth;
   const line = cat === "sigma" ? "#17120f" : l.line;
   return (
@@ -151,20 +151,14 @@ export function CatFigure({ cat, face, close, className = "", style }: { cat: Ca
   );
 }
 
-/** Two paws in front of whatever the cat is holding at its chest, or at `y`. */
-export function CatPaws({ cat, half = 74, high, children }: { cat: CatId; half?: number; high?: boolean; children?: ReactNode }) {
-  const l = LOOK[cat];
-  const [x, y] = high ? [l.mouth[0], l.mouth[1] + 70] : l.chest;
-  const ink = "#17120f";
+/** The peel hanging over Banana Cat's shoulders, drawn again in front of a toy, so the cat holds it with its own costume. */
+const PEEL = "M100 459C118 456 150 466 174 489C150 489 128 500 108 526C90 550 62 600 38 660C30 668 8 645 2 612C0 560 40 470 100 459ZM250 507C275 492 315 484 345 486C395 490 440 570 437 625C434 660 424 684 410 693C390 680 360 640 335 592C318 556 300 518 250 507Z";
+export function CatHug({ cat }: { cat: CatId }) {
+  if (cat !== "banana") return null;
   return (
-    <svg className="catfig" viewBox={`0 0 ${l.w} 900`} aria-hidden>
-      {children}
-      {[-1, 1].map((d) => (
-        <g key={d} transform={`translate(${x + d * half} ${y + 26}) scale(${d} 1) rotate(-14)`} stroke={ink} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
-          <path d="M44 34C50 4 24 -30 -8 -30C-38 -30 -48 -8 -42 10C-37 28 -18 34 -2 34Z" fill={l.fur} />
-          <path d="M-22 26V10M-2 30V12" fill="none" stroke={cat === "handshake" ? "#6f7fb5" : ink} strokeWidth="5" />
-        </g>
-      ))}
+    <svg className="catfig" viewBox={`0 0 ${LOOK[cat].w} 900`} aria-hidden>
+      <clipPath id="cat-peel"><path d={PEEL} /></clipPath>
+      <g clipPath="url(#cat-peel)"><Pic cat={cat} part="body" /></g>
     </svg>
   );
 }

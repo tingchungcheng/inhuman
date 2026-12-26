@@ -6,8 +6,15 @@
   --left: clamp(100vw - 1783 * var(--u), var(--free) / 2 - 535 * var(--u), 0px);
   position: fixed; inset: 0; overflow: hidden; color: var(--ink); background: #1d1f4d; user-select: none; -webkit-user-select: none; }
 .cz-view { position: absolute; inset: 0; overflow: hidden; }
-.cz-stage { position: absolute; left: var(--left); bottom: 0; width: calc(1783 * var(--u)); height: calc(882 * var(--u)); animation: czIn 0.35s ease-out; }
-@keyframes czIn { from { opacity: 0; } }
+.cz-stage { position: absolute; left: var(--left); bottom: 0; width: calc(1783 * var(--u)); height: calc(882 * var(--u)); }
+/* the rooms stand side by side with a wall between them, and the camera moves along (WALK_MS in BondScreen) */
+.cz { --room: calc(1853 * var(--u)); }
+.cz-cam, .cz-house { position: absolute; inset: 0; } .cz-cam { transform-origin: calc(var(--left) + 535 * var(--u)) 60%; }
+.cz-house { transform: translateX(calc(var(--at) * -1 * var(--room))); transition: transform 0.85s cubic-bezier(0.6, 0, 0.25, 1); }
+.cz-stage { left: calc(var(--left) + var(--slot) * var(--room)); }
+.cz-stage::before, .cz-stage::after { content: ""; position: absolute; top: -10%; bottom: -10%; width: calc(70 * var(--u)); z-index: 7; background: linear-gradient(90deg, #14123a 0 8%, #8a5a78 8% 22%, #6b4468 22% 78%, #533456 78% 92%, #14123a 92%); }
+.cz-stage::before { right: 100%; } .cz-stage::after { left: 100%; }
+@media (prefers-reduced-motion: reduce) { .cz-house { transition: none; } }
 .cz-room { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cz-sky { position: absolute; left: calc(604 * var(--u)); top: calc(128 * var(--u)); width: calc(288 * var(--u)); }
 .cz-sky path { fill: none; stroke-linecap: round; }
@@ -22,8 +29,8 @@
 
 /* ---------- the cat ---------- */
 .cz-shadow { position: absolute; left: calc(400 * var(--u)); top: calc(684 * var(--u)); width: calc(270 * var(--u)); height: calc(34 * var(--u)); background: #2a1450; opacity: 0.28; border-radius: 50%; }
-.cz-cat, .cz-paws, .cz-fxat { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transform-origin: 50% 100%; }
-.cz-cat { z-index: 3; } .cz-paws { z-index: 5; pointer-events: none; animation: czPaws 3s both; } .cz-fxat { z-index: 6; pointer-events: none; }
+.cz-cat, .cz-fxat { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transform-origin: 50% 100%; }
+.cz-cat { z-index: 3; } .cz-hug { z-index: 5; pointer-events: none; } .cz-fxat { z-index: 6; pointer-events: none; }
 .catfig { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
 .cz-cat > .catfig { transform-origin: 50% 100%; animation: czBreathe 3.4s ease-in-out infinite; }
 @keyframes czBreathe { 50% { transform: scale(1.012, 0.985); } }
@@ -31,12 +38,8 @@
 @keyframes czSleep { 0%, 100% { transform: rotate(2.5deg) scale(1.01, 0.97); } 50% { transform: rotate(3.5deg) scale(1.03, 0.945); } }
 .cat-tail { animation: czTail 1.7s ease-in-out infinite alternate; }
 @keyframes czTail { from { transform: rotate(calc(-4deg * var(--swing))); } to { transform: rotate(calc(7deg * var(--swing))); } }
-.cz.happy .cat-tail { animation-duration: 0.55s; } .cz.sigma .cat-tail { animation-duration: 2.8s; } .asleep .cat-tail { animation-duration: 4s !important; }
+.cz-stage.happy .cat-tail { animation-duration: 0.55s; } .cz-stage.sigma .cat-tail { animation-duration: 2.8s; } .asleep .cat-tail { animation-duration: 4s !important; }
 .cz-touch.btn { position: absolute; inset: 2% 8% 0; z-index: 2; width: auto; cursor: grab; border-radius: 45% 45% 20% 20%; } .cz-touch.btn:hover, .cz-touch.btn:active { transform: none; box-shadow: none; filter: none; }
-.cz-paws { animation-name: czPaws; animation-timing-function: linear; }
-@keyframes czPaws { 0%, 13% { opacity: 0; transform: translateY(5%) scale(0.98); } 16%, 85% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: translateY(5%); } }
-.cz-paws.act-lift .catfig { animation: czLiftPaws 3.6s both; }
-@keyframes czLiftPaws { 0%, 14%, 36%, 60%, 86%, 100% { transform: none; } 24%, 48%, 72% { transform: translateY(-10.5%); } }
 .mv-hop { animation: czHop 0.5s var(--pop) 2; } @keyframes czHop { 0%, 100% { transform: scale(1.04, 0.95); } 45% { transform: translateY(-9%) scale(0.97, 1.05); } }
 .mv-dance { animation: czDance 0.62s ease-in-out infinite; } @keyframes czDance { 0%, 100% { transform: rotate(-5deg) translateY(0); } 25%, 75% { transform: translateY(-4%); } 50% { transform: rotate(5deg); } }
 .mv-wobble { animation: czWobble 0.45s ease-in-out infinite; } @keyframes czWobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scale(1.02, 0.98); } }

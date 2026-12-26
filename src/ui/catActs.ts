@@ -26,8 +26,6 @@ export interface Step {
 }
 
 export const ACT_MS: Record<Act, number> = { hug: 3400, juggle: 3600, chase: 3200, head: 3400, party: 3800, tangle: 3600, bite: 3000, wipe: 3200, shake: 2800, hide: 4200, eat: 3800, stamp: 2800, ignore: 4000, pat: 3200, lift: 3600 };
-/** The cat holds the toy with both paws. */
-export const HOLDS: Act[] = ["hug", "bite", "lift", "wipe"];
 
 /** To a spot in a small arc, stay there (with what happens meanwhile), and back home. */
 function visit([hx, hy]: P, [x, y]: P, s: number, mid: Step[], from = 0.14, to = 0.86): Step[] {
@@ -55,9 +53,10 @@ export function actSteps(act: Act, home: P, at: Spots): Step[] {
   const floor = at.feet[1] - 40;
   switch (act) {
     case "hug":
-      return visit(home, [cx, cy], 1.05, [0.28, 0.42, 0.56, 0.7].map((t, i) => ({ x: cx, y: cy + (i % 2 ? 3 : -3), r: i % 2 ? 6 : -6, s: 1.05, t })));
+      return visit(home, [cx, cy - 30], 1.05, [0.28, 0.42, 0.56, 0.7].map((t, i) => ({ x: cx, y: cy - 30 + (i % 2 ? 3 : -3), r: i % 2 ? 6 : -6, s: 1.05, t })));
     case "lift":
-      return visit(home, [cx, cy], 1.1, [0.24, 0.36, 0.48, 0.6, 0.72].map((t, i) => ({ x: cx, y: cy - (i % 2 ? 0 : 95), s: 1.1, t })));
+      // held in the mouth: no cat here has a free paw
+      return visit(home, [mx, my + 26], 1, [0.24, 0.36, 0.48, 0.6, 0.72].map((t, i) => ({ x: mx, y: my + (i % 2 ? 32 : 12), r: i % 2 ? 3 : -3, t })));
     case "wipe":
       return visit(home, [mx, my + 6], 0.85, [0.25, 0.36, 0.47, 0.58, 0.69].map((t, i) => ({ x: mx + (i % 2 ? -46 : 46), y: my - (i % 2 ? 26 : 16), s: 0.85, r: i % 2 ? -10 : 10, t })));
     case "bite":

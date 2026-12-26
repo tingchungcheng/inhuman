@@ -17,6 +17,7 @@ import { BondScreen } from "../ui/BondScreen";
 import { TalentScreen } from "../ui/TalentScreen";
 import { audio, styleFor } from "../audio/engine";
 import { wipeTo, whenWipeIdle } from "../ui/wipe";
+import { loadCozyArt } from "../ui/cozyArt";
 import { loadMeta, saveMeta, type Meta } from "../game/meta";
 
 declare global {
@@ -58,6 +59,8 @@ function themeFromUrl(): Theme {
 
 /** How long the menu takes to slide away (ui.css: .menu2.leaving). */
 const MENU_LEAVES_MS = 420;
+/** The longest the first loading screen waits for the pictures of the rooms. */
+const BOOT_ART_MS = 8000;
 
 type Screen = "boot" | "creator" | "menu" | "game" | "bonds" | "talents";
 
@@ -150,7 +153,9 @@ export function App() {
   useEffect(() => {
     if (screen !== "boot") return;
     let live = true;
-    void (document.fonts?.ready ?? Promise.resolve()).then(() => live && setBootReady(true));
+    // a slow connection may go on to the menu; the rooms then wait for their pictures themselves
+    const art = Promise.race([loadCozyArt(), new Promise((r) => window.setTimeout(r, BOOT_ART_MS))]);
+    void Promise.all([document.fonts?.ready, art]).then(() => live && setBootReady(true));
     return () => {
       live = false;
     };

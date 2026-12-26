@@ -257,7 +257,7 @@ const ready = (m: Meta, id: TalentId): boolean => {
 function Room() {
   return (
     <div className="tt-room" aria-hidden>
-      <img src={room} alt="" draggable={false} />
+      <img src={room} alt="" decoding="sync" draggable={false} />
       <img className="tt-toy" src={ball} alt="" style={{ ...at(474.5, 236), "--w": 35.5 } as CSSProperties} />
       <img className="tt-toy fish" src={fish} alt="" style={{ ...at(1174.5, 235), "--w": 58 } as CSSProperties} />
       <img className="tt-nap" src={nap} alt="" style={{ ...at(705, 628), "--w": 215 } as CSSProperties} />
