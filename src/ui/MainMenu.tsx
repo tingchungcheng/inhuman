@@ -16,7 +16,7 @@ import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from
 import { Btn, RedDot, Seg } from "./Button";
 import { headPhoto } from "./avatarPhoto";
 import { Ico, type IcoSize } from "./Ico";
-import { IconCat } from "./IconCat";
+import { LogoCat } from "./LogoCat";
 import { PixelCloud } from "./PixelCloud";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
@@ -28,7 +28,7 @@ const TITLE = "INHUMAN";
 function Logo() {
   return (
     <h1 className="logo" aria-label={TITLE}>
-      <span className="logo-cat"><IconCat /></span>
+      <LogoCat />
       <span className="logo-row">
         {["IN", "HUMAN"].map((word, wi) => (
           <span key={wi} className={`lword w${wi}`}>

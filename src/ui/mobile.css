@@ -206,7 +206,7 @@ body.touch input { user-select: text; -webkit-user-select: text; }
   .menu2 { --pad: calc(16px + var(--sl)); --w: min(400px, 54vw); } .pxcloud.c1 { display: none; }
   .zh .menu-tiles .mbtn.btn { font-size: 13.5px; }
   .menu-main { top: calc(50% + 2px); }
-  .logo { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 8px; margin-bottom: 9px; } .logo-cat { grid-row: span 2; width: 58px; margin: 0; } .logo-row { font-size: 42px; } .logo-sub { margin: 0; font-size: 11px; padding: 1px 12px 3px; box-shadow: 3px 4px 0 var(--pink); }
+  .logo { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 8px; margin-bottom: 9px; } .logo-cat { grid-row: span 2; width: 58px; margin: 0; z-index: 1; } .logo-row { font-size: 42px; } .logo-sub { margin: 0; font-size: 11px; padding: 1px 12px 3px; box-shadow: 3px 4px 0 var(--pink); }
   .menu-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 6px; } .menu-go, .menu-tiles { grid-column: 1 / -1; } .menu-tiles { gap: 6px; }
   .mbtn.btn.go { min-height: 62px; font-size: 23px; padding: 4px 24px 15px; border-width: 4px; border-radius: 22px; box-shadow: inset 0 -9px 0 var(--lip), 0 0 0 3px #a5e6ffcc; } .mbtn.go .mico, .mplay { width: 28px; height: 32px; }
   .mbtn.btn.again { width: 62px; border-width: 4px; border-radius: 20px; } .mbtn.again .mico, .mbtn.again .gi.gi { width: 36px; height: 36px; }

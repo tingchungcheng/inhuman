@@ -177,6 +177,41 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .lword.w0 .lch { color: var(--yellow); }
 .logo-sub { position: relative; margin-top: 10px; padding: 5px 24px 7px; font-size: clamp(15px, 1.35vw, 21px); font-weight: 900; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 6px; box-shadow: 5px 6px 0 var(--pink); transform: rotate(-2deg) skewX(-14deg); animation: subIn 0.45s 0.35s backwards var(--pop); }
 .logo-sub > span { display: inline-block; font-style: normal; }
+/* the cat on the title (LogoCat.tsx): behind the letters at home, over everything while it is out */
+.logo-row, .logo-sub { pointer-events: none; }
+.logo-cat, .lc-move, .lc-head { position: relative; display: block; }
+.logo-cat { aspect-ratio: 1; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.logo-cat.away { z-index: 5; }
+.menu-main:has(.logo-cat.away) { z-index: 30; }
+.menu2.leaving .logo-cat.away { opacity: 0; transition: opacity 0.2s; }
+.logo-cat[data-mode="duck"] { clip-path: inset(-300px -300px 0); }
+.lc-move, .lc-head { width: 100%; height: 100%; }
+.lc-head { cursor: grab; touch-action: none; } .logo-cat.held .lc-head { cursor: grabbing; }
+.lc-head .iconcat { animation: none; will-change: auto; }
+.logo-cat[data-mode="home"][data-face="idle"] .iconcat { animation: lcIdle 3.2s ease-in-out infinite; }
+@keyframes lcIdle { 0%, 56%, 100% { transform: none; } 14%, 42% { transform: scale(1.03, 0.96); } 28% { transform: none; } 64%, 82% { transform: scale(1.08, 0.9); } 73% { transform: translateY(-9px) rotate(5deg); } 91% { transform: translateY(-9px) rotate(-5deg); } }
+.logo-cat[data-face="sleep"] .iconcat { animation: lcBreathe 2.8s ease-in-out infinite; }
+@keyframes lcBreathe { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(5deg) scale(1.05, 0.94); } }
+.logo-cat[data-face="angry"] .iconcat { animation: lcShake 0.12s linear infinite; }
+@keyframes lcShake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px) rotate(1.5deg); } }
+.logo-cat[data-mode="home"][data-face="happy"] .iconcat { animation: lcNuzzle 0.5s ease-in-out infinite; }
+@keyframes lcNuzzle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) scale(1.03, 0.97); } }
+.logo-cat[data-mode="home"][data-face="huh"] .iconcat { transform: rotate(14deg); transition: transform 0.15s var(--pop); }
+.logo-cat[data-mode="home"][data-face="tongue"] .iconcat { transform: translateY(-13%) rotate(-6deg); transition: transform 0.15s var(--pop); }
+.lc-head.watching .ic-pupils { animation: none; transform: translate(var(--ex, 0), var(--ey, 0)); }
+.lc-tongue { transform-origin: 258px 350px; animation: lcTongue 0.26s ease-in-out infinite alternate; }
+@keyframes lcTongue { from { transform: scaleY(0.7); } }
+.lc-shades { animation: lcShades 0.42s cubic-bezier(0.3, 0, 0.6, 1) backwards; }
+@keyframes lcShades { from { transform: translateY(-330px) rotate(-14deg); } }
+.lc-puff { position: absolute; z-index: 1; margin: -15px 0 0 -15px; pointer-events: none; animation: lcPuff 1s ease-out both; }
+@keyframes lcPuff { 0% { opacity: 0; transform: scale(0.3); } 20% { opacity: 1; transform: translateY(-12px) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-52px) scale(0.9); } }
+.lc-say { position: absolute; z-index: 2; left: 92%; top: -4%; padding: 3px 12px 5px; font: italic 900 clamp(14px, 1.2vw, 19px)/1.25 var(--display); letter-spacing: 0; white-space: nowrap; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 12px 12px 12px 2px; box-shadow: 3px 4px 0 var(--pink); pointer-events: none; transform-origin: 0 100%; animation: lcSay 0.22s var(--pop) backwards; }
+.lc-say.left { left: auto; right: 92%; border-radius: 12px 12px 2px 12px; transform-origin: 100% 100%; }
+@keyframes lcSay { from { opacity: 0; transform: scale(0.3) rotate(-10deg); } }
+.lc-zzz { position: absolute; left: 88%; top: -6%; pointer-events: none; }
+.lc-zzz i { position: absolute; font: italic 900 22px/1 var(--display); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: lcZ 2.7s linear infinite backwards; }
+.lc-zzz i:nth-child(2) { animation-delay: 0.9s; } .lc-zzz i:nth-child(3) { animation-delay: 1.8s; }
+@keyframes lcZ { 0% { opacity: 0; transform: scale(0.4); } 25%, 65% { opacity: 1; } 100% { opacity: 0; transform: translate(34px, -44px) scale(1.15); } }
 @keyframes subIn { from { opacity: 0; transform: rotate(-2deg) skewX(-14deg) scaleX(0.3); } }
 
 .menu-top { position: absolute; top: 18px; right: 20px; display: flex; align-items: center; gap: 10px; z-index: 5; animation: slideDown 0.6s 0.3s backwards var(--pop); }
