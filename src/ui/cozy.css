@@ -81,7 +81,7 @@
 .cz-top { position: absolute; inset: 0 0 auto; z-index: 4; pointer-events: none; } .cz-top > * { pointer-events: auto; }
 .cz-top h2 { display: flex; align-items: center; gap: 8px; font: 900 clamp(24px, 2.2vw, 38px) / 1 var(--display); color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .cz-top .btn { white-space: nowrap; }
-.cz-cats { position: absolute; left: 22px; top: 76px; z-index: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: calc(var(--free) - 26px); max-width: 800px; }
+.cz-cats { position: absolute; left: 22px; top: 76px; z-index: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: calc(var(--free) - 48px); max-width: 800px; }
 .cz-cats .btn { gap: 8px; min-width: 0; padding: 4px 8px 9px 6px; } .cz-cats .btn.on { outline: 3px solid var(--yellow); outline-offset: 1px; }
 .cz-cats img:not(.gi) { flex: none; width: 42px; height: 42px; object-fit: cover; object-position: top; border: 2px solid var(--ink); border-radius: 9px; background: #fff; }
 .cz-cats .nm { display: grid; gap: 1px; min-width: 0; font-size: 14px; white-space: nowrap; }
