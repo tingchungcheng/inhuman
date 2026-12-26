@@ -67,6 +67,8 @@ export interface UiState {
   paused: boolean;
   /** The big map is open (the game waits behind it). */
   mapOpen: boolean;
+  /** The run has just been started from the menu and the camera is on its way up over the city. */
+  opening: boolean;
   /** Map event the player is heading for, 0 = none. */
   tracked: number;
   time: number;
@@ -171,6 +173,9 @@ function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
 const DEMO_FROM = 100;
 const DEMO_TO = 280;
 
+/** Seconds over the city before the first weapon can be picked; without one to pick (a saved run) before the camera comes down. */
+const SKYLINE_LOOK = { pick: 0.35, none: 0.7 };
+
 const IDLE_FPS = 30;
 const MENU_FPS = 60;
 
@@ -263,6 +268,12 @@ export class GameHost {
 
   /** The main menu is open and the game plays itself behind it, until begin(). */
   private demo: boolean;
+  /**
+   * From the start button until the camera is up over the city; then the first
+   * weapon is picked, and the camera comes down to the hero. `t`: how long it
+   * has been up there.
+   */
+  private opening: { t: number } | null = null;
   readonly theme: Theme;
   /** Training ground build and options; null in a normal run. */
   private training: { loadout: Loadout; options: TrainingOptions } | null;
@@ -314,7 +325,7 @@ export class GameHost {
     };
     this.input.onNumber = (n) => {
       const c = this.world.pending;
-      if (!c || this.paused) return;
+      if (!c || this.paused || this.opening) return;
       const def = c.kind === "event" ? this.world.mapEvents.find((e) => e.id === c.eventId)?.def : undefined;
       if (def?.scene || def?.miniGame) return; // these read the keys themselves
       const count = c.kind === "levelup" ? c.options.length : c.kind === "event" ? c.options.length : c.kind === "chest" ? c.items.length + (c.stat ? 1 : 0) : c.kind === "red" ? 1 : this.world.items.length;
@@ -518,8 +529,10 @@ export class GameHost {
     return r.width < r.height ? { x: 0, y: 0.2 } : { x: 0.14, y: 0 };
   }
 
-  /** The menu starts to leave: the hero moves to the middle of the screen. */
+  /** The menu starts to leave, and the camera with it: up to the view over the city. */
   leaveMenu(): void {
+    this.opening = { t: 0 };
+    this.renderer.showSkyline(true);
     this.renderer.setAside({ x: 0, y: 0 });
   }
 
@@ -562,6 +575,16 @@ export class GameHost {
     this.publish();
   }
 
+  /** Up over the city: a short look around, then the weapon to pick or the way down. */
+  private updateOpening(dt: number): void {
+    if (!this.opening || this.demo || this.paused || !this.renderer.atSkyline) return;
+    this.opening.t += dt;
+    if (this.opening.t < (this.world.pending ? SKYLINE_LOOK.pick : SKYLINE_LOOK.none)) return;
+    this.opening = null;
+    this.renderer.showSkyline(false); // it stays up while a choice is open
+    this.publish();
+  }
+
   private handleResize(): void {
     const r = this.container.getBoundingClientRect();
     this.renderer.resize(r.width, r.height);
@@ -578,6 +601,7 @@ export class GameHost {
     const t0 = performance.now();
 
     if (this.demo) this.demoTick(delta);
+    this.updateOpening(delta);
     this.updateIntro(delta);
     if (!this.frozen && this.running) {
       const phase = this.world.phase;
@@ -621,7 +645,7 @@ export class GameHost {
   /** Behind a window nothing moves: half the pictures are enough. The menu never needs more than 60. */
   private get frameLimit(): number {
     const own = this.settings.fpsLimit || Infinity;
-    const still = this.paused || this.mapOpen || this.world.phase === "choice";
+    const still = this.paused || this.mapOpen || (this.world.phase === "choice" && !this.opening);
     const most = Math.min(own, still ? IDLE_FPS : this.demo ? MENU_FPS : Infinity);
     return most === Infinity ? 0 : most;
   }
@@ -809,6 +833,7 @@ export class GameHost {
       phase: w.phase,
       paused: this.paused,
       mapOpen: this.mapOpen,
+      opening: !!this.opening,
       tracked: this.tracked,
       time: w.time,
       bossTime: BOSS_TIME,
@@ -876,7 +901,7 @@ export class GameHost {
   }
 
   private get frozen(): boolean {
-    return this.paused || this.mapOpen || !!this.intro || this.cardOpen;
+    return this.paused || this.mapOpen || !!this.intro || this.cardOpen || (!!this.opening && !this.demo);
   }
 
   /** Open or close the big map. Only during play: not over a choice, the pause window or the results. */

@@ -76,9 +76,11 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
   const hpPct = Math.min(100, Math.max(0, (ui.hp / ui.maxHp) * 100));
   const xpPct = Math.min(100, (ui.xp / ui.xpNext) * 100);
   const bossIn = ui.bossTime - ui.time;
+  // picking at the start of a level, with the city as the view
+  const overCity = !!ui.stage && ui.phase === "choice" && ui.time < 0.05;
 
   return (
-    <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) || film ? "cine" : ""}`}>
+    <div className={`hud ${(ui.bossIntro && !ui.bossIntro.leaving) || (ui.scene && !ui.scene.leaving) || film || ui.opening ? "cine" : ""} ${overCity ? "over-city" : ""}`}>
       {ui.phase === "playing" && ui.tutorial === null && !ui.training && !ui.paused && !ui.mapOpen && !ui.bossIntro && !ui.scene && !film && <WayArrow host={host} />}
       {ui.bonds.includes("cone") && !ui.scene && ui.phase === "playing" && <ConeView host={host} />}
       {touch && <TouchControls ui={ui} host={host} active={ui.phase === "playing" && !ui.paused && !ui.mapOpen && !ui.bossIntro} />}
@@ -207,7 +209,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
       {ui.redFx.id > 0 && ui.redFx.redId !== "catgod" && <RedCinematic key={`red${ui.redFx.id}`} redId={ui.redFx.redId} />}
       {getTheme() === "cat" && ui.sigmaFx > 0 && <img key={ui.sigmaFx} className="sigma-flash" src={CAT_GIF.sigma} alt="" />}
 
-      {ui.pending && !ui.paused && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && (
+      {ui.pending && !ui.paused && !ui.opening && ui.phase === "choice" && !cinePlaying && (!story || storyOpen) && (
         <TapGuard subject={ui.pending}>
           <ChoiceModal ui={ui} host={host} />
         </TapGuard>
