@@ -8,7 +8,7 @@ import type { CatId } from "../game/meta";
  */
 export type Box = [x: number, y: number, w: number, h: number];
 export type Pt = [number, number];
-export type Part = "tail" | "tailedge" | "body" | "bodyedge" | "head" | "headedge" | "earl" | "earledge" | "earr" | "earredge" | "grin";
+export type Part = "tailink" | "bodyink" | "headink" | "earlink" | "earrink" | "tail" | "tailedge" | "body" | "bodyedge" | "head" | "headedge" | "earl" | "earledge" | "earr" | "earredge" | "grin";
 
 export type Expr = "neutral" | "curious" | "surprised" | "happy" | "embarrassed" | "sad" | "excited" | "annoyed" | "sleepy" | "affectionate" | "asleep";
 export const EXPRS: Expr[] = ["neutral", "curious", "surprised", "happy", "embarrassed", "sad", "excited", "annoyed", "sleepy", "affectionate", "asleep"];
@@ -242,8 +242,8 @@ export const LOOK: Record<CatId, Look> = {
 
 /** Where the pieces go, in pixels of the portrait. */
 export const BOXES: Record<CatId, Partial<Record<Part, Box>>> = {
-  happy: { body: [0, 245, 473, 655], bodyedge: [-11, 270, 493, 641], head: [18, 75, 460, 343], headedge: [47, 71, 415, 349], earl: [101, 0, 210, 203], earledge: [103, -10, 185, 197], earr: [337, 108, 173, 189], earredge: [355, 100, 164, 183], tailedge: [394, 436, 184, 287], tail: [405, 443, 162, 270] },
-  banana: { body: [0, 409, 441, 491], bodyedge: [-11, 445, 461, 466], head: [51, 0, 374, 516], headedge: [45, -11, 388, 537], earl: [66, 166, 125, 171], earledge: [58, 158, 134, 180], earr: [353, 211, 119, 175], earredge: [352, 211, 129, 176], tailedge: [391, 572, 153, 261], tail: [402, 580, 132, 244] },
-  handshake: { body: [97, 189, 412, 711], bodyedge: [88, 180, 432, 731], head: [86, 85, 388, 230], headedge: [124, 78, 283, 240], earl: [90, 73, 138, 153], earledge: [81, 65, 127, 147], earr: [225, 0, 143, 152], earredge: [241, -9, 133, 146], tailedge: [-11, 322, 234, 364], tail: [0, 330, 212, 346], grin: [196, 200, 141, 93] },
-  sigma: { body: [103, 274, 461, 626], bodyedge: [95, 308, 480, 603], head: [101, 79, 408, 288], headedge: [99, 74, 388, 303], earl: [141, 0, 181, 208], earledge: [139, -11, 169, 200], earr: [344, 47, 139, 166], earredge: [364, 39, 128, 159], tailedge: [-11, 533, 224, 341], tail: [0, 529, 202, 334] },
+  happy: { body: [0, 245, 473, 655], bodyedge: [-21, 260, 513, 661], bodyink: [-21, 260, 513, 661], head: [18, 75, 460, 343], headedge: [37, 61, 435, 369], headink: [37, 61, 435, 369], earl: [101, 0, 210, 203], earledge: [93, -20, 205, 217], earlink: [93, -20, 205, 217], earr: [337, 108, 173, 189], earredge: [345, 90, 184, 203], earrink: [345, 90, 184, 203], tailedge: [384, 426, 204, 307], tailink: [384, 426, 204, 307], tail: [405, 443, 162, 270] },
+  banana: { body: [0, 409, 441, 491], bodyedge: [-21, 435, 481, 486], bodyink: [-21, 435, 481, 486], head: [51, 0, 374, 516], headedge: [35, -21, 408, 557], headink: [35, -21, 408, 557], earl: [66, 166, 125, 171], earledge: [48, 148, 154, 200], earlink: [48, 148, 154, 200], earr: [353, 211, 119, 175], earredge: [342, 201, 149, 196], earrink: [342, 201, 149, 196], tailedge: [381, 562, 173, 281], tailink: [381, 562, 173, 281], tail: [402, 580, 132, 244] },
+  handshake: { body: [97, 189, 412, 711], bodyedge: [78, 170, 452, 751], bodyink: [78, 170, 452, 751], head: [86, 85, 388, 230], headedge: [114, 68, 303, 260], headink: [114, 68, 303, 260], earl: [90, 73, 138, 153], earledge: [71, 55, 147, 167], earlink: [71, 55, 147, 167], earr: [225, 0, 143, 152], earredge: [231, -19, 153, 166], earrink: [231, -19, 153, 166], tailedge: [-21, 312, 254, 384], tailink: [-21, 312, 254, 384], tail: [0, 330, 212, 346], grin: [196, 200, 141, 93] },
+  sigma: { body: [103, 274, 461, 626], bodyedge: [85, 298, 500, 623], bodyink: [85, 298, 500, 623], head: [101, 79, 408, 288], headedge: [89, 64, 408, 323], headink: [89, 64, 408, 323], earl: [141, 0, 181, 208], earledge: [129, -21, 189, 220], earlink: [129, -21, 189, 220], earr: [344, 47, 139, 166], earredge: [354, 29, 148, 179], earrink: [354, 29, 148, 179], tailedge: [-21, 523, 244, 361], tailink: [-21, 523, 244, 361], tail: [0, 529, 202, 334] },
 };

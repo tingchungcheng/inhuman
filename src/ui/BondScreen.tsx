@@ -30,7 +30,6 @@ const SLEEPY_MS = 25000;
 /** The walk to another room; the same as in cozy.css. */
 const WALK_MS = 850;
 
-const Cash = ({ n }: { n: number }) => <span className="cash"><Ico n="coin" s={30} /> {n}</span>;
 function rewardText(r: Reward): string {
   if (r.kind === "coins") return "";
   if (r.kind === "deco") return decoLabel(r.id);
@@ -74,6 +73,13 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   const [talk, setTalk] = useState<{ lines: L[]; i: number; story?: boolean }>(() => ({ lines: CAT_ROOM[sel].idle[part].lines, i: 0 }));
   const [shown, setShown] = useState(0);
   const [picking, setPicking] = useState(false);
+  /** The bond stage whose reward is shown, and how far down the card its row is. */
+  const [tip, setTip] = useState<{ st: number; y: number } | null>(null);
+  const card = useRef<HTMLElement>(null);
+  const showTip = (st: number, row: Element) => {
+    const [a, b] = [row.getBoundingClientRect(), card.current!.getBoundingClientRect()];
+    setTip({ st, y: a.top + a.height / 2 - b.top });
+  };
   const [comic, setComic] = useState<{ gift: GiftId; bond: number; aff: number; stage: number; up: boolean } | null>(null);
   const [ready, setReady] = useState(cozyArtReady);
   useEffect(() => {
@@ -319,7 +325,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
         ))}
       </nav>
 
-      <section className="cz-panel sheet">
+      <section className="cz-panel sheet" ref={card}>
         <div className="cz-id">
           <CatHead cat={sel} key={sel} />
           <div>
@@ -347,17 +353,19 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
             </Btn>
           ))}
         </div>
-        <div className="cz-body" key={`${sel}${tab}`}>
+        <div className="cz-body" key={`${sel}${tab}`} onScroll={() => setTip(null)}>
           {tab === "bond" && (
             <ol className="bond-ladder">
-              {STAGE_REWARDS[sel].map((r, i) => {
+              {STAGE_REWARDS[sel].map((_, i) => {
                 const st = i + 1;
                 const got = m.claimed[sel].includes(st);
                 const ready = waiting.includes(st);
                 return (
-                  <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
-                    <span className="lv"><Ico n={got ? "heart" : ready ? "gift" : "lock"} s={30} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
-                    <span className="rw">{r.kind === "deco" && <em>{tr("限定", "Exclusive")}</em>}<Rich text={rewardText(r)} />{r.kind === "coins" && <Cash n={r.v} />}{st === 5 && <><br />+ <Cash n={SOULMATE_COINS} /></>}</span>
+                  <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""} ${tip?.st === st ? "open" : ""}`} onMouseEnter={(e) => showTip(st, e.currentTarget)} onMouseLeave={() => setTip(null)}>
+                    <Btn variant="bare" className="cz-row" aria-describedby={tip?.st === st ? "cz-tip" : undefined} onClick={(e) => showTip(st, e.currentTarget.parentElement!)} onFocus={(e) => showTip(st, e.currentTarget.parentElement!)} onBlur={() => setTip(null)}>
+                      <Ico n={got ? "heart" : ready ? "gift" : "lock"} s={30} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}
+                      {!ready && <small>{STAGE_AT[st]}</small>}
+                    </Btn>
                     {ready && <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>{tr("领取", "Claim")}<RedDot /></Btn>}
                   </li>
                 );
@@ -401,6 +409,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
             </div>
           )}
         </div>
+        {tip && tab === "bond" && <RewardTip cat={sel} st={tip.st} y={tip.y} aff={aff} got={m.claimed[sel].includes(tip.st)} />}
       </section>
 
       {picking && (
@@ -435,6 +444,21 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** What a bond stage gives, in a small speech box next to its row. */
+function RewardTip({ cat, st, y, aff, got }: { cat: CatId; st: number; y: number; aff: number; got: boolean }) {
+  const r = STAGE_REWARDS[cat][st - 1]!;
+  const left = STAGE_AT[st]! - aff;
+  return (
+    <div className="cz-tip" id="cz-tip" role="tooltip" key={st} style={{ "--y": `${y}px` } as CSSProperties}>
+      <b>{tr(STAGE_NAMES[st]!.zh, STAGE_NAMES[st]!.en)}</b>
+      {r.kind === "coins" ? <p><Ico n="coin" s={48} /> {r.v}</p> : <p><Rich text={rewardText(r)} /></p>}
+      {st === 5 && <p><Ico n="coin" s={48} /> {SOULMATE_COINS}</p>}
+      <small>{r.kind === "deco" && `${tr("限定装饰", "Exclusive look")} · `}{got ? tr("已领取", "Claimed") : left > 0 ? tr(`还差 ${left} 点亲密度`, `${left} more bond to go`) : tr("可以领取了！", "Ready to claim!")}</small>
+      <svg viewBox="0 0 15 18" aria-hidden><path d="M0 0L14 9L0 18Z" fill="#0b0b45" stroke="#fff" strokeWidth="3.4" paintOrder="stroke" strokeLinejoin="round" /><path d="M-4 2.200L9 9L-4 15.800Z" fill="#f5f5fd" /></svg>
     </div>
   );
 }
@@ -474,7 +498,7 @@ function MoodSign({ cat, mood }: { cat: CatId; mood: Expr }) {
 /** Three yellow strokes next to something that wants to be touched. */
 const Dashes = () => (
   <svg className="cz-dash" viewBox="0 0 46 52" aria-hidden>
-    <path d="M4 20 7 1l10 2-3 18zM17 27 31 9l8 7-15 16zM23 39l20-7 3 10-21 6z" fill="#ffeea0" stroke="#8a5a1c" strokeWidth="1.6" strokeLinejoin="round" />
+    <g stroke="#8a4f14" strokeWidth="2.2" strokeLinejoin="round"><path d="M3 22 5 2l12 1-3 20z" fill="#ffe680" /><path d="M18 27 32 7l10 8-16 17z" fill="#ffdc55" /><path d="M25 39l20-9 4 11-22 7z" fill="#ffe680" /><path d="M7.5 5l4 .4-1.4 9zM32 11.500l3 2.400-7 7z" fill="#fff" stroke="none" /></g>
   </svg>
 );
 

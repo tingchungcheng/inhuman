@@ -176,7 +176,11 @@ function MouthOf({ l, p, id }: { l: Look; p: Pose; id: string }) {
 }
 
 /** An ear folded down: the back of it on top, a little of the inside below. `f` = 0 standing, 1 flat. */
-function FoldedEar({ l, i, f, edge }: { l: Look; i: 0 | 1; f: number; edge: boolean }) {
+/** The figure is drawn three times: a white sticker edge, a thick ink outline, and the art. */
+type Layer = "edge" | "ink" | "art";
+const layered = (part: "tail" | "body" | "head" | "earl" | "earr", layer: Layer): Part => (layer === "art" ? part : `${part}${layer}`);
+
+function FoldedEar({ l, i, f, layer }: { l: Look; i: 0 | 1; f: number; layer: Layer }) {
   const { a, b, up, tip } = l.flat!.ears[i];
   const t: Pt = [mix(up[0], tip[0], f), mix(up[1], tip[1], f)];
   const side = i ? 1 : -1;
@@ -189,7 +193,7 @@ function FoldedEar({ l, i, f, edge }: { l: Look; i: 0 | 1; f: number; edge: bool
   const c2 = at(t, b, 0.5, 0.1);
   const fold = at(m, t, 0.5, 0.1);
   const outer = `M${a}Q${c1} ${t}Q${c2} ${b}Z`;
-  if (edge) return <path d={outer} fill="#fff" stroke="#fff" strokeWidth="22" strokeLinejoin="round" />;
+  if (layer !== "art") return <path d={outer} fill="none" stroke={layer === "ink" ? "#0d0a14" : "#fff"} strokeWidth={layer === "ink" ? 13 : 35} strokeLinejoin="round" />;
   const tuft = (k: number, len: number) => `L${at(at(m, b, k, 0), t, len, 0.02)}L${at(m, b, k + 0.2, 0)}`;
   return (
     <g stroke={l.flat!.line} strokeWidth="3.6" strokeLinejoin="round" strokeLinecap="round">
@@ -293,13 +297,13 @@ export function CatFigure({ cat, mood, view, hold, signs, headOnly, className = 
   const mark = MARK[mood];
   const ear = (i: 0 | 1) => turn((i ? 1 : -1) * ((i ? p.earR : p.earL) + twitch[i]) * l.earMax, l.ears[i]);
   const tail = { transformOrigin: `${l.tail.pivot[0]}px ${l.tail.pivot[1]}px`, "--swing": l.tail.swing } as CSSProperties;
-  const skull = (edge: boolean) => (
+  const skull = (layer: Layer) => (
     <g transform={head}>
       <g className="cat-head">
-        {([0, 1] as const).map((i) => fold(i) > 0.4 ? <FoldedEar key={i} l={l} i={i} f={fold(i)} edge={edge} /> : <g key={i} transform={ear(i)}><Pic cat={cat} part={i ? (edge ? "earredge" : "earr") : edge ? "earledge" : "earl"} /></g>)}
-        <Pic cat={cat} part={edge ? "headedge" : "head"} />
-        {!edge && l.flat?.behind?.map((b, i) => fold(i as 0 | 1) > 0.4 && <g key={i}>{b.d && <path d={b.d} fill={b.fill} />}<path d={b.line} fill="none" stroke={l.flat!.line} strokeWidth="3.8" strokeLinecap="round" /></g>)}
-        {!edge && (
+        {([0, 1] as const).map((i) => fold(i) > 0.4 ? <FoldedEar key={i} l={l} i={i} f={fold(i)} layer={layer} /> : <g key={i} transform={ear(i)}><Pic cat={cat} part={layered(i ? "earr" : "earl", layer)} /></g>)}
+        <Pic cat={cat} part={layered("head", layer)} />
+        {layer === "art" && l.flat?.behind?.map((b, i) => fold(i as 0 | 1) > 0.4 && <g key={i}>{b.d && <path d={b.d} fill={b.fill} />}<path d={b.line} fill="none" stroke={l.flat!.line} strokeWidth="3.8" strokeLinecap="round" /></g>)}
+        {layer === "art" && (
           <>
             {p.blush > 0.02 && l.cheeks.map(([x, y], i) => (
               <g key={i} transform={`translate(${x} ${y}) rotate(${l.eyes[i]!.tilt * 0.6})`} opacity={p.blush * (l.kind === "round" ? 0.75 : 0.6)}>
@@ -327,17 +331,21 @@ export function CatFigure({ cat, mood, view, hold, signs, headOnly, className = 
   );
   if (headOnly) {
     const [x0, y0, x1, y1] = (["head", "earl", "earr"] as const).map((k) => BOXES[cat][k]!).reduce((a, b) => [Math.min(a[0]!, b[0]), Math.min(a[1]!, b[1]), Math.max(a[2]!, b[0] + b[2]), Math.max(a[3]!, b[1] + b[3])], [999, 999, 0, 0]) as [number, number, number, number];
-    return <svg className={className} viewBox={`${x0 - 12} ${y0 - 12} ${x1 - x0 + 24} ${y1 - y0 + 24}`} aria-hidden>{skull(false)}</svg>;
+    return <svg className={className} viewBox={`${x0 - 12} ${y0 - 12} ${x1 - x0 + 24} ${y1 - y0 + 24}`} aria-hidden>{skull("ink")}{skull("art")}</svg>;
   }
   return (
     <svg className={`catfig ${className}`} style={style} viewBox={view ? l[view].join(" ") : `0 0 ${l.w} 900`} preserveAspectRatio={view ? "xMidYMid slice" : "xMidYMax meet"} aria-hidden>
-      <g className="cat-tail" style={tail}><Pic cat={cat} part="tailedge" /></g>
-      <Pic cat={cat} part="bodyedge" />
-      {skull(true)}
+      {(["edge", "ink"] as const).map((layer) => (
+        <g key={layer}>
+          <g className="cat-tail" style={tail}><Pic cat={cat} part={layered("tail", layer)} /></g>
+          <Pic cat={cat} part={layered("body", layer)} />
+          {skull(layer)}
+        </g>
+      ))}
       <g className="cat-tail" style={tail}><Pic cat={cat} part="tail" /></g>
       <Pic cat={cat} part="body" />
       {hold && <g transform={`translate(${l.chest[0]} ${l.chest[1]})`}>{hold}</g>}
-      {skull(false)}
+      {skull("art")}
       {signs && mark && (
         <g transform={`translate(${l.marks[MARKS[mark].side]})`}>
           <g key={mood} className="cat-mark" stroke="#8a5340" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none">{MARKS[mark].el}</g>
