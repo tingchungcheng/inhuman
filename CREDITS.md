@@ -140,6 +140,10 @@ Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped an
 | amazoncat.webp | https://media.tenor.com/CkPXD6O5M_MAAAAC/serval-cat.gif |
 | tombili.webp | https://media.tenor.com/UP7v9aTSLDsAAAAC/vay-be.gif |
 
+## Talent tree room (src/assets/talents/)
+
+The room and its toys come from the person's own design picture (2026-12-26): buttons and cats taken out, enlarged with Real-ESRGAN, shelves and posts redrawn.
+
 ## Font (src/assets/fonts/)
 
 Nunito Black by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (OFL.txt).

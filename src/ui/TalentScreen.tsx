@@ -3,6 +3,10 @@ import { TALENTS, TALENT_BY_ID, talentsOf, type TalentDef, type TalentId } from 
 import { CAT_IDS, STAGE_NAMES, buyTalent, resetTalents, talentCoins, talentState, type CatId, type Meta } from "../game/meta";
 import { iconUrl } from "../game/render/icons";
 import { loadRun } from "../game/runSave";
+import ball from "../assets/talents/ball.webp";
+import fish from "../assets/talents/fish.webp";
+import room from "../assets/talents/room.webp";
+import nap from "../assets/talents/sleep.webp";
 import { statEffectText } from "../i18n/content";
 import { getLang, tr } from "../i18n/lang";
 import { Btn, ConfirmBtn } from "./Button";
@@ -17,12 +21,33 @@ export function talentText(t: TalentDef, ranks: number): string {
   return t.stat ? statEffectText(t.stat.stat, t.stat.v * ranks) : say(t.text!(ranks));
 }
 
-/** Where things sit in a tree: x in % of its width, y in storeys from the floor. */
-const SIDE_X = { left: 19, middle: 50, right: 81 };
-/** The cat: beside the tree, on the trunk, on the last shelf, and on top once the capstone is learnt. */
-const PERCH = [{ x: 17, y: 0 }, { x: 50, y: 1.13 }, { x: 50, y: 2.13 }, { x: 19, y: 3.2 }, { x: 50, y: 3.83 }];
-/** How far the rope is wound up the trunk by then. */
-const ROPE = [0, 1.13, 2.13, 3.2, 3.5];
+/**
+ * The room is one picture of 1672 x 941 (made from the person's design of 2026-12-26); every place below is a
+ * spot in it. talents.css draws one of its pixels as --u, so buttons, lights and cats stay on the furniture.
+ */
+const TRUNK: Record<CatId, number> = { happy: 226, banana: 630, handshake: 1049, sigma: 1455 };
+/** Left and right shelf of each tree. */
+const SHELF: Record<CatId, [number, number]> = { happy: [108, 342], banana: [509, 751], handshake: [925, 1166], sigma: [1333, 1573] };
+const ROW_Y = [644, 510, 386, 254];
+/** The lights run along the middle of the shelves. */
+const LINE_Y = [600, 550, 425, 300];
+/** The cat's feet: on the floor, on the first and second shelf, up by the roof, and on top of the last talent. */
+const PERCH: Record<CatId, [number, number][]> = {
+  happy: [[132, 692], [226, 534], [226, 412], [326, 212], [226, 204]],
+  banana: [[540, 716], [630, 536], [630, 414], [734, 238], [630, 192]],
+  handshake: [[940, 716], [1049, 536], [1049, 408], [946, 238], [1046, 192]],
+  sigma: [[1322, 716], [1455, 534], [1455, 412], [1352, 264], [1474, 188]],
+};
+const spot = (t: TalentDef): [number, number] => [t.side === "middle" ? (t.id === "refresh" ? 1474 : TRUNK[t.cat]) : SHELF[t.cat][t.side === "left" ? 0 : 1], ROW_Y[t.row]!];
+const at = (x: number, y: number) => ({ "--x": x, "--y": y }) as CSSProperties;
+/** The way from the trunk (or the talent below) to a talent. */
+function lightPath(t: TalentDef): string {
+  const [x] = spot(t);
+  const [c, y] = [TRUNK[t.cat], LINE_Y[t.row]!];
+  if (t.side === "middle") return t.row === 0 ? "" : `M${c} ${LINE_Y[2]! + 14}V${y}`;
+  const d = Math.sign(x - c);
+  return `M${c} ${LINE_Y[0]}V${y + 14}Q${c} ${y} ${c + d * 14} ${y}H${x - d * 40}`;
+}
 /** Learning a mechanic plays a cut-in first; the tree changes behind it. */
 const CUT_MS = 1150;
 
@@ -98,10 +123,10 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
   };
   /** Arrow keys: the nearest talent that way. */
   const move = (dx: number, dy: number) => {
-    const spot = (x: TalentDef) => ({ x: CAT_IDS.indexOf(x.cat) * 3 + { left: 0, middle: 1, right: 2 }[x.side], y: x.row });
-    const here = spot(t);
+    const cell = (x: TalentDef) => ({ x: CAT_IDS.indexOf(x.cat) * 3 + { left: 0, middle: 1, right: 2 }[x.side], y: x.row });
+    const here = cell(t);
     const far = (x: TalentDef) => {
-      const p = spot(x);
+      const p = cell(x);
       const [ax, ay] = [p.x - here.x, p.y - here.y];
       const along = ax * dx + ay * dy;
       return along <= 0 ? Infinity : along + Math.abs(dx ? ay : ax) * 1.6;
@@ -125,8 +150,7 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
   });
 
   return (
-    <div className="tt" ref={root} style={{ "--cat": cat.color } as CSSProperties}>
-      <Sky />
+    <div className="tt" ref={root} style={{ "--cat": cat.color, "--look": TRUNK[t.cat] } as CSSProperties}>
       <header className="bond-top tt-top">
         <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
         <h2><Ico n="cat_tree" s={30} /> {tr("天赋树", "Talent Tree")}</h2>
@@ -143,23 +167,20 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
         ))}
       </nav>
 
-      <div className="tt-trees">
+      <div className="tt-stage">
+        <Room />
         {CAT_IDS.map((c) => {
           const up = climbed(m, c);
           const k = CAT_BY_ID[c];
-          const pos = PERCH[up]!;
           const list = talentsOf(c);
           return (
             <section key={c} className={`tt-tree ${c} ${c === t.cat ? "here" : ""} ${cut && TALENT_BY_ID[cut.id].cat === c ? "wait" : ""}`} style={{ "--cat": k.color } as CSSProperties} aria-label={k.name}>
-              <i className="tt-base" />
-              <i className="tt-trunk"><i style={{ height: `calc(var(--t) * ${ROPE[up]})` }} /></i>
-              <i className={`tt-ledge ${up >= 3 ? "on" : ""}`} />
-              {(["left", "right"] as const).map((side) => (
-                <i key={side} className={`tt-link ${side} ${list.some((x) => x.side === side && x.row === 2 && m.talents[x.id]) ? "on" : ""}`} />
-              ))}
-              {list.filter((x) => x.side !== "middle").map((x) => (
-                <i key={x.id} className={`tt-arm ${x.side} ${m.talents[x.id] ? "on" : ""}`} style={{ "--y": x.row } as CSSProperties} />
-              ))}
+              <svg className="tt-lights" viewBox="0 0 1672 941" aria-hidden>
+                {list.filter((x) => x.row > 0).map((x) => {
+                  const look = m.talents[x.id] ? "on" : ready(m, x.id) ? "next" : "";
+                  return <g key={x.id} className={look}>{[0, 1, 2].map((i) => <path key={i} d={lightPath(x)} pathLength={1} />)}</g>;
+                })}
+              </svg>
               {list.map((x) => {
                 const s = talentState(m, x.id);
                 const own = m.talents[x.id] ?? 0;
@@ -169,8 +190,8 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
                     key={x.id}
                     data-t={x.id}
                     sound="none"
-                    className={`tt-node ${x.kind} ${look} ${own ? "own" : ""} ${x.id === sel ? "sel" : ""}`}
-                    style={{ "--x": `${SIDE_X[x.side]}%`, "--y": x.row } as CSSProperties}
+                    className={`tt-node ${x.kind} ${x.row === 0 ? "root" : ""} ${look} ${own ? "own" : ""} ${x.id === sel ? "sel" : ""}`}
+                    style={at(...spot(x))}
                     aria-label={`${say(x.name)} ${own}/${x.costs.length}`}
                     aria-pressed={x.id === sel}
                     onClick={() => pick(x.id)}
@@ -183,8 +204,9 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
                   </Btn>
                 );
               })}
-              <span className="tt-cat" style={{ left: `${pos.x}%`, bottom: `calc(var(--t) * ${pos.y})` }}>
+              <span className="tt-cat" style={at(...PERCH[c][up]!)}>
                 <img key={up} src={k.src} alt="" />
+                {up === 4 && <Joy />}
               </span>
             </section>
           );
@@ -192,7 +214,7 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
       </div>
 
       <div className="tt-panel sheet" key={sel}>
-        <div className="vn-name">{en ? cat.name : cat.zh}</div>
+        <div className="vn-name"><Ico n="paw" s={30} />{en ? cat.name : cat.zh}</div>
         <Ico n={t.icon} s={60} className="tt-pic" />
         <div className="tt-words">
           <b>{say(t.name)}{t.costs.length > 1 && <small>{rank}/{t.costs.length}</small>}</b>
@@ -231,28 +253,23 @@ const ready = (m: Meta, id: TalentId): boolean => {
   return s.kind === "price" && s.enough;
 };
 
-/** Three rows of pixel clouds for the trees to stand on, and a few loose pixels. */
-function Sky() {
-  const step = 16;
-  const row = (base: number, tall: number, shift: number) => {
-    let d = "M0 236";
-    for (let x = 0; x < 1920; x += step) {
-      const puff = Math.abs(Math.sin(x / 97 + shift)) * 0.65 + Math.abs(Math.sin(x / 41 + shift * 2.3)) * 0.35;
-      d += `V${236 - base - Math.round((puff * tall) / step) * step}H${x + step}`;
-    }
-    return `${d}V236Z`;
-  };
+/** The room behind the buttons, and the few things in it that move. */
+function Room() {
   return (
-    <div className="tt-rays" aria-hidden>
-      <i />
-      {["#62e2f5", "#ff5fa2", "#ffd23f", "#b18cff", "#62e2f5", "#fff"].flatMap((c, i) => [0, 1].map((k) => (
-        <u key={`${i}${k}`} style={{ background: c, left: `${(i * 17 + k * 47 + 4) % 98}%`, top: `${(i * 23 + k * 31 + 9) % 66}%`, animationDelay: `${-(i + k * 2.4)}s` }} />
-      )))}
-      <svg viewBox="0 0 1920 236" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges">
-        <path d={row(130, 90, 0.4)} fill="#3f8fe0" />
-        <path d={row(94, 72, 1.7)} fill="#7fcdfb" />
-        <path d={row(48, 64, 3.1)} fill="#dff4ff" />
-      </svg>
+    <div className="tt-room" aria-hidden>
+      <img src={room} alt="" draggable={false} />
+      <img className="tt-toy" src={ball} alt="" style={{ ...at(474.5, 236), "--w": 35.5 } as CSSProperties} />
+      <img className="tt-toy fish" src={fish} alt="" style={{ ...at(1174.5, 235), "--w": 58 } as CSSProperties} />
+      <img className="tt-nap" src={nap} alt="" style={{ ...at(705, 628), "--w": 215 } as CSSProperties} />
+      {[0, 1, 2].map((i) => <b key={i} className="tt-z" style={{ ...at(818, 622), animationDelay: `${i * -1.2}s` } as CSSProperties}>z</b>)}
+      {[[430, 90], [1240, 130], [1580, 212], [560, 60], [1130, 60]].map(([x, y], i) => <u key={i} style={{ ...at(x!, y!), animationDelay: `${i * -0.9}s` }} />)}
     </div>
   );
 }
+
+/** Three yellow dashes next to a cat that made it to the top. */
+const Joy = () => (
+  <svg className="tt-joy" viewBox="0 0 46 52" aria-hidden>
+    <path d="M6 20 12 2l6 3-5 17zM17 28 34 11l5 6-17 15zM21 38l22-4v9l-21 3z" fill="#ffdb14" stroke="#14123a" strokeWidth="2.5" strokeLinejoin="round" />
+  </svg>
+);
