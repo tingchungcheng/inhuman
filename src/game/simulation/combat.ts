@@ -1,4 +1,6 @@
 import { tryNineLives } from "./red";
+import { TALENT } from "../content/talents";
+import { rankOf, talentsOnKill, tryOneMore } from "./talents";
 import { gearOnKill, shieldBlocks } from "./gear";
 import { firstAid, healOnHit, healOnKill, snackChance } from "./heal";
 import { addStyle, styleHit } from "./style";
@@ -39,6 +41,7 @@ export function hitEnemy(world: World, e: Enemy, baseDamage: number, opts: HitOp
     }
   }
   if (world.red?.id === "zawarudo" && world.red.activeT > 0) dmg *= 1.5;
+  if (e.elite || e.boss) dmg *= 1 + TALENT.hunter * rankOf(world, "hunter");
   dmg = bossTakes(e, dmg);
   if (dmg <= 0) return;
   e.hp = world.tutorial ? Math.max(e.hp - dmg, tutorialFloor(world, e)) : e.hp - dmg;
@@ -134,6 +137,7 @@ export function killEnemy(world: World, e: Enemy): void {
 
   healOnKill(world);
   gearOnKill(world);
+  talentsOnKill(world, e.elite || e.boss);
   const boom = e.boss ? 0 : flagCount(world, "explodeOnKill");
   if (boom > 0) {
     explode(world, e.x, e.z, (1.4 + e.radius) * stackRadius(boom), (6 + threatTime(world) / 20) * (1 + 0.5 * (boom - 1)), "#ff9f1c", e.y);
@@ -164,7 +168,7 @@ export function hurtPlayer(world: World, amount: number): boolean {
   styleHit(world);
   p.hurtFlashT = 0.25;
   world.screenShake = Math.min(1, world.screenShake + 0.35);
-  if (p.hp <= 0 && !tryNineLives(world)) {
+  if (p.hp <= 0 && !tryNineLives(world) && !tryOneMore(world)) {
     if (world.training) {
       trainingRevive(world);
       return true;

@@ -3,6 +3,7 @@ import { EXTRA_LEVEL_POWER, MAIN_WEAPONS, MAX_WEAPON_LEVEL, STARTER_WEAPONS, WEA
 
 const MAIN_CAT_NAME: Record<string, string> = { happy: "Happy Cat", banana: "Banana Cat", handshake: "Handshake Cat", sigma: "Sigma Cat" };
 import type { Effect, StatKey } from "../content/types";
+import { TALENT } from "../content/talents";
 import { gearOnGem } from "./gear";
 import { bagSize, byLevel, rarityShares, weaponCap, weaponSlots } from "./limits";
 import { ITEM_SHARE, SUPPLY } from "../content/stages";
@@ -98,6 +99,7 @@ const NEW_WEAPONS = 7;
 const MAX_CHOICES = 5;
 /** Cards in a level-up or a chest. */
 const choices = (world: World): number => Math.min(MAX_CHOICES, 3 + flagCount(world, "moreChoice"));
+export const chestChoices = (world: World): number => Math.min(MAX_CHOICES, choices(world) + (world.talents.chest ?? 0));
 
 export function makeStartChoice(world: World, from = STARTER_WEAPONS): PendingChoice {
   const picks = world.rng.sample(from, 3);
@@ -152,6 +154,14 @@ export function makeLevelUp(world: World): PendingChoice {
   // growth is always on offer
   if (!options.some((o) => o.kind === "stat")) options[options.length - 1] = pickOne(world, stats, (s) => s.id);
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
+}
+
+/** Let's Renegotiate: other cards for the level-up on screen. */
+export function rerollCards(world: World): boolean {
+  if (world.rerolls <= 0 || world.pending?.kind !== "levelup") return false;
+  world.rerolls--;
+  world.pending = world.weapons.length === 0 ? makeStartChoice(world) : makeLevelUp(world);
+  return true;
 }
 
 export const redName = (id: string) => {
@@ -214,12 +224,19 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
     case "newWeapon":
       const mainClash = MAIN_WEAPONS.includes(opt.id) && world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
       if (world.weapons.length < weaponSlots(world) && !mainClash && !world.weapons.some((w) => w.id === opt.id)) {
-        world.weapons.push({ id: opt.id, level: 1, cooldownT: 0.3, extraT: 0 });
+        const level = world.weapons.length === 0 && world.talents.head ? TALENT.head : 1;
+        world.weapons.push({ id: opt.id, level, cooldownT: 0.3, extraT: 0 });
       }
       break;
     case "upgradeWeapon": {
       const w = world.weapons.find((x) => x.id === opt.id);
-      if (w && w.level < weaponCap(world)) w.level++;
+      if (!w || w.level >= weaponCap(world)) break;
+      w.level++;
+      if (world.talents.leap && w.level < weaponCap(world) && world.rng.chance(TALENT.leap)) {
+        w.level++;
+        const def = WEAPON_BY_ID[w.id];
+        toast(world, tr(`{star} 买一送一：${def ? weaponName(def) : w.id} Lv${w.level}`, `{star} Two for one: ${def ? weaponName(def) : w.id} Lv${w.level}`), "#ffd23f");
+      }
       break;
     }
     case "stat": {
@@ -353,7 +370,7 @@ export function openChest(world: World, title: string): void {
   const items: string[] = [];
   // a full bag has little use for items: one card becomes growth
   const full = world.items.length >= bagSize(world);
-  const count = choices(world) - (full ? 1 : 0);
+  const count = chestChoices(world) - (full ? 1 : 0);
   while (items.length < count && pool.length > 0) {
     const weights = byShare(world, pool, itemRarity);
     const i = world.rng.weighted(pool.map((_, k) => ({ item: k, weight: weights[k]! })));

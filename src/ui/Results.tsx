@@ -42,6 +42,7 @@ export function Results(props: {
   onAgain: () => void;
   onSameSeed: () => void;
   onMenu: () => void;
+  onTalents: () => void;
 }) {
   const r = props.result;
   const sold = r?.soldOut ? CAT_BY_ID[r.soldOut.cat] : null;
@@ -235,6 +236,7 @@ export function Results(props: {
 
         <div className={`res-btns ${step >= lastStep ? "on" : ""}`} onClick={(e) => e.stopPropagation()}>
           <Btn variant="main" size="lg" sound="start" onClick={props.onAgain}>{tr("再来一局", "Play again")}</Btn>
+          {props.catTheme && <Btn size="lg" sound="open" onClick={props.onTalents}><Ico n="cat_tree" s={30} /> {tr("天赋树", "Talent Tree")}</Btn>}
           <Btn sound="start" onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</Btn>
           <Btn sound="back" onClick={props.onMenu}>{tr("回主菜单", "Main menu")}</Btn>
         </div>

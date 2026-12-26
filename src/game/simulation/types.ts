@@ -1,3 +1,4 @@
+import type { Talents } from "../content/talents";
 import type { BuildingId } from "../../i18n/mapText";
 import type { BossAi } from "./bosses/kit";
 import type { Hazard } from "./hazards";
@@ -476,6 +477,11 @@ export interface World {
   /** One-shot screen effects for the UI (e.g. the giant Sigma stare). */
   screenFx: { id: number; kind: "sigma" | "red"; redId?: string }[];
   red: RedState | null;
+  /** Talents this run was started with (see talents.ts), and whether One More Dance has been used. */
+  talents: Talents;
+  lifeUsed: boolean;
+  /** Rerolls of level-up cards left on this level. */
+  rerolls: number;
   /** Set only in the training ground. */
   training: TrainingState | null;
   /** Set only in the tutorial level. */

@@ -53,7 +53,7 @@ function stacked(items: readonly ItemDef[]): { it: ItemDef; n: number }[] {
   return [...by.values()];
 }
 
-export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void }) {
+export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; onSettings: (s: Settings) => void; onQuit: () => void; onTalents: () => void }) {
   const { ui, host } = props;
   const touch = useTouch();
   useBodyClass("time-stopped", !!ui.red?.active && ui.red.id === "zawarudo" && !ui.scene);
@@ -242,6 +242,7 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           onAgain={() => wipeTo(() => host.restart())}
           onSameSeed={() => wipeTo(() => host.restart(ui.seed))}
           onMenu={props.onQuit}
+          onTalents={props.onTalents}
         />
       )}
     </div>
@@ -326,9 +327,11 @@ function ChatLog(props: { toasts: UiState["toasts"]; time: number }) {
   const [pinned, setPinned] = useState(false);
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
-    const fresh = props.toasts.filter((t) => !log.some((l) => l.id === t.id));
-    if (fresh.length) setLog((old) => [...old, ...fresh.map((t) => ({ id: t.id, text: t.text, color: t.color, at: performance.now() }))].slice(-30));
-  }, [props.toasts]); // eslint-disable-line react-hooks/exhaustive-deps
+    setLog((old) => {
+      const fresh = props.toasts.filter((t) => !old.some((l) => l.id === t.id));
+      return fresh.length ? [...old, ...fresh.map((t) => ({ id: t.id, text: t.text, color: t.color, at: performance.now() }))].slice(-30) : old;
+    });
+  }, [props.toasts]);
   useEffect(() => {
     const t = window.setInterval(() => setNow(performance.now()), 250);
     return () => window.clearInterval(t);
@@ -497,6 +500,20 @@ function TapGuard({ subject, children }: { subject: object | null; children: Rea
   return <div className={touch && ready !== subject ? "tap-guard" : ""}>{children}</div>;
 }
 
+/** Let's Renegotiate: deal other cards, on the button or R. */
+function Reroll({ left, onClick }: { left: number; onClick: () => void }) {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => e.code === "KeyR" && !e.repeat && onClick();
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  });
+  return (
+    <Btn className="reroll" sound="none" hint={useTouch() ? undefined : "R"} onClick={onClick}>
+      <Ico n="dice" /> {tr("重抽", "Reroll")} ×{left}
+    </Btn>
+  );
+}
+
 function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
   const c = ui.pending;
   if (!c) return null;
@@ -524,6 +541,7 @@ function ChoiceModal({ ui, host }: { ui: UiState; host: GameHost }) {
               );
             })}
           </div>
+          {ui.rerolls > 0 && <Reroll left={ui.rerolls} onClick={() => host.reroll()} />}
           {c.options.some((o) => o.kind === "newWeapon") && ui.weapons.length > 0 && (
             <div className="small">
               {tr(`武器槽 ${ui.weapons.length}/${ui.slots}${ui.slots < MAX_WEAPONS ? "，后面的关卡会开放更多" : "，选满后只能升级已有武器"}`, `Weapon slots ${ui.weapons.length}/${ui.slots}. ${ui.slots < MAX_WEAPONS ? "Later levels unlock more." : "Once full, you can only upgrade."}`)}

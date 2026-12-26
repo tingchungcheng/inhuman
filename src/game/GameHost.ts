@@ -17,7 +17,8 @@ import { FPS_LIMITS, FramePacer, QUALITY, type FpsLimit, type Quality } from "./
 import { audio } from "../audio/engine";
 import type { MapMode } from "./simulation/mapgen";
 import { BOSS_TIME, bossProgress } from "./simulation/director";
-import { resolveChoice, xpToNext } from "./simulation/progression";
+import { applyTalents } from "./simulation/talents";
+import { rerollCards, resolveChoice, xpToNext } from "./simulation/progression";
 import {
   dashCooldown,
   maxDashes,
@@ -75,6 +76,8 @@ export interface UiState {
   /** Item slots, and weapon slots open so far. */
   bag: number;
   slots: number;
+  /** Rerolls of level-up cards left. */
+  rerolls: number;
   /** Boosts that are on, longest first. */
   buffs: { stat: StatKey; t: number }[];
   /** Campaign level being played. */
@@ -345,10 +348,12 @@ export class GameHost {
   /** Affection-stage perks from the save file: bonus stats at run start. */
   private applyPerks(): void {
     if (this.demo || this.theme !== "cat") return;
-    const perks = runPerks(loadMeta());
+    const meta = loadMeta();
+    const perks = runPerks(meta);
     for (const [k, v] of Object.entries(perks)) this.world.baseStats[k as keyof typeof perks] += v ?? 0;
     recomputeStats(this.world);
     this.world.player.hp = maxHpOf(this.world.stats);
+    if (!this.training && !this.tutorial) applyTalents(this.world, meta.talents);
   }
 
   /**
@@ -360,7 +365,7 @@ export class GameHost {
     if (this.demo || this.result || !(w.phase === "gameover" || w.phase === "victory" || w.phase === "cleared")) return;
     const over = w.phase !== "cleared";
     const won = w.phase === "victory" && !w.soldOut;
-    const sum = { kills: w.kills - w.unpaidKills, time: w.pastTime + w.time, victory: won, eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection }, soldOut: w.soldOut };
+    const sum = { kills: w.kills - w.unpaidKills, time: w.pastTime + w.time, victory: won, eventCoins: w.rewards.coins, styleCoins: styleCoins(w.style.best), affection: { ...w.rewards.affection }, thrift: w.talents.thrift ?? 0, soldOut: w.soldOut };
     const { meta, result } = applyRun(loadMeta(), sum, this.save?.banked, over);
     saveMeta(meta);
     this.result = result;
@@ -725,6 +730,7 @@ export class GameHost {
       hunt: w.stage && !w.bossSpawned ? Math.floor(bossProgress(w) * 100) : null,
       bag: bagSize(w),
       slots: weaponSlots(w),
+      rerolls: w.rerolls,
       buffs: w.buffs.filter((b) => b.v > 0).map((b) => ({ stat: b.stat, t: b.t })).sort((a, b) => b.t - a.t),
       stage: w.stage,
       totalTime: w.pastTime + w.time,
@@ -774,6 +780,13 @@ export class GameHost {
 
   choose(index: number): void {
     resolveChoice(this.world, index);
+    this.publish();
+  }
+
+  /** Other cards for this level-up (a talent). */
+  reroll(): void {
+    if (this.paused || !rerollCards(this.world)) return;
+    audio.play("open");
     this.publish();
   }
 

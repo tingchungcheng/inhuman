@@ -6,6 +6,8 @@ import { bagSize } from "./limits";
 import { resolveChoice, skipStartChoice } from "./progression";
 import { maxDashes, maxHpOf, recomputeStats } from "./stats";
 import { newStyle } from "./style";
+import { rankOf, readyTalents } from "./talents";
+import { TALENT } from "../content/talents";
 import type { RunRecord } from "../score";
 import type { PendingChoice, World } from "./types";
 import { createWorld } from "./world";
@@ -44,6 +46,9 @@ export interface Carry {
   weapons: { id: string; level: number }[];
   items: string[];
   red: string | null;
+  /** Missing in saves from before there were talents. */
+  talents?: World["talents"];
+  lifeUsed?: boolean;
   buffs: World["buffs"];
   rewards: World["rewards"];
   quizSeen: string[];
@@ -73,6 +78,8 @@ export function packUp(w: World, seed: number): Carry {
     weapons: w.weapons.map(({ id, level }) => ({ id, level })),
     items: [...w.items],
     red: w.red?.id ?? null,
+    talents: { ...w.talents },
+    lifeUsed: w.lifeUsed,
     buffs: w.buffs.map((b) => ({ ...b })),
     rewards: { coins: w.rewards.coins, affection: { ...w.rewards.affection } },
     quizSeen: [...w.quizSeen],
@@ -112,6 +119,9 @@ export function unpack(c: Carry, events: readonly EventDef[]): World {
   w.levelTimes = c.levelTimes ? [...c.levelTimes] : Array<null>(orderOf(ref)).fill(null);
   w.bossTimes = c.bossTimes ? [...c.bossTimes] : Array<number>(orderOf(ref)).fill(LEVEL_MAX_SECONDS);
   w.baseStats = { ...w.baseStats, ...c.baseStats };
+  w.talents = { ...c.talents };
+  w.lifeUsed = c.lifeUsed ?? false;
+  readyTalents(w);
   w.levelStats = { ...c.levelStats };
   w.weapons = c.weapons.map((x) => ({ ...x, cooldownT: 0.3, extraT: 0 }));
   w.items = [...c.items];
@@ -126,7 +136,7 @@ export function unpack(c: Carry, events: readonly EventDef[]): World {
   recomputeStats(w);
   w.player.hp = Math.max(1, c.hp);
   w.player.dashes = maxDashes(w.stats);
-  healPercent(w, NEXT_LEVEL_HEAL);
+  healPercent(w, NEXT_LEVEL_HEAL + TALENT.rest * rankOf(w, "rest"));
   w.pendingLevelUps = c.pendingLevelUps;
   w.queue = [...c.queue];
   skipStartChoice(w);
