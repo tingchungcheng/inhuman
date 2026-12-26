@@ -209,8 +209,8 @@ export class GameRenderer {
   private jumpsSeen = 0;
   private wasGrounded = true;
   private builtFor: World | null = null;
-  /** This world went on where another was: it needs no look at the skyline first. */
-  private tookOver: World | null = null;
+  /** Asked to look at the skyline although the level is on (the start from the menu). */
+  private lookUp = false;
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
   private mobSprites: AnimSpritePool;
@@ -429,10 +429,20 @@ export class GameRenderer {
     if (atOnce) this.aside = { ...to };
   }
 
+  /** The camera leaves the hero for the view over the city, or may come back down. */
+  showSkyline(on: boolean): void {
+    this.lookUp = on;
+  }
+
+  /** The camera has arrived at the view over the city. */
+  get atSkyline(): boolean {
+    return this.vista >= 1;
+  }
+
   /** `world` goes on where `old` was, on the same map: nothing is built again, the old mobs go up in dust. */
   takeOver(world: World, old: World): void {
     if (this.builtFor !== old) return;
-    this.builtFor = this.tookOver = world;
+    this.builtFor = world;
     this.jumpsSeen = world.player.jumps;
     for (const e of old.enemies) this.particles.dust(e.x, e.z, 7, 0.7, undefined, e.y);
     this.tracks.clear();
@@ -985,7 +995,7 @@ export class GameRenderer {
     // a big hit in slow motion: the camera jumps in and drifts back
     const punch = beat ? Math.min(1, (beat.max - beat.t) / 0.08) * Math.min(1, beat.t / (beat.max * 0.5)) : 0;
     if (beat && !close) ct.lerp(new THREE.Vector3(beat.x, ct.y, beat.z), punch * 0.35);
-    const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing" && this.tookOver !== world) || world.phase === "cleared" || world.phase === "victory");
+    const showing = world.mode === "stage" && (this.lookUp || (world.time < 0.05 && world.phase !== "playing") || world.phase === "cleared" || world.phase === "victory");
     this.vista = showing ? Math.min(1, this.vista + dt / 1.6) : Math.max(0, this.vista - dt / 0.9);
     const v = this.vista * this.vista * (3 - 2 * this.vista);
     if (this.sky) this.sky.mesh.visible = v > 0 || k > 0;
