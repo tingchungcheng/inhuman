@@ -22,7 +22,6 @@ export const RARITY_NAME: Record<Rarity, [string, string]> = {
 /** Weapon rarity. The 4 main cats are gold. */
 export const WEAPON_RARITY: Record<string, Rarity> = {
   chalk: "blue",
-  nurse: "purple",
   slipper: "blue",
   goodmorning: "blue",
   rotan: "blue",
@@ -35,6 +34,7 @@ export const WEAPON_RARITY: Record<string, Rarity> = {
   horn: "purple",
   karaoke: "purple",
   walao: "purple",
+  nurse: "gold",
   homework: "gold",
   chair: "gold",
   grab: "gold",
@@ -56,7 +56,9 @@ export const ITEM_RARITY: Record<string, Rarity> = {
   grab_helmet: "purple",
   nasi_lemak: "purple",
   spring_paws: "purple",
-  lick_wounds: "purple",
+  chicken_rice: "purple",
+  sun_nap: "purple",
+  auto_feeder: "purple",
   nine_landing: "purple",
   milo_dino: "gold",
   kopi_o: "gold",
@@ -67,10 +69,20 @@ export const ITEM_RARITY: Record<string, Rarity> = {
   liquid_cat: "gold",
   box_wings: "gold",
   first_aid: "gold",
+  lick_wounds: "gold",
 };
 
 export const weaponRarity = (id: string): Rarity => WEAPON_RARITY[id] ?? "blue";
 export const itemRarity = (id: string): Rarity => ITEM_RARITY[id] ?? "blue";
+
+/** Everything that heals: the weapon, the items and the growth cards. */
+export const HEALING: ReadonlySet<string> = new Set(["nurse", "first_aid", "sun_nap", "lick_wounds", "auto_feeder", "chicken_rice", "regen", "atkHeal", "killHeal", "healPlus"]);
+/**
+ * Healing comes up this much as often as other things of its rarity. Its high
+ * rarity alone would only keep it rare early: late in a run most things are gold.
+ */
+export const HEALING_WEIGHT = 0.4;
+export const pickWeight = (id: string): number => (HEALING.has(id) ? HEALING_WEIGHT : 1);
 
 /** Rarest first, for lists. */
 const ORDER: Rarity[] = ["red", "gold", "purple", "blue"];

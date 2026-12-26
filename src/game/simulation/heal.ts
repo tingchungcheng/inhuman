@@ -8,7 +8,7 @@ import type { World } from "./types";
 
 /** HP restored by a snack dropped on the ground. */
 export const SNACK_HEAL = 0.25;
-const SNACK_CHANCE = 0.008;
+const SNACK_CHANCE = 0.004;
 const CALM_AFTER = 5;
 const AID_BELOW = 0.3;
 const AID_COOLDOWN = 60;

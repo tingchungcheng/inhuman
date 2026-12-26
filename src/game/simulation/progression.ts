@@ -11,7 +11,7 @@ import { HEALS_PER_SECOND, SNACK_HEAL, healOnce, healPercent, snackName } from "
 import { toast } from "./entities";
 import { spawnElite, spawnSwarm } from "./director";
 import type { PendingChoice, UpgradeOption, World } from "./types";
-import { REDS, RED_BY_ID, STAT_TIERS, itemRarity, weaponRarity, type Rarity } from "../content/rarity";
+import { HEALING, REDS, RED_BY_ID, STAT_TIERS, itemRarity, pickWeight, weaponRarity, type Rarity } from "../content/rarity";
 import { giveRed } from "./red";
 import { styleXpMult } from "./style";
 import { tr } from "../../i18n/lang";
@@ -48,10 +48,12 @@ export function skipStartChoice(world: World): void {
 
 // ---------------------------------------------------------------- level-up
 
-/** Weights that give every tier its share here, however many things it has. */
-function byShare(world: World, tiers: readonly Rarity[]): number[] {
+/** Weights that give every tier its share here, however many things it has. Within a tier, healing gets less. */
+function byShare(world: World, ids: readonly string[], rarityOf: (id: string) => Rarity): number[] {
   const share = rarityShares(world);
-  return tiers.map((r) => share[r] / tiers.filter((x) => x === r).length);
+  const total: Partial<Record<Rarity, number>> = {};
+  for (const id of ids) total[rarityOf(id)] = (total[rarityOf(id)] ?? 0) + pickWeight(id);
+  return ids.map((id) => (share[rarityOf(id)] * pickWeight(id)) / total[rarityOf(id)]!);
 }
 
 /** Growth from level-ups; every one can be taken again and again. */
@@ -74,11 +76,20 @@ export const STAT_PICKS: { stat: StatKey; v: number }[] = [
 /** Something that heals often enough for "more per heal" to be worth a card. */
 const healsOften = (world: World): boolean => world.stats.atkHeal > 0 || world.stats.killHeal > 0 || world.weapons.some((w) => w.id === "nurse");
 
+/** The growth cards that can come up now. */
+const statPicks = (world: World) => STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world));
+
+/** One of these, healing less often than the rest. */
+const pickOne = <T,>(world: World, list: readonly T[], idOf: (x: T) => string): T =>
+  world.rng.weighted(list.map((x) => ({ item: x, weight: pickWeight(idOf(x)) })));
+
+/** This level-up's growth cards. Healing has no blue ones: when it rolls blue, it is not there. */
 function statCards(world: World): UpgradeOption[] {
-  return STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world)).map((s) => {
+  return statPicks(world).flatMap((s): UpgradeOption[] => {
     const tier = STAT_TIERS[world.rng.weighted(STAT_TIERS.map((t, i) => ({ item: i, weight: rarityShares(world)[t.rarity] })))]!;
+    if (tier.rarity === "blue" && HEALING.has(s.stat)) return [];
     const v = s.v % 1 ? Math.round(s.v * tier.mult * 10) / 10 : Math.max(1, Math.round(s.v * tier.mult));
-    return { kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v };
+    return [{ kind: "stat", id: s.stat, title: statEffectText(s.stat, v), desc: statDesc(s.stat), rarity: tier.rarity, v }];
   });
 }
 
@@ -119,7 +130,7 @@ export function makeLevelUp(world: World): PendingChoice {
     const hasMain = world.weapons.some((w) => MAIN_WEAPONS.includes(w.id));
     // one main-cat weapon per run
     const fresh = WEAPONS.filter((def) => !world.weapons.some((w) => w.id === def.id) && !(hasMain && MAIN_WEAPONS.includes(def.id)));
-    const weights = byShare(world, fresh.map((def) => weaponRarity(def.id)));
+    const weights = byShare(world, fresh.map((def) => def.id), weaponRarity);
     for (const [i, def] of fresh.entries()) {
       if (!weights[i]) continue;
       pool.push({
@@ -129,7 +140,7 @@ export function makeLevelUp(world: World): PendingChoice {
     }
   }
   const stats = statCards(world);
-  for (const item of stats) pool.push({ item, weight: 0.35 });
+  for (const item of stats) pool.push({ item, weight: 0.35 * pickWeight(item.id) });
 
   const count = choices(world);
   const options: UpgradeOption[] = [];
@@ -139,7 +150,7 @@ export function makeLevelUp(world: World): PendingChoice {
     if (entry) options.push(entry.item);
   }
   // growth is always on offer
-  if (!options.some((o) => o.kind === "stat")) options[options.length - 1] = world.rng.pick(stats);
+  if (!options.some((o) => o.kind === "stat")) options[options.length - 1] = pickOne(world, stats, (s) => s.id);
   return { kind: "levelup", title: tr(`升级！Lv ${world.player.level}`, `Level up! Lv ${world.player.level}`), options };
 }
 
@@ -344,13 +355,13 @@ export function openChest(world: World, title: string): void {
   const full = world.items.length >= bagSize(world);
   const count = choices(world) - (full ? 1 : 0);
   while (items.length < count && pool.length > 0) {
-    const weights = byShare(world, pool.map(itemRarity));
+    const weights = byShare(world, pool, itemRarity);
     const i = world.rng.weighted(pool.map((_, k) => ({ item: k, weight: weights[k]! })));
     items.push(pool.splice(i, 1)[0]!);
   }
   if (!full) return openChoice(world, { kind: "chest", title, items });
   const best = STAT_TIERS.at(-1)!;
-  const { stat: id, v } = world.rng.pick(STAT_PICKS.filter((s) => s.stat !== "healPlus" || healsOften(world)));
+  const { stat: id, v } = pickOne(world, statPicks(world), (s) => s.stat);
   const big = Math.round(v * best.mult * 10) / 10;
   openChoice(world, { kind: "chest", title, items, stat: { kind: "stat", id, title: statEffectText(id, big), desc: statDesc(id), rarity: best.rarity, v: big } });
 }

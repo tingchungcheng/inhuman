@@ -5,7 +5,9 @@ import { STARTER_WEAPONS } from "../src/game/content/weapons";
 import { hitEnemy, hurtPlayer } from "../src/game/simulation/combat";
 import { spawnEnemy } from "../src/game/simulation/entities";
 import { healPlayer, snackChance } from "../src/game/simulation/heal";
-import { addXp, applyEffects, makeStartChoice, xpToNext } from "../src/game/simulation/progression";
+import { HEALING, itemRarity, pickWeight, weaponRarity } from "../src/game/content/rarity";
+import { ITEM_BY_ID } from "../src/game/content/items";
+import { STAT_PICKS, addXp, applyEffects, makeLevelUp, makeStartChoice, openChest, xpToNext } from "../src/game/simulation/progression";
 import { maxHpOf, recomputeStats } from "../src/game/simulation/stats";
 import { createWorld, step } from "../src/game/simulation/world";
 import type { World } from "../src/game/simulation/types";
@@ -135,6 +137,32 @@ describe("healing", () => {
     w.items = [];
     recomputeStats(w);
     expect(share(w)).toBe(1);
+  });
+
+  it("nothing that heals is blue, and it comes up less often than other things", () => {
+    for (const id of HEALING) {
+      if (STAT_PICKS.some((s) => s.stat === id)) continue;
+      expect(ITEM_BY_ID[id] ? itemRarity(id) : weaponRarity(id), id).not.toBe("blue");
+      expect(pickWeight(id)).toBeLessThan(1);
+    }
+    const w = world();
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 3000; i++) {
+      const c = makeLevelUp(w);
+      if (c.kind !== "levelup") throw new Error(c.kind);
+      for (const o of c.options) {
+        if (HEALING.has(o.id)) expect(o.rarity, o.id).not.toBe("blue");
+        seen[o.id] = (seen[o.id] ?? 0) + 1;
+      }
+      w.pending = null;
+      openChest(w, "");
+      const chest = w.pending as unknown as { items: string[] };
+      for (const id of chest.items) seen[id] = (seen[id] ?? 0) + 1;
+    }
+    expect(seen.regen!).toBeGreaterThan(0);
+    expect(seen.regen!).toBeLessThan(seen.str! * 0.4);
+    expect(seen.first_aid!).toBeGreaterThan(0);
+    expect(seen.first_aid!).toBeLessThan(seen.box_wings! * 0.7);
   });
 
   it("events can heal a percentage", () => {
