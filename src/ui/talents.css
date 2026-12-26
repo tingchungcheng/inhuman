@@ -3,8 +3,6 @@
  * (the look of the person's reference of 2026-12-26: navy, white stickers, yellow with a pink edge).
  * --t is the height of one storey, --n the size of a node; both follow the room there is.
  */
-/* the new shared colours; delete this line once :root in ui.css has them */
-.tt { --ink: #14123a; --card: #fff; --paper: #f3f7ff; --line: #bad4fb; --yellow: #ffdb14; --yellow-lip: #fb357b; --cyan: #44e0fc; --cyan-lip: #17a5cf; --mute: #5b628c; }
 .tt {   position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden; color: var(--ink);
   background: radial-gradient(ellipse at 0 0, #2f7fc4 0, transparent 34%), radial-gradient(ellipse at 100% 100%, #3a62d8 0, transparent 50%), linear-gradient(160deg, #16225f, #0f1747 45%, #1b2a78); }
 .tt-rays { position: absolute; inset: 0; overflow: hidden; }

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { GameHost, saveSettings, type RunStart, type Settings } from "../game/GameHost";
+import { useEffect, useMemo, useState } from "react";
+import { saveSettings, type RunStart, type Settings } from "../game/GameHost";
 import { EVENT_ERRORS_BY_THEME } from "../game/content/events";
 import type { Theme } from "../game/content/theme";
 import type { MapMode } from "../game/simulation/mapgen";
@@ -16,6 +16,8 @@ import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from
 import { Btn, RedDot, Seg } from "./Button";
 import { headPhoto } from "./avatarPhoto";
 import { Ico, type IcoSize } from "./Ico";
+import { IconCat } from "./IconCat";
+import { PixelCloud } from "./PixelCloud";
 import { Wallet } from "./Wallet";
 import { sfx } from "./sfx";
 
@@ -23,48 +25,41 @@ type Panel = null | "ranks" | "settings" | "codex" | "profiles" | "restart";
 
 const TITLE = "INHUMAN";
 
-/** The game plays itself behind the menu (attract mode). */
-function DemoBackground(props: { settings: Settings }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const hostRef = useRef<GameHost | null>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    let host: GameHost | null = null;
-    try {
-      host = new GameHost(ref.current, { ...props.settings, screenShake: false }, 20261221, "city", { demo: true, theme: "cat" });
-    } catch {
-      host = null; // no WebGL: the CSS skyline below still shows
-    }
-    hostRef.current = host;
-    return () => host?.dispose();
-    // The demo is created once; settings changes go through applySettings.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => hostRef.current?.applySettings({ ...props.settings, screenShake: false }, false), [props.settings]);
-  return <div className="menu-demo" ref={ref} aria-hidden />;
-}
-
 function Logo() {
   return (
     <h1 className="logo" aria-label={TITLE}>
+      <span className="logo-cat"><IconCat /></span>
       <span className="logo-row">
         {["IN", "HUMAN"].map((word, wi) => (
           <span key={wi} className={`lword w${wi}`}>
-            {word.split("").map((ch, i) => {
-              const n = wi * 5 + i;
-              return (
-                <span key={i} className="lch" style={{ animationDelay: `${0.04 * n}s, ${1.2 + 0.08 * n}s` }}>
-                  {ch}
-                </span>
-              );
-            })}
+            {word.split("").map((ch, i) => (
+              <span key={i} className="lch" style={{ animationDelay: `${0.04 * (wi * 2 + i)}s` }}>
+                {ch}
+              </span>
+            ))}
           </span>
         ))}
       </span>
-      <span className="logo-sub">{tr("简直不是人类 · 猫咪梗弹幕生存", "A cat meme survival game")}</span>
+      <span className="logo-sub"><span>{tr("简直不是人类 · 猫咪梗生存游戏", "A cat meme survival game")}</span></span>
     </h1>
   );
 }
+
+/** The navy sheet on the left: solid under the words, gone before the middle of the screen. */
+function Backdrop() {
+  return (
+    <div className="menu-panel" aria-hidden>
+      <PixelCloud className="c1" tops={[4, 4, 5, 7, 7, 8, 8, 8, 7, 5, 5, 6, 6, 5, 3, 3, 2, 1]} />
+      <PixelCloud className="c2" tops={[11, 11, 10, 11, 9, 8, 8, 6, 5, 6, 6, 4, 3, 3, 4, 3, 2, 1, 2, 1, 1]} />
+      {BITS.map(([x, y, size, color], i) => (
+        <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, background: color, animationDelay: `${-i * 0.9}s` }} />
+      ))}
+    </div>
+  );
+}
+const BITS: [x: number, y: number, size: number, color: string][] = [
+  [13, 2, 9, "#4f7bd0"], [20, 5, 8, "#a06be0"], [8, 32, 8, "#52b8f5"], [66, 25, 10, "#ffdb14"], [5, 69, 9, "#44e0fc"], [4, 86, 8, "#3fb5a4"], [17, 93, 8, "#b99cf2"], [54, 8, 7, "#fb357b"], [60, 90, 8, "#44e0fc"],
+];
 
 /** A saved character's head, hat and all; a plain cat when there is none yet. */
 function Head({ of, s }: { of: Profile | null; s: IcoSize }) {
@@ -72,7 +67,18 @@ function Head({ of, s }: { of: Profile | null; s: IcoSize }) {
   return src ? <img className={`gi s${s}`} src={src} alt="" /> : <Ico n="chonk" s={s} />;
 }
 
+interface Entry {
+  icon: string;
+  label: string;
+  act: () => void;
+  tag?: string;
+  dot?: boolean;
+}
+
+/** An overlay on the running game (App.tsx keeps one GameHost for both), not a page of its own. */
 export function MainMenu(props: {
+  /** A run is starting: slide away and leave the game on screen. */
+  leaving: boolean;
   settings: Settings;
   profile: Profile | null;
   profiles: ProfileStore;
@@ -106,26 +112,50 @@ export function MainMenu(props: {
   const [at] = useState(() => loadRun()?.carry.to ?? null);
   const saved = parseStageRef(at);
   const waiting = waitingCats(props.meta);
-  const items: { icon: string; label: string; act: () => void; tag?: string; big?: boolean; small?: boolean; half?: boolean; dot?: boolean }[] = [
-    ...(at
-      ? [
-          { icon: "play", label: tr("继续游戏", "Continue"), tag: at, act: () => start("stage", "cat", false, "resume"), big: true },
-          { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") },
-        ]
-      : [{ icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new"), big: true }]),
+  const go: Entry = at
+    ? { icon: "play", label: tr("继续游戏", "Continue"), tag: at, act: () => start("stage", "cat", false, "resume") }
+    : { icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new") };
+  const again: Entry | null = at ? { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") } : null;
+  // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
+  const rows: Entry[] = [
     { icon: "cat_tree", label: tr("天赋树", "Talent Tree"), act: () => (sfx.open(), props.onTalents()) },
-    // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
-    { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0, half: true },
-    { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles"), half: true },
-    { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true), small: true },
-    { icon: "trophy", label: tr("排行榜", "Leaderboard"), act: () => open("ranks"), small: true },
-    { icon: "book", label: tr("图鉴", "Inhumandex"), act: () => open("codex"), small: true },
-    { icon: "help", label: tr("玩法", "How to play"), act: () => (sfx.start(), props.onTutorial()), small: true },
-    { icon: "gear", label: tr("设置", "Settings"), act: () => open("settings"), small: true },
+    { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
+    { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
   ];
+  const tiles: Entry[] = [
+    { icon: "target", label: tr("训练场", "Training"), act: () => start("proto", "cat", true) },
+    { icon: "trophy", label: tr("排行榜", "Leaderboard"), act: () => open("ranks") },
+    { icon: "book", label: tr("图鉴", "Inhumandex"), act: () => open("codex") },
+    { icon: "help", label: tr("玩法", "How to play"), act: () => (sfx.start(), props.onTutorial()) },
+    { icon: "gear", label: tr("设置", "Settings"), act: () => open("settings") },
+  ];
+  /** Everything the arrow keys walk through, top to bottom. */
+  const items = [go, ...(again ? [again] : []), ...rows, ...tiles];
+  const entry = (it: Entry, kind: "go" | "again" | "row" | "tile") => {
+    const i = items.indexOf(it);
+    return (
+      <Btn
+        key={it.icon}
+        tile
+        variant={kind === "go" ? "main" : "plain"}
+        className={`mbtn ${kind} ${focus === i ? "focus" : ""}`}
+        style={{ animationDelay: `${0.35 + i * 0.06}s` }}
+        onMouseEnter={() => setFocus(i)}
+        sound="none"
+        onClick={it.act}
+        title={kind === "again" ? it.label : undefined}
+        aria-label={kind === "again" ? it.label : undefined}
+      >
+        <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : it.icon === "play" ? <PlayMark /> : <Ico n={it.icon} s={30} />}{it.dot && <RedDot />}</span>
+        {kind !== "again" && <b className="mtxt">{it.label}{it.tag && <i className="mtag">{it.tag}</i>}</b>}
+        {((kind === "go" && !it.tag) || kind === "row") && <Chevron n={kind === "go" ? 2 : 1} />}
+      </Btn>
+    );
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (props.leaving) return;
       if (panel) {
         if (e.key === "Escape") {
           sfx.back();
@@ -152,21 +182,8 @@ export function MainMenu(props: {
 
   const s = props.settings;
   return (
-    <div className="menu2">
-      <div className="menu-sky" aria-hidden>
-        <div className="sun" />
-        <div className="cloud c1" />
-        <div className="cloud c2" />
-        <div className="cloud c3" />
-      </div>
-      <DemoBackground settings={s} />
-      <div className="menu-shade" aria-hidden />
-      <div className="menu-scan" aria-hidden />
-      <div className="sparks" aria-hidden>
-        {Array.from({ length: 18 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 53) % 100}%`, animationDelay: `${(i * 0.37) % 6}s`, animationDuration: `${5 + (i % 5)}s` }} />
-        ))}
-      </div>
+    <div className={`menu2 ${s.lang} ${props.leaving ? "leaving" : ""}`} inert={props.leaving}>
+      <Backdrop />
 
       <div className="menu-top">
         <Wallet meta={props.meta} />
@@ -185,24 +202,13 @@ export function MainMenu(props: {
       <div className="menu-main">
         <Logo />
         <nav className="menu-nav">
-          {items.map((it, i) => (
-            <Btn
-              key={i}
-              tile
-              variant={it.big ? "main" : "plain"}
-              className={`mbtn ${it.small ? "small" : it.half ? "half" : ""} ${focus === i ? "focus" : ""}`}
-              style={{ animationDelay: `${0.5 + i * 0.08}s` }}
-              onMouseEnter={() => setFocus(i)}
-              sound="none"
-              onClick={it.act}
-            >
-              <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : <Ico n={it.icon} s={it.small ? 20 : 30} />}{it.dot && <RedDot />}</span>
-              <span className="mtxt">
-                <b>{it.label}{it.tag && <i className="mtag">{it.tag}</i>}</b>
-              </span>
-              <span className="marrow">›</span>
-            </Btn>
-          ))}
+          <div className="menu-go">
+            {entry(go, "go")}
+            {again && entry(again, "again")}
+            <svg className="menu-shine" viewBox="0 0 48 48" aria-hidden><path d="M8 20L4 4M22 24L32 8M30 36L45 30" /></svg>
+          </div>
+          {rows.map((it) => entry(it, "row"))}
+          <div className="menu-tiles">{tiles.map((it) => entry(it, "tile"))}</div>
         </nav>
       </div>
 
@@ -263,6 +269,9 @@ export function MainMenu(props: {
     </div>
   );
 }
+
+const PlayMark = () => <svg className="mplay" viewBox="0 0 40 44" aria-hidden><path d="M6 6L34 22L6 38Z" /></svg>;
+const Chevron = ({ n }: { n: number }) => <svg className="marrow" viewBox={`0 0 ${n * 14 + 4} 24`} style={{ width: n * 14 + 4 }} aria-hidden>{Array.from({ length: n }, (_, i) => <path key={i} d={`M${4 + i * 14} 4L${12 + i * 14} 12L${4 + i * 14} 20`} />)}</svg>;
 
 function Profiles(props: { store: ProfileStore; onSelect: (id: string) => void; onEdit: (p: Profile | null) => void; onDelete: (id: string) => void }) {
   const [confirm, setConfirm] = useState<string | null>(null);

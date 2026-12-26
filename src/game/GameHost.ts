@@ -1,12 +1,13 @@
 import { styleCoins } from "./simulation/style";
 import { placePlayer } from "./simulation/player";
+import { walkableSpot } from "./simulation/flow";
 import { releaseRed } from "./simulation/red";
 import { spawnEnemy } from "./simulation/entities";
 import { EVENTS_BY_THEME } from "./content/events";
 import { getTheme, setTheme, type Theme } from "./content/theme";
 import { detectLang, setLang, type Lang } from "../i18n/lang";
 import { weaponName } from "../i18n/content";
-import { ELITE_AT, LEVEL_MAX_SECONDS, bossKills, type StageRef } from "./content/stages";
+import { ELITE_AT, LEVEL_MAX_SECONDS, bossKills, levelTag, orderOf, type StageRef } from "./content/stages";
 import { ITEM_BY_ID } from "./content/items";
 import { WEAPON_BY_ID, MAX_WEAPON_LEVEL } from "./content/weapons";
 import type { ItemDef, StatKey, Stats } from "./content/types";
@@ -166,6 +167,10 @@ function loadTraining(): { loadout: Loadout; options: TrainingOptions } {
   return { loadout: DEFAULT_LOADOUT, options: DEFAULT_TRAINING };
 }
 
+/** The minutes of a level that play behind the menu: busy, but before the boss. */
+const DEMO_FROM = 100;
+const DEMO_TO = 280;
+
 const IDLE_FPS = 30;
 const MENU_FPS = 60;
 
@@ -256,22 +261,23 @@ export class GameHost {
   /** The campaign level to start on; null outside of the campaign. */
   private readonly startRef: StageRef | null;
 
-  /** Attract mode for the main menu: the game plays itself behind the UI. */
-  readonly demo: boolean;
+  /** The main menu is open and the game plays itself behind it, until begin(). */
+  private demo: boolean;
   readonly theme: Theme;
   /** Training ground build and options; null in a normal run. */
   private training: { loadout: Loadout; options: TrainingOptions } | null;
   /** The tutorial level: guided, without rewards. */
   private readonly tutorial: boolean;
   private demoTarget = { x: 0, z: 0, t: 0 };
+  private demoHome = { x: 0, z: 0 };
   private result: RunResult | null = null;
   private record: RunRecord | null = null;
   private ranks: Ranks | null = null;
   /** The run as it was at the last portal: where to go on after losing. */
   private save: RunSave | null;
   /** Real runs are kept in the browser; ?stage= tests are not. */
-  private readonly keepsRun: boolean;
-  /** Null in the menu demo, which is silent. */
+  private keepsRun: boolean;
+  /** Null behind the menu, where the game is silent. */
   private sound: GameAudio | null;
 
   constructor(private container: HTMLElement, settings: Settings, seed?: number, mapMode: MapMode = "city", opts: { demo?: boolean; theme?: Theme; training?: boolean; tutorial?: boolean; stage?: StageRef | null; run?: RunStart } = {}) {
@@ -284,8 +290,8 @@ export class GameHost {
     this.sound = this.demo ? null : new GameAudio(this.theme);
     this.startRef = opts.stage ?? null;
     this.mapMode = this.startRef ? "stage" : mapMode;
-    this.keepsRun = !!this.startRef && opts.run !== undefined && opts.run !== "test";
-    this.save = opts.run === "resume" ? loadRun() : null;
+    this.keepsRun = !!this.startRef && !this.demo && opts.run !== undefined && opts.run !== "test";
+    this.save = !this.demo && opts.run === "resume" ? loadRun() : null;
     if (this.keepsRun && !this.save) clearRun();
     this.world = this.save ? unpack(this.save.carry, EVENTS_BY_THEME[this.theme]) : this.newWorld(seed);
     this.world.quizSeen = loadQuizSeen();
@@ -320,6 +326,7 @@ export class GameHost {
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
     this.handleResize();
+    if (this.demo) this.renderer.setAside(this.menuAside(), true);
 
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -443,44 +450,122 @@ export class GameHost {
     this.publish();
   }
 
-  private setupDemo(): void {
+  /** The menu's world: a strong build in the middle of the map, some minutes into the level. */
+  private setupDemo(at = this.demoStart()): void {
     const w = this.world;
-    // start in the central plaza with a flashy loadout
-    placePlayer(w, -3, 8);
+    placePlayer(w, at.x, at.z);
     w.pending = null;
+    w.queue = [];
     w.phase = "playing";
     w.weapons = ["rotan", "belt", "goodmorning", "boleh"].map((id) => ({ id, level: 4, cooldownT: 0, extraT: 0 }));
-    w.time = 120;
+    w.time = DEMO_FROM;
+    this.demoHome = at;
+    this.demoTarget = { ...at, t: 0 };
   }
 
-  /** Wander between interesting spots, keep the hero alive, auto-pick choices. */
+  /** How far a spot is from the closest map event. */
+  private fromEvents(w: World, at: { x: number; z: number }): number {
+    return Math.min(...w.mapEvents.map((e) => Math.hypot(e.x - at.x, e.z - at.z) - e.radius), 99);
+  }
+
+  /** An open spot near the middle of the map. */
+  private demoStart(): { x: number; z: number } {
+    const w = this.world;
+    let best = { x: w.player.x, z: w.player.z };
+    let least = Infinity;
+    for (let i = 0; i < 40; i++) {
+      const at = walkableSpot(w, 18, 42);
+      if (!at) break;
+      const score = Math.hypot(at.x, at.z - 8) + (this.fromEvents(w, at) < 4 ? 20 : 0);
+      if (score < least) [best, least] = [at, score];
+    }
+    return best;
+  }
+
+  /** Wander around the middle, keep the hero alive, auto-pick choices. */
   private demoTick(dt: number): void {
     const w = this.world;
-    const spots = [[-6, 9], [7, -2], [8, 10], [-7, -3], [0, -5], [12, 4], [-12, 6], [2, 13]] as const;
     const tg = this.demoTarget;
     tg.t -= dt;
     const dx = tg.x - w.player.x;
     const dz = tg.z - w.player.z;
     const d = Math.hypot(dx, dz);
     if (d < 1 || tg.t <= 0) {
-      const s = spots[Math.floor(Math.random() * spots.length)] ?? [0, 0];
-      tg.x = s[0];
-      tg.z = s[1];
-      tg.t = 6;
+      const home = this.demoHome;
+      const near = Array.from({ length: 6 }, () => walkableSpot(w, 3, 9)).find((s) => s && Math.hypot(s.x - home.x, s.z - home.z) < 9 && this.fromEvents(w, s) > 2);
+      this.demoTarget = { ...(near ?? home), t: 6 };
     }
     this.scriptedInput = { moveX: d > 0.01 ? (dx / d) * 0.7 : 0, moveZ: d > 0.01 ? (dz / d) * 0.7 : 0, dash: Math.random() < 0.004, jump: Math.random() < 0.008 };
     w.player.hp = maxHpOf(w.stats);
-    w.mapEvents.forEach((e) => (e.used = true));
+    w.kills = w.pastKills; // no boss behind the menu
+    for (const e of w.mapEvents) if (Math.hypot(e.x - w.player.x, e.z - w.player.z) < e.radius + 1) e.used = true;
     if (w.pending) {
       const c = w.pending;
       this.choose(c.kind === "chest" || c.kind === "swap" ? -1 : 0);
     }
-    if (w.phase === "gameover" || w.phase === "victory") this.restart();
+    if (w.time > DEMO_TO || !this.running) {
+      const at = { x: w.player.x, z: w.player.z };
+      this.world = this.newWorld(w.seed);
+      this.setupDemo(at);
+      this.demoTarget = { ...at, t: 0 };
+      this.renderer.takeOver(this.world, w);
+    }
+  }
+
+  /** Where the hero stands while the menu covers part of the screen, as shares of the screen away from its middle. */
+  private menuAside(): { x: number; y: number } {
+    const r = this.container.getBoundingClientRect();
+    return r.width < r.height ? { x: 0, y: 0.2 } : { x: 0.14, y: 0 };
+  }
+
+  /** The menu starts to leave: the hero moves to the middle of the screen. */
+  leaveMenu(): void {
+    this.renderer.setAside({ x: 0, y: 0 });
+  }
+
+  /** Can the world behind the menu become this run? Going on with a save and starting over are on different maps. */
+  canBegin(run: RunStart): boolean {
+    if (!this.demo || !this.startRef || run === "test") return false;
+    const carry = run === "resume" ? loadRun()?.carry : null;
+    return carry ? carry.to === levelTag(this.startRef) && carry.seed === this.world.seed : run === "new" && orderOf(this.startRef) === 0;
+  }
+
+  /**
+   * The menu is gone: the real run begins right here, on the map that was
+   * behind it and where the hero stands. Only the map and the spot stay; the
+   * run itself starts from nothing, like any other.
+   */
+  begin(run: RunStart, settings: Settings): void {
+    if (!this.canBegin(run)) return;
+    this.settings = settings; // the menu runs without screen shake
+    const old = this.world;
+    this.demo = false;
+    this.keepsRun = true;
+    this.scriptedInput = null;
+    this.save = run === "resume" ? loadRun() : null;
+    if (!this.save) clearRun();
+    this.renderer.setAside({ x: 0, y: 0 });
+    this.reset(this.save ? unpack(this.save.carry, EVENTS_BY_THEME[this.theme]) : this.newWorld(old.seed));
+    if (!this.save) this.applyPerks();
+    const w = this.world;
+    // an event right there would open its window at once
+    const here = { x: old.player.x, z: old.player.z };
+    placePlayer(w, here.x, here.z);
+    if (this.fromEvents(w, here) < 1.5) {
+      const clear = Array.from({ length: 12 }, () => walkableSpot(w, 3, 7)).find((s) => s && this.fromEvents(w, s) > 1.5);
+      if (clear) placePlayer(w, clear.x, clear.z);
+    }
+    w.player.facing = old.player.facing;
+    this.renderer.takeOver(w, old);
+    this.sound = new GameAudio(this.theme);
+    this.input.attach();
+    this.publish();
   }
 
   private handleResize(): void {
     const r = this.container.getBoundingClientRect();
     this.renderer.resize(r.width, r.height);
+    if (this.demo) this.renderer.setAside(this.menuAside());
   }
 
   private frame = (now: number) => {
@@ -844,7 +929,6 @@ export class GameHost {
     this.reset(this.newWorld(seed));
     this.applyPerks();
     this.setupTraining();
-    if (this.demo) this.setupDemo();
     this.publish();
   }
 

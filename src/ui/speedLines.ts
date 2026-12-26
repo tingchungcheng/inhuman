@@ -1,4 +1,4 @@
-const INK = "#1d1530";
+const INK = "#14123a";
 
 /** Wedges that run from the edges towards a point (0..1). `since`: seconds after the hit; below 0 they close in. */
 export function drawSpeedLines(g: CanvasRenderingContext2D, w: number, h: number, f: { x: number; y: number }, since: number, color: string): void {

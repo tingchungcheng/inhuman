@@ -12,8 +12,8 @@ import { getLang, tr, type Lang } from "../i18n/lang";
 import { STAGE_BY_ID, levelTag, type Biome, type StageRef } from "../game/content/stages";
 import { Btn } from "./Button";
 
-const INK = "#1d1530";
-const YELLOW = "#ffd23f";
+const INK = "#14123a";
+const YELLOW = "#ffdb14";
 const CYAN = "#62e2f5";
 const RED = "#ff4d5e";
 const FONT = `900 1px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif`;

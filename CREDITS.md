@@ -139,3 +139,7 @@ Pictures in the meme quiz newspaper (`src/assets/quiz/`), from Tenor, cropped an
 | willard.webp | https://media.tenor.com/O1WGJgLawBkAAAAC/siamese-cat-siamese.gif |
 | amazoncat.webp | https://media.tenor.com/CkPXD6O5M_MAAAAC/serval-cat.gif |
 | tombili.webp | https://media.tenor.com/UP7v9aTSLDsAAAAC/vay-be.gif |
+
+## Font (src/assets/fonts/)
+
+Nunito Black by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (OFL.txt).

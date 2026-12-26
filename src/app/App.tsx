@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { GameHost, loadSettings, outputVolumes, saveSettings, type RunStart, type Settings, type UiState } from "../game/GameHost";
 import { Hud } from "../ui/Hud";
 import { GpuNotice } from "../ui/GpuNotice";
@@ -56,6 +56,9 @@ function themeFromUrl(): Theme {
   return new URLSearchParams(window.location.search).has("kl") ? "kl" : "cat";
 }
 
+/** How long the menu takes to slide away (ui.css: .menu2.leaving). */
+const MENU_LEAVES_MS = 420;
+
 type Screen = "boot" | "creator" | "menu" | "game" | "bonds" | "talents";
 
 export function App() {
@@ -94,7 +97,23 @@ export function App() {
     saveMeta(m);
     setMetaState(m);
   };
-  const play = (m: MapMode, t: Theme, tg: boolean, how: RunStart = "test", tut = false) =>
+  /** The game on screen; behind the menu it plays itself. */
+  const live = useRef<GameHost | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const play = (m: MapMode, t: Theme, tg: boolean, how: RunStart = "test", tut = false) => {
+    if (leaving) return;
+    const host = live.current;
+    if (screen === "menu" && m === "stage" && host?.canBegin(how)) {
+      // no loading, no change of screen: the menu slides off the world that is already running
+      setLeaving(true);
+      host.leaveMenu();
+      window.setTimeout(() => {
+        host.begin(how, settings);
+        setLeaving(false);
+        setScreen("game");
+      }, MENU_LEAVES_MS);
+      return;
+    }
     go("game", () => {
       setStage(m === "stage" ? CAMPAIGN[0]! : null);
       setRun(how);
@@ -102,6 +121,12 @@ export function App() {
       setTutorial(tut);
       setMapMode(m);
       setThemeState(t);
+      setRound((n) => n + 1);
+    });
+  };
+  const toMenu = (also?: () => void) =>
+    go("menu", () => {
+      also?.();
       setRound((n) => n + 1);
     });
   // runs write the save file themselves: re-read it whenever we leave a game
@@ -156,9 +181,9 @@ export function App() {
           }}
           meta={meta}
           onMeta={setMeta}
-          onCancel={store.list.length > 0 ? () => go("menu") : undefined}
+          onCancel={store.list.length > 0 ? () => toMenu() : undefined}
           onDone={(p: Profile) => {
-            go("menu", () => {
+            toMenu(() => {
               commit(upsertProfile(store, p));
               setEditing(null);
             });
@@ -168,40 +193,47 @@ export function App() {
       </>
     );
   }
-  if (screen === "bonds") return <BondScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} />;
+  if (screen === "bonds") return <BondScreen meta={meta} onMeta={setMeta} onBack={() => toMenu()} />;
   const playOn = () => play("stage", "cat", false, loadRun() ? "resume" : "new");
-  if (screen === "talents") return <TalentScreen meta={meta} onMeta={setMeta} onBack={() => go("menu")} onStart={playOn} />;
-  return screen === "menu" ? (
+  if (screen === "talents") return <TalentScreen meta={meta} onMeta={setMeta} onBack={() => toMenu()} onStart={playOn} />;
+  const menu = screen === "menu" && (
+    <MainMenu
+      meta={meta}
+      leaving={leaving}
+      onBonds={() => go("bonds")}
+      onTalents={() => go("talents")}
+      settings={settings}
+      profile={profile}
+      profiles={store}
+      onEditProfile={(p) => {
+        go("creator", () => setEditing(p));
+      }}
+      onSelectProfile={(id) => commit({ ...store, active: id })}
+      onDeleteProfile={(id) => commit(removeProfile(store, id))}
+      onSettings={(s) => {
+        setSettings(s);
+        live.current?.applySettings({ ...s, screenShake: false }, false);
+      }}
+      onStart={play}
+      onTutorial={() => play("city", "cat", false, "test", true)}
+    />
+  );
+  // the menu and the run are one screen, so that the world stays when the menu goes
+  return (
     <>
-      <MainMenu
-        meta={meta}
-        onBonds={() => go("bonds")}
-        onTalents={() => go("talents")}
-        settings={settings}
-        profile={profile}
-        profiles={store}
-        onEditProfile={(p) => {
-          go("creator", () => setEditing(p));
-        }}
-        onSelectProfile={(id) => commit({ ...store, active: id })}
-        onDeleteProfile={(id) => commit(removeProfile(store, id))}
-        onSettings={setSettings}
-        onStart={play}
-        onTutorial={() => play("city", "cat", false, "test", true)}
-      />
-      {notice}
+      <Game key={round} hostRef={live} menu={menu} tutorial={tutorial} onPlay={playOn} onTalents={() => go("talents")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => toMenu()} />
+      {menu && notice}
     </>
-  ) : (
-    <Game key={round} tutorial={tutorial} onPlay={playOn} onTalents={() => go("talents")} settings={settings} mapMode={mapMode} theme={theme} training={training} stage={stage} run={run} onSettings={setSettings} onQuit={() => go("menu")} />
   );
 }
 
-function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; tutorial: boolean; stage: StageRef | null; run: RunStart; onPlay: () => void; onTalents: () => void; onSettings: (s: Settings) => void; onQuit: () => void }) {
+function Game(props: { hostRef: RefObject<GameHost | null>; /** The main menu while it is open; the game behind it plays itself. */ menu: ReactNode; settings: Settings; mapMode: MapMode; theme: Theme; training: boolean; tutorial: boolean; stage: StageRef | null; run: RunStart; onPlay: () => void; onTalents: () => void; onSettings: (s: Settings) => void; onQuit: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const hostRef = useRef<GameHost | null>(null);
+  const { hostRef } = props;
   const [ui, setUi] = useState<UiState | null>(null);
   const [ready, setReady] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!props.menu);
+  const [fromMenu] = useState(!!props.menu);
   const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
@@ -209,10 +241,7 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
     if (!el) return;
     let stop: (() => void) | undefined;
     let raf = 0;
-    const build = () => {
-      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, tutorial: props.tutorial, stage: props.stage, run: props.run });
-      if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
-      if (new URLSearchParams(window.location.search).has("fever")) host.skipToFever();
+    const show = (host: GameHost) => {
       hostRef.current = host;
       window.__game = host;
       const unsub = host.subscribe(setUi);
@@ -222,6 +251,22 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
         hostRef.current = null;
         delete window.__game;
       };
+    };
+    if (props.menu) {
+      // behind the menu runs the level that its big button starts
+      const carry = loadRun()?.carry;
+      try {
+        show(new GameHost(el, { ...props.settings, screenShake: false }, carry?.seed ?? seedFromUrl(), "stage", { demo: true, theme: "cat", stage: parseStageRef(carry?.to ?? null) ?? CAMPAIGN[0]! }));
+      } catch {
+        /* no WebGL: the menu stands on its plain background, and GpuNotice says why */
+      }
+      return () => stop?.();
+    }
+    const build = () => {
+      const host = new GameHost(el, props.settings, seedFromUrl(), props.mapMode, { theme: props.theme, training: props.training, tutorial: props.tutorial, stage: props.stage, run: props.run });
+      if (new URLSearchParams(window.location.search).has("boss")) host.skipToBoss();
+      if (new URLSearchParams(window.location.search).has("fever")) host.skipToFever();
+      show(host);
       // the first frames compile shaders and build the city; then finish the bar
       raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => setReady(true))));
     };
@@ -242,13 +287,14 @@ function Game(props: { settings: Settings; mapMode: MapMode; theme: Theme; train
   };
 
   return (
-    <div onContextMenu={(e) => e.preventDefault()} className={`game-root ${props.training ? "training" : ""} ${panelOpen ? "open" : ""}`}>
+    <div onContextMenu={(e) => e.preventDefault()} className={`game-root ${props.menu ? "behind-menu" : ""} ${fromMenu ? "from-menu" : ""} ${props.training && !props.menu ? "training" : ""} ${panelOpen ? "open" : ""}`}>
       <div className="game-canvas" ref={ref} />
-      {ui && hostRef.current && (
+      {props.menu}
+      {!props.menu && ui && hostRef.current && (
         <Hud ui={ui} host={hostRef.current} settings={props.settings} onSettings={changeSettings} onQuit={props.onQuit} onTalents={props.onTalents} />
       )}
-      {ui?.training && hostRef.current && <TrainingPanel ui={ui} host={hostRef.current} open={panelOpen} onOpen={setPanelOpen} onQuit={props.onQuit} />}
-      {ui && ui.tutorial !== null && hostRef.current && !loading && <Tutorial ui={ui} host={hostRef.current} onPlay={props.onPlay} onQuit={props.onQuit} />}
+      {!props.menu && ui?.training && hostRef.current && <TrainingPanel ui={ui} host={hostRef.current} open={panelOpen} onOpen={setPanelOpen} onQuit={props.onQuit} />}
+      {!props.menu && ui && ui.tutorial !== null && hostRef.current && !loading && <Tutorial ui={ui} host={hostRef.current} onPlay={props.onPlay} onQuit={props.onQuit} />}
       {loading && <LoadingScreen ready={ready} minMs={900} onDone={() => setLoading(false)} />}
     </div>
   );

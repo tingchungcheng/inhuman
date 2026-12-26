@@ -200,12 +200,17 @@ export class GameRenderer {
   private sky: SkyBackdrop | null = null;
   /** 1 = looking at the skyline (before a level starts, and once it is cleared), 0 = playing. */
   private vista = 0;
+  /** How far the hero stands from the middle of the screen, to the right and up, as shares of the screen. */
+  private aside = { x: 0, y: 0 };
+  private asideTo = { x: 0, y: 0 };
   private playerY = 0;
   /** Height the camera follows: the floor under the player, so jumps don't shake the view. */
   private floorY = 0;
   private jumpsSeen = 0;
   private wasGrounded = true;
   private builtFor: World | null = null;
+  /** This world went on where another was: it needs no look at the skyline first. */
+  private tookOver: World | null = null;
   private builtLang = getLang();
   private weaponSprites: AnimSpritePool;
   private mobSprites: AnimSpritePool;
@@ -416,6 +421,23 @@ export class GameRenderer {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.applySize();
+  }
+
+  /** Makes room for something that covers part of the screen, like the main menu. */
+  setAside(to: { x: number; y: number }, atOnce = false): void {
+    this.asideTo = to;
+    if (atOnce) this.aside = { ...to };
+  }
+
+  /** `world` goes on where `old` was, on the same map: nothing is built again, the old mobs go up in dust. */
+  takeOver(world: World, old: World): void {
+    if (this.builtFor !== old) return;
+    this.builtFor = this.tookOver = world;
+    this.jumpsSeen = world.player.jumps;
+    for (const e of old.enemies) this.particles.dust(e.x, e.z, 7, 0.7, undefined, e.y);
+    this.tracks.clear();
+    this.burstTrack.clear();
+    this.popShown.clear();
   }
 
   private get lensDist(): number {
@@ -702,8 +724,6 @@ export class GameRenderer {
     this.sky?.dispose();
     this.sky = world.mode === "stage" ? new SkyBackdrop(look.skyBands, world.terrain.biome === undefined) : null;
     if (this.sky) this.staticGroup.add(this.sky.mesh);
-    this.vista = world.mode === "stage" ? 1 : 0;
-    this.camTarget.set(world.player.x, 0, world.player.z);
 
     for (const p of world.terrain.plateaus) {
       const tm = textMaterial(areaName(p.area), { color: "#e0f2fe", bg: "rgba(12,14,28,0.75)", border: "#0ea5e9", size: 48 });
@@ -910,6 +930,11 @@ export class GameRenderer {
     this.world = world;
     if (this.builtFor !== world || this.builtLang !== getLang()) {
       this.buildStatic(world);
+      if (this.builtFor !== world) {
+        // a new place shows its skyline first; another language is no reason to look up
+        this.vista = world.mode === "stage" ? 1 : 0;
+        this.camTarget.set(world.player.x, 0, world.player.z);
+      }
       this.builtFor = world;
       this.playerY = this.floorY = world.player.y;
       this.jumpsSeen = world.player.jumps;
@@ -952,11 +977,15 @@ export class GameRenderer {
     const shake = shot ? (shot.shake && sinceLand > 0 ? 0.5 * Math.exp(-sinceLand * 5) : 0) : god ? god.shake : world.screenShake * (scene ? 0.12 : 0.2);
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sz = shake ? (Math.random() - 0.5) * shake : 0;
-    const ct = close ? this.camTarget.clone().lerp(close.at, k) : easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
+    let ct = close ? this.camTarget.clone().lerp(close.at, k) : easeTo(this.camTarget, this.vistaTarget(wall), this.vista);
+    const settle = ease(0.13, dt);
+    this.aside.x += (this.asideTo.x - this.aside.x) * settle;
+    this.aside.y += (this.asideTo.y - this.aside.y) * settle;
+    const beside = !close && Math.abs(this.aside.x) + Math.abs(this.aside.y) > 0.001 ? this.aside : null;
     // a big hit in slow motion: the camera jumps in and drifts back
     const punch = beat ? Math.min(1, (beat.max - beat.t) / 0.08) * Math.min(1, beat.t / (beat.max * 0.5)) : 0;
     if (beat && !close) ct.lerp(new THREE.Vector3(beat.x, ct.y, beat.z), punch * 0.35);
-    const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing") || world.phase === "cleared" || world.phase === "victory");
+    const showing = world.mode === "stage" && ((world.time < 0.05 && world.phase !== "playing" && this.tookOver !== world) || world.phase === "cleared" || world.phase === "victory");
     this.vista = showing ? Math.min(1, this.vista + dt / 1.6) : Math.max(0, this.vista - dt / 0.9);
     const v = this.vista * this.vista * (3 - 2 * this.vista);
     if (this.sky) this.sky.mesh.visible = v > 0 || k > 0;
@@ -964,6 +993,12 @@ export class GameRenderer {
     const CAM_DIR = close ? camDir(lerp(CAMERA_PITCH, close.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(CAMERA_PITCH, VISTA.pitch, v)) : PLAY_DIR;
     let camDist = flat3d ? this.lensDist : CAM_DIST;
     const viewH = close ? lerp(this.viewH, close.view, k) : lerp(this.viewH, VISTA.view, v) * (1 - punch * 0.3);
+    if (beside) {
+      const right = -beside.x * viewH * (this.width / this.height);
+      const near = (beside.y * viewH) / Math.sin(CAMERA_PITCH);
+      const [c, s] = [Math.cos(CAMERA_YAW), Math.sin(CAMERA_YAW)];
+      ct = new THREE.Vector3(ct.x + right * c + near * s, ct.y, ct.z - right * s + near * c);
+    }
     if (v > 0 || close || punch > 0 || this.wasVista) {
       const h = viewH;
       if (flat3d) camDist = (CAM_DIST_3D * h) / VIEW_H;
