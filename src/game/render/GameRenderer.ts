@@ -49,12 +49,11 @@ import { SHOT_LAND, SHOT_TOTAL, shotCloseness, shotDrop, shotFocus, type BossSho
 
 export type RenderMode = "pixel" | "3d";
 
-/** Full 3D looks through a real lens from a little lower, so near things are bigger and walls converge. */
-const PITCH_3D = (44 * Math.PI) / 180;
+/** Full 3D looks through a real lens, so near things are bigger and walls converge. Height and angle are the same as in pixel mode. */
 const FOV_3D = 30;
 /** Below this many css pixels on the short side it is a phone. */
 const SMALL_SCREEN = 600;
-/** Camera: orthographic three-quarter view (angles in view.ts). Yaw turns the city so two facades show. */
+/** Camera: three-quarter view, the same angles in both modes (view.ts), orthographic in pixel mode. Yaw turns the city so two facades show. */
 const CAM_DIST = 60;
 const VIEW_H = 13; // world units visible vertically
 /** A tall phone screen would only show a sliver of street: zoom out until this much width fits, within reason. */
@@ -86,8 +85,8 @@ const FLAT = -Math.PI / 2;
 /** Between playing and the vista, eased. */
 const easeTo = (play: THREE.Vector3, vista: THREE.Vector3, k: number) => (k <= 0 ? play : play.clone().lerp(vista, k * k * (3 - 2 * k)));
 const camDir = (pitch: number, yaw = CAMERA_YAW) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-const CAM_DIR_PIXEL = camDir(CAMERA_PITCH);
-const CAM_DIR_3D = camDir(PITCH_3D);
+/** From the player towards the camera, while playing. */
+const PLAY_DIR = camDir(CAMERA_PITCH);
 /** Far enough that the lens shows VIEW_H world units at the player, same as the pixel view. */
 const CAM_DIST_3D = VIEW_H / 2 / Math.tan((FOV_3D * Math.PI) / 360);
 /** Sun from the upper left of the screen: lit roofs, mid fronts, darker sides. */
@@ -167,10 +166,6 @@ export class GameRenderer {
   private lens = new THREE.PerspectiveCamera(FOV_3D, 1, NEAR, FAR);
   private waterGlow = "#000000";
   private fog = new THREE.Fog("#a9c4dc", 70, 140);
-  /** From the player towards the camera. */
-  private get camDir(): THREE.Vector3 {
-    return this.mode === "3d" ? CAM_DIR_3D : CAM_DIR_PIXEL;
-  }
   get camera(): THREE.OrthographicCamera | THREE.PerspectiveCamera {
     return this.mode === "3d" ? this.lens : this.ortho;
   }
@@ -532,7 +527,7 @@ export class GameRenderer {
     const n = world.red?.nuke;
     if (!n || world.phase === "scene") return null;
     const p = world.player;
-    const c = nukeCam(n.t, new THREE.Vector3(p.x, this.playerY, p.z), CAMERA_YAW, this.viewH, this.mode === "3d" ? PITCH_3D : CAMERA_PITCH);
+    const c = nukeCam(n.t, new THREE.Vector3(p.x, this.playerY, p.z), CAMERA_YAW, this.viewH, CAMERA_PITCH);
     // nothing in front may be cut away: the player is still in the fight
     return { at: c.subject, subject: c.subject, view: c.view, yaw: CAMERA_YAW, pitch: c.pitch, roll: 0, front: 60, k: c.k, shake: c.shake };
   }
@@ -966,7 +961,7 @@ export class GameRenderer {
     const v = this.vista * this.vista * (3 - 2 * this.vista);
     if (this.sky) this.sky.mesh.visible = v > 0 || k > 0;
     const flat3d = this.mode === "3d";
-    const CAM_DIR = close ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, close.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(flat3d ? PITCH_3D : CAMERA_PITCH, VISTA.pitch, v)) : this.camDir;
+    const CAM_DIR = close ? camDir(lerp(CAMERA_PITCH, close.pitch, k), lerp(CAMERA_YAW, close.yaw, k)) : v > 0 ? camDir(lerp(CAMERA_PITCH, VISTA.pitch, v)) : PLAY_DIR;
     let camDist = flat3d ? this.lensDist : CAM_DIST;
     const viewH = close ? lerp(this.viewH, close.view, k) : lerp(this.viewH, VISTA.view, v) * (1 - punch * 0.3);
     if (v > 0 || close || punch > 0 || this.wasVista) {
