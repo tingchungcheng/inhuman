@@ -1,3 +1,4 @@
+import { TREE_LEVEL } from "../game/content/talents";
 import { STYLE_RANKS } from "../game/simulation/style";
 import { useEffect, useRef, useState } from "react";
 import { MAX_LEVEL, STAGE_NAMES, xpToNextLevel, type RunResult } from "../game/meta";
@@ -45,6 +46,8 @@ export function Results(props: {
   onTalents: () => void;
 }) {
   const r = props.result;
+  /** This run reached the level that opens the talent tree. */
+  const newTree = props.catTheme && !!r && r.levelBefore < TREE_LEVEL && r.levelAfter >= TREE_LEVEL;
   const sold = r?.soldOut ? CAT_BY_ID[r.soldOut.cat] : null;
   const [step, setStep] = useState(0);
   const [coins, setCoins] = useState(0);
@@ -149,7 +152,7 @@ export function Results(props: {
             <div className="info"><Ico n="stat_kills" s={48} /><b>{props.kills}</b><small>{tr("击杀", "Kills")}</small></div>
             <div className="info"><Ico n="stat_level" s={48} /><b>{props.runLevel}</b><small>{tr("局内等级", "Run level")}</small></div>
             {(props.bestStyle ?? -1) >= 0 && (
-              <div className={`info res-style r${props.bestStyle}`}><Ico n="stat_style" s={48} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best style")}</small></div>
+              <div className={`info res-style r${props.bestStyle}`}><Ico n="stat_style" s={48} /><b>{STYLE_RANKS[props.bestStyle!]}</b><small>{tr("最高连击", "Best combo")}</small></div>
             )}
           </div>
         )}
@@ -164,7 +167,7 @@ export function Results(props: {
               <small>
                 {tr(`击杀和存活 ${r.coinsFromRun}`, `Kills & time ${r.coinsFromRun}`)}
                 {r.coinsFromEvents ? tr(`　剧情 ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`, `  Story ${r.coinsFromEvents > 0 ? "+" : ""}${r.coinsFromEvents}`) : ""}
-                {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Style +${r.coinsFromStyle}`) : ""}
+                {r.coinsFromStyle ? tr(`　连击 +${r.coinsFromStyle}`, `  Combo +${r.coinsFromStyle}`) : ""}
                 {levelCoins ? tr(`　升级奖励 +${levelCoins}`, `  Level bonus +${levelCoins}`) : ""}
               </small>
             </div>
@@ -218,9 +221,10 @@ export function Results(props: {
           <p className="res-tip"><Rich text={tr("{bulb} 答对地图上 {paw} 主角猫的梗知识问答，可以提升亲密度", "{bulb} Find a {paw} on the map and ace the cat's meme quiz to raise your bond")} /></p>
         )}
 
-        {r && step >= 5 && r.unlocked.length > 0 && (
+        {r && step >= 5 && (r.unlocked.length > 0 || newTree) && (
           <div className="res-row info unlocks">
             <div className="kick"><Ico n="gift" /> {tr("新解锁", "Unlocked")}</div>
+            {newTree && <span className="chip"><Ico n="cat_tree" /> {tr("天赋树", "Skill Tree")}</span>}
             {r.unlocked.map((id) => (
               <span key={id} className="chip"><Rich text={decoLabel(id)} /></span>
             ))}
@@ -236,7 +240,7 @@ export function Results(props: {
 
         <div className={`res-btns ${step >= lastStep ? "on" : ""}`} onClick={(e) => e.stopPropagation()}>
           <Btn variant="main" size="lg" sound="start" onClick={props.onAgain}>{tr("再来一局", "Play again")}</Btn>
-          {props.catTheme && <Btn size="lg" sound="open" onClick={props.onTalents}><Ico n="cat_tree" s={30} /> {tr("天赋树", "Talent Tree")}</Btn>}
+          {props.catTheme && r && r.levelAfter >= TREE_LEVEL && <Btn size="lg" sound="open" onClick={props.onTalents}><Ico n="cat_tree" s={30} /> {tr("天赋树", "Skill Tree")}</Btn>}
           <Btn sound="start" onClick={props.onSameSeed}>{tr("同样的种子", "Same seed")}</Btn>
           <Btn sound="back" onClick={props.onMenu}>{tr("回主菜单", "Main menu")}</Btn>
         </div>
@@ -252,7 +256,7 @@ function Score({ run, ranks }: { run: RunRecord; ranks: Ranks | null }) {
     [tr("击杀", "Kills"), s.kills],
     [tr("过关", "Levels"), s.levels],
     [tr("Boss 速度", "Boss speed"), s.boss],
-    [tr("连击", "Style"), s.style],
+    [tr("连击", "Combo"), s.style],
   ];
   return (
     <div className="res-row info score">

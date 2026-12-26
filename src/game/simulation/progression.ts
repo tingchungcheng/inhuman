@@ -235,7 +235,7 @@ function applyUpgrade(world: World, opt: UpgradeOption): void {
       if (world.talents.leap && w.level < weaponCap(world) && world.rng.chance(TALENT.leap)) {
         w.level++;
         const def = WEAPON_BY_ID[w.id];
-        toast(world, tr(`{star} 买一送一：${def ? weaponName(def) : w.id} Lv${w.level}`, `{star} Two for one: ${def ? weaponName(def) : w.id} Lv${w.level}`), "#ffd23f");
+        toast(world, tr(`{star} 买一送一：${def ? weaponName(def) : w.id} Lv${w.level}`, `{star} Buy One, Get One Free: ${def ? weaponName(def) : w.id} Lv${w.level}`), "#ffd23f");
       }
       break;
     }

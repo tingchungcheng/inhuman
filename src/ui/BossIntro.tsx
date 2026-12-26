@@ -13,7 +13,7 @@ const LINES_MS = 70;
 
 /** The fever starts: the same close-up of the boss, or of the portal when the boss is down, with these words. */
 const FEVER_COLOR = "#e5202e";
-const FEVER_TEXT = { title: { zh: "时间到！", en: "Time's up!" }, name: { zh: "狂潮", en: "Fever" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才有出路", en: "More, tougher, meaner. The boss is your only way out" } };
+const FEVER_TEXT = { title: { zh: "时间到！", en: "Time's up!" }, name: { zh: "狂潮", en: "Rampage" }, line: { zh: "怪更多、更硬、更痛，打倒 Boss 才有出路", en: "More, tougher, meaner. The boss is your only way out" } };
 const FEVER_LEAVE = { ...FEVER_TEXT, line: { zh: "怪更多、更硬、更痛，快进传送门", en: "More, tougher, meaner. Run for the portal" } };
 
 /**
