@@ -8,7 +8,7 @@ import { STAT_PICKS } from "../src/game/simulation/progression";
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 const files = [...walk("src"), ...walk("content"), "index.html"].filter((f) => /\.(tsx?|css|txt|html)$/.test(f));
 const read = (f: string) => readFileSync(f, "utf8");
-const names = readdirSync("src/assets/icons").map((f) => f.replace(".svg", ""));
+const names = readdirSync("src/assets/icons").map((f) => f.replace(".png", ""));
 
 describe("pictures instead of emoji", () => {
   it("no emoji anywhere in the game", () => {
@@ -33,8 +33,18 @@ describe("pictures instead of emoji", () => {
     expect(used.size).toBeGreaterThan(60);
   });
 
+  it("every picture comes in three sizes", () => {
+    const base = names.filter((n) => !n.includes("@"));
+    expect(base.length).toBeGreaterThan(100);
+    expect([...names].sort()).toEqual(base.flatMap((n) => [n, `${n}@2x`, `${n}@3x`]).sort());
+    for (const [i, tag] of ["", "@2x", "@3x"].entries()) {
+      const px = base.map((n) => readFileSync(`src/assets/icons/${n}${tag}.png`)).map((b) => `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`);
+      expect(new Set(px)).toEqual(new Set([`${64 * (i + 1)}x${64 * (i + 1)}`]));
+    }
+  });
+
   it("every cat stage item has a picture", () => {
-    expect(Object.keys(CAT_ITEMS).filter((id) => !existsSync(`src/assets/icons/${CAT_ITEM_ICON[id]}.svg`))).toEqual([]);
+    expect(Object.keys(CAT_ITEMS).filter((id) => !existsSync(`src/assets/icons/${CAT_ITEM_ICON[id]}.png`))).toEqual([]);
   });
 
   it("every number that can grow has a picture", () => {

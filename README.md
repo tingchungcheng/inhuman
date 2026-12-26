@@ -118,4 +118,8 @@ Boss 登场时游戏暂停，镜头推近，约 4.6 秒，可以跳过。绰号�
 
 ## 小图标
 
-游戏里不用 emoji（`tests/icons.test.ts` 会检查）。图标写在 `scripts/icons.py`，跑 `python3 scripts/icons.py` 会生成一套 SVG，像素和 3D 共用。数值图标（`stat_…`）是彩色按键，其他都是猫脸贴纸，画法规则写在文件开头。在任何游戏文字里写 `{paw}`、`{coin}` 这样的名字就会显示图标，`content/` 的 txt 也可以。
+游戏里不用 emoji（`tests/icons.test.ts` 会检查）。图标写在 `scripts/icons.py`（INHUMAN Pixel Sticker System：深蓝外框、白色贴纸边、高光和厚度、统一的像素格和视觉面积），跑 `python3 scripts/icons.py`（先 `pip install pillow numpy resvg_py`）会给每个图标导出 64、128、192 像素三张透明 PNG 到 `src/assets/icons/`，像素和 3D 共用。图标的名字（key）不要改。数值图标（`stat_…`）是彩色按键，画法规则写在文件开头。
+
+尺寸用 `<Ico s={…}>`：20 是文字里和小标记，30 是局内 HUD 和标题，48 是菜单、技能和数值，60 是背包和要选的东西。
+
+在任何游戏文字里写 `{paw}`、`{coin}` 这样的名字就会显示图标，`content/` 的 txt 也可以。
