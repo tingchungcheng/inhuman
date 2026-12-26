@@ -16,7 +16,7 @@ export const BOARD_NAMES = (): { v: Board; label: string }[] => [
 export function boardValue(board: Board, v: number): string {
   if (board === "level") {
     const { level, won } = readDepth(v);
-    return won ? tr("通关", "All clear") : level;
+    return won ? tr("通关", "Cleared") : level;
   }
   if (board !== "time") return v.toLocaleString("en");
   const s = Math.floor(v / 1000);

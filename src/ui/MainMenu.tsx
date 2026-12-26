@@ -118,7 +118,7 @@ export function MainMenu(props: {
   const again: Entry | null = at ? { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") } : null;
   // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
   const rows: Entry[] = [
-    { icon: "cat_tree", label: tr("天赋树", "Talent Tree"), act: () => (sfx.open(), props.onTalents()) },
+    { icon: "cat_tree", label: tr("天赋树", "Skill Tree"), act: () => (sfx.open(), props.onTalents()) },
     { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
   ];

@@ -122,8 +122,8 @@ export function Hud(props: { ui: UiState; host: GameHost; settings: Settings; on
           {ui.buffs.slice(0, 3).map((b) => (
             <span key={`${b.stat}${b.t}`} className="chip boost"><Ico n={`stat_${b.stat}`} /> {Math.ceil(b.t)}</span>
           ))}
-          {ui.fever && <span className="chip fever">{tr("狂潮", "Fever")}</span>}
-          {ui.feverIn !== null && <span className="chip fever soon">{tr("狂潮", "Fever")} {fmtTime(Math.ceil(ui.feverIn))}</span>}
+          {ui.fever && <span className="chip fever">{tr("狂潮", "Rampage")}</span>}
+          {ui.feverIn !== null && <span className="chip fever soon">{tr("狂潮", "Rampage")} {fmtTime(Math.ceil(ui.feverIn))}</span>}
           {ui.mapMode === "city" && ui.tutorial === null && !ui.boss && bossIn > 0 && <span className="chip boss">{tr("院长", "Boss")} {fmtTime(bossIn)}</span>}
         </div>
       </div>

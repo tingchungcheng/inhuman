@@ -153,9 +153,9 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
     <div className="tt" ref={root} style={{ "--cat": cat.color, "--look": TRUNK[t.cat] } as CSSProperties}>
       <header className="bond-top tt-top">
         <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
-        <h2><Ico n="cat_tree" s={30} /> {tr("天赋树", "Talent Tree")}</h2>
+        <h2><Ico n="cat_tree" s={30} /> {tr("天赋树", "Skill Tree")}</h2>
         <span ref={wallet}><Wallet meta={m} /></span>
-        <ConfirmBtn sound="none" disabled={talentCoins(m) === 0} title={tr("重置天赋，金币全退", "Reset, all coins back")} ask={<><Ico n="coin" /> +{talentCoins(m)}?</>} onClick={reset}><Ico n="restart" /> <span>{tr("重置", "Reset")}</span></ConfirmBtn>
+        <ConfirmBtn sound="none" disabled={talentCoins(m) === 0} title={tr("重置天赋，金币全退", "Reset and get all your coins back")} ask={<><Ico n="coin" /> +{talentCoins(m)}?</>} onClick={reset}><Ico n="restart" /> <span>{tr("重置", "Reset")}</span></ConfirmBtn>
         <Btn sound="start" onClick={props.onStart}><Ico n="play" /> <span>{saved ? tr("继续游戏", "Continue") : tr("开始游戏", "Play")}</span></Btn>
       </header>
 
@@ -223,12 +223,12 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
             {rank > 0 && rank < t.costs.length && <i>›</i>}
             {rank < t.costs.length && <span>{talentText(t, rank + 1)}</span>}
           </p>
-          {st.kind === "needs" && <em><Ico n="lock" /> {tr("先学会", "Learn")} {st.ids.map((id) => tr(`「${TALENT_BY_ID[id].name.zh}」`, TALENT_BY_ID[id].name.en)).join(tr("或", " or "))}{tr("", " first")}</em>}
+          {st.kind === "needs" && <em><Ico n="lock" /> {tr("先学会", "Learn")} {st.ids.map((id) => tr(`「${TALENT_BY_ID[id].name.zh}」`, `“${TALENT_BY_ID[id].name.en}”`)).join(tr("或", " or "))}{tr("", " first")}</em>}
           {st.kind === "bond" && <em><Rich text={tr(`{paw} 先把${cat.zh}的亲密度养到「${STAGE_NAMES[st.stage]!.zh}」`, `{paw} Bond with ${cat.name} first: ${STAGE_NAMES[st.stage]!.en}`)} /></em>}
-          {saved && <em>{tr("新学的天赋，下一局才有", "New talents count from your next run")}</em>}
+          {saved && <em>{tr("新学的天赋，下一局才有", "New skills kick in on your next run")}</em>}
         </div>
         {st.kind === "max" ? (
-          <span className="tt-full"><Ico n="star" s={30} /> {tr("学满了", "Mastered")}</span>
+          <span className="tt-full"><Ico n="star" s={30} /> {tr("学满了", "Maxed out")}</span>
         ) : (
           <Btn variant="main" size="lg" sound="none" disabled={st.kind !== "price" || !st.enough} onClick={buy}>
             <Ico n="coin" s={30} /> {t.costs[rank]}
