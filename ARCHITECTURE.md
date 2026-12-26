@@ -147,9 +147,9 @@ flowchart TD
 - 一局从少到多：武器槽（`WEAPON_SLOTS`）、宝箱里有道具的比例（`ITEM_SHARE`，其余是补给 `SUPPLY`：回血或限时增益）、点心掉落（`SNACKS`）在 `content/stages.ts`，稀有度比例 `RARITY_BY_LEVEL` 在 `content/rarity.ts`，都按这一关在整局里排第几来看。回血的东西（`HEALING`）只有紫色和金色，而且同一稀有度里只有别的东西 40% 的机会（`HEALING_WEIGHT`），所以后期也不会变多。
 - 怪物血量跟着玩家等级走一部分（`EXPECTED`，`entities.ts` 的 `levelScale`），出场时定下来，伤害不变。改了经验或击杀数，要重新量 `EXPECTED.level`。
 - 红色能力只由每个大关最后一个 Boss 掉落，换或留由玩家选；威力和冷却跟着大关走（`RED_GROWTH`、`limits.ts`）。
-- 教学关：步骤和文字在 `simulation/tutorial.ts`（`TUTORIAL_STEPS`，`card` 会停下来等玩家，`do` 等玩家做到），固定地点和事件在 `content/tutorial.ts`，聚光灯、任务条和箭头在 `ui/Tutorial.tsx`。教学 Boss `b_tutor` 只在这里出现（`bosses/tutor.ts`），半血时掉落红色大招「猫神降临」，教玩家按 Q；它的血量下限在 `tutorialFloor`。改了操作或界面的 class 名，要顺手看教学关还指得对不对（步骤里的 `spot`）。
+- 教学关：步骤和文字在 `simulation/tutorial.ts`（`TUTORIAL_STEPS`，`card` 会停下来等玩家，`do` 等玩家做到），固定地点和事件在 `content/tutorial.ts`，聚光灯、任务条和箭头在 `ui/Tutorial.tsx`。教学 Boss `b_tutor` 只在这里出现（`bosses/tutor.ts`），半血时掉落红色大招「超级猫咪降临」，教玩家按 Q；它的血量下限在 `tutorialFloor`。改了操作或界面的 class 名，要顺手看教学关还指得对不对（步骤里的 `spot`）。
 - 每个 Boss 的打法在 `simulation/bosses/`：`city.ts`、`forest.ts`、`office.ts` 是招式表，`kit.ts` 是共用工具，`GATES` 是血量到多少触发专属玩法。地上的预警和攻击是 `hazards.ts`，画法在 `render/bossFx.ts`（用 `look` 对应）。打印机的复印件在 `copies.ts`：轮流用玩家手上的武器。
-- 专属玩法（QTE、IQ 题、收买、拥抱、院长的束缚（`player.bonds`）、变身、扫描）时 `world.phase` 是 `"scene"`：规则在 `bossScenes.ts`，镜头在 `game/sceneShot.ts`，文字和按键在 `ui/BossScene.tsx`。台词改 `content/bossLines.ts`，主管的题库改 `content/iq_manager.txt`。 猫神降临有自己的电影片段：时间轴在 `game/descent.ts`，镜头和模型在 `render/catGod.ts`，字幕在 `ui/GodFilm.tsx`。
+- 专属玩法（QTE、IQ 题、收买、拥抱、院长的束缚（`player.bonds`）、变身、扫描）时 `world.phase` 是 `"scene"`：规则在 `bossScenes.ts`，镜头在 `game/sceneShot.ts`，文字和按键在 `ui/BossScene.tsx`。台词改 `content/bossLines.ts`，主管的题库改 `content/iq_manager.txt`。 超级猫咪降临有自己的电影片段：时间轴在 `game/descent.ts`，镜头和模型在 `render/catGod.ts`，字幕在 `ui/GodFilm.tsx`。
 - 被大老板收买：`world.soldOut` 为真，算结束但不算赢，`applyRun` 会让一只猫的好感下降；领过的好感奖励不能再领。
 - 办公室的墙是 `terrain.walls`：任何高度都挡人和子弹，会飞的除外。Boss 和小怪一样会找路（`tests/bossWay.test.ts`）。
 - 背景里会动、但不是敌人的东西（鳄鱼、小船、鸟、扫地机器人上的猫）在 `render/ambience.ts`，其中河里的鳄鱼和船能把人弹起来，位置由游戏时间算出（`simulation/floats.ts`），天空和太阳在 `render/skyBackdrop.ts`。西马都市的太阳会在 4 分钟里慢慢落下（`biomes.ts` 的 `evening`）。
