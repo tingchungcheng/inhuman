@@ -305,7 +305,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
       <header className="bond-top cz-top">
         <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
         <h2><Ico n="paw" s={40} /> {tr("猫猫小屋", "Cat Corner")}</h2>
-        <Wallet meta={m} />
+        <Wallet meta={m} onMeta={props.onMeta} />
       </header>
 
       <nav className="cz-cats">

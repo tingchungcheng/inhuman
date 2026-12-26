@@ -73,6 +73,7 @@ kbd { display: inline-grid; place-items: center; flex: none; min-width: 24px; he
 .kicker { display: inline-block; padding: 3px 12px; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: #fff; background: var(--pink); border-radius: 7px; }
 .wallet-chip { font-family: var(--display); display: inline-flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 14px; font-size: 14px; color: #fff; background: #14123ad9; border-radius: var(--r); }
 .wallet-chip b { color: var(--yellow); }
+.wallet-test { display: inline-flex; align-items: center; gap: 8px; } .wallet-test .btn.btn { min-height: 34px; padding: 1px 10px 5px; font-size: 14px; } .wallet-test .btn.btn > span { display: inline; }
 .mini-xp { display: inline-block; width: 64px; height: 8px; background: #ffffff33; border-radius: 99px; overflow: hidden; }
 .mini-xp i { display: block; height: 100%; background: var(--cyan); }
 

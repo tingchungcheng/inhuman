@@ -154,7 +154,7 @@ export function TalentScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onB
       <header className="bond-top tt-top">
         <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
         <h2><Ico n="cat_tree" s={30} /> {tr("天赋树", "Skill Tree")}</h2>
-        <span ref={wallet}><Wallet meta={m} /></span>
+        <span ref={wallet}><Wallet meta={m} onMeta={props.onMeta} /></span>
         <ConfirmBtn sound="none" disabled={talentCoins(m) === 0} title={tr("重置天赋，金币全退", "Reset and get all your coins back")} ask={<><Ico n="coin" /> +{talentCoins(m)}?</>} onClick={reset}><Ico n="restart" /> <span>{tr("重置", "Reset")}</span></ConfirmBtn>
         <Btn sound="start" onClick={props.onStart}><Ico n="play" /> <span>{saved ? tr("继续游戏", "Continue") : tr("开始游戏", "Play")}</span></Btn>
       </header>
