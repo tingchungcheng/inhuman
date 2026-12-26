@@ -34,16 +34,16 @@ export interface ToyReaction extends Reaction {
 export type ToyId = "banana" | "yarn" | "fish" | "boombox" | "tissue" | "contract" | "dumbbell";
 /** Width in room units (the room is 1783 x 882), and its name. */
 export const TOYS: Record<ToyId, { src: string; w: number; name: L }> = {
-  banana: { src: bananaPic, w: 140, name: ["香蕉", "Banana"] },
-  yarn: { src: yarnPic, w: 146, name: ["毛线球", "Yarn ball"] },
-  fish: { src: fishPic, w: 112, name: ["鱼玩具", "Toy fish"] },
+  banana: { src: bananaPic, w: 158, name: ["香蕉", "Banana"] },
+  yarn: { src: yarnPic, w: 160, name: ["毛线球", "Yarn ball"] },
+  fish: { src: fishPic, w: 134, name: ["鱼玩具", "Toy fish"] },
   boombox: { src: boomboxPic, w: 142, name: ["音响", "Boombox"] },
   tissue: { src: tissuePic, w: 124, name: ["纸巾", "Tissues"] },
   contract: { src: contractPic, w: 116, name: ["合同", "Contract"] },
   dumbbell: { src: dumbbellPic, w: 132, name: ["哑铃", "Dumbbell"] },
 };
 /** Where the toys lie: three that every cat has, and the cat's own on the left. */
-export const TOY_SPOT: Record<"banana" | "yarn" | "fish" | "own", [number, number]> = { banana: [772, 690], yarn: [898, 612], fish: [912, 716], own: [300, 652] };
+export const TOY_SPOT: Record<"banana" | "yarn" | "fish" | "own", [number, number]> = { banana: [822, 694], yarn: [976, 606], fish: [1034, 726], own: [318, 618] };
 
 export type DayPart = "morning" | "day" | "evening" | "night";
 export const dayPart = (h: number): DayPart => (h < 5 || h >= 22 ? "night" : h < 11 ? "morning" : h < 18 ? "day" : "evening");

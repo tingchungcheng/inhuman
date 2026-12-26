@@ -1,5 +1,7 @@
 @font-face { font-family: "Nunito Black"; src: url("../assets/fonts/nunito-latin-900-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
 @font-face { font-family: "Nunito Black"; src: url("../assets/fonts/nunito-latin-900-italic.woff2") format("woff2"); font-weight: 700 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Nunito Text"; src: url("../assets/fonts/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Nunito Text"; src: url("../assets/fonts/nunito-latin-800-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
 :root { --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", system-ui, sans-serif;
   /* logo, headings and buttons; Chinese falls through to the system font */
   --display: "Nunito Black", var(--font); }

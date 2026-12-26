@@ -5,7 +5,8 @@ import { statEffectText } from "../i18n/content";
 import { BOND_LINES } from "./bondLines";
 import { Btn, RedDot } from "./Button";
 import { ACT_MS, actSteps } from "./catActs";
-import { CatFigure, CatHug, YarnWrap, catBox, spotsOf } from "./CatFigure";
+import type { Expr } from "./catFaces";
+import { CatFigure, CatHead, CatHug, YarnWrap, catBox, spotsOf } from "./CatFigure";
 import { CatFx, GiftComic, gladOf } from "./GiftComic";
 import { CAT_ROOM, GIFT_NAME, NATURE, TOYS, TOY_SPOT, dayPart, type L, type Move, type Reaction, type ToyId, type ToyReaction } from "./catRoom";
 import { ROOM_PIC, cozyArtReady, loadCozyArt } from "./cozyArt";
@@ -29,11 +30,11 @@ const SLEEPY_MS = 25000;
 /** The walk to another room; the same as in cozy.css. */
 const WALK_MS = 850;
 
-function rewardText(r: Reward, stage: number): string {
-  const extra = stage === 5 ? ` + {coin}${SOULMATE_COINS}` : "";
-  if (r.kind === "coins") return `{coin} ${r.v}`;
+const Cash = ({ n }: { n: number }) => <span className="cash"><Ico n="coin" s={30} /> {n}</span>;
+function rewardText(r: Reward): string {
+  if (r.kind === "coins") return "";
   if (r.kind === "deco") return decoLabel(r.id);
-  return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`) + extra;
+  return tr(`每局开局：${statEffectText(r.stat, r.v)}`, `Every run: ${statEffectText(r.stat, r.v)}`);
 }
 
 /** Five hearts for the bond level; the next one fills up slowly. */
@@ -266,7 +267,8 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
                   <img className="cz-room" src={ROOM_PIC[c]} alt="" decoding="sync" draggable={false} />
                   <Weather cat={c} />
                   {act?.act === "party" && <div className="cz-disco" aria-hidden />}
-                  <i className="cz-shadow" />
+                  <Rug />
+                  <img className={`cz-glow ${act || dozing ? "off" : ""}`} src={CAT_BY_ID[c].portrait} style={catBox(c)} alt="" />
                   <div ref={here ? body : undefined} className={`cz-cat ${dozing ? "asleep" : ""} ${act ? `mv-${act.r.move}` : ""} ${act?.act ? `act-${act.act}` : ""}`} style={catBox(c)}>
                     <CatFigure cat={c} mood={act ? act.r.face : dozing ? "asleep" : CAT_ROOM[c].mood[tier(stageOf(m.affection[c]))]!} />
                     {act?.act === "tangle" && <YarnWrap cat={c} />}
@@ -281,6 +283,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
                       </Btn>
                     );
                   })}
+                  {!act && !dozing && <MoodSign cat={c} mood={CAT_ROOM[c].mood[tier(stageOf(m.affection[c]))]!} />}
                   {act?.act === "hug" && !calm() && <div key={`h${act.n}`} className={`cz-cat cz-hug mv-${act.r.move}`} style={catBox(c)}><CatHug cat={c} /></div>}
                   {(act || dozing) && <div key={`f${act?.n ?? 0}`} className="cz-fxat" style={catBox(c)}><CatFx kind={act ? act.r.fx : "zzz"} loop={!act} /></div>}
                 </div>
@@ -288,8 +291,6 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
             })}
           </div>
         </div>
-        <Btn icon className="cz-arrow l" sound="none" onClick={() => step(-1)} aria-label={tr("上一只猫", "Previous cat")}>‹</Btn>
-        <Btn icon className="cz-arrow r" sound="none" onClick={() => step(1)} aria-label={tr("下一只猫", "Next cat")}>›</Btn>
         <div className="vn-dlg cz-dlg" onClick={forward}>
           <div className="vn-name">{en ? cat.name : cat.zh}</div>
           <div className="vn-box sheet">
@@ -304,14 +305,14 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
 
       <header className="bond-top cz-top">
         <Btn sound="back" onClick={props.onBack}>‹ <span>{tr("返回", "Back")}</span></Btn>
-        <h2><Ico n="paw" s={40} /> {tr("猫猫小屋", "Cat Corner")}</h2>
+        <h2><Ico n="paw" s={48} /> {tr("猫猫小屋", "Cat Corner")} <Ico n="night_cat" s={48} /></h2>
         <Wallet meta={m} onMeta={props.onMeta} />
       </header>
 
       <nav className="cz-cats">
         {CAT_IDS.map((c) => (
           <Btn key={c} tile on={c === sel} sound="open" onClick={() => pick(c)} aria-label={CAT_BY_ID[c].name}>
-            <img src={CAT_BY_ID[c].portrait} alt="" />
+            <CatHead cat={c} />
             {waitingStages(m, c).length > 0 && <RedDot />}
             <span className="nm">{en ? CAT_BY_ID[c].name : CAT_BY_ID[c].zh}<Hearts aff={m.affection[c]} s={20} /></span>
           </Btn>
@@ -320,25 +321,25 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
 
       <section className="cz-panel sheet">
         <div className="cz-id">
-          <img src={cat.portrait} alt="" />
+          <CatHead cat={sel} key={sel} />
           <div>
             <b>{en ? cat.name : cat.zh}</b>
             <small>{en ? cat.tagEn : cat.tagZh}</small>
             <span className="st">{en ? STAGE_NAMES[lv]!.en : STAGE_NAMES[lv]!.zh}</span>
           </div>
           <Btn className="cz-gift" sound="open" disabled={left <= 0} title={left <= 0 ? tr("今天已经收过礼物了", "Already got a present today") : undefined} onClick={() => setPicking(true)}>
-            <Ico n="gift" s={48} />
+            <Ico n="gift_purple" s={60} />
             {left > 0 ? tr("送礼", "Gift") : tr("明天再来", "Tomorrow")}
             {left > 0 && <em>{left}</em>}
           </Btn>
         </div>
         <div className="cz-bond">
           <Hearts aff={aff} s={30} />
-          <b>{tr("亲密度", "Bond")} Lv {lv} / 5</b>
-          <div className="cz-bar"><i style={{ width: `${next === undefined ? 100 : ((aff - STAGE_AT[lv]!) / (next - STAGE_AT[lv]!)) * 100}%` }} /><span>{next === undefined ? tr("满了！", "Maxed out!") : `${aff} / ${next}`}</span></div>
+          <span className="lvl"><b>{tr("亲密度", "Bond")}</b> {lv} / 5</span>
+          <div className="cz-bar" title={next === undefined ? tr("满了！", "Maxed out!") : `${aff} / ${next}`}><i style={{ width: `${next === undefined ? 100 : ((aff - STAGE_AT[lv]!) / (next - STAGE_AT[lv]!)) * 100}%` }} /></div>
         </div>
         <div className="cz-tabs" role="tablist">
-          {([["bond", "paw", tr("亲密度", "Bond")], ["traits", "star", tr("个性", "Traits")], ["story", "book", tr("故事", "Story")]] as const).map(([id, icon, name]) => (
+          {([["bond", "paw", tr("亲密度", "Bond")], ["traits", "sparkle", tr("个性", "Traits")], ["story", "book", tr("故事", "Story")]] as const).map(([id, icon, name]) => (
             <Btn key={id} role="tab" aria-selected={tab === id} className={tab === id ? "now" : ""} sound="open" onClick={() => setTab(id)}>
               <Ico n={icon} s={30} /> {name}
               {id === "bond" && waiting.length > 0 && <RedDot />}
@@ -356,7 +357,7 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
                 return (
                   <li key={st} className={`info ${got ? "got" : ready ? "ready" : ""}`}>
                     <span className="lv"><Ico n={got ? "heart" : ready ? "gift" : "lock"} s={30} /> {en ? STAGE_NAMES[st]!.en : STAGE_NAMES[st]!.zh}<small>{STAGE_AT[st]}</small></span>
-                    <span className="rw">{r.kind === "deco" && <em>{tr("限定", "Exclusive")}</em>}<Rich text={rewardText(r, st)} /></span>
+                    <span className="rw">{r.kind === "deco" && <em>{tr("限定", "Exclusive")}</em>}<Rich text={rewardText(r)} />{r.kind === "coins" && <Cash n={r.v} />}{st === 5 && <><br />+ <Cash n={SOULMATE_COINS} /></>}</span>
                     {ready && <Btn variant="main" size="sm" sound="none" onClick={() => take(st)}>{tr("领取", "Claim")}<RedDot /></Btn>}
                   </li>
                 );
@@ -438,10 +439,42 @@ export function BondScreen(props: { meta: Meta; onMeta: (m: Meta) => void; onBac
   );
 }
 
+/** The fluffy round rug the cat sits on. */
+const FLUFF = (rx: number, ry: number, n: number) => "M" + Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2;
+  const r = 1 + (i % 2 ? 0.012 : -0.004) + ((i * 7) % 5) * 0.003;
+  return `${Math.round((430 + Math.cos(a) * rx * r) / 3) * 3} ${Math.round((130 + Math.sin(a) * ry * r) / 3) * 3}`;
+}).join("L") + "Z";
+const [RUG, RUG_IN] = [FLUFF(415, 112, 150), FLUFF(215, 50, 90)];
+const TUFTS = Array.from({ length: 46 }, (_, i) => {
+  const [a, d] = [i * 2.4, 0.62 + ((i * 37) % 30) / 100];
+  return `M${Math.round((430 + Math.cos(a) * 415 * d) / 3) * 3} ${Math.round((128 + Math.sin(a) * 110 * d) / 3) * 3}h${6 + (i % 3) * 5}`;
+}).join("");
+const Rug = () => (
+  <svg className="cz-rug" viewBox="0 0 860 270" aria-hidden>
+    <path d={RUG} className="lip" transform="translate(0 12)" />
+    <path d={RUG} className="top" />
+    <path d={TUFTS} className="tuft" />
+    <path d={RUG_IN} className="in" transform="translate(0 -4)" />
+  </svg>
+);
+
+/** What a resting cat thinks, in a bubble next to its head, and three strokes that ask for a tap. */
+function MoodSign({ cat, mood }: { cat: CatId; mood: Expr }) {
+  return (
+    <div className="cz-mood" key={cat} aria-hidden>
+      <svg viewBox="0 0 106 92"><path d="M52 6C82 6 98 20 98 40C98 52 92 60 84 65L90 82L68 72Q60 74 52 74C22 74 8 60 8 40C8 20 22 6 52 6Z" fill="#fff" stroke="#14123a" strokeWidth="5" strokeLinejoin="round" />
+        {mood === "annoyed" ? <path d="M30 41h.1M53 41h.1M76 41h.1" stroke="#14123a" strokeWidth="11" strokeLinecap="round" /> : <path d="M53 63C22 42 30 20 43 21Q51 22 53 30Q55 22 63 21C76 20 84 42 53 63Z" fill="#ff4f9a" />}
+      </svg>
+      <Dashes />
+    </div>
+  );
+}
+
 /** Three yellow strokes next to something that wants to be touched. */
 const Dashes = () => (
   <svg className="cz-dash" viewBox="0 0 46 52" aria-hidden>
-    <path d="M6 20 12 2l6 3-5 17zM17 28 34 11l5 6-17 15zM21 38l22-4v9l-21 3z" fill="#ffdb14" stroke="#14123a" strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M4 20 7 1l10 2-3 18zM17 27 31 9l8 7-15 16zM23 39l20-7 3 10-21 6z" fill="#ffeea0" stroke="#8a5a1c" strokeWidth="1.6" strokeLinejoin="round" />
   </svg>
 );
 

@@ -146,7 +146,7 @@ The room and its toys come from the person's own design picture (2026-12-26): bu
 
 ## Font (src/assets/fonts/)
 
-Nunito Black by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (OFL.txt).
+Nunito (Black, ExtraBold, SemiBold) by Vernon Adams, Cyreal and Jacques Le Bailly, SIL Open Font License 1.1 (OFL.txt).
 
 ## Cat corner (src/assets/cozy/)
 

@@ -10,7 +10,7 @@ import { BOXES, LOOK, MARK, poseOf, type Expr, type Eye, type Look, type Mark, t
 const PICS = import.meta.glob<string>("../assets/cozy/cat_*.webp", { eager: true, query: "?url", import: "default" });
 
 /** The cat stands here in the room, this tall (room units). */
-export const CAT_AT = { x: 535, y: 706, h: 545 };
+export const CAT_AT = { x: 600, y: 706, h: 545 };
 const K = CAT_AT.h / 900;
 const inRoom = (c: CatId, [x, y]: Pt): Pt => [CAT_AT.x + (x - LOOK[c].w / 2) * K, CAT_AT.y - (900 - y) * K];
 export const spotsOf = (c: CatId): Spots => {
@@ -281,7 +281,7 @@ function useFace(cat: CatId, mood: Expr) {
 const turn = (deg: number, [x, y]: Pt) => `rotate(${n(deg)} ${x} ${y})`;
 
 /** `hold` = drawn between the body and the head, so the cat rests its chin on it; a paw or the peel lies over it. */
-export function CatFigure({ cat, mood, view, hold, signs, className = "", style }: { cat: CatId; mood: Expr; view?: "face" | "close" | "bust"; hold?: ReactNode; signs?: boolean; className?: string; style?: CSSProperties }) {
+export function CatFigure({ cat, mood, view, hold, signs, headOnly, className = "", style }: { cat: CatId; mood: Expr; view?: "face" | "close" | "bust"; hold?: ReactNode; signs?: boolean; headOnly?: boolean; className?: string; style?: CSSProperties }) {
   const l = LOOK[cat];
   const id = useId();
   const { pose: p, blink, twitch } = useFace(cat, mood);
@@ -325,6 +325,10 @@ export function CatFigure({ cat, mood, view, hold, signs, className = "", style 
       </g>
     </g>
   );
+  if (headOnly) {
+    const [x0, y0, x1, y1] = (["head", "earl", "earr"] as const).map((k) => BOXES[cat][k]!).reduce((a, b) => [Math.min(a[0]!, b[0]), Math.min(a[1]!, b[1]), Math.max(a[2]!, b[0] + b[2]), Math.max(a[3]!, b[1] + b[3])], [999, 999, 0, 0]) as [number, number, number, number];
+    return <svg className={className} viewBox={`${x0 - 12} ${y0 - 12} ${x1 - x0 + 24} ${y1 - y0 + 24}`} aria-hidden>{skull(false)}</svg>;
+  }
   return (
     <svg className={`catfig ${className}`} style={style} viewBox={view ? l[view].join(" ") : `0 0 ${l.w} 900`} preserveAspectRatio={view ? "xMidYMid slice" : "xMidYMax meet"} aria-hidden>
       <g className="cat-tail" style={tail}><Pic cat={cat} part="tailedge" /></g>
@@ -342,6 +346,11 @@ export function CatFigure({ cat, mood, view, hold, signs, className = "", style 
       {(hold || cat === "happy") && l.front && <Front cat={cat} id={`${id}f`} />}
     </svg>
   );
+}
+
+/** Only the head, for buttons and cards. */
+export function CatHead({ cat, mood = "neutral" }: { cat: CatId; mood?: Expr }) {
+  return <CatFigure cat={cat} mood={mood} headOnly className="cathead" />;
 }
 
 /** The paw, or the peel over Banana Cat's shoulders, drawn again on top. */
