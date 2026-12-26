@@ -11,8 +11,7 @@ import { loadRun } from "../game/runSave";
 import { parseStageRef } from "../game/content/stages";
 import { SettingsPanel } from "./Settings";
 import { MAIN_CATS } from "./mainCats";
-import { TREE_LEVEL } from "../game/content/talents";
-import { treeOpen, waitingCats, type Meta } from "../game/meta";
+import { waitingCats, type Meta } from "../game/meta";
 import { COLORS, SPECIES, defaultProfile, type Profile, type ProfileStore } from "../game/render/avatar";
 import { Btn, RedDot, Seg } from "./Button";
 import { headPhoto } from "./avatarPhoto";
@@ -74,8 +73,6 @@ interface Entry {
   act: () => void;
   tag?: string;
   dot?: boolean;
-  /** Not open yet; `tag` says when. */
-  locked?: boolean;
 }
 
 /** An overlay on the running game (App.tsx keeps one GameHost for both), not a page of its own. */
@@ -119,15 +116,9 @@ export function MainMenu(props: {
     ? { icon: "play", label: tr("继续游戏", "Continue"), tag: at, act: () => start("stage", "cat", false, "resume") }
     : { icon: "play", label: tr("开始游戏", "Start game"), act: () => start("stage", "cat", false, "new") };
   const again: Entry | null = at ? { icon: "restart", label: tr("重新开始", "New run"), act: () => open("restart") } : null;
-  const refuse = () => {
-    sfx.wrong();
-    document.querySelector(".mbtn.locked")?.animate([0, -7, 7, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 280 });
-  };
   // The KL stage is on hold (2026-12-24): no menu entry, code and content kept. Dev access: ?city&kl
   const rows: Entry[] = [
-    treeOpen(props.meta)
-      ? { icon: "cat_tree", label: tr("天赋树", "Skill Tree"), act: () => (sfx.open(), props.onTalents()) }
-      : { icon: "cat_tree", label: tr("天赋树", "Skill Tree"), tag: `Lv ${TREE_LEVEL}`, locked: true, act: refuse },
+    { icon: "cat_tree", label: tr("天赋树", "Talent Tree"), act: () => (sfx.open(), props.onTalents()) },
     { icon: "paw", label: tr("猫猫小屋", "Cat Corner"), act: () => (sfx.open(), props.onBonds()), dot: waiting.length > 0 },
     { icon: "me", label: tr("我的角色", "My character"), act: () => open("profiles") },
   ];
@@ -147,18 +138,17 @@ export function MainMenu(props: {
         key={it.icon}
         tile
         variant={kind === "go" ? "main" : "plain"}
-        className={`mbtn ${kind} ${it.locked ? "locked" : ""} ${focus === i ? "focus" : ""}`}
+        className={`mbtn ${kind} ${focus === i ? "focus" : ""}`}
         style={{ animationDelay: `${0.35 + i * 0.06}s` }}
         onMouseEnter={() => setFocus(i)}
         sound="none"
         onClick={it.act}
-        aria-disabled={it.locked}
         title={kind === "again" ? it.label : undefined}
         aria-label={kind === "again" ? it.label : undefined}
       >
-        <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : it.icon === "play" ? <PlayMark /> : <Ico n={it.icon} s={30} />}{it.dot && <RedDot />}{it.locked && <Ico n="lock" className="mlock" />}</span>
+        <span className="mico">{it.icon === "me" ? <Head of={props.profile} s={30} /> : it.icon === "play" ? <PlayMark /> : <Ico n={it.icon} s={30} />}{it.dot && <RedDot />}</span>
         {kind !== "again" && <b className="mtxt">{it.label}{it.tag && <i className="mtag">{it.tag}</i>}</b>}
-        {((kind === "go" && !it.tag) || (kind === "row" && !it.locked)) && <Chevron n={kind === "go" ? 2 : 1} />}
+        {((kind === "go" && !it.tag) || kind === "row") && <Chevron n={kind === "go" ? 2 : 1} />}
       </Btn>
     );
   };
